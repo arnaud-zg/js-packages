@@ -47,6 +47,18 @@ export interface SourceControlPort {
    * all `base`'s: nothing to resolve, and the next commit has both as parents.
    */
   mergeKeeping?: (branch: string, base: string) => Promise<void>;
+  /**
+   * How a release PR that conflicts is fixed: `merge` main into its branch (the default), or
+   * `rebuild` its branch from main and force-push it, for a repository that allows force pushes.
+   */
+  readonly releaseConflicts?: "merge" | "rebuild";
+  /** Switches to `branch` started again from origin's `base`: its own commits are dropped. */
+  rebuildFrom?: (branch: string, base: string) => Promise<void>;
+  /**
+   * Force-pushes `branch` alone, only while origin still holds `expected` there. Offered only
+   * with `rebuild`, and it refuses any branch but a release PR's.
+   */
+  forcePushRelease?: (branch: string, expected: string) => Promise<void>;
   pull: () => Promise<void>;
   tag: (name: string, sha: string, message: string) => Promise<void>;
   pushTags: (names: string[]) => Promise<void>;

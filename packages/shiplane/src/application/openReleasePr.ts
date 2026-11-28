@@ -290,6 +290,25 @@ const openOne = async (
   return done && created.pr ? created.pr : null;
 };
 
+/** How a conflicting release PR is fixed on its own branch, with the ports each way needs. */
+export type FixHow =
+  | { kind: "merge"; mergeKeeping: (branch: string, base: string) => Promise<void> }
+  | {
+      kind: "rebuild";
+      rebuildFrom: (branch: string, base: string) => Promise<void>;
+      forcePushRelease: (branch: string, expected: string) => Promise<void>;
+    };
+
+/** The way this repository fixes a release PR in place, or null when it cannot. */
+export const fixHowOf = ({ services }: ReleaseContext): FixHow | null => {
+  const { releaseConflicts, rebuildFrom, forcePushRelease, mergeKeeping } = services.sourceControl;
+  if (releaseConflicts === "rebuild")
+    return rebuildFrom && forcePushRelease
+      ? { kind: "rebuild", rebuildFrom, forcePushRelease }
+      : null;
+  return mergeKeeping ? { kind: "merge", mergeKeeping } : null;
+};
+
 /**
  * Versions `apps` again on the release PR's own branch, on top of main: the branch merges main
  * keeping main's files, the release is planned from there and written again, and a plain push
@@ -297,18 +316,26 @@ const openOne = async (
  */
 export const versionAgain = async (
   context: ReleaseContext,
-  { pr, apps }: { pr: OpenPr & { branch: string }; apps: ReadonlySet<string> },
+  {
+    pr,
+    apps,
+    how,
+  }: { pr: OpenPr & { branch: string; head: string }; apps: ReadonlySet<string>; how: FixHow },
 ): Promise<ReleaseContext | null> => {
   const { services } = context;
-  const { mergeKeeping } = services.sourceControl;
   const { editPr } = services.codeHost;
-  if (!mergeKeeping || !editPr) return null;
+  if (!editPr) return null;
   const from = await services.sourceControl.defaultBranch();
   const merged = await runSteps(context, [
-    {
-      label: `merge ${from} into ${pr.branch}, keeping ${from}'s files`,
-      run: () => mergeKeeping(pr.branch, from),
-    },
+    how.kind === "rebuild"
+      ? {
+          label: `start ${pr.branch} again from ${from}`,
+          run: () => how.rebuildFrom(pr.branch, from),
+        }
+      : {
+          label: `merge ${from} into ${pr.branch}, keeping ${from}'s files`,
+          run: () => how.mergeKeeping(pr.branch, from),
+        },
   ]);
   if (!merged) return null;
   const fresh = { ...context, release: await context.load() };
@@ -335,7 +362,12 @@ export const versionAgain = async (
           { skipHooks: !titleFits(title) },
         ),
     },
-    pushStep(fresh, pr.branch),
+    how.kind === "rebuild"
+      ? {
+          label: `force-push ${pr.branch} only, while origin still holds ${pr.head.slice(0, 7)}`,
+          run: () => how.forcePushRelease(pr.branch, pr.head),
+        }
+      : pushStep(fresh, pr.branch),
     {
       label: `update #${pr.number}`,
       run: () =>

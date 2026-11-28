@@ -237,134 +237,239 @@ describe("Feature: a release PR conflicts once another one merged", () => {
     branch: BRANCH_13,
   };
   const OPEN_13 = { branch: BRANCH_13, pr: PR_13 };
+  const HOW = "How should #13 be fixed?";
+  const FORCE = `Force-push ${BRANCH_13}, and only it?`;
 
-  describe("Scenario: the conflicting PR is versioned again on top of main", () => {
-    it("given #12 and #13 open from one run, when #12 merges and #13 can no longer merge, then #13 takes main's files, is versioned again on top and pushed, and the release carries on with it", async () => {
+  /** #12 and #13 open from one run; #12 merges, then GitHub can no longer merge #13. */
+  const conflicted = (
+    world: ReturnType<typeof setUp>,
+    { pr = PR_13, then = ["MERGED"] }: { pr?: typeof PR_13; then?: ("OPEN" | "MERGED")[] } = {},
+  ) => {
+    world.host.seed({
+      openPrs: [OPEN_12, { branch: pr.branch, pr }],
+      prStates: { 12: ["MERGED"], 13: then, 1800: ["MERGED"] },
+      conflicting: [13],
+    });
+    world.source.seed({
+      mergeBases: { "pr13...head": "base13" },
+      diffs: {
+        "base13..pr13": ["apps/api/CHANGELOG.md", "apps/api/package.json"],
+        "base13..head": ["apps/api/CHANGELOG.md", "apps/web/src/home.tsx"],
+      },
+      commits: { "head..pr13": [{ subject: "chore(release): api v0.1.0", files: [] }] },
+      changed: ["apps/api/package.json", "apps/api/CHANGELOG.md"],
+    });
+    return world;
+  };
+  const types = (world: ReturnType<typeof setUp>) => world.source.received.map(({ type }) => type);
+
+  describe("Scenario: the person is shown the conflict and picks the fix", () => {
+    it("given #13 conflicting, when shiplane stops on it, then it says which PR merged first, the files both changed and that a release PR can be written again, and offers merge first", async () => {
       // given
-      const world = setUp({ interactive: false, yes: true });
-      world.host.seed({
-        openPrs: [OPEN_12, OPEN_13],
-        prStates: { 12: ["MERGED"], 13: ["MERGED"] },
-        conflicting: [13],
-      });
-      world.source.seed({
-        mergeBases: { "pr13...head": "base13" },
-        diffs: { "base13..pr13": ["apps/api/package.json", "apps/api/CHANGELOG.md"] },
-        changed: ["apps/api/package.json", "apps/api/CHANGELOG.md"],
-      });
+      const world = conflicted(setUp());
+      world.prompter.answer("merge");
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(world.output.text).toContain(
+        "! #13 can no longer merge: #12 merged first and changed the same files.",
+      );
+      expect(world.output.text).toContain("both changed  apps/api/CHANGELOG.md");
+      expect(world.output.text).toContain(
+        "shiplane wrote every file in #13 (versions, changelogs, changesets), so it can write them again from main.",
+      );
+      expect(world.prompter.initials[HOW]).toBe("merge");
+      expect(world.prompter.choices[HOW]?.map(({ value }) => value)).toEqual([
+        "merge",
+        "replace",
+        "leave",
+      ]);
+    });
+
+    it("given the person picks merge, when shiplane fixes #13, then its branch takes main's files, is versioned again and pushed without force, and the same PR is updated and waited on", async () => {
+      // given
+      const world = conflicted(setUp());
+      world.prompter.answer("merge");
 
       // when
       const ok = await releaseToEntry(world.context);
 
       // then
       expect(ok).toBe(true);
-      expect(world.output.text).toContain(
-        "↻ Release #13 conflicts with #12, merged before it: versioning it again on top of main.",
-      );
-      const events = world.source.received.map(({ type }) => type);
-      const merged = events.indexOf("merge-keeping");
-      expect(world.source.received[merged]).toMatchObject({ branch: BRANCH_13, base: "main" });
-      expect(events.indexOf("commit")).toBeGreaterThan(merged);
+      const events = types(world);
+      expect(world.source.received[events.indexOf("merge-keeping")]).toMatchObject({
+        branch: BRANCH_13,
+        base: "main",
+      });
+      expect(events.indexOf("commit")).toBeGreaterThan(events.indexOf("merge-keeping"));
       expect(world.source.received).toContainEqual({ type: "push", branch: BRANCH_13 });
+      expect(events).not.toContain("force-push-release");
       expect(world.versioning.applied.length).toBeGreaterThan(0);
       expect(world.host.received).toContainEqual(
         expect.objectContaining({ type: "edit", pr: PR_13 }),
       );
       expect(opened(world)).toHaveLength(0);
-      expect(world.host.received.some(({ type }) => type === "close")).toBe(false);
       expect(world.output.text).toContain("Release PR #13 merged");
     });
 
-    it("given a repository that rebuilds conflicting release PRs, when #12 merges and #13 can no longer merge, then #13's branch starts again from main, is versioned again and force-pushed against its known head, and nothing else is pushed", async () => {
+    it("given the person picks replace, when shiplane fixes #13, then a release versioned from main replaces it and #13 closes pointing to it", async () => {
       // given
-      const world = setUp({ interactive: false, yes: true });
-      world.source.onReleaseConflict("rebuild");
-      world.host.seed({
-        openPrs: [OPEN_12, OPEN_13],
-        prStates: { 12: ["MERGED"], 13: ["MERGED"] },
-        conflicting: [13],
-      });
-      world.source.seed({
-        mergeBases: { "pr13...head": "base13" },
-        diffs: { "base13..pr13": ["apps/api/package.json", "apps/api/CHANGELOG.md"] },
-        changed: ["apps/api/package.json", "apps/api/CHANGELOG.md"],
-      });
+      const world = conflicted(setUp());
+      world.prompter.answer("replace");
 
       // when
-      const ok = await releaseToEntry(world.context);
+      await releaseToEntry(world.context);
 
       // then
-      expect(ok).toBe(true);
-      expect(world.output.text).toContain(
-        "↻ Release #13 conflicts with #12, merged before it: rebuilding it from main.",
-      );
-      const events = world.source.received.map(({ type }) => type);
-      expect(world.source.received[events.indexOf("rebuild")]).toMatchObject({
-        branch: BRANCH_13,
-        base: "main",
-      });
-      expect(events.indexOf("commit")).toBeGreaterThan(events.indexOf("rebuild"));
-      expect(world.source.received.filter(({ type }) => type === "force-push-release")).toEqual([
-        { type: "force-push-release", branch: BRANCH_13, expected: "pr13" },
-      ]);
-      expect(events).not.toContain("push");
-      expect(events).not.toContain("merge-keeping");
-      expect(world.host.received).toContainEqual(
-        expect.objectContaining({ type: "edit", pr: PR_13 }),
-      );
-      expect(world.output.text).toContain("Release PR #13 merged");
-    });
-
-    it("given a repository that rebuilds conflicting release PRs and a PR outside the release branches, when it conflicts, then nothing is force-pushed and it is replaced instead", async () => {
-      // given
-      const world = setUp({ interactive: false, yes: true });
-      world.source.onReleaseConflict("rebuild");
-      const stray = { ...PR_13, branch: "feat/not-a-release" };
-      world.host.seed({
-        openPrs: [OPEN_12, { branch: BRANCH_13, pr: stray }],
-        prStates: { 12: ["MERGED"], 1800: ["MERGED"] },
-        conflicting: [13],
-      });
-      world.source.seed({
-        mergeBases: { "pr13...head": "base13" },
-        diffs: { "base13..pr13": ["apps/api/package.json"] },
-      });
-
-      // when
-      const ok = await releaseToEntry(world.context);
-
-      // then
-      expect(ok).toBe(true);
-      expect(world.source.received.some(({ type }) => type === "force-push-release")).toBe(false);
-      expect(world.host.received.some(({ type }) => type === "close")).toBe(true);
-    });
-
-    it("given #13 conflicting and a host that does not name its branch, when #12 merges, then a release versioned from main replaces #13, which closes pointing to it", async () => {
-      // given
-      const world = setUp({ interactive: false, yes: true });
-      const unnamed = { number: 13, url: PR_13.url, head: PR_13.head };
-      world.host.seed({
-        openPrs: [OPEN_12, { branch: BRANCH_13, pr: unnamed }],
-        prStates: { 12: ["MERGED"], 1800: ["MERGED"] },
-        conflicting: [13],
-      });
-
-      // when
-      const ok = await releaseToEntry(world.context);
-
-      // then
-      expect(ok).toBe(true);
-      expect(world.output.text).toContain(
-        "↻ Release #13 conflicts with #12, merged before it: replacing it from main.",
-      );
       const close = world.host.received.find(({ type }) => type === "close");
-      expect(close).toMatchObject({ pr: unnamed });
+      expect(close).toMatchObject({ pr: PR_13 });
       const comment = close && "comment" in close ? close.comment : "";
       expect(comment).toContain("#12 merged first and changed the same files");
       expect(comment).toContain("Replaced by #1800");
     });
 
-    it("given #12 and #13 open from one run, when #12 merges and #13 still merges cleanly, then #13 is kept and waited on", async () => {
+    it("given the person picks leave, when shiplane stops, then nothing is pushed, nothing closes and it says how to pick up", async () => {
+      // given
+      const world = conflicted(setUp());
+      world.prompter.answer("leave");
+
+      // when
+      const ok = await releaseToEntry(world.context);
+
+      // then
+      expect(ok).toBe(true);
+      expect(
+        types(world).filter((type) => type.startsWith("push") || type === "force-push-release"),
+      ).toEqual([]);
+      expect(world.host.received.some(({ type }) => type === "close" || type === "edit")).toBe(
+        false,
+      );
+      expect(world.output.text).toContain(
+        "Left #13 as it is. Fix it, or run shiplane again to pick a fix.",
+      );
+    });
+  });
+
+  describe("Scenario: a force push, only where the repository allows it and the person confirms", () => {
+    it("given a repository that allows it, when shiplane stops on #13, then rebuild is offered after merge, saying it force-pushes that branch only", async () => {
+      // given
+      const world = conflicted(setUp());
+      world.source.allowReleaseForcePush();
+      world.prompter.answer("merge");
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      const choices = world.prompter.choices[HOW] ?? [];
+      expect(choices.map(({ value }) => value)).toEqual(["merge", "rebuild", "replace", "leave"]);
+      expect(choices.find(({ value }) => value === "rebuild")?.hint).toContain(
+        `force-pushes ${BRANCH_13} only`,
+      );
+      expect(world.prompter.initials[HOW]).toBe("merge");
+    });
+
+    it("given the person picks rebuild, when shiplane asks, then it lays out the branch, the commits it drops, the new base and the guard, and asks with no as the default", async () => {
+      // given
+      const world = conflicted(setUp());
+      world.source.allowReleaseForcePush();
+      world.prompter.answer("rebuild", true);
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(world.output.text).toContain("Force push, this branch only:");
+      expect(world.output.text).toContain(`branch    ${BRANCH_13}  (#13)`);
+      expect(world.output.text).toContain(
+        "drops     1 commit main does not have: chore(release): api v0.1.0",
+      );
+      expect(world.output.text).toContain("new base  origin/main");
+      expect(world.output.text).toContain("guard     refused if origin's branch moved off pr13");
+      expect(world.prompter.initials[FORCE]).toBe(false);
+    });
+
+    it("given the person confirms the rebuild, when shiplane fixes #13, then its branch starts again from main and is force-pushed against its known head, and no other push runs", async () => {
+      // given
+      const world = conflicted(setUp());
+      world.source.allowReleaseForcePush();
+      world.prompter.answer("rebuild", true);
+
+      // when
+      const ok = await releaseToEntry(world.context);
+
+      // then
+      expect(ok).toBe(true);
+      const events = types(world);
+      expect(world.source.received[events.indexOf("rebuild")]).toMatchObject({
+        branch: BRANCH_13,
+        base: "main",
+      });
+      expect(world.source.received.filter(({ type }) => type === "force-push-release")).toEqual([
+        { type: "force-push-release", branch: BRANCH_13, expected: "pr13" },
+      ]);
+      expect(events).not.toContain("push");
+      expect(events).not.toContain("merge-keeping");
+      expect(world.output.text).toContain("Release PR #13 merged");
+    });
+
+    it("given the person declines the force push, when shiplane asks again, then rebuild is no longer offered and the merge they pick pushes without force", async () => {
+      // given
+      const world = conflicted(setUp());
+      world.source.allowReleaseForcePush();
+      world.prompter.answer("rebuild", false, "merge");
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(world.output.text).toContain("Not force-pushed.");
+      expect(world.prompter.choices[HOW]?.map(({ value }) => value)).toEqual([
+        "merge",
+        "replace",
+        "leave",
+      ]);
+      expect(types(world)).not.toContain("force-push-release");
+      expect(world.source.received).toContainEqual({ type: "push", branch: BRANCH_13 });
+    });
+
+    it("given --yes and a repository that allows force pushes, when #13 conflicts, then nothing is asked, it is merged with a plain push and the reason is said", async () => {
+      // given
+      const world = conflicted(setUp({ interactive: false, yes: true }));
+      world.source.allowReleaseForcePush();
+
+      // when
+      const ok = await releaseToEntry(world.context);
+
+      // then
+      expect(ok).toBe(true);
+      expect(world.prompter.asked).not.toContain(HOW);
+      expect(world.output.text).toContain(
+        "--yes: merging main into #13, the fix that never force-pushes.",
+      );
+      expect(types(world)).not.toContain("force-push-release");
+      expect(world.source.received).toContainEqual({ type: "push", branch: BRANCH_13 });
+    });
+
+    it("given a repository that allows it and a PR outside the release branches, when it conflicts, then rebuild is not offered", async () => {
+      // given
+      const stray = { ...PR_13, branch: "feat/not-a-release" };
+      const world = conflicted(setUp(), { pr: stray });
+      world.source.allowReleaseForcePush();
+      world.prompter.answer("leave");
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(world.prompter.choices[HOW]?.map(({ value }) => value)).not.toContain("rebuild");
+    });
+  });
+
+  describe("Scenario: what needs no choice", () => {
+    it("given #12 and #13 open from one run, when #12 merges and #13 still merges cleanly, then #13 is kept and waited on, with nothing asked", async () => {
       // given
       const world = setUp({ interactive: false, yes: true });
       world.host.seed({
@@ -377,9 +482,28 @@ describe("Feature: a release PR conflicts once another one merged", () => {
 
       // then
       expect(ok).toBe(true);
-      expect(world.source.received.some(({ type }) => type === "merge-keeping")).toBe(false);
-      expect(world.host.received.some(({ type }) => type === "edit")).toBe(false);
+      expect(world.prompter.asked).not.toContain(HOW);
+      expect(types(world)).not.toContain("merge-keeping");
       expect(world.output.text).toContain("Release PR #13 merged");
+    });
+
+    it("given #13 conflicting and a host that does not name its branch, when shiplane runs with --yes, then a release versioned from main replaces #13", async () => {
+      // given
+      const unnamed = { number: 13, url: PR_13.url, head: PR_13.head };
+      const world = conflicted(setUp({ interactive: false, yes: true }), {
+        pr: unnamed as typeof PR_13,
+      });
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(world.host.received.find(({ type }) => type === "close")).toMatchObject({
+        pr: unnamed,
+      });
+      expect(world.output.text).toContain(
+        "--yes: replacing #13 with a release versioned from main, as its branch is not known.",
+      );
     });
   });
 });

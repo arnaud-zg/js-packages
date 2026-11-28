@@ -6,7 +6,7 @@ import { nextStep, RELEASE_BRANCH_PREFIX } from "../domain/releasePr";
 import { plural } from "../domain/words";
 import { buildBeforeRelease } from "./buildBeforeRelease";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
-import { mayVersion, openReleasePr, printSummary, versionAgain } from "./openReleasePr";
+import { fixHowOf, mayVersion, openReleasePr, printSummary, versionAgain } from "./openReleasePr";
 import { pickScope } from "./pickScope";
 import { prepareRelease } from "./prepareRelease";
 import { MANIFEST } from "./readScope";
@@ -119,16 +119,19 @@ const fixConflicting = async (
   let current = context;
   for (const pr of blocked) {
     const apps = await releasedBy(current, pr);
+    const how = fixHowOf(current);
+    // A force push only ever lands on a release PR's own branch, against the head read here.
     const inPlace =
-      pr.branch && apps.size > 0 && current.services.sourceControl.mergeKeeping
-        ? { ...pr, branch: pr.branch }
+      how && pr.branch && pr.head && apps.size > 0 && pr.branch.startsWith(RELEASE_BRANCH_PREFIX)
+        ? { ...pr, branch: pr.branch, head: pr.head }
         : null;
-    if (!inPlace) return replaceAfterConflict(current, { merged, remaining, blocked, scope });
+    if (!how || !inPlace)
+      return replaceAfterConflict(current, { merged, remaining, blocked, scope });
     current.progress.say(
       "thinking",
-      `↻ Release #${pr.number} conflicts with #${merged.number}, merged before it: versioning it again on top of main.`,
+      `↻ Release #${pr.number} conflicts with #${merged.number}, merged before it: ${how.kind === "rebuild" ? "rebuilding it from main" : "versioning it again on top of main"}.`,
     );
-    const fresh = await versionAgain(current, { pr: inPlace, apps });
+    const fresh = await versionAgain(current, { pr: inPlace, apps, how });
     if (!fresh) return null;
     current = fresh;
   }

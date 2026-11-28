@@ -359,7 +359,7 @@ describe("versioning a release PR again once main moved under it", () => {
 
 describe("rebuilding a release PR from main, for a repository that allows it", () => {
   const conflicted = () => {
-    const world = repository({ releaseConflicts: "rebuild" });
+    const world = repository({ allowReleaseForcePush: true });
     const { port, write, commitAll, teammate } = world;
     return (async () => {
       await port.createBranch("shiplane/release-web");
@@ -420,10 +420,10 @@ describe("rebuilding a release PR from main, for a repository that allows it", (
     expect(onOrigin("refs/heads/main")).toBe(before);
   });
 
-  it("given the default setting, when the port is read, then conflicts are fixed by merging main and no force push is offered", () => {
+  it("given the default setting, when the port is read, then no rebuild and no force push are offered", () => {
     const { port } = repository();
 
-    expect(port.releaseConflicts).toBe("merge");
+    expect(port.rebuildFrom).toBeUndefined();
     expect(port.forcePushRelease).toBeUndefined();
   });
 });

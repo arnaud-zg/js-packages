@@ -130,21 +130,19 @@ export class SourceControlFake implements SourceControlPort {
 
   push = (branch: string) => this.record({ type: "push", branch });
 
-  releaseConflicts: "merge" | "rebuild" = "merge";
+  rebuildFrom?: (branch: string, base: string) => Promise<void>;
+  forcePushRelease?: (branch: string, expected: string) => Promise<void>;
 
-  /** How this repository fixes a release PR that conflicts: merge main, or rebuild and force-push. */
-  onReleaseConflict(how: "merge" | "rebuild") {
-    this.releaseConflicts = how;
+  /** A repository that allows a release branch to be rebuilt from main and force-pushed. */
+  allowReleaseForcePush() {
+    this.rebuildFrom = async (branch, base) => {
+      await this.record({ type: "rebuild", branch, base });
+      this.state.position = { ...this.state.position, branch };
+    };
+    this.forcePushRelease = (branch, expected) =>
+      this.record({ type: "force-push-release", branch, expected });
     return this;
   }
-
-  rebuildFrom = async (branch: string, base: string) => {
-    await this.record({ type: "rebuild", branch, base });
-    this.state.position = { ...this.state.position, branch };
-  };
-
-  forcePushRelease = (branch: string, expected: string) =>
-    this.record({ type: "force-push-release", branch, expected });
 
   mergeKeeping = async (branch: string, base: string) => {
     await this.record({ type: "merge-keeping", branch, base });
