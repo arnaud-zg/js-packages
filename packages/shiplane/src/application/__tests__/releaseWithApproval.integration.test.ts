@@ -275,6 +275,70 @@ describe("Feature: a release PR conflicts once another one merged", () => {
       expect(world.output.text).toContain("Release PR #13 merged");
     });
 
+    it("given a repository that rebuilds conflicting release PRs, when #12 merges and #13 can no longer merge, then #13's branch starts again from main, is versioned again and force-pushed against its known head, and nothing else is pushed", async () => {
+      // given
+      const world = setUp({ interactive: false, yes: true });
+      world.source.onReleaseConflict("rebuild");
+      world.host.seed({
+        openPrs: [OPEN_12, OPEN_13],
+        prStates: { 12: ["MERGED"], 13: ["MERGED"] },
+        conflicting: [13],
+      });
+      world.source.seed({
+        mergeBases: { "pr13...head": "base13" },
+        diffs: { "base13..pr13": ["apps/api/package.json", "apps/api/CHANGELOG.md"] },
+        changed: ["apps/api/package.json", "apps/api/CHANGELOG.md"],
+      });
+
+      // when
+      const ok = await releaseToEntry(world.context);
+
+      // then
+      expect(ok).toBe(true);
+      expect(world.output.text).toContain(
+        "↻ Release #13 conflicts with #12, merged before it: rebuilding it from main.",
+      );
+      const events = world.source.received.map(({ type }) => type);
+      expect(world.source.received[events.indexOf("rebuild")]).toMatchObject({
+        branch: BRANCH_13,
+        base: "main",
+      });
+      expect(events.indexOf("commit")).toBeGreaterThan(events.indexOf("rebuild"));
+      expect(world.source.received.filter(({ type }) => type === "force-push-release")).toEqual([
+        { type: "force-push-release", branch: BRANCH_13, expected: "pr13" },
+      ]);
+      expect(events).not.toContain("push");
+      expect(events).not.toContain("merge-keeping");
+      expect(world.host.received).toContainEqual(
+        expect.objectContaining({ type: "edit", pr: PR_13 }),
+      );
+      expect(world.output.text).toContain("Release PR #13 merged");
+    });
+
+    it("given a repository that rebuilds conflicting release PRs and a PR outside the release branches, when it conflicts, then nothing is force-pushed and it is replaced instead", async () => {
+      // given
+      const world = setUp({ interactive: false, yes: true });
+      world.source.onReleaseConflict("rebuild");
+      const stray = { ...PR_13, branch: "feat/not-a-release" };
+      world.host.seed({
+        openPrs: [OPEN_12, { branch: BRANCH_13, pr: stray }],
+        prStates: { 12: ["MERGED"], 1800: ["MERGED"] },
+        conflicting: [13],
+      });
+      world.source.seed({
+        mergeBases: { "pr13...head": "base13" },
+        diffs: { "base13..pr13": ["apps/api/package.json"] },
+      });
+
+      // when
+      const ok = await releaseToEntry(world.context);
+
+      // then
+      expect(ok).toBe(true);
+      expect(world.source.received.some(({ type }) => type === "force-push-release")).toBe(false);
+      expect(world.host.received.some(({ type }) => type === "close")).toBe(true);
+    });
+
     it("given #13 conflicting and a host that does not name its branch, when #12 merges, then a release versioned from main replaces #13, which closes pointing to it", async () => {
       // given
       const world = setUp({ interactive: false, yes: true });

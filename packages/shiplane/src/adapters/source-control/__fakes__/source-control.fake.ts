@@ -38,7 +38,9 @@ export type SourceEvent =
   | { type: "delete-tag"; name: string }
   | { type: "worktree-add"; dir: string; ref: string }
   | { type: "worktree-remove"; dir: string }
-  | { type: "merge-keeping"; branch: string; base: string };
+  | { type: "merge-keeping"; branch: string; base: string }
+  | { type: "rebuild"; branch: string; base: string }
+  | { type: "force-push-release"; branch: string; expected: string };
 
 /** A repository held in memory: seed what it contains, read back what it received. */
 export class SourceControlFake implements SourceControlPort {
@@ -127,6 +129,22 @@ export class SourceControlFake implements SourceControlPort {
   };
 
   push = (branch: string) => this.record({ type: "push", branch });
+
+  releaseConflicts: "merge" | "rebuild" = "merge";
+
+  /** How this repository fixes a release PR that conflicts: merge main, or rebuild and force-push. */
+  onReleaseConflict(how: "merge" | "rebuild") {
+    this.releaseConflicts = how;
+    return this;
+  }
+
+  rebuildFrom = async (branch: string, base: string) => {
+    await this.record({ type: "rebuild", branch, base });
+    this.state.position = { ...this.state.position, branch };
+  };
+
+  forcePushRelease = (branch: string, expected: string) =>
+    this.record({ type: "force-push-release", branch, expected });
 
   mergeKeeping = async (branch: string, base: string) => {
     await this.record({ type: "merge-keeping", branch, base });

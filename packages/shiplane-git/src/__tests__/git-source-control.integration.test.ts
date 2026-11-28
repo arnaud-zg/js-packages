@@ -356,3 +356,74 @@ describe("versioning a release PR again once main moved under it", () => {
     ).toEqual([released, theirs]);
   });
 });
+
+describe("rebuilding a release PR from main, for a repository that allows it", () => {
+  const conflicted = () => {
+    const world = repository({ releaseConflicts: "rebuild" });
+    const { port, write, commitAll, teammate } = world;
+    return (async () => {
+      await port.createBranch("shiplane/release-web");
+      write("CHANGELOG.md", "## 1.1.0\n");
+      const released = commitAll("chore(release): web 1.1.0");
+      await port.push("shiplane/release-web");
+      await port.switchTo("main");
+      const other = teammate();
+      write("CHANGELOG.md", "## 1.0.1\n", other);
+      write("other.md", "keep\n", other);
+      const theirs = commitAll("chore(release): web 1.0.1", other);
+      git(["push", "--quiet", "origin", "main"], other);
+      git(["push", "--quiet", "origin", "HEAD:refs/heads/feat/teammate"], other);
+      return { ...world, released, theirs };
+    })();
+  };
+
+  it("given a release branch main moved under, when it is rebuilt and force-pushed against its known head, then origin's branch is one commit on main and no other branch moved", async () => {
+    const { root, port, write, read, released, theirs, onOrigin } = await conflicted();
+
+    await port.rebuildFrom?.("shiplane/release-web", "main");
+    expect(read("CHANGELOG.md")).toBe("## 1.0.1\n");
+    write("CHANGELOG.md", "## 1.1.0\n\n## 1.0.1\n");
+    await port.commit(["CHANGELOG.md"], "chore(release): web 1.1.0");
+    await port.forcePushRelease?.("shiplane/release-web", released);
+
+    const pushed = onOrigin("refs/heads/shiplane/release-web") ?? "";
+    expect(git(["rev-list", "--parents", "-n", "1", pushed], root).split(" ").slice(1)).toEqual([
+      theirs,
+    ]);
+    expect(onOrigin("refs/heads/main")).toBe(theirs);
+    expect(onOrigin("refs/heads/feat/teammate")).toBe(theirs);
+  });
+
+  it("given someone pushed to the release branch since shiplane read it, when it is force-pushed against the head it read, then the push is refused and their commit stays", async () => {
+    const { port, write, commitAll, teammate, released, onOrigin } = await conflicted();
+    const other = teammate();
+    git(["switch", "--quiet", "shiplane/release-web"], other);
+    write("note.md", "theirs\n", other);
+    const pushedByThem = commitAll("docs: note", other);
+    git(["push", "--quiet", "origin", "shiplane/release-web"], other);
+
+    await port.rebuildFrom?.("shiplane/release-web", "main");
+    write("CHANGELOG.md", "## 1.1.0\n\n## 1.0.1\n");
+    await port.commit(["CHANGELOG.md"], "chore(release): web 1.1.0");
+
+    await expect(port.forcePushRelease?.("shiplane/release-web", released)).rejects.toThrow();
+    expect(onOrigin("refs/heads/shiplane/release-web")).toBe(pushedByThem);
+  });
+
+  it("given the default branch, when a force push is asked for it, then it is refused before git runs", async () => {
+    const { port, root, onOrigin } = await conflicted();
+    const before = onOrigin("refs/heads/main");
+
+    await expect(port.forcePushRelease?.("main", git(["rev-parse", "HEAD"], root))).rejects.toThrow(
+      /only a release branch/,
+    );
+    expect(onOrigin("refs/heads/main")).toBe(before);
+  });
+
+  it("given the default setting, when the port is read, then conflicts are fixed by merging main and no force push is offered", () => {
+    const { port } = repository();
+
+    expect(port.releaseConflicts).toBe("merge");
+    expect(port.forcePushRelease).toBeUndefined();
+  });
+});
