@@ -143,6 +143,56 @@ describe("opening and closing the release pull request", () => {
     ]);
   });
 
+  it("given labels to add, when the release PR opens, then gh makes each one missing and opens the PR with them", async () => {
+    const gh = fakeGh()
+      .seed("label create type: chore", {
+        status: 1,
+        stderr: 'label with name "type: chore" already exists',
+      })
+      .seed(
+        "pr view",
+        '{"number":24,"url":"https://github.com/acme/app/pull/24","headRefOid":"abc123"}',
+      );
+
+    await hostOn(gh).createPr({
+      base: "main",
+      head: "h",
+      title: "t",
+      body: "b",
+      labels: ["type: chore", "release"],
+    });
+
+    expect(gh.args.slice(0, 3)).toEqual([
+      ["label", "create", "type: chore", "--color", "ededed"],
+      ["label", "create", "release", "--color", "ededed"],
+      [
+        "pr",
+        "create",
+        "--base",
+        "main",
+        "--head",
+        "h",
+        "--title",
+        "t",
+        "--body",
+        "b",
+        "--label",
+        "type: chore",
+        "--label",
+        "release",
+      ],
+    ]);
+  });
+
+  it("given GitHub refuses a label, when the release PR opens, then it fails saying why and no PR is opened", async () => {
+    const gh = fakeGh().seed("label create", { status: 1, stderr: "HTTP 403: Forbidden" });
+
+    await expect(
+      hostOn(gh).createPr({ base: "main", head: "h", title: "t", body: "b", labels: ["l"] }),
+    ).rejects.toThrow("gh label create exited with 1: HTTP 403: Forbidden");
+    expect(gh.args).toHaveLength(1);
+  });
+
   it("given a stale release PR, when it is closed, then gh closes it leaving the comment that says why", async () => {
     const gh = fakeGh();
 

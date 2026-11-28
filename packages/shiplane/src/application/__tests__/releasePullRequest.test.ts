@@ -153,6 +153,27 @@ describe("opening the release pull request", () => {
     expect(prs?.map(({ number }) => number)).toEqual([1800]);
   });
 
+  it("given prLabels in the config, when the release opens, then its PR carries those labels", async () => {
+    const { context, host, prompter } = setUp();
+    context.release.prLabels = ["type: chore"];
+    prompter.answer(true);
+
+    await openReleasePr(context, await prepareRelease(context, new Set(["api", "admin"])));
+
+    expect(host.received).toEqual([
+      expect.objectContaining({ type: "pr", labels: ["type: chore"] }),
+    ]);
+  });
+
+  it("given no prLabels, when the release opens, then its PR carries no label", async () => {
+    const { context, host, prompter } = setUp();
+    prompter.answer(true);
+
+    await openReleasePr(context, await prepareRelease(context, new Set(["api", "admin"])));
+
+    expect(host.received).toEqual([expect.not.objectContaining({ labels: expect.anything() })]);
+  });
+
   it("given api and admin released together, when the release opens, then one commit holds every changed file", async () => {
     const { context, source, prompter } = setUp();
     const changed = [
