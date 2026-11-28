@@ -18,6 +18,10 @@ interface HostState {
   pullRequests: Record<number, LinkedPr>;
   /** `owner/name#123` → the text of its comments. */
   comments: Record<string, string[]>;
+  /** Pull requests the host can no longer merge cleanly. */
+  conflicting: number[];
+  /** Whether a pull request conflicts, one per check; the last one stays. Wins over `conflicting`. */
+  conflictChecks: Record<number, boolean[]>;
 }
 
 export type HostEvent =
@@ -47,6 +51,7 @@ const issueOf = ({ url, number }: OpenPr): IssueRef => ({
 export class CodeHostFake implements CodeHostPort {
   readonly label = "Fake Host";
   closeLine = (pr: OpenPr) => `fake-host close ${pr.number}`;
+  checkoutLine = (pr: OpenPr) => `fake-host checkout ${pr.number}`;
 
   private state: HostState = {
     openPrs: [],
@@ -57,6 +62,8 @@ export class CodeHostFake implements CodeHostPort {
     nextPrNumber: 1800,
     pullRequests: {},
     comments: {},
+    conflicting: [],
+    conflictChecks: {},
   };
 
   readonly received: HostEvent[] = [];
@@ -120,6 +127,14 @@ export class CodeHostFake implements CodeHostPort {
     const [state = "OPEN", ...rest] = states;
     if (rest.length > 0) this.state.prStates[pr.number] = rest;
     return Promise.resolve(state);
+  };
+
+  conflicts = (pr: OpenPr) => {
+    const checks = this.state.conflictChecks[pr.number];
+    if (!checks) return Promise.resolve(this.state.conflicting.includes(pr.number));
+    const [now = false, ...rest] = checks;
+    if (rest.length > 0) this.state.conflictChecks[pr.number] = rest;
+    return Promise.resolve(now);
   };
 
   mergeMethods = () => Promise.resolve(this.state.merges);

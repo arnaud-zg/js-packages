@@ -73,6 +73,28 @@ describe("Feature: waiting for a release PR to merge, with keys to act on it", (
     expect(waits).toEqual(["Waiting for #12 to be approved and merged do"]);
   });
 
+  it("given a release PR the host can no longer merge, when waiting in a terminal, then no merge key is offered, so no merge can fail", async () => {
+    // given
+    const { context, host, output, prompter } = setUp();
+    host.seed({ prStates: { 12: ["OPEN", "CLOSED"] }, conflicting: [12] });
+    const waits: string[] = [];
+    Object.assign(prompter, {
+      waitForKey: (message: string, _ms: number, keys: string[]) => {
+        waits.push(`${message} ${keys.join("")}`);
+        return Promise.resolve(null);
+      },
+    });
+
+    // when
+    await waitForMerge(context, PR);
+
+    // then
+    expect(waits).toEqual(["Waiting for #12 to merge do"]);
+    expect(output.text).toContain(
+      "#12 can no longer merge: leave with Ctrl-C and run shiplane to fix it.",
+    );
+  });
+
   it("given the person presses d then o, when waiting, then the diff and the PR page open in turn", async () => {
     // given
     const { context, host, prompter, opened } = setUp();

@@ -129,6 +129,19 @@ export const releasePrGroups = (
     .map((group) => bumps.filter(({ app }) => group.has(app)));
 };
 
+/**
+ * The first two release PRs that bump a unit in common, by their place, or null: each PR is
+ * versioned on its own, so two that share one would conflict once the first merges.
+ */
+export const firstOverlap = (bumped: readonly (readonly string[])[]): [number, number] | null => {
+  for (let left = 0; left < bumped.length; left++) {
+    for (let right = left + 1; right < bumped.length; right++) {
+      if (bumped[left]?.some((unit) => bumped[right]?.includes(unit))) return [left, right];
+    }
+  }
+  return null;
+};
+
 /** Whether a title still fits once a squash merge appends its PR number. */
 export const titleFits = (title: string) => title.length <= MAX_TITLE;
 
