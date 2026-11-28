@@ -299,16 +299,6 @@ export type FixHow =
       forcePushRelease: (branch: string, expected: string) => Promise<void>;
     };
 
-/** The way this repository fixes a release PR in place, or null when it cannot. */
-export const fixHowOf = ({ services }: ReleaseContext): FixHow | null => {
-  const { releaseConflicts, rebuildFrom, forcePushRelease, mergeKeeping } = services.sourceControl;
-  if (releaseConflicts === "rebuild")
-    return rebuildFrom && forcePushRelease
-      ? { kind: "rebuild", rebuildFrom, forcePushRelease }
-      : null;
-  return mergeKeeping ? { kind: "merge", mergeKeeping } : null;
-};
-
 /**
  * Versions `apps` again on the release PR's own branch, on top of main: the branch merges main
  * keeping main's files, the release is planned from there and written again, and a plain push

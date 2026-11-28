@@ -1,12 +1,14 @@
 import type { DeployPath } from "../domain/deploys";
 import type { OpenPr, ReleaseStep } from "../domain/releasePr";
 import type { ReleaseTag } from "../domain/tags";
+import type { Choice } from "../ports/terminal.port";
 import type { ReleaseContext } from "./context";
+import type { FixHow } from "./openReleasePr";
 import { nextStep, RELEASE_BRANCH_PREFIX } from "../domain/releasePr";
 import { plural } from "../domain/words";
 import { buildBeforeRelease } from "./buildBeforeRelease";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
-import { fixHowOf, mayVersion, openReleasePr, printSummary, versionAgain } from "./openReleasePr";
+import { mayVersion, openReleasePr, printSummary, versionAgain } from "./openReleasePr";
 import { pickScope } from "./pickScope";
 import { prepareRelease } from "./prepareRelease";
 import { MANIFEST } from "./readScope";
@@ -102,15 +104,146 @@ const releasedBy = async (context: ReleaseContext, pr: OpenPr): Promise<Set<stri
   );
 };
 
+type Fix = "merge" | "rebuild" | "replace" | "leave";
+type Fixable = OpenPr & { branch: string; head: string };
+
+/** Says why `pr` cannot merge: which PR went first, the files both changed, and that it is written again. */
+const explainConflict = async (
+  context: ReleaseContext,
+  { pr, merged }: { pr: OpenPr; merged: OpenPr },
+) => {
+  const { output, services } = context;
+  const { sourceControl } = services;
+  const { originMain } = await sourceControl.position();
+  const base =
+    pr.head && sourceControl.mergeBase ? await sourceControl.mergeBase(pr.head, originMain) : null;
+  const [ours, theirs] =
+    base && pr.head
+      ? await Promise.all([
+          sourceControl.diffNames(base, pr.head),
+          sourceControl.diffNames(base, originMain),
+        ])
+      : [[], []];
+  const both = ours.filter((file) => theirs.includes(file));
+  output.line();
+  output.line(
+    `  ${paint(["bold", "yellow"], "!")} ${paint("bold", `#${pr.number} can no longer merge: #${merged.number} merged first and changed the same files.`)}`,
+  );
+  if (both.length > 0) output.line(`      both changed  ${both.join(", ")}`);
+  output.line(
+    paint(
+      "dim",
+      `      shiplane wrote every file in #${pr.number} (versions, changelogs, changesets), so it can write them again from main.`,
+    ),
+  );
+  output.line();
+};
+
+/** What the person can pick for `pr`, merge first: a rebuild only where force pushes are allowed. */
+const fixChoices = (
+  pr: OpenPr,
+  { fixable, rebuild, dropped }: { fixable: Fixable | null; rebuild: boolean; dropped: number },
+): Choice<Fix>[] => [
+  ...(fixable
+    ? [
+        {
+          value: "merge" as const,
+          label: "Merge main into it, then version it again",
+          hint: "same PR, a plain push, its commits stay",
+        },
+      ]
+    : []),
+  ...(fixable && rebuild
+    ? [
+        {
+          value: "rebuild" as const,
+          label: "Rebuild it from main, then version it again",
+          hint: `same PR, force-pushes ${fixable.branch} only, drops ${plural(dropped, "commit")}`,
+        },
+      ]
+    : []),
+  {
+    value: "replace",
+    label: "Replace it with a new release PR",
+    hint: `closes #${pr.number}, opens one versioned from main`,
+  },
+  { value: "leave", label: "Leave it as it is", hint: "fix it yourself, then run shiplane" },
+];
+
+/** Lays out the force push and asks for it, no by default; never answered by --yes. */
+const confirmForcePush = async (
+  context: ReleaseContext,
+  { pr, subjects }: { pr: Fixable; subjects: readonly string[] },
+) => {
+  const { output, prompter, services } = context;
+  const from = await services.sourceControl.defaultBranch();
+  output.line();
+  output.line(
+    `  ${paint(["bold", "yellow"], "!")} ${paint("bold", "Force push, this branch only:")}`,
+  );
+  output.line(`      branch    ${pr.branch}  (#${pr.number})`);
+  output.line(
+    `      drops     ${plural(subjects.length, "commit")} main does not have: ${subjects.join("; ")}`,
+  );
+  output.line(`      new base  origin/${from}`);
+  output.line(`      guard     refused if origin's branch moved off ${pr.head.slice(0, 7)}`);
+  output.line();
+  const yes = await prompter.confirm(`Force-push ${pr.branch}, and only it?`, false);
+  if (!yes) output.line(paint("dim", "  Not force-pushed."));
+  return yes;
+};
+
+/** The fix for `pr`: asked in a terminal; with --yes the one that never force-pushes; else none. */
+const pickFix = async (
+  context: ReleaseContext,
+  { pr, fixable, rebuild }: { pr: OpenPr; fixable: Fixable | null; rebuild: boolean },
+): Promise<Fix> => {
+  const { output, prompter, options, services } = context;
+  if (options.yes || !prompter.interactive) {
+    if (!options.yes) {
+      output.line(
+        paint(
+          "yellow",
+          `Not a terminal: left #${pr.number}. Run shiplane in a terminal to pick a fix, or with --yes to merge main into it.`,
+        ),
+      );
+      return "leave";
+    }
+    output.line(
+      fixable
+        ? `--yes: merging main into #${pr.number}, the fix that never force-pushes.`
+        : `--yes: replacing #${pr.number} with a release versioned from main, as its branch is not known.`,
+    );
+    return fixable ? "merge" : "replace";
+  }
+  const { originMain } = await services.sourceControl.position();
+  const subjects = fixable
+    ? (await services.sourceControl.commitsBetween(originMain, fixable.head)).map(
+        ({ subject }) => subject,
+      )
+    : [];
+  let offerRebuild = rebuild;
+  for (;;) {
+    const picked = await prompter.select<Fix>(
+      `How should #${pr.number} be fixed?`,
+      fixChoices(pr, { fixable, rebuild: offerRebuild, dropped: subjects.length }),
+      fixable ? "merge" : "replace",
+    );
+    if (!picked) return "leave";
+    if (picked !== "rebuild" || !fixable) return picked;
+    if (await confirmForcePush(context, { pr: fixable, subjects })) return "rebuild";
+    offerRebuild = false;
+  }
+};
+
 /**
- * The release PRs left once `merged` went in. One the host can no longer merge is versioned
- * again on its own branch, on top of main, and stays the same PR; a host or a checkout that
- * cannot do that replaces every PR left with one release versioned from main.
+ * The release PRs left once `merged` went in. For each one the host can no longer merge, the
+ * person is told why and picks the fix; "left" when they leave one as it is.
  */
 const fixConflicting = async (
   context: ReleaseContext,
   { merged, remaining, scope }: { merged: OpenPr; remaining: OpenPr[]; scope: ReadonlySet<string> },
-): Promise<{ context: ReleaseContext; prs: OpenPr[] } | null> => {
+): Promise<{ context: ReleaseContext; prs: OpenPr[] } | "left" | null> => {
   const { conflicts } = context.services.codeHost;
   if (!conflicts || remaining.length === 0) return { context, prs: remaining };
   const flags = await Promise.all(remaining.map((pr) => conflicts(pr).catch(() => false)));
@@ -118,20 +251,46 @@ const fixConflicting = async (
   if (blocked.length === 0) return { context, prs: remaining };
   let current = context;
   for (const pr of blocked) {
+    await explainConflict(current, { pr, merged });
+    const { sourceControl, codeHost } = current.services;
     const apps = await releasedBy(current, pr);
-    const how = fixHowOf(current);
-    // A force push only ever lands on a release PR's own branch, against the head read here.
-    const inPlace =
-      how && pr.branch && pr.head && apps.size > 0 && pr.branch.startsWith(RELEASE_BRANCH_PREFIX)
+    const fixable =
+      pr.branch && pr.head && apps.size > 0 && sourceControl.mergeKeeping && codeHost.editPr
         ? { ...pr, branch: pr.branch, head: pr.head }
         : null;
-    if (!how || !inPlace)
+    // A force push only ever lands on a release PR's own branch, against the head read here.
+    const rebuild = Boolean(
+      fixable?.branch.startsWith(RELEASE_BRANCH_PREFIX) &&
+      sourceControl.rebuildFrom &&
+      sourceControl.forcePushRelease,
+    );
+    const fix = await pickFix(current, { pr, fixable, rebuild });
+    if (fix === "leave") {
+      current.output.line(
+        paint("dim", `  Left #${pr.number} as it is. Fix it, or run shiplane again to pick a fix.`),
+      );
+      return "left";
+    }
+    if (fix === "replace" || !fixable)
       return replaceAfterConflict(current, { merged, remaining, blocked, scope });
+    const how: FixHow | null =
+      fix === "rebuild" && sourceControl.rebuildFrom && sourceControl.forcePushRelease
+        ? {
+            kind: "rebuild",
+            rebuildFrom: sourceControl.rebuildFrom,
+            forcePushRelease: sourceControl.forcePushRelease,
+          }
+        : sourceControl.mergeKeeping
+          ? { kind: "merge", mergeKeeping: sourceControl.mergeKeeping }
+          : null;
+    if (!how) return replaceAfterConflict(current, { merged, remaining, blocked, scope });
     current.progress.say(
       "thinking",
-      `↻ Release #${pr.number} conflicts with #${merged.number}, merged before it: ${how.kind === "rebuild" ? "rebuilding it from main" : "versioning it again on top of main"}.`,
+      how.kind === "rebuild"
+        ? `↻ Rebuilding #${pr.number} from main, then versioning it again`
+        : `↻ Merging main into #${pr.number}, then versioning it again`,
     );
-    const fresh = await versionAgain(current, { pr: inPlace, apps, how });
+    const fresh = await versionAgain(current, { pr: fixable, apps, how });
     if (!fresh) return null;
     current = fresh;
   }
@@ -305,6 +464,7 @@ export const releaseToEntry = async (
     }
     progress.say("happy", `${paint("green", "✓")} Release PR #${pr.number} merged`);
     const next = await fixConflicting(current, { merged: pr, remaining, scope: picked.scope });
+    if (next === "left") return true;
     if (!next) return false;
     current = next.context;
     queue = next.prs;

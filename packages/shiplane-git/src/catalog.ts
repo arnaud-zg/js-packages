@@ -25,6 +25,12 @@ export const catalog: readonly CatalogEntry[] = [
         .array(z.number())
         .optional()
         .describe("How long to wait before each new try of a push the network dropped, in ms"),
+      allowReleaseForcePush: z
+        .boolean()
+        .optional()
+        .describe(
+          "Offers, for a release PR that conflicts, to rebuild its branch from main and force-push that one branch; asked and confirmed each time, never with --yes",
+        ),
     }),
     make: (options) => gitSourceControl(options),
   }),

@@ -81,6 +81,10 @@
                             "items": {
                               "type": "number"
                             }
+                          },
+                          "allowReleaseForcePush": {
+                            "description": "Offers, for a release PR that conflicts, to rebuild its branch from main and force-push that one branch; asked and confirmed each time, never with --yes",
+                            "type": "boolean"
                           }
                         },
                         "required": []
@@ -1006,6 +1010,10 @@
                                             "items": {
                                               "type": "number"
                                             }
+                                          },
+                                          "allowReleaseForcePush": {
+                                            "description": "Offers, for a release PR that conflicts, to rebuild its branch from main and force-push that one branch; asked and confirmed each time, never with --yes",
+                                            "type": "boolean"
                                           }
                                         },
                                         "required": []

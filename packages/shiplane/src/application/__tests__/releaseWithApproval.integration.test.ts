@@ -240,13 +240,13 @@ describe("Feature: a release PR conflicts once another one merged", () => {
   const HOW = "How should #13 be fixed?";
   const FORCE = `Force-push ${BRANCH_13}, and only it?`;
 
-  /** #12 and #13 open from one run; #12 merges, then GitHub can no longer merge #13. */
+  /** #12 and #13 open from one run; #12 merges, then the host can no longer merge #13. */
   const conflicted = (
     world: ReturnType<typeof setUp>,
     { pr = PR_13, then = ["MERGED"] }: { pr?: typeof PR_13; then?: ("OPEN" | "MERGED")[] } = {},
   ) => {
     world.host.seed({
-      openPrs: [OPEN_12, { branch: pr.branch, pr }],
+      openPrs: [OPEN_12, { branch: BRANCH_13, pr }],
       prStates: { 12: ["MERGED"], 13: then, 1800: ["MERGED"] },
       conflicting: [13],
     });
@@ -317,7 +317,7 @@ describe("Feature: a release PR conflicts once another one merged", () => {
     it("given the person picks replace, when shiplane fixes #13, then a release versioned from main replaces it and #13 closes pointing to it", async () => {
       // given
       const world = conflicted(setUp());
-      world.prompter.answer("replace");
+      world.prompter.answer("replace", "minor");
 
       // when
       await releaseToEntry(world.context);
