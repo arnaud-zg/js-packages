@@ -32,7 +32,6 @@ export type HostEvent =
       head: string;
       title: string;
       body: string;
-      label: string;
     }
   | { type: "merge"; pr: OpenPr; method: MergeMethod }
   | { type: "close"; pr: OpenPr; comment: string }
@@ -92,7 +91,7 @@ export class CodeHostFake implements CodeHostPort {
     return this;
   }
 
-  createPr = (pr: { base: string; head: string; title: string; body: string; label: string }) => {
+  createPr = (pr: { base: string; head: string; title: string; body: string }) => {
     if (this.createError) return Promise.reject(this.createError);
     const number = this.state.nextPrNumber++;
     const created = {

@@ -143,7 +143,6 @@ describe("opening and closing the release pull request", () => {
     ]);
   });
 
-
   it("given a stale release PR, when it is closed, then gh closes it leaving the comment that says why", async () => {
     const gh = fakeGh();
 

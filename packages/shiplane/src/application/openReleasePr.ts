@@ -308,7 +308,6 @@ const openOne = async (
             shipsOnMerge(context, prepared),
             whereTo(context, prepared),
           ),
-        label: "type: chore",
       });
       return created.pr;
     }),

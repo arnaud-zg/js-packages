@@ -19,13 +19,7 @@ export interface CodeHostPort {
   checkoutLine?: (pr: OpenPr) => string;
   /** Open pull requests whose branch starts with the prefix, oldest first. */
   openPrsFrom: (branchPrefix: string) => Promise<OpenPr[]>;
-  createPr: (pr: {
-    base: string;
-    head: string;
-    title: string;
-    body: string;
-    label: string;
-  }) => Promise<OpenPr>;
+  createPr: (pr: { base: string; head: string; title: string; body: string }) => Promise<OpenPr>;
   prState: (pr: OpenPr) => Promise<"OPEN" | "MERGED" | "CLOSED">;
   /** True once the host cannot merge the pull request cleanly; a host that cannot tell omits it. */
   conflicts?: (pr: OpenPr) => Promise<boolean>;

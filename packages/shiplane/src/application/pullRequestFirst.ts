@@ -43,7 +43,6 @@ export const pullRequestFirst = async (
         head: request.branch,
         title: request.title,
         body: request.body,
-        label: "type: chore",
       });
       return created.pr;
     }),
