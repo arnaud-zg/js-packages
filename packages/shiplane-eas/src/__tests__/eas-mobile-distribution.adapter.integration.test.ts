@@ -533,6 +533,31 @@ describe("shipping the mobile app to preview", () => {
 });
 
 describe("promoting the mobile app to production", () => {
+  it("given preview validated a new native layer, when production ships through Fake CI, then the build is dispatched on main, where the promotion moved its version", async () => {
+    const { context, ci, host, source, prompter } = setUp({
+      local: "fp-new",
+      builds: {
+        production: [
+          build("ios", "production", { appVersion: "0.1.114", fingerprint: { hash: "fp-old" } }),
+        ],
+      },
+    });
+    source.seed({ tags: { "expo@0.1.115": "tag-expo" }, diffs: { "tag-expo..head-1": [] } });
+    host.seed({ prStates: { 1800: ["MERGED"] } });
+    prompter.answer("production", true, "ci", true);
+
+    await shipTo(context, "production", { scope: new Set(["expo"]) });
+
+    expect(ci.received).toEqual([
+      {
+        type: "dispatch",
+        workflow: "ship.yml",
+        ref: "main",
+        inputs: { units: "expo", environment: "production" },
+      },
+    ]);
+  });
+
   it("given preview validated a new native layer, when production ships, then a PR moves production's version first and the build follows its merge", async () => {
     const {
       context,
@@ -551,7 +576,7 @@ describe("promoting the mobile app to production", () => {
     });
     source.seed({ tags: { "expo@0.1.115": "tag-expo" }, diffs: { "tag-expo..head-1": [] } });
     host.seed({ prStates: { 1800: ["MERGED"] } });
-    prompter.answer("production", true, true);
+    prompter.answer("production", true, "local", true);
 
     await shipTo(context, "production", { scope: new Set(["expo"]) });
 
