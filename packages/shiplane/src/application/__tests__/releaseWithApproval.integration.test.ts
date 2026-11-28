@@ -227,3 +227,223 @@ describe("Feature: main moved while the release PR waited", () => {
     });
   });
 });
+
+describe("Feature: a release PR goes out of date", () => {
+  const PR_13 = { number: 13, url: "https://host.test/acme/repo/pull/13", head: "pr13" };
+  const OPEN_13 = { branch: "shiplane/release-2026-10-11-0900-api", pr: PR_13 };
+  const HOW = "#13";
+
+  /** #12 and #13 open from one run; #12 merges, then the host can no longer merge #13. */
+  const conflicted = (
+    world: ReturnType<typeof setUp>,
+    { onBranch = [{ subject: "chore(api): release v0.1.0", files: [] }] } = {},
+  ) => {
+    world.host.seed({
+      openPrs: [OPEN_12, OPEN_13],
+      prStates: { 12: ["MERGED"], 1800: ["MERGED"] },
+      conflicting: [13],
+    });
+    world.source.seed({
+      mergeBases: { "pr13...head": "base13" },
+      diffs: {
+        "base13..pr13": ["apps/api/CHANGELOG.md", "apps/api/package.json"],
+        "base13..head": ["apps/api/CHANGELOG.md", "apps/web/src/home.tsx"],
+      },
+      commits: { "head..pr13": onBranch },
+    });
+    return world;
+  };
+  const closed = (world: ReturnType<typeof setUp>) =>
+    world.host.received.filter(({ type }) => type === "close");
+
+  describe("Scenario: shiplane says why and asks", () => {
+    it("given #13 conflicting once #12 merged, when shiplane stops on it, then it names #12 and the files both changed, and offers to version it again first", async () => {
+      // given
+      const world = conflicted(setUp());
+      world.prompter.answer("leave");
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(world.output.text).toContain(
+        "! #13 is out of date: #12 merged first and changed the same files.",
+      );
+      expect(world.output.text).toContain("both changed  apps/api/CHANGELOG.md");
+      expect(world.output.text).toContain(
+        "#13 only holds what shiplane wrote, so it can be written again from main.",
+      );
+      expect(world.prompter.initials[HOW]).toBe("again");
+      expect(world.prompter.choices[HOW]).toEqual([
+        {
+          value: "again",
+          label: "Version it again from main",
+          hint: "opens a new PR, closes #13 (its branch is kept)",
+        },
+        { value: "leave", label: "Leave it", hint: "you fix #13 by hand" },
+      ]);
+    });
+
+    it("given the person picks to version it again, when shiplane runs it, then a new PR versioned from main opens, #13 closes pointing to it, and the run carries on with it", async () => {
+      // given
+      const world = conflicted(setUp());
+      world.prompter.answer("again", "minor");
+
+      // when
+      const ok = await releaseToEntry(world.context);
+
+      // then
+      expect(ok).toBe(true);
+      expect(opened(world)).toHaveLength(1);
+      const [close] = closed(world);
+      expect(close).toMatchObject({ pr: PR_13 });
+      const comment = close && "comment" in close ? close.comment : "";
+      expect(comment).toContain("Replaced by #1800");
+      expect(comment).toContain("Its branch is kept");
+      expect(world.source.received).toContainEqual({ type: "pull" });
+      expect(world.output.text).toContain("Release PR #1800 merged");
+    });
+
+    it("given the person leaves it, when shiplane stops, then nothing opens or closes and it says #13 has to be fixed by hand, how, and what the next run does", async () => {
+      // given
+      const world = conflicted(setUp());
+      world.prompter.answer("leave");
+
+      // when
+      const ok = await releaseToEntry(world.context);
+
+      // then
+      expect(ok).toBe(true);
+      expect(opened(world)).toHaveLength(0);
+      expect(closed(world)).toHaveLength(0);
+      expect(world.output.lines).toEqual(
+        expect.arrayContaining([
+          "  ○ Left #13. It has to be fixed by hand:",
+          "      fake-host checkout 13 && git merge origin/main",
+          "      fix the conflicts, commit, git push",
+          "    Then run shiplane: it sees #13 fixed and offers to merge it.",
+        ]),
+      );
+    });
+
+    it("given --yes, when #13 conflicts, then nothing is asked and it is versioned again from main, saying so", async () => {
+      // given
+      const world = conflicted(setUp({ interactive: false, yes: true }));
+
+      // when
+      const ok = await releaseToEntry(world.context);
+
+      // then
+      expect(ok).toBe(true);
+      expect(world.prompter.asked).not.toContain(HOW);
+      expect(world.output.text).toContain(
+        "--yes: versioning #13 again from main as a new PR; nothing existing is overwritten.",
+      );
+      expect(closed(world)).toHaveLength(1);
+    });
+
+    it("given no terminal and no --yes, when #13 conflicts, then it is left, with how to fix it", async () => {
+      // given
+      const world = conflicted(setUp({ interactive: false }));
+
+      // when
+      const ok = await releaseToEntry(world.context);
+
+      // then
+      expect(ok).toBe(true);
+      expect(world.output.text).toContain("Not a terminal: nothing changed.");
+      expect(world.output.text).toContain("○ Left #13. It has to be fixed by hand:");
+      expect(closed(world)).toHaveLength(0);
+    });
+  });
+
+  describe("Scenario: nothing is written unless it is safe", () => {
+    it("given a commit on #13 shiplane did not make, when the person picks to version it again, then nothing opens or closes and that commit is named", async () => {
+      // given
+      const world = conflicted(setUp(), {
+        onBranch: [
+          { subject: "chore(api): release v0.1.0", files: [] },
+          { subject: "docs: reword the api notes", files: [] },
+        ],
+      });
+      world.prompter.answer("again");
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(world.output.text).toContain(
+        "✗ #13 has a commit shiplane didn't make: docs: reword the api notes",
+      );
+      expect(world.output.text).toContain("Nothing changed.");
+      expect(opened(world)).toHaveLength(0);
+      expect(closed(world)).toHaveLength(0);
+    });
+
+    it("given main already released all #13 held, when the person picks to version it again, then nothing opens and it says to close #13", async () => {
+      // given
+      const world = conflicted(setUp());
+      world.versioning.seed({ pending: [], plan: planFrom([], { "@acme/api": "0.0.1" }) });
+      world.prompter.answer("again");
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(world.output.text).toContain(
+        "○ #13 has nothing left to release: main already has it. Close #13.",
+      );
+      expect(opened(world)).toHaveLength(0);
+      expect(closed(world)).toHaveLength(0);
+    });
+  });
+
+  describe("Scenario: a later run says where #13 stands", () => {
+    it("given #13 fixed by hand, when shiplane runs again, then it says #13 merges cleanly and waits for its merge", async () => {
+      // given
+      const world = setUp({ interactive: false, yes: true });
+      world.host.seed({ openPrs: [OPEN_13], prStates: { 13: ["MERGED"] } });
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(world.output.text).toContain("↻ #13 merges cleanly: ready to merge.");
+      expect(world.output.text).toContain("Release PR #13 merged");
+    });
+
+    it("given #13 still conflicting, when shiplane runs again, then it stops on it with the same question", async () => {
+      // given
+      const world = setUp();
+      world.host.seed({ openPrs: [OPEN_13], conflicting: [13] });
+      world.prompter.answer("leave");
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(world.output.text).toContain(
+        "! #13 is out of date: it can no longer merge with main.",
+      );
+      expect(world.prompter.asked).toContain(HOW);
+    });
+
+    it("given only other release PRs merged since #13 opened, when shiplane runs again, then #13 is not out of date", async () => {
+      // given
+      const world = setUp({ interactive: false, yes: true });
+      world.host.seed({ openPrs: [OPEN_13], prStates: { 13: ["MERGED"] } });
+      world.source.seed({
+        commits: {
+          "pr13..head": [{ subject: "chore(stay-fast): release v0.2.0 (#2509)", files: [] }],
+        },
+      });
+
+      // when
+      await releaseToEntry(world.context);
+
+      // then
+      expect(opened(world)).toHaveLength(0);
+      expect(world.output.text).toContain("Release PR #13 merged");
+    });
+  });
+});
