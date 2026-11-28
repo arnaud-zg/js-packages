@@ -247,6 +247,7 @@ describe("rehearsing a release against a code host held in memory", () => {
       number: 1800,
       url: "https://host.test/acme/repo/pull/1800",
       head: "sha-1800",
+      branch: "release/a",
     });
   });
 

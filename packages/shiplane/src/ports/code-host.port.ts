@@ -28,6 +28,8 @@ export interface CodeHostPort {
   /** True once the host cannot merge the pull request cleanly; a host that cannot tell omits it. */
   conflicts?: (pr: OpenPr) => Promise<boolean>;
   closePr: (pr: OpenPr, comment: string) => Promise<void>;
+  /** Replaces a pull request's title and body; a host that cannot omits it. */
+  editPr?: (pr: OpenPr, content: { title: string; body: string }) => Promise<void>;
   mergeMethods: () => Promise<MergeMethods>;
   merge: (pr: OpenPr, method: MergeMethod) => Promise<void>;
   showDiff: (pr: OpenPr) => Promise<void>;

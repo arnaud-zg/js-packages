@@ -132,7 +132,12 @@ describe("opening and closing the release pull request", () => {
       label: "type: chore",
     });
 
-    expect(pr).toEqual({ number: 24, url: "https://github.com/acme/app/pull/24", head: "abc123" });
+    expect(pr).toEqual({
+      number: 24,
+      url: "https://github.com/acme/app/pull/24",
+      head: "abc123",
+      branch: "shiplane/release-x",
+    });
     expect(gh.args).toEqual([
       ["label", "create", "type: chore", "--color", "ededed"],
       [

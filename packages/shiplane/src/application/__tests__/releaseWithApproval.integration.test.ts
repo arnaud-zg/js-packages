@@ -275,6 +275,31 @@ describe("Feature: a release PR conflicts once another one merged", () => {
       expect(world.output.text).toContain("Release PR #13 merged");
     });
 
+    it("given #13 conflicting and a host that does not name its branch, when #12 merges, then a release versioned from main replaces #13, which closes pointing to it", async () => {
+      // given
+      const world = setUp({ interactive: false, yes: true });
+      const unnamed = { number: 13, url: PR_13.url, head: PR_13.head };
+      world.host.seed({
+        openPrs: [OPEN_12, { branch: BRANCH_13, pr: unnamed }],
+        prStates: { 12: ["MERGED"], 1800: ["MERGED"] },
+        conflicting: [13],
+      });
+
+      // when
+      const ok = await releaseToEntry(world.context);
+
+      // then
+      expect(ok).toBe(true);
+      expect(world.output.text).toContain(
+        "↻ Release #13 conflicts with #12, merged before it: replacing it from main.",
+      );
+      const close = world.host.received.find(({ type }) => type === "close");
+      expect(close).toMatchObject({ pr: unnamed });
+      const comment = close && "comment" in close ? close.comment : "";
+      expect(comment).toContain("#12 merged first and changed the same files");
+      expect(comment).toContain("Replaced by #1800");
+    });
+
     it("given #12 and #13 open from one run, when #12 merges and #13 still merges cleanly, then #13 is kept and waited on", async () => {
       // given
       const world = setUp({ interactive: false, yes: true });

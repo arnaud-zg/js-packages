@@ -42,6 +42,11 @@ export interface SourceControlPort {
     options?: { skipHooks?: boolean },
   ) => Promise<void>;
   push: (branch: string) => Promise<void>;
+  /**
+   * Switches to `branch` as origin holds it and starts a merge of origin's `base` whose files are
+   * all `base`'s: nothing to resolve, and the next commit has both as parents.
+   */
+  mergeKeeping?: (branch: string, base: string) => Promise<void>;
   pull: () => Promise<void>;
   tag: (name: string, sha: string, message: string) => Promise<void>;
   pushTags: (names: string[]) => Promise<void>;

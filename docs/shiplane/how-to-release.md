@@ -143,15 +143,19 @@ Find its run with `gh run list --limit 5` and rerun it from GitHub.
 
 A run that opens several release PRs can bump one app in two of them, such as an app a shared
 package moves. Once the first merges, GitHub cannot merge the second. After each merge, shiplane
-asks the host, and when a PR left can no longer merge it pulls main and replaces every PR left with
-one versioned from there:
+asks the host, and fixes a PR that can no longer merge on its own branch, the same PR:
+
+1. it merges main into the branch keeping main's files, so nothing is left to resolve: a release
+   branch holds only versions, changelogs and changesets, all generated;
+2. it versions the apps that PR released again, on top of what main already released;
+3. it commits, pushes (a fast-forward, never a force push) and updates the PR's title and body.
 
 ```
-  ↻ Release #13 conflicts with #12, merged before it: replacing it from main.
-  ✓ Opened #14  ✓ Closed #13, with a comment pointing to it
+  ↻ Release #13 conflicts with #12, merged before it: versioning it again on top of main.
 ```
 
-The run then waits on the replacement, as on any release PR. Nothing to resolve by hand.
+The run then waits on the same PR. A host that cannot edit a PR, or one that does not say its
+branch, gets the PRs left replaced by one release versioned from main instead.
 
 ### A mobile build failed and main moved on
 

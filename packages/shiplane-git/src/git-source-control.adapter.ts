@@ -150,6 +150,13 @@ const gitSource = ({
     push: async (branch) => {
       await network([...PUSH, "-u", "origin", branch]);
     },
+    mergeKeeping: async (branch, base) => {
+      await network(["fetch", "--quiet", "origin", branch, base]);
+      await must(["switch", "--quiet", "-C", branch, `origin/${branch}`]);
+      // A release branch holds only generated files: main's win, the release writes its own again.
+      await must(["merge", "--quiet", "--no-ff", "--no-commit", "-s", "ours", `origin/${base}`]);
+      await must(["read-tree", "-u", "--reset", `origin/${base}`]);
+    },
     pull: async () => {
       await network(["pull", "--quiet", "--ff-only"]);
     },

@@ -341,7 +341,7 @@ describe("versioning a release PR again once main moved under it", () => {
     const theirs = commitAll("chore(release): web 1.0.1", other);
     git(["push", "--quiet", "origin", "main"], other);
 
-    await port.mergeKeeping("release/web", "main");
+    await port.mergeKeeping?.("release/web", "main");
 
     expect(git(["rev-parse", "--abbrev-ref", "HEAD"], root)).toBe("release/web");
     expect(read("CHANGELOG.md")).toBe("## 1.0.1\n");

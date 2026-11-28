@@ -289,3 +289,66 @@ const openOne = async (
   ]);
   return done && created.pr ? created.pr : null;
 };
+
+/**
+ * Versions `apps` again on the release PR's own branch, on top of main: the branch merges main
+ * keeping main's files, the release is planned from there and written again, and a plain push
+ * updates the same PR. The context read from main, or null when a step failed.
+ */
+export const versionAgain = async (
+  context: ReleaseContext,
+  { pr, apps }: { pr: OpenPr & { branch: string }; apps: ReadonlySet<string> },
+): Promise<ReleaseContext | null> => {
+  const { services } = context;
+  const { mergeKeeping } = services.sourceControl;
+  const { editPr } = services.codeHost;
+  if (!mergeKeeping || !editPr) return null;
+  const from = await services.sourceControl.defaultBranch();
+  const merged = await runSteps(context, [
+    {
+      label: `merge ${from} into ${pr.branch}, keeping ${from}'s files`,
+      run: () => mergeKeeping(pr.branch, from),
+    },
+  ]);
+  if (!merged) return null;
+  const fresh = { ...context, release: await context.load() };
+  const prepared = await prepareRelease(fresh, apps);
+  const kindOf: KindOf = (app) => {
+    const unit = fresh.release.units.find(({ name }) => name === app);
+    return unit && moduleOf(fresh, unit)?.kind;
+  };
+  const title = releaseTitle(prepared.bumps, kindOf);
+  const done = await runSteps(fresh, [
+    {
+      label: "versions and changelogs",
+      run: () =>
+        services.versioning.apply(prepared.added, prepared.split.waits, prepared.forced?.level),
+    },
+    ...Object.values(prepared.contributions).flatMap(({ writes }) => writes),
+    {
+      label: `commit "${title}"`,
+      run: async () =>
+        services.sourceControl.commit(
+          await services.sourceControl.changedFiles(),
+          title,
+          releaseCommitBody(prepared.bumps) || undefined,
+          { skipHooks: !titleFits(title) },
+        ),
+    },
+    pushStep(fresh, pr.branch),
+    {
+      label: `update #${pr.number}`,
+      run: () =>
+        editPr(pr, {
+          title,
+          body: releasePrBody(
+            prepared.bumps,
+            shipsOnMerge(fresh, prepared),
+            whereTo(fresh, prepared),
+          ),
+        }),
+    },
+    { label: `back to ${from}`, run: () => services.sourceControl.switchTo(from) },
+  ]);
+  return done ? fresh : null;
+};

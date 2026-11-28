@@ -6,9 +6,10 @@ import { nextStep, RELEASE_BRANCH_PREFIX } from "../domain/releasePr";
 import { plural } from "../domain/words";
 import { buildBeforeRelease } from "./buildBeforeRelease";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
-import { mayVersion, openReleasePr, printSummary } from "./openReleasePr";
+import { mayVersion, openReleasePr, printSummary, versionAgain } from "./openReleasePr";
 import { pickScope } from "./pickScope";
 import { prepareRelease } from "./prepareRelease";
+import { MANIFEST } from "./readScope";
 import { preflight } from "./requirements";
 import { hostLabel, listed, paint } from "./say";
 import { shipTo } from "./ship";
@@ -87,11 +88,26 @@ const conflictComment = (
     `Replaced by ${listed(replacement.map(({ number }) => `#${number}`))}, versioned from main after #${merged.number}. Please review that one.`,
   ].join("\n");
 
+/** The units a release PR versions: those whose manifest it changed since it left main. */
+const releasedBy = async (context: ReleaseContext, pr: OpenPr): Promise<Set<string>> => {
+  const { sourceControl } = context.services;
+  if (!pr.head || !sourceControl.mergeBase) return new Set();
+  const { originMain } = await sourceControl.position();
+  const base = await sourceControl.mergeBase(pr.head, originMain);
+  const files = base ? await sourceControl.diffNames(base, pr.head) : [];
+  return new Set(
+    context.release.units
+      .filter(({ dir }) => files.includes(`${dir}/${MANIFEST}`))
+      .map(({ name }) => name),
+  );
+};
+
 /**
- * The release PRs left once `merged` went in. When the host can no longer merge one, main is
- * pulled and a release versioned from it replaces them all, as its changelog covers each one.
+ * The release PRs left once `merged` went in. One the host can no longer merge is versioned
+ * again on its own branch, on top of main, and stays the same PR; a host or a checkout that
+ * cannot do that replaces every PR left with one release versioned from main.
  */
-const replaceConflicting = async (
+const fixConflicting = async (
   context: ReleaseContext,
   { merged, remaining, scope }: { merged: OpenPr; remaining: OpenPr[]; scope: ReadonlySet<string> },
 ): Promise<{ context: ReleaseContext; prs: OpenPr[] } | null> => {
@@ -100,6 +116,35 @@ const replaceConflicting = async (
   const flags = await Promise.all(remaining.map((pr) => conflicts(pr).catch(() => false)));
   const blocked = remaining.filter((_, index) => flags[index]);
   if (blocked.length === 0) return { context, prs: remaining };
+  let current = context;
+  for (const pr of blocked) {
+    const apps = await releasedBy(current, pr);
+    const inPlace =
+      pr.branch && apps.size > 0 && current.services.sourceControl.mergeKeeping
+        ? { ...pr, branch: pr.branch }
+        : null;
+    if (!inPlace) return replaceAfterConflict(current, { merged, remaining, blocked, scope });
+    current.progress.say(
+      "thinking",
+      `↻ Release #${pr.number} conflicts with #${merged.number}, merged before it: versioning it again on top of main.`,
+    );
+    const fresh = await versionAgain(current, { pr: inPlace, apps });
+    if (!fresh) return null;
+    current = fresh;
+  }
+  return { context: current, prs: remaining };
+};
+
+/** Every release PR left, replaced by one release versioned from main. */
+const replaceAfterConflict = async (
+  context: ReleaseContext,
+  {
+    merged,
+    remaining,
+    blocked,
+    scope,
+  }: { merged: OpenPr; remaining: OpenPr[]; blocked: OpenPr[]; scope: ReadonlySet<string> },
+): Promise<{ context: ReleaseContext; prs: OpenPr[] } | null> => {
   const one = blocked.length === 1;
   context.progress.say(
     "thinking",
@@ -256,7 +301,7 @@ export const releaseToEntry = async (
       return true;
     }
     progress.say("happy", `${paint("green", "✓")} Release PR #${pr.number} merged`);
-    const next = await replaceConflicting(current, { merged: pr, remaining, scope: picked.scope });
+    const next = await fixConflicting(current, { merged: pr, remaining, scope: picked.scope });
     if (!next) return false;
     current = next.context;
     queue = next.prs;
