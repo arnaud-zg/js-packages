@@ -5,6 +5,8 @@ export interface OpenPr {
   url: string;
   /** The commit the PR's branch stands on, when the host says: main moving past it makes the PR stale. */
   head?: string;
+  /** The branch the PR merges from, when the host says. */
+  branch?: string;
 }
 
 /** Whether a release PR merges from the terminal, or waits for someone else to approve it. */

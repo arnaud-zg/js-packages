@@ -37,7 +37,8 @@ export type SourceEvent =
   | { type: "delete-remote"; branch: string }
   | { type: "delete-tag"; name: string }
   | { type: "worktree-add"; dir: string; ref: string }
-  | { type: "worktree-remove"; dir: string };
+  | { type: "worktree-remove"; dir: string }
+  | { type: "merge-keeping"; branch: string; base: string };
 
 /** A repository held in memory: seed what it contains, read back what it received. */
 export class SourceControlFake implements SourceControlPort {
@@ -126,6 +127,11 @@ export class SourceControlFake implements SourceControlPort {
   };
 
   push = (branch: string) => this.record({ type: "push", branch });
+
+  mergeKeeping = async (branch: string, base: string) => {
+    await this.record({ type: "merge-keeping", branch, base });
+    this.state.position = { ...this.state.position, branch };
+  };
 
   pull = () => this.record({ type: "pull" });
 

@@ -229,17 +229,28 @@ describe("Feature: main moved while the release PR waited", () => {
 });
 
 describe("Feature: a release PR conflicts once another one merged", () => {
-  const PR_13 = { number: 13, url: "https://host.test/acme/repo/pull/13", head: "pr13" };
-  const OPEN_13 = { branch: "shiplane/release-2026-10-11-0900-api", pr: PR_13 };
+  const BRANCH_13 = "shiplane/release-2026-10-11-0900-api";
+  const PR_13 = {
+    number: 13,
+    url: "https://host.test/acme/repo/pull/13",
+    head: "pr13",
+    branch: BRANCH_13,
+  };
+  const OPEN_13 = { branch: BRANCH_13, pr: PR_13 };
 
-  describe("Scenario: the conflicting PR is replaced from main", () => {
-    it("given #12 and #13 open from one run, when #12 merges and #13 can no longer merge, then a PR versioned from main replaces #13 and the release carries on with it", async () => {
+  describe("Scenario: the conflicting PR is versioned again on top of main", () => {
+    it("given #12 and #13 open from one run, when #12 merges and #13 can no longer merge, then #13 takes main's files, is versioned again on top and pushed, and the release carries on with it", async () => {
       // given
       const world = setUp({ interactive: false, yes: true });
       world.host.seed({
         openPrs: [OPEN_12, OPEN_13],
-        prStates: { 12: ["MERGED"], 1800: ["MERGED"] },
+        prStates: { 12: ["MERGED"], 13: ["MERGED"] },
         conflicting: [13],
+      });
+      world.source.seed({
+        mergeBases: { "pr13...head": "base13" },
+        diffs: { "base13..pr13": ["apps/api/package.json", "apps/api/CHANGELOG.md"] },
+        changed: ["apps/api/package.json", "apps/api/CHANGELOG.md"],
       });
 
       // when
@@ -248,18 +259,20 @@ describe("Feature: a release PR conflicts once another one merged", () => {
       // then
       expect(ok).toBe(true);
       expect(world.output.text).toContain(
-        "↻ Release #13 conflicts with #12, merged before it: replacing it from main.",
+        "↻ Release #13 conflicts with #12, merged before it: versioning it again on top of main.",
       );
-      const [replacement] = opened(world);
-      expect(replacement).toMatchObject({
-        body: expect.stringMatching(/^Replaces #13, which went out of date when main moved\./),
-      });
-      const close = world.host.received.find(({ type }) => type === "close");
-      expect(close).toMatchObject({ pr: PR_13 });
-      const comment = close && "comment" in close ? close.comment : "";
-      expect(comment).toContain("#12 merged first and changed the same files");
-      expect(comment).toContain("Replaced by #1800");
-      expect(world.output.text).toContain("Release PR #1800 merged");
+      const events = world.source.received.map(({ type }) => type);
+      const merged = events.indexOf("merge-keeping");
+      expect(world.source.received[merged]).toMatchObject({ branch: BRANCH_13, base: "main" });
+      expect(events.indexOf("commit")).toBeGreaterThan(merged);
+      expect(world.source.received).toContainEqual({ type: "push", branch: BRANCH_13 });
+      expect(world.versioning.applied.length).toBeGreaterThan(0);
+      expect(world.host.received).toContainEqual(
+        expect.objectContaining({ type: "edit", pr: PR_13 }),
+      );
+      expect(opened(world)).toHaveLength(0);
+      expect(world.host.received.some(({ type }) => type === "close")).toBe(false);
+      expect(world.output.text).toContain("Release PR #13 merged");
     });
 
     it("given #12 and #13 open from one run, when #12 merges and #13 still merges cleanly, then #13 is kept and waited on", async () => {
@@ -275,8 +288,8 @@ describe("Feature: a release PR conflicts once another one merged", () => {
 
       // then
       expect(ok).toBe(true);
-      expect(opened(world)).toHaveLength(0);
-      expect(world.host.received.some(({ type }) => type === "close")).toBe(false);
+      expect(world.source.received.some(({ type }) => type === "merge-keeping")).toBe(false);
+      expect(world.host.received.some(({ type }) => type === "edit")).toBe(false);
       expect(world.output.text).toContain("Release PR #13 merged");
     });
   });
