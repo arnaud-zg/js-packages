@@ -148,7 +148,6 @@ describe("opening the release pull request", () => {
         base: "main",
         head: expect.stringMatching(/^shiplane\/release-2026-10-12-\d{4}$/),
         title: "chore(release): api v0.0.2 and admin v0.2.0",
-        label: "type: chore",
       }),
     ]);
     expect(prs?.map(({ number }) => number)).toEqual([1800]);

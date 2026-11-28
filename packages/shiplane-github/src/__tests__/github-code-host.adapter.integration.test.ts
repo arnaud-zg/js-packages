@@ -112,7 +112,7 @@ describe("finding the release pull request already open", () => {
 });
 
 describe("opening and closing the release pull request", () => {
-  it("given a release ready to propose, when its PR opens, then gh makes the label, opens the PR with its title, body and label, and hands back its number, link and head", async () => {
+  it("given a release ready to propose, when its PR opens, then gh opens the PR with its title and body, no label, and hands back its number, link and head", async () => {
     const gh = fakeGh().seed(
       "pr view",
       '{"number":24,"url":"https://github.com/acme/app/pull/24","headRefOid":"abc123"}',
@@ -123,12 +123,10 @@ describe("opening and closing the release pull request", () => {
       head: "shiplane/release-x",
       title: "Release x",
       body: "Notes",
-      label: "type: chore",
     });
 
     expect(pr).toEqual({ number: 24, url: "https://github.com/acme/app/pull/24", head: "abc123" });
     expect(gh.args).toEqual([
-      ["label", "create", "type: chore", "--color", "ededed"],
       [
         "pr",
         "create",
@@ -140,21 +138,11 @@ describe("opening and closing the release pull request", () => {
         "Release x",
         "--body",
         "Notes",
-        "--label",
-        "type: chore",
       ],
       ["pr", "view", "shiplane/release-x", "--json", "number,url,headRefOid"],
     ]);
   });
 
-  it("given GitHub refuses the label, when the release PR opens, then it fails saying why and no PR is opened", async () => {
-    const gh = fakeGh().seed("label create", { status: 1, stderr: "HTTP 403: Forbidden" });
-
-    await expect(
-      hostOn(gh).createPr({ base: "main", head: "h", title: "t", body: "b", label: "l" }),
-    ).rejects.toThrow("gh label create exited with 1: HTTP 403: Forbidden");
-    expect(gh.args).toHaveLength(1);
-  });
 
   it("given a stale release PR, when it is closed, then gh closes it leaving the comment that says why", async () => {
     const gh = fakeGh();
