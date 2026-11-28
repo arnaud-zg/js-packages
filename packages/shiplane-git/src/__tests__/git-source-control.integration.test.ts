@@ -327,3 +327,32 @@ describe("undoing a release that failed", () => {
     expect(fs.existsSync(tree)).toBe(false);
   });
 });
+
+describe("versioning a release PR again once main moved under it", () => {
+  it("given a release branch and main changing the same changelog line, when the branch merges main keeping main's files, then nothing conflicts, the files are main's and the next commit pushes without force", async () => {
+    const { root, port, write, read, commitAll, teammate, onOrigin } = repository();
+    await port.createBranch("release/web");
+    write("CHANGELOG.md", "## 1.1.0\n");
+    const released = commitAll("chore(release): web 1.1.0");
+    await port.push("release/web");
+    await port.switchTo("main");
+    const other = teammate();
+    write("CHANGELOG.md", "## 1.0.1\n", other);
+    const theirs = commitAll("chore(release): web 1.0.1", other);
+    git(["push", "--quiet", "origin", "main"], other);
+
+    await port.mergeKeeping("release/web", "main");
+
+    expect(git(["rev-parse", "--abbrev-ref", "HEAD"], root)).toBe("release/web");
+    expect(read("CHANGELOG.md")).toBe("## 1.0.1\n");
+    write("CHANGELOG.md", "## 1.1.0\n\n## 1.0.1\n");
+    await port.commit(["CHANGELOG.md"], "chore(release): web 1.1.0");
+    await port.push("release/web");
+    const pushed = onOrigin("refs/heads/release/web");
+    expect(
+      git(["rev-list", "--parents", "-n", "1", pushed ?? ""], root)
+        .split(" ")
+        .slice(1),
+    ).toEqual([released, theirs]);
+  });
+});
