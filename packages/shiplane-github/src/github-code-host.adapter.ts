@@ -103,6 +103,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
   return {
     label: "GitHub",
     closeLine: ({ number }) => `gh pr close ${number}`,
+    checkoutLine: ({ number }) => `gh pr checkout ${number}`,
     openPrsFrom: async (branchPrefix) => {
       const prs = OpenPrsSchema.parse(
         await json([

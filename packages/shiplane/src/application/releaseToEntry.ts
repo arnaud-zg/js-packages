@@ -7,6 +7,7 @@ import { plural } from "../domain/words";
 import { buildBeforeRelease } from "./buildBeforeRelease";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
 import { mayVersion, openReleasePr, printSummary } from "./openReleasePr";
+import { settleReleasePrs } from "./outOfDate";
 import { pickScope } from "./pickScope";
 import { prepareRelease } from "./prepareRelease";
 import { preflight } from "./requirements";
@@ -17,51 +18,11 @@ import { missingTags, tagRelease } from "./tagRelease";
 import { destination, entry } from "./targets";
 import { waitForMerge } from "./waitForMerge";
 
-/** The commits main gained since a release PR's branch, or none when the host did not say. */
-const movedPast = async (context: ReleaseContext, pr: OpenPr, originMain: string) => {
-  if (!pr.head) return [];
-  return context.services.sourceControl.commitsBetween(pr.head, originMain).catch(() => []);
-};
-
-/** Why a stale release PR closed, said on it, so a reviewer landing there knows where to go. */
-const closedComment = (replacement: readonly OpenPr[], subjects: readonly string[]) =>
-  [
-    `Closed by shiplane: ${plural(subjects.length, "commit")} ${subjects.length === 1 ? "was" : "were"} merged into main after this release PR was opened, so its changelog no longer matched what would ship.`,
-    `Replaced by ${listed(replacement.map(({ number }) => `#${number}`))}, which versions everything merged so far. Please review that one.`,
-    "",
-    ...subjects.map((subject) => `- ${subject}`),
-  ].join("\n");
-
-/**
- * Release PRs main moved past are replaced: a fresh one versions everything merged, then each
- * stale one closes with a comment pointing to it. The open ones, or null when that failed.
- */
-const refreshStale = async (
-  context: ReleaseContext,
-  prs: OpenPr[],
-  scope: ReadonlySet<string>,
-): Promise<OpenPr[] | null> => {
-  const { originMain } = await context.services.sourceControl.position();
-  const moved = await Promise.all(prs.map((pr) => movedPast(context, pr, originMain)));
-  const subjects = [...new Set(moved.flat().map(({ subject }) => subject))];
-  if (subjects.length === 0) return prs;
-  const { output, progress } = context;
-  const names = listed(prs.map(({ number }) => `#${number}`));
-  progress.say(
-    "thinking",
-    `↻ Release ${names} is out of date: ${plural(subjects.length, "commit")} landed on main since.`,
-  );
-  output.line(paint("dim", "    Replacing it so the changelog matches what ships."));
-  const prepared = await prepareRelease(context, scope);
-  const opened = await openReleasePr(context, prepared, prs);
-  if (!opened) return null;
-  for (const pr of prs)
-    await context.services.codeHost.closePr(pr, closedComment(opened, subjects));
-  output.line(
-    `  ${paint("green", "✓")} Opened ${listed(opened.map(({ number }) => `#${number}`))}${context.release.flow.approval === "required" ? " (needs approval again)" : ""}  ${paint("green", "✓")} Closed ${names}, with a comment pointing to it`,
-  );
-  return opened;
-};
+/** The release PRs a run waits on, with the context read once they were settled. */
+interface Picked {
+  context: ReleaseContext;
+  prs: OpenPr[];
+}
 
 const STAGES = ["What to release", "Versions", "Release PR", "Merge", "Tags", "Ship"] as const;
 
@@ -90,21 +51,21 @@ const openRelease = async (
   return (await openReleasePr(context, prepared)) ?? false;
 };
 
-/** The open release PRs, replaced when main moved past them; false when that failed. */
+/** The open release PRs, each checked first: said ready, or fixed or left when out of date. */
 const pickUpRelease = async (
   context: ReleaseContext,
   { prs, scope }: { prs: OpenPr[]; scope: ReadonlySet<string> },
-): Promise<OpenPr[] | false> => {
-  const fresh = await refreshStale(context, prs, scope);
-  if (!fresh) return false;
-  if (fresh !== prs) return fresh;
+): Promise<Picked | boolean> => {
+  const settled = await settleReleasePrs(context, { prs, scope });
+  if (settled === null) return false;
+  if (settled === "left") return true;
   const waiting = context.release.flow.approval === "required" ? "approval" : "a merge";
   context.progress.say(
     "thinking",
-    `↻ Picking up release ${listed(fresh.map(({ number }) => `#${number}`))}: still waiting for ${waiting}`,
+    `↻ Picking up release ${listed(settled.prs.map(({ number }) => `#${number}`))}: still waiting for ${waiting}`,
   );
   context.output.line(paint("dim", `    To cancel it, close it on ${hostLabel(context)}.`));
-  return fresh;
+  return settled;
 };
 
 /** The release PRs this run waits on, said as it picks up; the run's result when it ends here. */
@@ -121,10 +82,13 @@ const releasePrsOf = async (
     missing: readonly ReleaseTag[];
     stage: Stage;
   },
-): Promise<OpenPr[] | boolean> => {
-  if (step.step === "release-pr") return openRelease(context, { scope, stage });
+): Promise<Picked | boolean> => {
+  if (step.step === "release-pr") {
+    const opened = await openRelease(context, { scope, stage });
+    return typeof opened === "boolean" ? opened : { context, prs: opened };
+  }
   if (step.step === "wait-merge") return pickUpRelease(context, { prs: step.prs, scope });
-  if (missing.length === 0) return [];
+  if (missing.length === 0) return { context, prs: [] };
   context.progress.say("thinking", `↻ Picking up a merged release`);
   context.output.line(
     paint(
@@ -136,7 +100,7 @@ const releasePrsOf = async (
       )}`,
     ),
   );
-  return [];
+  return { context, prs: [] };
 };
 
 /**
@@ -179,13 +143,17 @@ export const releaseToEntry = async (
   if (step.step === "release-pr" && !(await mayVersion(context))) return false;
   const built = await buildBeforeRelease(context, picking);
   if (!built) return false;
-  const prs = await releasePrsOf(context, { step, scope: picked.scope, missing, stage });
-  if (typeof prs === "boolean") return prs;
-  let current = context;
+  const pickedUp = await releasePrsOf(context, { step, scope: picked.scope, missing, stage });
+  if (typeof pickedUp === "boolean") return pickedUp;
+  let current = pickedUp.context;
+  const { prs } = pickedUp;
   if (prs.length > 0) stage("Merge");
-  for (const pr of prs) {
+  let queue = prs;
+  while (queue.length > 0) {
+    const [pr, ...remaining] = queue;
+    if (!pr) break;
     output.line();
-    const outcome = await waitForMerge(context, pr);
+    const outcome = await waitForMerge(current, pr);
     if (outcome === "closed") {
       progress.say("resting", `○ Release #${pr.number} was closed: nothing shipped.`);
       output.line(paint("dim", "    Run shiplane to open a new release with everything pending."));
@@ -196,6 +164,16 @@ export const releaseToEntry = async (
       return true;
     }
     progress.say("happy", `${paint("green", "✓")} Release PR #${pr.number} merged`);
+    // Each PR left is checked against what just merged, before it is waited on.
+    const settled = await settleReleasePrs(current, {
+      prs: remaining,
+      scope: picked.scope,
+      merged: pr,
+    });
+    if (settled === null) return false;
+    if (settled === "left") return true;
+    current = settled.context;
+    queue = settled.prs;
   }
   if (prs.length > 0) {
     const from = await services.sourceControl.defaultBranch();
@@ -204,7 +182,7 @@ export const releaseToEntry = async (
       { label: `pull ${from}`, run: () => services.sourceControl.pull() },
     ]);
     if (!pulled) return false;
-    current = { ...context, release: await context.load() };
+    current = { ...current, release: await context.load() };
   }
   const tags = prs.length > 0 ? await missingTags(current) : missing;
   if (tags.length > 0) stage("Tags");

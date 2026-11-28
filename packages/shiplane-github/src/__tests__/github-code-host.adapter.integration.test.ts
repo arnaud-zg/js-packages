@@ -79,6 +79,10 @@ describe("finding the release pull request already open", () => {
     expect(gh.args).toEqual([["pr", "view", "42", "--json", "mergeable"]]);
   });
 
+  it("given a release PR left to fix by hand, when shiplane says how, then it names the gh command that checks it out", () => {
+    expect(hostOn(fakeGh()).checkoutLine?.(PR)).toBe("gh pr checkout 42");
+  });
+
   it("given a release PR GitHub can merge, when shiplane checks on it, then it sees no conflict", async () => {
     const gh = fakeGh().seed("pr view 42", '{"mergeable":"MERGEABLE"}');
 

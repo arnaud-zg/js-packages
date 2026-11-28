@@ -15,6 +15,8 @@ export interface CodeHostPort {
   readonly label?: string;
   /** The command that closes a pull request, as a person would type it. */
   closeLine?: (pr: OpenPr) => string;
+  /** The command that checks a pull request's branch out, as a person would type it. */
+  checkoutLine?: (pr: OpenPr) => string;
   /** Open pull requests whose branch starts with the prefix, oldest first. */
   openPrsFrom: (branchPrefix: string) => Promise<OpenPr[]>;
   createPr: (pr: {

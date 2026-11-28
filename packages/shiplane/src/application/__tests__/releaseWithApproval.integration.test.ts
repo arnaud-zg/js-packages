@@ -241,7 +241,8 @@ describe("Feature: a release PR goes out of date", () => {
     world.host.seed({
       openPrs: [OPEN_12, OPEN_13],
       prStates: { 12: ["MERGED"], 1800: ["MERGED"] },
-      conflicting: [13],
+      // Clean when the run starts, conflicting once #12 merged.
+      conflictChecks: { 13: [false, true] },
     });
     world.source.seed({
       mergeBases: { "pr13...head": "base13" },
