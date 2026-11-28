@@ -13,16 +13,10 @@ const OpenPrsSchema = z.array(
 );
 const PrSchema = z.object({ number: z.number(), url: z.string(), headRefOid: z.string() });
 const IssueCommentSchema = z.object({ id: z.number(), body: z.string() });
-const toOpenPr = ({
-  number,
-  url,
-  headRefOid,
-  headRefName,
-}: z.infer<typeof PrSchema> & { headRefName?: string }) => ({
+const toOpenPr = ({ number, url, headRefOid }: z.infer<typeof PrSchema>) => ({
   number,
   url,
   head: headRefOid,
-  ...(headRefName ? { branch: headRefName } : {}),
 });
 const PrStateSchema = z.object({ state: z.enum(["OPEN", "MERGED", "CLOSED"]) });
 const MergeableSchema = z.object({ mergeable: z.enum(["MERGEABLE", "CONFLICTING", "UNKNOWN"]) });
@@ -146,13 +140,9 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
         "--label",
         label,
       ]);
-      return toOpenPr({
-        ...PrSchema.parse(await json(["pr", "view", head, "--json", "number,url,headRefOid"])),
-        headRefName: head,
-      });
-    },
-    editPr: async (pr, { title, body }) => {
-      await must(["pr", "edit", String(pr.number), "--title", title, "--body", body]);
+      return toOpenPr(
+        PrSchema.parse(await json(["pr", "view", head, "--json", "number,url,headRefOid"])),
+      );
     },
     closePr: async (pr, comment) => {
       await must(["pr", "close", String(pr.number), "--comment", comment]);

@@ -42,8 +42,8 @@ describe("finding the release pull request already open", () => {
     const prs = await hostOn(gh).openPrsFrom("shiplane/release");
 
     expect(prs).toEqual([
-      { number: 5, url: "u5", head: "s5", branch: "shiplane/release-a" },
-      { number: 9, url: "u9", head: "s9", branch: "shiplane/release-b" },
+      { number: 5, url: "u5", head: "s5" },
+      { number: 9, url: "u9", head: "s9" },
     ]);
     expect(gh.calls).toEqual([
       {
@@ -77,16 +77,6 @@ describe("finding the release pull request already open", () => {
 
     await expect(hostOn(gh).conflicts?.(PR)).resolves.toBe(true);
     expect(gh.args).toEqual([["pr", "view", "42", "--json", "mergeable"]]);
-  });
-
-  it("given a release PR versioned again, when shiplane updates it, then gh edits its title and body", async () => {
-    const gh = fakeGh();
-
-    await hostOn(gh).editPr?.(PR, { title: "chore(release): web v1.1.0", body: "notes" });
-
-    expect(gh.args).toEqual([
-      ["pr", "edit", "42", "--title", "chore(release): web v1.1.0", "--body", "notes"],
-    ]);
   });
 
   it("given a release PR GitHub can merge, when shiplane checks on it, then it sees no conflict", async () => {
@@ -132,12 +122,7 @@ describe("opening and closing the release pull request", () => {
       label: "type: chore",
     });
 
-    expect(pr).toEqual({
-      number: 24,
-      url: "https://github.com/acme/app/pull/24",
-      head: "abc123",
-      branch: "shiplane/release-x",
-    });
+    expect(pr).toEqual({ number: 24, url: "https://github.com/acme/app/pull/24", head: "abc123" });
     expect(gh.args).toEqual([
       ["label", "create", "type: chore", "--color", "ededed"],
       [

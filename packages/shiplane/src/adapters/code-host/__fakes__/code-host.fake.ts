@@ -34,7 +34,6 @@ export type HostEvent =
     }
   | { type: "merge"; pr: OpenPr; method: MergeMethod }
   | { type: "close"; pr: OpenPr; comment: string }
-  | { type: "edit"; pr: OpenPr; title: string; body: string }
   | { type: "release"; tag: string; notes: string; latest: boolean; previous?: string }
   | { type: "record"; ref: string; environment: Environment }
   | { type: "comment"; issue: string; body: string }
@@ -96,7 +95,6 @@ export class CodeHostFake implements CodeHostPort {
       number,
       url: `https://host.test/acme/repo/pull/${number}`,
       head: `sha-${number}`,
-      branch: pr.head,
     };
     this.received.push({ type: "pr", pr: created, ...pr });
     this.state.openPrs.push({ branch: pr.head, pr: created });
@@ -125,11 +123,6 @@ export class CodeHostFake implements CodeHostPort {
     const [state = "OPEN", ...rest] = states;
     if (rest.length > 0) this.state.prStates[pr.number] = rest;
     return Promise.resolve(state);
-  };
-
-  editPr = (pr: OpenPr, { title, body }: { title: string; body: string }) => {
-    this.received.push({ type: "edit", pr, title, body });
-    return Promise.resolve();
   };
 
   conflicts = (pr: OpenPr) => Promise.resolve(this.state.conflicting.includes(pr.number));

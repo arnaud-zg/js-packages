@@ -36,7 +36,6 @@ export type { GitPosition } from "./domain/governance";
 export { releaseSource, yesAllowed } from "./domain/governance";
 export type { IssueRef, LinkedPr } from "./domain/issues";
 export { issueName } from "./domain/issues";
-export { RELEASE_BRANCH_PREFIX } from "./domain/releasePr";
 export { actionsMinutes, billedMinutes } from "./domain/budget";
 export { capitalized, entryOf, previousOf, reachesUsers } from "./domain/environment";
 export type { DeployFlow } from "./domain/environment";

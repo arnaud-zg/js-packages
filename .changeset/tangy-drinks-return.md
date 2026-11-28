@@ -2,7 +2,7 @@
 "shiplane": patch
 ---
 
-A release PR that can no longer merge once another release PR from the same run merged stops the run
-with why (the PR that merged first, the files both changed) and a choice: merge main into it and
-version it again (the default, a plain push), rebuild it from main with a confirmed force push where
-the repository allows it, replace it, or leave it.
+A release PR that is out of date, because it can no longer merge or because main gained more than
+other releases since it opened, is said with why, and versioned again from main as a new PR or left
+to fix by hand. A later run sees it fixed, still out of date, or merged with its tags or ship left
+to do.

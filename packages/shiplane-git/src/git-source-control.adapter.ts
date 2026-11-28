@@ -1,5 +1,5 @@
 import type { ServiceAdapter, Shell, SourceControlPort } from "shiplane/plugin";
-import { commandFailed, mustCapture, RELEASE_BRANCH_PREFIX, retrying } from "shiplane/plugin";
+import { commandFailed, mustCapture, retrying } from "shiplane/plugin";
 
 export interface GitOptions {
   /** The branch releases start from; origin's default branch, main or master, when absent. */
@@ -8,12 +8,6 @@ export interface GitOptions {
   format?: string[];
   /** How long to wait before each new try of a push the network dropped, in ms. */
   retryDelays?: number[];
-  /**
-   * Offers, for a release PR that conflicts, to start its branch again from main and force-push
-   * that one branch against the head shiplane read. The person still picks it and confirms it;
-   * `--yes` never takes it. Off by default: only for a repository that allows force pushes.
-   */
-  allowReleaseForcePush?: boolean;
 }
 
 // The network let go; a rejection or a missing right fails the same way on every try.
@@ -66,32 +60,7 @@ const gitSource = ({
   let known: Promise<string> | null = null;
   const defaultBranch = () => (known ??= options.main ? Promise.resolve(options.main) : detected());
 
-  const rebuilding: Pick<SourceControlPort, "rebuildFrom" | "forcePushRelease"> =
-    options.allowReleaseForcePush === true
-      ? {
-          rebuildFrom: async (branch, base) => {
-            await network(["fetch", "--quiet", "origin", base]);
-            await must(["switch", "--quiet", "-C", branch, `origin/${base}`]);
-          },
-          forcePushRelease: async (branch, expected) => {
-            if (!branch.startsWith(RELEASE_BRANCH_PREFIX) || branch === (await defaultBranch())) {
-              throw new Error(
-                `shiplane force-pushes only a release branch (${RELEASE_BRANCH_PREFIX}*), not ${branch}`,
-              );
-            }
-            const ref = `refs/heads/${branch}`;
-            await network([
-              ...PUSH,
-              `--force-with-lease=${ref}:${expected}`,
-              "origin",
-              `${ref}:${ref}`,
-            ]);
-          },
-        }
-      : {};
-
   return {
-    ...rebuilding,
     defaultBranch,
     position: async () => {
       const main = await defaultBranch();
@@ -180,13 +149,6 @@ const gitSource = ({
     },
     push: async (branch) => {
       await network([...PUSH, "-u", "origin", branch]);
-    },
-    mergeKeeping: async (branch, base) => {
-      await network(["fetch", "--quiet", "origin", branch, base]);
-      await must(["switch", "--quiet", "-C", branch, `origin/${branch}`]);
-      // A release branch holds only generated files: main's win, the release writes its own again.
-      await must(["merge", "--quiet", "--no-ff", "--no-commit", "-s", "ours", `origin/${base}`]);
-      await must(["read-tree", "-u", "--reset", `origin/${base}`]);
     },
     pull: async () => {
       await network(["pull", "--quiet", "--ff-only"]);

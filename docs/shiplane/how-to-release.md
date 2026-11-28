@@ -139,63 +139,6 @@ pnpm shiplane ship my-api                      # add --channel production for pr
 If the unit is greyed out as `deploying already`, a GitHub deployment is still marked in progress.
 Find its run with `gh run list --limit 5` and rerun it from GitHub.
 
-### A release PR conflicts once another one merged
-
-A run that opens several release PRs can bump one app in two of them, such as an app a shared
-package moves. Once the first merges, GitHub cannot merge the second. After each merge, shiplane
-asks the host, and stops on a PR that can no longer merge to say why and ask what to do:
-
-```
-  ! #13 can no longer merge: #12 merged first and changed the same files.
-      both changed  apps/expo/CHANGELOG.md, packages/app/CHANGELOG.md
-      shiplane wrote every file in #13 (versions, changelogs, changesets), so it can write them again from main.
-
-◆  How should #13 be fixed?
-│  ● Merge main into it, then version it again   same PR, a plain push, its commits stay
-│  ○ Replace it with a new release PR            closes #13, opens one versioned from main
-│  ○ Leave it as it is                           fix it yourself, then run shiplane
-```
-
-- **Merge**, the default: the branch merges main keeping main's files (`git merge -s ours`, then
-  `git read-tree` of main), so nothing is left to resolve. The apps #13 released are versioned again
-  on top of what main already released, committed, pushed as a fast-forward, and #13's title and
-  body are updated. The run waits on the same PR.
-- **Replace**: a release versioned from main is opened in place of the PRs left, and each closes
-  with a comment pointing to it.
-- **Leave**: nothing is pushed or closed. Run shiplane again to pick a fix.
-
-`--yes` takes the merge without asking, and says so. Without a terminal and without `--yes`, it
-leaves the PR and says how to pick a fix.
-
-#### Rebuild with a force push, where the repository allows it
-
-A repository that allows force pushes can also be offered a rebuild, by saying so on the git
-adapter:
-
-```ts
-sourceControl: gitSourceControl({ allowReleaseForcePush: true }),
-```
-
-The rebuild is then offered after the merge, never preselected:
-`Rebuild it from main, then version it again  same PR, force-pushes <branch> only, drops 1 commit`.
-Picking it lays out the force push and asks again, with no as the default:
-
-```
-  ! Force push, this branch only:
-      branch    shiplane/release-2026-11-28-1907-api  (#13)
-      drops     1 commit main does not have: chore(release): db-client v0.2.1, ...
-      new base  origin/main
-      guard     refused if origin's branch moved off d580e73
-
-◆  Force-push shiplane/release-2026-11-28-1907-api, and only it?  No
-```
-
-On yes, the branch starts again from main, is versioned again, and only that branch is pushed, by
-its full name (`refs/heads/<branch>:refs/heads/<branch>`) with `--force-with-lease` on the head
-shiplane read: if someone pushed to it since, the push is refused and their commit stays. On no, it
-says `Not force-pushed.` and asks again without the rebuild. `--yes` never picks it, and it is never
-offered for the default branch or a branch outside `shiplane/release-*`.
-
 ### A mobile build failed and main moved on
 
 ```sh

@@ -42,21 +42,6 @@ export interface SourceControlPort {
     options?: { skipHooks?: boolean },
   ) => Promise<void>;
   push: (branch: string) => Promise<void>;
-  /**
-   * Switches to `branch` as origin holds it and starts a merge of origin's `base` whose files are
-   * all `base`'s: nothing to resolve, and the next commit has both as parents.
-   */
-  mergeKeeping?: (branch: string, base: string) => Promise<void>;
-  /**
-   * Switches to `branch` started again from origin's `base`: its own commits are dropped. Offered
-   * only by a repository that allows a release branch to be force-pushed.
-   */
-  rebuildFrom?: (branch: string, base: string) => Promise<void>;
-  /**
-   * Force-pushes `branch` alone, only while origin still holds `expected` there. Offered with
-   * `rebuildFrom`, and it refuses any branch but a release PR's.
-   */
-  forcePushRelease?: (branch: string, expected: string) => Promise<void>;
   pull: () => Promise<void>;
   tag: (name: string, sha: string, message: string) => Promise<void>;
   pushTags: (names: string[]) => Promise<void>;
