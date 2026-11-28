@@ -8,8 +8,8 @@ import type { EasInput } from "./options";
 import { easCommand } from "./command";
 import { PLATFORM_NAME } from "./wording";
 
-// The first environment's update ships what its tag named; users get the default branch.
-const updateRef = ({ tag, environment, flow, defaultBranch }: EasInput) =>
+// The first environment ships its tag; later ones the default branch, where their version moved.
+const shipRef = ({ tag, environment, flow, defaultBranch }: EasInput) =>
   environment === entryOf(flow) ? tag : defaultBranch;
 
 /** A build of the platforms on EAS, submitted to the stores when done. */
@@ -30,6 +30,7 @@ const easBuild = ({
 export const buildJob = (input: EasInput): Job => ({
   label: `build iOS and Android on EAS ${input.environment}, submitted when done`,
   local: [easBuild({ input, platform: "all" })],
+  ci: { ref: shipRef(input) },
 });
 
 const Scripts = z.object({ scripts: z.record(z.string(), z.string()).default({}) });
@@ -66,7 +67,7 @@ export const updateJob = (input: EasInput, root?: string): Job => {
         env: { APP_VARIANT: environment },
       },
     ],
-    ci: { ref: updateRef(input) },
+    ci: { ref: shipRef(input) },
   };
 };
 

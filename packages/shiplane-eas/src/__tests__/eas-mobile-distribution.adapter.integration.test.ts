@@ -340,7 +340,7 @@ describe("what a release PR versions for the mobile app", () => {
 });
 
 describe("shipping the mobile app to preview", () => {
-  it("given the tagged version moved past the last build, when shipped, then EAS builds and submits it in the cloud without asking how", async () => {
+  it("given the tagged version moved past the last build, when shipped from this machine, then it asks how and EAS builds and submits it in the cloud", async () => {
     const {
       context,
       shell,
@@ -351,7 +351,7 @@ describe("shipping the mobile app to preview", () => {
       builds: { preview: [build("ios", "preview", { appVersion: "0.1.114" })] },
     });
     source.seed({ tags: { "expo@0.1.115": "head-1" } });
-    prompter.answer(true);
+    prompter.answer("local", true);
 
     expect(await shipTo(context, "preview", { scope: new Set(["expo"]) })).toBe(true);
 
@@ -373,7 +373,27 @@ describe("shipping the mobile app to preview", () => {
         env: { EXPO_ATLAS: "false", APP_VARIANT: "preview" },
       },
     ]);
-    expect(prompter.asked).not.toContain("How should expo@0.1.115 ship to preview?");
+    expect(prompter.asked).toContain("How should expo@0.1.115 ship to preview?");
+  });
+
+  it("given the tagged version moved past the last build, when shipped through Fake CI, then the ship workflow builds it from its tag", async () => {
+    const { context, ci, shell, source, prompter } = setUp({
+      builds: { preview: [build("ios", "preview", { appVersion: "0.1.114" })] },
+    });
+    source.seed({ tags: { "expo@0.1.115": "head-1" } });
+    prompter.answer("ci", true);
+
+    expect(await shipTo(context, "preview", { scope: new Set(["expo"]) })).toBe(true);
+
+    expect(easCalls(shell, "build")).toEqual([]);
+    expect(ci.received).toEqual([
+      {
+        type: "dispatch",
+        workflow: "ship.yml",
+        ref: "expo@0.1.115",
+        inputs: { units: "expo", environment: "preview" },
+      },
+    ]);
   });
 
   it("given the same native layer and its tag on main, when shipped through Fake CI, then the ship workflow publishes the update from its tag", async () => {
@@ -513,6 +533,31 @@ describe("shipping the mobile app to preview", () => {
 });
 
 describe("promoting the mobile app to production", () => {
+  it("given preview validated a new native layer, when production ships through Fake CI, then the build is dispatched on main, where the promotion moved its version", async () => {
+    const { context, ci, host, source, prompter } = setUp({
+      local: "fp-new",
+      builds: {
+        production: [
+          build("ios", "production", { appVersion: "0.1.114", fingerprint: { hash: "fp-old" } }),
+        ],
+      },
+    });
+    source.seed({ tags: { "expo@0.1.115": "tag-expo" }, diffs: { "tag-expo..head-1": [] } });
+    host.seed({ prStates: { 1800: ["MERGED"] } });
+    prompter.answer("production", true, "ci", true);
+
+    await shipTo(context, "production", { scope: new Set(["expo"]) });
+
+    expect(ci.received).toEqual([
+      {
+        type: "dispatch",
+        workflow: "ship.yml",
+        ref: "main",
+        inputs: { units: "expo", environment: "production" },
+      },
+    ]);
+  });
+
   it("given preview validated a new native layer, when production ships, then a PR moves production's version first and the build follows its merge", async () => {
     const {
       context,
@@ -531,7 +576,7 @@ describe("promoting the mobile app to production", () => {
     });
     source.seed({ tags: { "expo@0.1.115": "tag-expo" }, diffs: { "tag-expo..head-1": [] } });
     host.seed({ prStates: { 1800: ["MERGED"] } });
-    prompter.answer("production", true, true);
+    prompter.answer("production", true, "local", true);
 
     await shipTo(context, "production", { scope: new Set(["expo"]) });
 
