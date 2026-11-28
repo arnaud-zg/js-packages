@@ -99,6 +99,7 @@ your own adapters for your editor. How to write one: [How-to: YAML config](./how
 | `testComment`     | The pull request comment of a test version: a preset's name, or a template with {branch}, {commit}, {table} and {install}. Names: `table`, `compact`.                 |
 | `testRelease`     | Which channel each branch's test release publishes on: a preset's name, or a map of branch to channel. Names: `nightly`, `prerelease`, `gitflow`.                     |
 | `prepare`         | A shell command run from the root before each unit ships from this machine; {unit} and {dir} are filled.                                                              |
+| `prLabels`        | The labels a release PR carries, each made when missing; none when unset.                                                                                             |
 
 ## Example
 

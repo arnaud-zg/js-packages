@@ -43,6 +43,7 @@ export const pullRequestFirst = async (
         head: request.branch,
         title: request.title,
         body: request.body,
+        ...(context.release.prLabels ? { labels: context.release.prLabels } : {}),
       });
       return created.pr;
     }),

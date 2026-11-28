@@ -466,7 +466,14 @@ describe("labelling the release pull request", () => {
       ),
     });
 
-    await expect(load(root)).rejects.toThrow("prLabels is a list of label names");
+    const release = await load(root);
+
+    expect(release.problems).toEqual([
+      expect.objectContaining({
+        file: "shiplane.config.ts",
+        message: 'it did not load: prLabels is a list of label names, such as ["type: chore"]',
+      }),
+    ]);
   });
 });
 
