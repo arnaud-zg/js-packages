@@ -308,7 +308,7 @@ const openOne = async (
             shipsOnMerge(context, prepared),
             whereTo(context, prepared),
           ),
-        label: "type: chore",
+        ...(context.release.prLabels ? { labels: context.release.prLabels } : {}),
       });
       return created.pr;
     }),

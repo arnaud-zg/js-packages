@@ -74,6 +74,8 @@ export interface Release {
   testRelease?: TestReleaseBranches;
   /** Run from the root before each unit ships from this machine, its placeholders filled. */
   prepare?: string;
+  /** The labels a release PR carries (`prLabels`); none when unset. */
+  prLabels?: readonly string[];
 }
 
 type Composed = Pick<
@@ -91,6 +93,7 @@ type Composed = Pick<
   | "onBranch"
   | "deployOnBranch"
   | "prepare"
+  | "prLabels"
 > & {
   units?: string[];
   /** Unset while the config names no environment. */
@@ -225,6 +228,7 @@ const checkConfig = (loaded: unknown): Composed => {
     ...deployApps,
     ...publishPackagesOf(loaded.publishPackages, deployApps.appFlow?.path ?? []),
     ...prepareOf(loaded.prepare),
+    ...prLabelsOf(loaded.prLabels),
   };
 };
 
@@ -326,6 +330,18 @@ const publishPackagesOf = (
 const deploys = (modules: readonly ReleaseModule[], unit: ReleaseUnit) => {
   const module = modules.find(({ name }) => name === unit.module);
   return module !== undefined && deploysApps(module);
+};
+
+/** The config's `prLabels`: label names, kept in order. */
+const prLabelsOf = (value: unknown) => {
+  if (value === undefined) return {};
+  if (
+    !Array.isArray(value) ||
+    !value.every((label): label is string => typeof label === "string" && label !== "")
+  ) {
+    throw new Error('prLabels is a list of label names, such as ["type: chore"]');
+  }
+  return { prLabels: value };
 };
 
 /** The config's `prepare`, its placeholders known; the first problem is thrown. */
@@ -612,5 +628,6 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
     ...(config.testComment === undefined ? {} : { testComment: config.testComment }),
     ...(config.testRelease === undefined ? {} : { testRelease: config.testRelease }),
     ...(config.prepare === undefined ? {} : { prepare: config.prepare }),
+    ...(config.prLabels === undefined ? {} : { prLabels: config.prLabels }),
   };
 };

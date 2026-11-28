@@ -435,6 +435,48 @@ describe("mistakes in a unit file", () => {
   });
 });
 
+describe("labelling the release pull request", () => {
+  it("given prLabels in the config, when the release loads, then it keeps them in order", async () => {
+    const { root } = setUp({
+      "shiplane.config.ts": MODULE_CONFIG.replace(
+        "modules: [",
+        'prLabels: ["type: chore", "release"],\n  modules: [',
+      ),
+    });
+
+    const release = await load(root);
+
+    expect(release.problems).toEqual([]);
+    expect(release.prLabels).toEqual(["type: chore", "release"]);
+  });
+
+  it("given no prLabels, when the release loads, then the release PR has none", async () => {
+    const { root } = setUp({});
+
+    const release = await load(root);
+
+    expect(release).not.toHaveProperty("prLabels");
+  });
+
+  it("given prLabels that are not names, when the release loads, then it fails saying what they must be", async () => {
+    const { root } = setUp({
+      "shiplane.config.ts": MODULE_CONFIG.replace(
+        "modules: [",
+        'prLabels: "type: chore",\n  modules: [',
+      ),
+    });
+
+    const release = await load(root);
+
+    expect(release.problems).toEqual([
+      expect.objectContaining({
+        file: "shiplane.config.ts",
+        message: 'it did not load: prLabels is a list of label names, such as ["type: chore"]',
+      }),
+    ]);
+  });
+});
+
 describe("preparing each unit before it ships", () => {
   it("given a prepare naming {unit} and {dir}, when the release loads, then it keeps it as written", async () => {
     const { root } = setUp({

@@ -94,6 +94,8 @@ export interface ReleaseConfig {
    * root, such as `"pnpm --filter {unit}... build"`. A failure fails that unit.
    */
   prepare?: string;
+  /** The labels a release PR carries, such as `["type: chore"]`, each made when missing; none when unset. */
+  prLabels?: readonly string[];
 }
 
 export const defineRelease = (config: ReleaseConfig): ReleaseConfig => config;

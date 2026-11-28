@@ -259,7 +259,6 @@ describe("merging a required pull request before shipping", () => {
         head: REQUEST.branch,
         title: REQUEST.title,
         body: REQUEST.body,
-        label: "type: chore",
       }),
     ]);
     expect(

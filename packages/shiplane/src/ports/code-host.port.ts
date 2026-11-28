@@ -24,7 +24,8 @@ export interface CodeHostPort {
     head: string;
     title: string;
     body: string;
-    label: string;
+    /** Labels the PR carries, each made first when the host lacks it; none when absent. */
+    labels?: readonly string[];
   }) => Promise<OpenPr>;
   prState: (pr: OpenPr) => Promise<"OPEN" | "MERGED" | "CLOSED">;
   /** True once the host cannot merge the pull request cleanly; a host that cannot tell omits it. */

@@ -26,7 +26,6 @@ export const codeHostContract = (name: string, subject: () => Promise<CodeHostSu
         head,
         title: "chore: contract",
         body: "Opened by the contract suite.",
-        label: "release",
       });
 
       expect(pr.head).toEqual(expect.any(String));
@@ -42,7 +41,6 @@ export const codeHostContract = (name: string, subject: () => Promise<CodeHostSu
         head,
         title: "chore: contract",
         body: "Opened by the contract suite.",
-        label: "release",
       });
 
       await port.closePr(pr, "Closed by the contract suite.");
@@ -59,7 +57,6 @@ export const codeHostContract = (name: string, subject: () => Promise<CodeHostSu
         head,
         title: "chore: contract",
         body: "Opened by the contract suite.",
-        label: "release",
       });
 
       expect(await port.prForBranch(head)).toMatchObject({ number: pr.number, url: pr.url });
@@ -74,7 +71,6 @@ export const codeHostContract = (name: string, subject: () => Promise<CodeHostSu
         head,
         title: "chore: contract",
         body: "Opened by the contract suite.",
-        label: "release",
       });
       const marker = `<!-- contract:${Date.now()} -->`;
       const ref = {
