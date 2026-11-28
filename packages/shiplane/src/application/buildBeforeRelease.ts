@@ -8,6 +8,7 @@ import { plural } from "../domain/words";
 import { CommandFailed } from "../ports/shell.port";
 import { buildCommandOf } from "./buildCommand";
 import { build } from "./buildIfNeeded";
+import { nodeMeetsEngines } from "./nodeVersion";
 import { fail, paint } from "./say";
 import { runSteps } from "./steps";
 
@@ -59,6 +60,7 @@ export const buildBeforeRelease = async (
   const { output, progress, release, services } = context;
   const building = buildSteps(context, units);
   if (building.length === 0) return new Set();
+  if (!(await nodeMeetsEngines(context, units))) return null;
   const wasClean = await services.sourceControl.isClean();
   const steps = building.map(({ step }) => step);
   if (!(await runSteps(context, steps))) {
