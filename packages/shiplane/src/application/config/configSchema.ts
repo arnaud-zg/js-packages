@@ -214,6 +214,11 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
         description:
           "A shell command run from the root before each unit ships from this machine; {unit} and {dir} are filled.",
       },
+      prLabels: {
+        description: "The labels a release PR carries, each made when missing; none when unset.",
+        type: "array",
+        items: { type: "string", minLength: 1 },
+      },
     },
   };
 };

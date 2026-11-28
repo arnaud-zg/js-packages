@@ -43,6 +43,7 @@ const composed = (release: Release) =>
       release.testComment,
       release.testRelease,
       release.prepare,
+      release.prLabels,
       release.display,
     ],
   });

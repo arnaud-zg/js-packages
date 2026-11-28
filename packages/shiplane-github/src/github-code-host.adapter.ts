@@ -122,11 +122,13 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
         .map(toOpenPr)
         .sort((left, right) => left.number - right.number);
     },
-    createPr: async ({ base, head, title, body, label }) => {
-      // A fresh repository has none of shiplane's labels: gh refuses a PR with a missing one.
-      await must(["label", "create", label, "--color", "ededed"]).catch((error: unknown) => {
-        if (!(error instanceof Error && /already exists/i.test(error.message))) throw error;
-      });
+    createPr: async ({ base, head, title, body, labels = [] }) => {
+      // gh refuses a PR with a label the repository lacks, so each is made first.
+      for (const label of labels) {
+        await must(["label", "create", label, "--color", "ededed"]).catch((error: unknown) => {
+          if (!(error instanceof Error && /already exists/i.test(error.message))) throw error;
+        });
+      }
       await must([
         "pr",
         "create",
@@ -138,8 +140,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
         title,
         "--body",
         body,
-        "--label",
-        label,
+        ...labels.flatMap((label) => ["--label", label]),
       ]);
       return toOpenPr(
         PrSchema.parse(await json(["pr", "view", head, "--json", "number,url,headRefOid"])),

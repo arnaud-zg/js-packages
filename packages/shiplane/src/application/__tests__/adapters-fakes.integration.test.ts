@@ -238,9 +238,8 @@ describe("rehearsing a release against a code host held in memory", () => {
       head: "release/a",
       title: "t",
       body: "b",
-      label: "l",
     });
-    await fake.createPr({ base: "main", head: "feat/b", title: "t", body: "b", label: "l" });
+    await fake.createPr({ base: "main", head: "feat/b", title: "t", body: "b" });
 
     expect(await fake.openPrsFrom("release/")).toEqual([release]);
     expect(release).toEqual({
@@ -258,9 +257,9 @@ describe("rehearsing a release against a code host held in memory", () => {
       .failRelease(error)
       .failComment(error);
 
-    await expect(
-      fake.createPr({ base: "m", head: "h", title: "t", body: "b", label: "l" }),
-    ).rejects.toBe(error);
+    await expect(fake.createPr({ base: "m", head: "h", title: "t", body: "b" })).rejects.toBe(
+      error,
+    );
     await expect(fake.closePr(PR, "bye")).rejects.toBe(error);
     await expect(fake.createRelease("v1", "notes", true)).rejects.toBe(error);
     await expect(fake.comment({ repository: "acme/repo", number: 1 }, "hi")).rejects.toBe(error);
