@@ -4,6 +4,7 @@ import type { ReleaseContext } from "./context";
 import type { Prepared } from "./prepareRelease";
 import { releaseSource } from "../domain/governance";
 import {
+  firstOverlap,
   releaseBranchName,
   releaseCommitBody,
   releasePrBody,
@@ -185,12 +186,10 @@ export const openReleasePr = async (
   const opening = prGroupsOf(context, chosen);
   const now = clock.now();
   const prs: OpenPr[] = [];
-  for (const group of opening) {
-    const apps = new Set(group.map(({ app }) => app));
-    const scoped =
-      opening.length > 1 ? await prepareRelease(context, apps, chosen.contributions) : chosen;
-    const [first] = group;
-    const branch = `${releaseBranchName(now)}${opening.length > 1 && first ? `-${first.app}` : ""}`;
+  const releases = opening.length > 1 ? await apart(context, opening, chosen) : [chosen];
+  for (const scoped of releases) {
+    const [first] = scoped.bumps;
+    const branch = `${releaseBranchName(now)}${releases.length > 1 && first ? `-${first.app}` : ""}`;
     const pr = await openOne(context, scoped, { kindOf, branch, from: defaultBranch, replaces });
     if (!pr) {
       if (prs.length > 0) {
@@ -206,6 +205,34 @@ export const openReleasePr = async (
     prs.push(pr);
   }
   return prs;
+};
+
+/**
+ * Each release PR planned on its own; two that would bump a unit in common, as a package both
+ * use, become one, so merging the first can never leave the other conflicting.
+ */
+const apart = async (
+  context: ReleaseContext,
+  groups: readonly AppBump[][],
+  chosen: Prepared,
+): Promise<Prepared[]> => {
+  const plan = (apps: ReadonlySet<string>) => prepareRelease(context, apps, chosen.contributions);
+  let scopes = groups.map((group) => new Set(group.map(({ app }) => app)));
+  let planned = await Promise.all(scopes.map(plan));
+  for (;;) {
+    const overlap = firstOverlap(planned.map(({ bumps }) => bumps.map(({ app }) => app)));
+    if (!overlap) return planned;
+    const [left, right] = overlap;
+    const union = new Set([...(scopes[left] ?? []), ...(scopes[right] ?? [])]);
+    const merged = await plan(union);
+    // The merged PR takes the first one's place, so the PRs open in the same order.
+    scopes = scopes.flatMap((scope, index) =>
+      index === left ? [union] : index === right ? [] : [scope],
+    );
+    planned = planned.flatMap((each, index) =>
+      index === left ? [merged] : index === right ? [] : [each],
+    );
+  }
 };
 
 /**

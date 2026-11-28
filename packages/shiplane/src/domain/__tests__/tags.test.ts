@@ -62,6 +62,26 @@ describe("the tags and release notes", () => {
     ).toMatchObject([{ tag: "shiplane-npm@0.1.0", sha: "9a1b2c3", needsTag: true }]);
   });
 
+  it("given a release title that names some apps and counts the rest, when tagging, then each version that commit changed gets its tag", () => {
+    const commit = {
+      sha: "0e09ada",
+      subject:
+        "chore(release): expo v0.7.7, app v0.3.3, es-core v0.3.1 and 10 more packages (#2511)",
+    };
+
+    expect(
+      releaseTags(
+        [
+          { app: "expo", version: "0.7.7", commit },
+          { app: "api", version: "0.2.3", commit },
+          { app: "db-client", version: "0.2.1", commit },
+        ],
+        new Set(),
+        new Set(),
+      ).map(({ tag }) => tag),
+    ).toEqual(["expo@0.7.7", "api@0.2.3", "db-client@0.2.1"]);
+  });
+
   it("given a release titled for several apps, when tagging, then each version it names gets its tag", () => {
     const commit = {
       sha: "9a1b2c3",

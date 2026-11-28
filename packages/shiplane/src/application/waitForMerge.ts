@@ -79,7 +79,17 @@ export const waitForMerge = async (context: ReleaseContext, pr: OpenPr): Promise
     if (state === "OPEN") return "left";
     return state === "MERGED" ? "merged" : "closed";
   }
-  const hints = hintsFor(context, approvalRequired);
+  // A PR the host can no longer merge gets no merge key: the merge could only fail.
+  const blocked = (await services.codeHost.conflicts?.(pr).catch(() => false)) ?? false;
+  if (blocked) {
+    output.line(
+      paint(
+        "yellow",
+        `    #${pr.number} can no longer merge: leave with Ctrl-C and run shiplane to fix it.`,
+      ),
+    );
+  }
+  const hints = hintsFor(context, approvalRequired || blocked);
   if (prompter.interactive) {
     output.line();
     output.line(`    ${keyHints(hints)}`);

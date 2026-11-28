@@ -139,6 +139,48 @@ pnpm shiplane ship my-api                      # add --channel production for pr
 If the unit is greyed out as `deploying already`, a GitHub deployment is still marked in progress.
 Find its run with `gh run list --limit 5` and rerun it from GitHub.
 
+### A release PR goes out of date
+
+A release PR goes out of date when the host can no longer merge it, such as after another release PR
+changed the same changelog, or when main gained work other than releases since it opened, so its
+changelog misses that work. shiplane checks each one at the start of a run and after every merge,
+says why, and asks:
+
+```
+  ! #13 is out of date: #12 merged first and changed the same files.
+      both changed  apps/expo/CHANGELOG.md, packages/app/CHANGELOG.md
+      #13 only holds what shiplane wrote, so it can be written again from main.
+
+◆  #13
+│  ● Version it again from main   opens a new PR, closes #13 (its branch is kept)
+│  ○ Leave it                     you fix #13 by hand
+```
+
+**Version it again from main** pulls main, versions the apps #13 released from the changesets still
+pending, and opens that as a new PR. Only then does #13 close, with a comment pointing to the new
+one; its branch is kept, so reopening #13 brings it back. Nothing existing is overwritten,
+force-pushed or deleted. It writes nothing, and says why, when:
+
+- #13 holds a commit shiplane didn't make: `✗ #13 has a commit shiplane didn't make: …`
+- main already released everything #13 held: `○ #13 has nothing left to release: … Close #13.`
+
+**Leave it** changes nothing and says what to do:
+
+```
+  ○ Left #13. It has to be fixed by hand:
+      gh pr checkout 13 && git merge origin/main
+      fix the conflicts, commit, git push
+    Then run shiplane: it sees #13 fixed and offers to merge it.
+```
+
+`--yes` versions it again without asking, and says so. Without a terminal and without `--yes`, it is
+left, with the same lines. While a PR cannot merge, the wait offers no merge key.
+
+The next run says where #13 stands before anything else: `↻ #13 merges cleanly: ready to merge.`
+when it was fixed, the same question when it still cannot merge, and, once it is merged,
+`↻ Picking up a merged release` with the tags and the ship left to do. A release whose title names
+some units and counts the rest (`… and 10 more packages`) still tags each unit it changed.
+
 ### A mobile build failed and main moved on
 
 ```sh

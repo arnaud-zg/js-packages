@@ -4,6 +4,7 @@ import type { StatusPlan } from "../changes";
 import { SAMPLE_UNITS } from "../../testing/sample";
 import { appBumps } from "../changes";
 import {
+  firstOverlap,
   mergeChoices,
   nextStep,
   releaseBranchName,
@@ -234,5 +235,17 @@ describe("merging the release PR from the terminal", () => {
 
   it("given any other key while waiting, when pressed, then nothing happens", () => {
     expect([waitKey("x"), waitKey(undefined)]).toEqual([null, null]);
+  });
+});
+
+describe("release PRs of one run never bump the same unit", () => {
+  it("given the expo PR and the api PR both bumping app, when the run checks them, then it names those two to merge into one", () => {
+    expect(
+      firstOverlap([["expo", "app"], ["api", "admin", "app", "es-core"], ["stay-fast"]]),
+    ).toEqual([0, 1]);
+  });
+
+  it("given PRs that bump different units, when the run checks them, then none overlap", () => {
+    expect(firstOverlap([["expo", "app"], ["api"], ["stay-fast"]])).toBeNull();
   });
 });
