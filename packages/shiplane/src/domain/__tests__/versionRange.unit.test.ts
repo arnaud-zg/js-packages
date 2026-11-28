@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { satisfies } from "../nodeEngines";
+import { satisfies } from "../versionRange";
 
-describe("Feature: a Node version is checked against an engines range", () => {
+describe("Feature: a version is checked against a semver range", () => {
   it.each([
     ["v22.23.2", ">=22.23.4", false],
     ["v22.23.4", ">=22.23.4", true],
@@ -21,7 +21,7 @@ describe("Feature: a Node version is checked against an engines range", () => {
     ["v0.2.5", "^0.2.3", true],
     ["v0.3.0", "^0.2.3", false],
     ["v22.0.0", "*", true],
-  ])("given node %s, when the range is %s, then it is met: %s", (version, range, met) => {
+  ])("given version %s, when the range is %s, then it is met: %s", (version, range, met) => {
     expect(satisfies(version, range)).toBe(met);
   });
 

@@ -2,5 +2,6 @@
 "shiplane": patch
 ---
 
-A release checks the Node on PATH against the `engines.node` of the repository, the picked units and
-their direct dependencies before it builds, and stops with which one needs which version.
+A release checks each runtime on PATH (Node.js for now) against what the repository, the picked
+units and their direct dependencies ask of it (`engines.node`) before it builds, and stops with
+which one needs which version.

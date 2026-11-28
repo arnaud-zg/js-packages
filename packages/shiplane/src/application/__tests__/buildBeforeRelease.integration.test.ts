@@ -206,7 +206,7 @@ describe("Feature: every picked unit builds before a release writes anything", (
   });
 });
 
-describe("Feature: the Node on PATH meets what the picked units ask for before they build", () => {
+describe("Feature: each runtime on PATH meets what the picked units ask of it before they build", () => {
   const withAstro = {
     ...FILES,
     "packages/lib/package.json": built("@acme/lib", { dependencies: { astro: "6.0.0" } }),
@@ -225,7 +225,7 @@ describe("Feature: the Node on PATH meets what the picked units ask for before t
     wroteNothing(made);
     expect(made.builds()).toEqual([]);
     expect(made.output.text).toContain("Node.js v22.23.2 is not one this release builds with");
-    expect(made.output.text).toContain("astro needs node >=22.23.4");
+    expect(made.output.text).toContain("astro needs >=22.23.4");
   });
 
   it("given a Node that meets every range, when releasing, then the units build", async () => {

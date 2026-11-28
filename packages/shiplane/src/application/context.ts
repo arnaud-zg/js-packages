@@ -2,6 +2,7 @@ import type { Open } from "../modules/module";
 import type { CiPipelinePort } from "../ports/ci-pipeline.port";
 import type { CodeHostPort } from "../ports/code-host.port";
 import type { Files } from "../ports/files.port";
+import type { Runtime } from "../ports/runtime.port";
 import type { Shell } from "../ports/shell.port";
 import type { SourceControlPort } from "../ports/source-control.port";
 import type { Clock, Output, Progress, Prompter } from "../ports/terminal.port";
@@ -25,6 +26,8 @@ export interface ReleaseContext {
   shell: Shell;
   /** The repository's files, as a branch release writes and puts back its versions. */
   files: Files;
+  /** The runtimes the builds run on, each checked against what the packages ask of it. */
+  runtimes: readonly Runtime[];
   options: {
     /** Answers yes to every confirmation; where users are never accepts it. */
     yes: boolean;
