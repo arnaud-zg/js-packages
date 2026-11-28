@@ -8,6 +8,7 @@ import type { Files } from "../ports/files.port";
 import { ciPipelineFake } from "../adapters/ci-pipeline/__fakes__/ci-pipeline.fake";
 import { codeHostFake } from "../adapters/code-host/__fakes__/code-host.fake";
 import { MemoryFiles } from "../adapters/files/__fakes__/memory-files.fake";
+import { nodeRuntime } from "../adapters/runtime/node-runtime.adapter";
 import { RecordingShell } from "../adapters/shell/__fakes__/shell.fake";
 import { sourceControlFake } from "../adapters/source-control/__fakes__/source-control.fake";
 import { RecordingProgress } from "../adapters/terminal/__fakes__/progress.fake";
@@ -110,6 +111,7 @@ export const testContext = ({
     clock: new FixedClock(new Date("2026-10-12T09:00:00Z")),
     shell,
     files,
+    runtimes: [nodeRuntime],
     options: { yes, ci: false, ...(watch === "ask" ? {} : { watch }) },
   };
   return {

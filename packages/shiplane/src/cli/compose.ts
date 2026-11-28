@@ -9,6 +9,7 @@ import { tsConfig } from "../adapters/config/ts-config.adapter";
 import { yamlConfig } from "../adapters/config/yaml-config.adapter";
 import { nodeFiles } from "../adapters/files/node-files.adapter";
 import { packageJsonManifest } from "../adapters/manifest/package-json-manifest.adapter";
+import { nodeRuntime } from "../adapters/runtime/node-runtime.adapter";
 import { systemShell } from "../adapters/shell/system-shell.adapter";
 import { terminalProgress } from "../adapters/terminal/terminal-progress.adapter";
 import {
@@ -102,6 +103,7 @@ export const composeContext = (
     clock: systemClock,
     shell,
     files: nodeFiles(release.root),
+    runtimes: [nodeRuntime],
     options: { yes, ci: onGitHubActions(), ...(watch === undefined ? {} : { watch }) },
   };
 };

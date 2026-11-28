@@ -205,3 +205,38 @@ describe("Feature: every picked unit builds before a release writes anything", (
     wroteNothing(made);
   });
 });
+
+describe("Feature: each runtime on PATH meets what the picked units ask of it before they build", () => {
+  const withAstro = {
+    ...FILES,
+    "packages/lib/package.json": built("@acme/lib", { dependencies: { astro: "6.0.0" } }),
+    "packages/lib/node_modules/astro/package.json": manifest({
+      name: "astro",
+      engines: { node: ">=22.23.4" },
+    }),
+  };
+
+  it("given a dependency needing a newer Node, when releasing, then nothing builds and it says which", async () => {
+    const made = world({ files: withAstro });
+    made.shell.seed("node --version", { stdout: "v22.23.2\n" });
+
+    expect(await made.release()).toBe(false);
+
+    wroteNothing(made);
+    expect(made.builds()).toEqual([]);
+    expect(made.output.text).toContain("Node.js v22.23.2 is not one this release builds with");
+    expect(made.output.text).toContain("astro needs >=22.23.4");
+  });
+
+  it("given a Node that meets every range, when releasing, then the units build", async () => {
+    const made = world({ files: withAstro });
+    made.shell.seed("node --version", { stdout: "v22.23.4\n" });
+
+    await made.release();
+
+    expect(made.builds().slice(0, 2)).toEqual([
+      "/packages/lib$ npm run build",
+      "/packages/kit$ npm run build",
+    ]);
+  });
+});
