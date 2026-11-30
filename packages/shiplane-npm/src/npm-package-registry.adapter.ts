@@ -182,6 +182,7 @@ const stageJob = (input: JobInput<Options>): Job => {
     label: `stage ${name}@${unit.version} under ${options.tag}, public once approved on npmjs.com`,
     local: [...(options.publishAs ? [rename(options.publishAs)] : []), ...stageCommands(input)],
     needsBuild: true,
+    awaitsApproval: `approve ${name}@${unit.version} on npmjs.com to publish it under ${options.tag}`,
     cleanup: [
       { command: "rm", args: ["-f", TARBALL], cwd: unit.dir },
       ...(options.publishAs ? [rename(unit.packageName)] : []),
