@@ -22,6 +22,7 @@ export { retrying } from "./adapters/shell/retrying";
 export type { ParsedJson } from "./adapters/parse-json";
 export { parseJson } from "./adapters/parse-json";
 export type { AfterShipContext, FollowUp, Shipped } from "./modules/module";
+export type { ReleasePage } from "./ports/package-registry.port";
 export type { CatalogEntry, MadeSlots, Slot, SlotPort } from "./ports/catalog.port";
 export {
   adapterEntry,
@@ -37,7 +38,13 @@ export { releaseSource, yesAllowed } from "./domain/governance";
 export type { IssueRef, LinkedPr } from "./domain/issues";
 export { issueName } from "./domain/issues";
 export { actionsMinutes, billedMinutes } from "./domain/budget";
-export { capitalized, entryOf, previousOf, reachesUsers } from "./domain/environment";
+export {
+  capitalized,
+  entryOf,
+  previousOf,
+  reachesUsers,
+  RELEASE_CHANNEL,
+} from "./domain/environment";
 export type { DeployFlow } from "./domain/environment";
 export { deployRunTitle, deployState, onlyVersionFiles } from "./domain/deploys";
 export type { RegistryFacts, RegistryShip } from "./domain/registry";

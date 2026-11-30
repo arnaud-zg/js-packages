@@ -5,7 +5,10 @@ import { adapterEntry, featureEntry, serviceIn } from "shiplane/plugin";
 
 import { gitHubActionsCiPipeline } from "./github-actions-ci-pipeline.adapter";
 import { gitHubCodeHost } from "./github-code-host.adapter";
+import { releaseCommentPresets } from "./issues";
 import { releaseComments } from "./release-comments.feature";
+
+type PresetName = keyof typeof releaseCommentPresets;
 
 /**
  * What a shiplane.yml names from this plugin: `codeHost: github`, `ciPipeline: github-actions`,
@@ -39,12 +42,21 @@ export const catalog: readonly CatalogEntry[] = [
         .array(z.string())
         .optional()
         .describe("The apps whose ships comment; every app when absent"),
+      comment: z
+        .union([
+          z.enum(Object.keys(releaseCommentPresets) as [PresetName, ...PresetName[]]),
+          z.object({ pr: z.string(), issue: z.string() }),
+        ])
+        .optional()
+        .describe(
+          `The comment's text: a ready-made one (${Object.keys(releaseCommentPresets).join(", ")}), or { pr, issue } with {versions}, {environment}, {prs} and {links}. Unset: the one-line comment`,
+        ),
     }),
     slots: {
       codeHost: { port: "codeHost" },
       sourceControl: { port: "sourceControl" },
     },
-    make: ({ apps }, { codeHost, sourceControl }) => {
+    make: ({ apps, comment }, { codeHost, sourceControl }) => {
       if (!codeHost || !sourceControl) {
         throw new Error("release-comments needs a codeHost and a sourceControl");
       }
@@ -52,6 +64,9 @@ export const catalog: readonly CatalogEntry[] = [
         codeHost: serviceIn<CodeHostPort>(codeHost),
         sourceControl: serviceIn<SourceControlPort>(sourceControl),
         ...(apps ? { apps } : {}),
+        ...(comment
+          ? { comment: typeof comment === "string" ? releaseCommentPresets[comment] : comment }
+          : {}),
       });
     },
   }),

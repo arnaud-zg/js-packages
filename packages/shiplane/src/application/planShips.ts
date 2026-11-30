@@ -7,7 +7,14 @@ import { neededBuild } from "./buildIfNeeded";
 import { planFollowUps } from "./followUps";
 import { releaseOrder } from "./releaseOrder";
 import { hostLabel, paint } from "./say";
-import { checkout, commandLine, environmentLabel, shipPlanOf, unitTarget } from "./targets";
+import {
+  checkout,
+  commandLine,
+  environmentLabel,
+  shippedOf,
+  shipPlanOf,
+  unitTarget,
+} from "./targets";
 
 /**
  * `--dry-run`: every command shipping the current tags would run, both ways, in release order,
@@ -28,7 +35,9 @@ export const planShips = async (context: ReleaseContext, environment: Environmen
     if (!target) continue;
     const { module, tag, input } = target;
     const tagged = (await services.sourceControl.tagCommit(tag)) !== null;
-    if (tagged && !module.releaseOnly) shipped.push({ unit, tag, environment });
+    if (tagged && !module.releaseOnly) {
+      shipped.push(shippedOf(context, { unit, module, input }, tag, environment));
+    }
     const plan = shipPlanOf(context, module, input);
     output.line();
     output.line(

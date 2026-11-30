@@ -1,5 +1,5 @@
-import type { Environment, IssueRef, LinkedPr } from "shiplane/plugin";
-import { isReleaseSubject, issueName } from "shiplane/plugin";
+import type { Environment, IssueRef, LinkedPr, ReleasePage } from "shiplane/plugin";
+import { isReleaseSubject, issueName, RELEASE_CHANNEL } from "shiplane/plugin";
 
 /** The pull requests squash-merged as these subjects (`... (#1912)`), release PRs aside. */
 export const pullRequestNumbers = (subjects: readonly string[]): number[] => [
@@ -50,7 +50,38 @@ export interface Release {
   unit: string;
   version: string;
   tag: string;
+  /** The name people know it by, such as `@shiplane/fly`; the unit's name when absent. */
+  name?: string;
+  /** Where people get it, such as its npm page, as its module says. */
+  page?: ReleasePage;
+  /** The repository its tag and GitHub Release are in; the commented one when absent. */
+  repository?: string;
 }
+
+/**
+ * A release comment's text, one for the PR and one for each issue it relates to. Placeholders:
+ * `{versions}` `**expo-native-guard 0.2.0**`, `{environment}` ` on **<environment>**` (empty on the
+ * release channel), `{prs}` `#198` (an issue's PRs), `{links}` its release notes and the page its
+ * module names, such as npm (one release only). A line left empty by a placeholder is dropped.
+ */
+export interface CommentTemplate {
+  pr: string;
+  issue: string;
+}
+
+/** Ready-made release comments. Use one as it is, or copy it and edit. */
+export const releaseCommentPresets = {
+  /** `🎉 Included in **expo-native-guard 0.2.0**`, then its release notes and page links. */
+  standard: {
+    pr: "🎉 Included in {versions}{environment}\n\n{links}",
+    issue: "✅ Shipped in {versions}{environment} by {prs}\n\n{links}",
+  },
+  /** The same first line, no links. */
+  compact: {
+    pr: "🎉 Included in {versions}{environment}",
+    issue: "✅ Shipped in {versions}{environment} by {prs}",
+  },
+} as const satisfies Record<string, CommentTemplate>;
 
 const versionsOf = (releases: readonly Release[]) => {
   const named = releases.map(({ unit, version }) => `**${version}** (${unit})`);
@@ -67,12 +98,16 @@ export const releaseComment = ({
   releases,
   environment,
   mention,
+  template,
 }: {
   about: IssueRef;
   releases: readonly Release[];
   environment: Environment;
   mention: { kind: "pr" | "issue"; refs: readonly IssueRef[] };
+  /** Unset: the one-line comment shiplane has always posted. */
+  template?: CommentTemplate;
 }) => {
+  if (template) return fromTemplate({ about, releases, environment, mention, template });
   const links = mentions(about, mention.kind, mention.refs);
   const [only] = releases;
   const line =
@@ -81,4 +116,59 @@ export const releaseComment = ({
       : `in versions ${versionsOf(releases)}${links}.`;
   const markers = releases.map(({ tag }) => releaseMarker(tag, environment)).join("\n");
   return `🚀 Released to **${environment}** ${line}\n\n${markers}`;
+};
+
+const nameOf = (release: Release) => `${release.name ?? release.unit} ${release.version}`;
+const notesOf = (about: IssueRef, release: Release) =>
+  `https://github.com/${release.repository ?? about.repository}/releases/tag/${encodeURIComponent(release.tag)}`;
+
+/** `a`, `a and b`, `a, b and c`. */
+const listed = (words: readonly string[]) =>
+  words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+
+/** A comment from a template: each placeholder filled, the lines it left empty dropped. */
+const fromTemplate = ({
+  about,
+  releases,
+  environment,
+  mention,
+  template,
+}: {
+  about: IssueRef;
+  releases: readonly Release[];
+  environment: Environment;
+  mention: { kind: "pr" | "issue"; refs: readonly IssueRef[] };
+  template: CommentTemplate;
+}) => {
+  const [only] = releases;
+  const values: Record<string, string> = {
+    "{versions}": listed(releases.map((release) => `**${nameOf(release)}**`)),
+    "{environment}": environment === RELEASE_CHANNEL ? "" : ` on **${environment}**`,
+    "{prs}": listed(
+      mention.kind === "pr"
+        ? mention.refs.map((ref) =>
+            ref.repository === about.repository ? `#${ref.number}` : issueName(ref),
+          )
+        : [],
+    ),
+    // Links only for one release: with several, the names say it all.
+    "{links}":
+      releases.length === 1 && only
+        ? [
+            `[Release notes](${notesOf(about, only)})`,
+            ...(only.page ? [`[${only.page.label}](${only.page.url})`] : []),
+          ].join(" · ")
+        : "",
+  };
+  const text = Object.entries(values).reduce(
+    (out, [key, value]) => out.replaceAll(key, () => value),
+    mention.kind === "pr" ? template.issue : template.pr,
+  );
+  const body = text
+    .split("\n\n")
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean)
+    .join("\n\n");
+  const markers = releases.map(({ tag }) => releaseMarker(tag, environment)).join("\n");
+  return `${body}\n\n${markers}`;
 };
