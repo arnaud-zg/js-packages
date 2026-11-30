@@ -41,6 +41,11 @@ export interface Job {
    * installed and given the checkout's ignored `.env*` files, then removed.
    */
   from?: string;
+  /**
+   * What a person still has to do before the release goes out, such as approving a staged upload:
+   * shiplane says it instead of telling them it ships on its own.
+   */
+  awaitsApproval?: string;
 }
 
 /** What an adapter is told when asked for its jobs. */

@@ -196,6 +196,29 @@ describe("Feature: seeing what is checked while a ship decides", () => {
     expect(output.lines).toContain("✓ Triggered. pkg@0.1.0, shipping live on their own.");
     expect(output.text).not.toContain("shiplane status");
   });
+
+  it("given a package that waits for a person to approve it, when it ships, then it says so instead of shipping on its own", async () => {
+    // given
+    const deciding = decidingModule(
+      () => ({
+        action: "ship",
+        kind: "publish",
+        jobs: [{ ...jobOn("stage pkg"), awaitsApproval: "approve pkg@0.1.0 on the registry" }],
+      }),
+      { kind: "published-package" },
+    );
+    const { context, output } = shipWorld([], { yes: true, deciding, decided: ["pkg"] });
+
+    // when
+    const ok = await shipTo(context, "preview", {});
+
+    // then
+    expect(ok).toBe(true);
+    expect(output.lines).toContain(
+      "⏸ Waiting for you. pkg@0.1.0 is not out yet: approve pkg@0.1.0 on the registry.",
+    );
+    expect(output.text).not.toContain("on their own");
+  });
 });
 
 describe("Feature: choosing how far a rollout or build goes", () => {
