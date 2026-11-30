@@ -127,21 +127,25 @@ the versioning, and shiplane's own messages keep saying `changesets`.
 ## Shape release notes
 
 Two options shape the section a release writes in each CHANGELOG.md, and so its GitHub release:
-`line` for each change, `thanks` for the people. Both take a preset or your own text, and
-`commitsVersioning()` takes them too. Both read what `@changesets/changelog-github` writes, so they
-need it in `.changeset/config.json`.
+`line` for each change, `thanks` for the people, `headings` for each bump's section. Each takes a
+preset or your own text, and `commitsVersioning()` takes them too. Both read what
+`@changesets/changelog-github` writes, so they need it in `.changeset/config.json`.
 
 ```ts
-import { changesetsVersioning, lines, presets } from "@shiplane/changesets";
+import { changesetsVersioning, headings, lines, presets } from "@shiplane/changesets";
 
-versioning: changesetsVersioning({ line: lines.whatsChanged, thanks: presets.none }),
+versioning: changesetsVersioning({
+  line: lines.compact,
+  thanks: presets.none,
+  headings: headings.impact,
+}),
 ```
 
-This repository's own release notes then read like GitHub's "What's Changed":
+This repository's own release notes then read:
 
-> ### Patch Changes
+> ### Fixes
 >
-> - Exit 1 on a bad config by @octocat in https://github.com/arnaud-zg/js-packages/pull/62
+> - Exit 1 on a bad config (https://github.com/arnaud-zg/js-packages/pull/62)
 >
 > **Full Changelog**:
 > https://github.com/arnaud-zg/js-packages/compare/shiplane@1.24.0...shiplane@1.24.1
@@ -161,6 +165,17 @@ package has a tag before this one.
 `{summary}` is the change as written, `{authors}` `@a and @b`, `{pr}` the pull request's URL, which
 GitHub shows as `#62`. A change with no pull request, such as a direct push, keeps the line
 changesets wrote. With `commitsVersioning()`, a subject ending in `(#62)` names its pull request.
+
+### Each bump's section: `headings`
+
+| `headings`               | `Major Changes`    | `Minor Changes` | `Patch Changes` |
+| ------------------------ | ------------------ | --------------- | --------------- |
+| unset                    | `Major Changes`    | `Minor Changes` | `Patch Changes` |
+| `headings.impact`        | `Breaking changes` | `Features`      | `Fixes`         |
+| `{ patch: "Bug fixes" }` | `Major Changes`    | `Minor Changes` | `Bug fixes`     |
+
+A bump your own set leaves out keeps changesets' heading. Older releases in the changelog keep
+theirs.
 
 ### The people: `thanks`
 

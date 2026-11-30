@@ -2,5 +2,4 @@
 "@shiplane/npm": patch
 ---
 
-Read npm dist-tags answered with a warning instead of JSON as no tag set, instead of failing the
-ship.
+A ship no longer fails when npm answers its dist-tags with a warning instead of JSON.

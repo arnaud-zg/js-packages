@@ -269,6 +269,31 @@
                           "thanks": {
                             "description": "A template for the section that thanks contributors once, with {changes}, {contributors}, {list} and {avatars}; or a ready-made one: sentence, list, avatars, none",
                             "type": "string"
+                          },
+                          "headings": {
+                            "description": "What each bump's section is called: a ready-made set (impact), or { major, minor, patch }. Unset: changesets' Minor Changes",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "impact"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "major": {
+                                    "type": "string"
+                                  },
+                                  "minor": {
+                                    "type": "string"
+                                  },
+                                  "patch": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            ]
                           }
                         },
                         "required": []
@@ -300,6 +325,31 @@
                           "thanks": {
                             "description": "A template for the section that thanks contributors once, with {changes}, {contributors}, {list} and {avatars}; or a ready-made one: sentence, list, avatars, none",
                             "type": "string"
+                          },
+                          "headings": {
+                            "description": "What each bump's section is called: a ready-made set (impact), or { major, minor, patch }. Unset: changesets' Minor Changes",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "impact"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "major": {
+                                    "type": "string"
+                                  },
+                                  "minor": {
+                                    "type": "string"
+                                  },
+                                  "patch": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            ]
                           }
                         },
                         "required": []

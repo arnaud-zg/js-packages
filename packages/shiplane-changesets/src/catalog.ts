@@ -4,7 +4,9 @@ import { adapterEntry } from "shiplane/plugin";
 
 import { changesetsVersioning } from "./changesets-versioning.adapter";
 import { commitsVersioning } from "./commits-versioning.adapter";
-import { lines, presets } from "./thanks";
+import { headings, lines, presets } from "./thanks";
+
+type HeadingsName = keyof typeof headings;
 
 /** A template, or the name of a ready-made one, such as whatsChanged. */
 const template = (named: Readonly<Record<string, string>>) => {
@@ -22,6 +24,21 @@ const Notes = {
   thanks: template(presets).describe(
     `A template for the section that thanks contributors once, with {changes}, {contributors}, {list} and {avatars}; or a ready-made one: ${Object.keys(presets).join(", ")}`,
   ),
+  headings: z
+    .union([
+      z
+        .enum(Object.keys(headings) as [HeadingsName, ...HeadingsName[]])
+        .transform((name) => headings[name]),
+      z.object({
+        major: z.string().optional(),
+        minor: z.string().optional(),
+        patch: z.string().optional(),
+      }),
+    ])
+    .optional()
+    .describe(
+      `What each bump's section is called: a ready-made set (${Object.keys(headings).join(", ")}), or { major, minor, patch }. Unset: changesets' Minor Changes`,
+    ),
 };
 
 /** What a shiplane.yml names from this plugin: `versioning: changesets` or `versioning: commits`. */

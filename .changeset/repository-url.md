@@ -12,4 +12,4 @@
 "@shiplane/github-pages": patch
 ---
 
-`repository` names the repository the package is published from, which npm provenance checks.
+`repository` names the repository each package is published from, which npm provenance checks.

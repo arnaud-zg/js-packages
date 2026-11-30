@@ -1,11 +1,14 @@
 ---
 "shiplane": minor
 "@shiplane/changesets": minor
+"@shiplane/git": minor
+"@shiplane/github": minor
+"@shiplane/npm": minor
+"@shiplane/fly": minor
+"@shiplane/cloudflare-pages": minor
+"@shiplane/eas": minor
 ---
 
-`shiplane.yml` is read beside `shiplane.config.ts`: each port of the flow names its adapter
-(`sourceControl: git`), each module the adapter it ships with, and an adapter with options takes
-`use:` and `with:`. A local file exporting a `catalog` is named by its path. A problem in it carries
-its line and the fix, and a repository holding both configs is told to keep one. The changesets
-`line` and `thanks` options also take a ready-made template by name, such as `whatsChanged` or
-`none`.
+Configure shiplane in `shiplane.yml` as well as `shiplane.config.ts`, with editor completion from
+`shiplane schema`. `shiplane setup --format yaml` writes one, and `shiplane migrate` converts a TS
+config.

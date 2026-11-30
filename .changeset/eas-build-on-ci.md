@@ -2,6 +2,6 @@
 "@shiplane/eas": minor
 ---
 
-A build can ship through the ship workflow, as an update already could: `shiplane ship` asks how,
-and `--via ci` dispatches it. The first environment builds from its tag, the next ones from the
-default branch, where promotion moved their version.
+An EAS build can ship through CI with `--via ci`, as an update already could. A mobile release that
+never reached preview is offered again, and each platform builds or submits only what EAS shows
+missing.

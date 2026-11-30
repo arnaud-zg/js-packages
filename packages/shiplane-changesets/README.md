@@ -46,11 +46,12 @@ export default defineRelease({
 
 It fills a flow port, so unit files take no key from it. Its factory takes:
 
-| Option    | Default                                    | Means                                                                |
-| --------- | ------------------------------------------ | -------------------------------------------------------------------- |
-| `version` | `["pnpm", "exec", "changeset", "version"]` | The command that versions the release                                |
-| `line`    | unset: changesets' own line                | A template for each change, such as `lines.whatsChanged`             |
-| `thanks`  | unset: changesets thanks on each line      | A template that thanks contributors once, such as `presets.sentence` |
+| Option     | Default                                    | Means                                                                |
+| ---------- | ------------------------------------------ | -------------------------------------------------------------------- |
+| `version`  | `["pnpm", "exec", "changeset", "version"]` | The command that versions the release                                |
+| `line`     | unset: changesets' own line                | A template for each change, such as `lines.whatsChanged`             |
+| `thanks`   | unset: changesets thanks on each line      | A template that thanks contributors once, such as `presets.sentence` |
+| `headings` | unset: `Major/Minor/Patch Changes`         | Each bump's section name, such as `headings.impact`                  |
 
 Source: `ChangesetsOptions` in `src/changesets-versioning.adapter.ts`.
 
@@ -72,6 +73,17 @@ changesetsVersioning({ line: lines.whatsChanged });
 
 It needs `@changesets/changelog-github`. A change with no pull request keeps the line changesets
 wrote. Source: `src/thanks.ts`.
+
+## 🏷️ Name each section
+
+`headings` renames changesets' `Major Changes`, `Minor Changes` and `Patch Changes`:
+
+```ts
+import { changesetsVersioning, headings } from "@shiplane/changesets";
+
+changesetsVersioning({ headings: headings.impact }); // Breaking changes, Features, Fixes
+changesetsVersioning({ headings: { patch: "Bug fixes" } }); // your own, bump by bump
+```
 
 ## 🙏 Thank contributors
 
