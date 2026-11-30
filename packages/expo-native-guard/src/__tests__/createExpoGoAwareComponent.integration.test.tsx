@@ -42,4 +42,82 @@ describe("createExpoGoAwareComponent", () => {
     expect(screen.getByTestId("expo-go")).toHaveTextContent("hello");
     expect(screen.getByText("Stub · Expo Go")).toBeTruthy();
   });
+
+  it("given import() loaders and the app is not running in Expo Go, when rendered, then it shows the native export of the module", async () => {
+    mockIsRunningInExpoGo.mockReturnValue(false);
+    const { createExpoGoAwareComponent } = await import("../createExpoGoAwareComponent");
+    const CameraView = createExpoGoAwareComponent("CameraView", {
+      native: () => import("./fixtures/CameraView"),
+      expoGo: () => import("./fixtures/CameraView.expoGo"),
+    });
+
+    render(<CameraView facing="back" />);
+
+    expect(await screen.findByTestId("native")).toHaveTextContent("back");
+    expect(screen.queryByText("CameraView · Expo Go")).toBeNull();
+  });
+
+  it("given import() loaders and the app is running in Expo Go, when rendered, then it shows the fallback export with the indicator", async () => {
+    mockIsRunningInExpoGo.mockReturnValue(true);
+    const { createExpoGoAwareComponent } = await import("../createExpoGoAwareComponent");
+    const CameraView = createExpoGoAwareComponent("CameraView", {
+      native: () => import("./fixtures/CameraView"),
+      expoGo: () => import("./fixtures/CameraView.expoGo"),
+    });
+
+    render(<CameraView facing="back" />);
+
+    expect(await screen.findByTestId("expo-go")).toHaveTextContent("back");
+    expect(screen.getByText("CameraView · Expo Go")).toBeTruthy();
+  });
+
+  it("given import() loaders and the app is running in Expo Go, when created, then the native module is never loaded", async () => {
+    mockIsRunningInExpoGo.mockReturnValue(true);
+    const { createExpoGoAwareComponent } = await import("../createExpoGoAwareComponent");
+    const native = vi.fn(() => import("./fixtures/CameraView"));
+
+    const CameraView = createExpoGoAwareComponent("CameraView", {
+      native,
+      expoGo: () => import("./fixtures/CameraView.expoGo"),
+    });
+    render(<CameraView facing="back" />);
+    await screen.findByTestId("expo-go");
+
+    expect(native).not.toHaveBeenCalled();
+  });
+
+  it("given import() loaders, when the native module fails to load, then it shows the fallback with the indicator instead of crashing", async () => {
+    mockIsRunningInExpoGo.mockReturnValue(false);
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { createExpoGoAwareComponent } = await import("../createExpoGoAwareComponent");
+    const CameraView = createExpoGoAwareComponent("CameraView", {
+      native: () => Promise.reject(new Error("Cannot find native module 'MyCamera'")),
+      expoGo: () => import("./fixtures/CameraView.expoGo"),
+    });
+
+    render(<CameraView facing="back" />);
+
+    expect(await screen.findByTestId("expo-go")).toHaveTextContent("back");
+    expect(screen.getByText("CameraView · Expo Go")).toBeTruthy();
+  });
+
+  it("given import() loaders, when the component mounts twice, then the module is loaded once", async () => {
+    mockIsRunningInExpoGo.mockReturnValue(false);
+    const { createExpoGoAwareComponent } = await import("../createExpoGoAwareComponent");
+    const native = vi.fn(() => import("./fixtures/CameraView"));
+    const CameraView = createExpoGoAwareComponent("CameraView", {
+      native,
+      expoGo: () => import("./fixtures/CameraView.expoGo"),
+    });
+
+    render(
+      <>
+        <CameraView facing="back" />
+        <CameraView facing="front" />
+      </>,
+    );
+
+    expect(await screen.findAllByTestId("native")).toHaveLength(2);
+    expect(native).toHaveBeenCalledTimes(1);
+  });
 });
