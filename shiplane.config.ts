@@ -1,14 +1,17 @@
 // How this repository releases its own packages, with shiplane itself.
 import { changesetsVersioning, lines, presets } from "@shiplane/changesets";
 import { gitSourceControl } from "@shiplane/git";
-import { gitHubActionsCiPipeline, gitHubCodeHost } from "@shiplane/github";
+import { gitHubActionsCiPipeline, gitHubCodeHost, releaseComments } from "@shiplane/github";
 import { npmPackageRegistry } from "@shiplane/npm";
 import { defineRelease, publishedPackage, releaseFlow } from "shiplane";
 
+const sourceControl = gitSourceControl();
+const codeHost = gitHubCodeHost();
+
 export default defineRelease({
   flow: releaseFlow({
-    sourceControl: gitSourceControl(),
-    codeHost: gitHubCodeHost(),
+    sourceControl,
+    codeHost,
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: changesetsVersioning({ line: lines.whatsChanged, thanks: presets.none }),
   }),
@@ -22,4 +25,6 @@ export default defineRelease({
   prepare: "pnpm --filter ./{dir} build",
   // Each run a ship starts on GitHub Actions is followed until it ends, never asked.
   watch: true,
+  // Once a version ships, each PR it holds and each issue those relate to get one comment saying so.
+  features: [releaseComments({ codeHost, sourceControl })],
 });

@@ -19,6 +19,11 @@ modules:
   - use: published-package
     with:
       packageRegistry: npm
+features:
+  - use: release-comments
+    with:
+      codeHost: github
+      sourceControl: git
 `;
 
 const read = (file: string) => fs.readFileSync(path.join(REPOSITORY_ROOT, file), "utf8");
