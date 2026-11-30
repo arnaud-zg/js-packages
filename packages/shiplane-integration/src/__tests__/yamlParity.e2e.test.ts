@@ -24,6 +24,7 @@ features:
     with:
       codeHost: github
       sourceControl: git
+      comment: standard
 `;
 
 const read = (file: string) => fs.readFileSync(path.join(REPOSITORY_ROOT, file), "utf8");

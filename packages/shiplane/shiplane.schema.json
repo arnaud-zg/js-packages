@@ -892,6 +892,33 @@
                             "type": "string"
                           }
                         },
+                        "comment": {
+                          "description": "The comment's text: a ready-made one (standard, compact), or { pr, issue } with {versions}, {environment}, {prs} and {links}. Unset: the one-line comment",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "standard",
+                                "compact"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "pr": {
+                                  "type": "string"
+                                },
+                                "issue": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "pr",
+                                "issue"
+                              ]
+                            }
+                          ]
+                        },
                         "codeHost": {
                           "description": "The codeHost adapter: a name, or use: the name with with: its options",
                           "anyOf": [

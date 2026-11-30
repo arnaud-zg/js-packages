@@ -81,9 +81,9 @@ your own adapters for your editor. How to write one: [How-to: YAML config](./how
 
 ## Features
 
-| Name               | What it does                                            | `with`                                                                                                                                                                                                                                      |
-| ------------------ | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `release-comments` | Comments on each pull request and issue a ship releases | `apps`: The apps whose ships comment; every app when absent; `codeHost`: The codeHost adapter: a name, or use: the name with with: its options; `sourceControl`: The sourceControl adapter: a name, or use: the name with with: its options |
+| Name               | What it does                                            | `with`                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release-comments` | Comments on each pull request and issue a ship releases | `apps`: The apps whose ships comment; every app when absent; `comment`: The comment's text: a ready-made one (standard, compact), or { pr, issue } with {versions}, {environment}, {prs} and {links}. Unset: the one-line comment; `codeHost`: The codeHost adapter: a name, or use: the name with with: its options; `sourceControl`: The sourceControl adapter: a name, or use: the name with with: its options |
 
 ## Other keys
 

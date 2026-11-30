@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { pullRequestNumbers, relatedIssues, releaseComment } from "../issues";
+import {
+  pullRequestNumbers,
+  relatedIssues,
+  releaseComment,
+  releaseCommentPresets,
+} from "../issues";
 
 const REPO = "acme/app";
 const pr = (body: string, closes: { repository: string; number: number }[] = []) => ({
@@ -93,5 +98,92 @@ describe("the comment a shipped PR or issue reads", () => {
     ).toBe(
       "🚀 Released to **preview** in versions **1.0.0** (api), **2.0.0** (web) and **3.0.0** (expo).",
     );
+  });
+});
+
+describe("the standard preset's comment a shipped PR or issue reads", () => {
+  const PACKAGE = {
+    unit: "expo-native-guard",
+    version: "0.2.0",
+    tag: "expo-native-guard@0.2.0",
+    packageName: "expo-native-guard",
+    onNpm: true,
+  };
+  const NOTES = `https://github.com/${REPO}/releases/tag/expo-native-guard%400.2.0`;
+  const MARKER = "<!-- shiplane-release: expo-native-guard@0.2.0 latest -->";
+
+  it("given a PR shipped in one npm package, when it hears of the release, then it reads as included, with its release notes and npm page", () => {
+    expect(
+      releaseComment({
+        about: { repository: REPO, number: 198 },
+        releases: [PACKAGE],
+        environment: "latest",
+        mention: { kind: "issue", refs: [{ repository: REPO, number: 190 }] },
+        template: releaseCommentPresets.standard,
+      }),
+    ).toBe(
+      `🎉 Included in **expo-native-guard 0.2.0**\n\n[Release notes](${NOTES}) · [npm](https://www.npmjs.com/package/expo-native-guard/v/0.2.0)\n\n${MARKER}`,
+    );
+  });
+
+  it("given an issue its PR fixed, when it hears of the release, then it reads as shipped by that PR", () => {
+    expect(
+      releaseComment({
+        about: { repository: REPO, number: 190 },
+        releases: [PACKAGE],
+        environment: "latest",
+        mention: { kind: "pr", refs: [{ repository: REPO, number: 198 }] },
+        template: releaseCommentPresets.standard,
+      }).split("\n")[0],
+    ).toBe("✅ Shipped in **expo-native-guard 0.2.0** by #198");
+  });
+
+  it("given a PR shipped in several packages, when it hears of the release, then it names each package with its version", () => {
+    expect(
+      releaseComment({
+        about: { repository: REPO, number: 430 },
+        releases: [
+          { unit: "shiplane", version: "0.9.0", tag: "shiplane@0.9.0", onNpm: true },
+          {
+            unit: "shiplane-github",
+            version: "0.6.0",
+            tag: "shiplane-github@0.6.0",
+            packageName: "@shiplane/github",
+            onNpm: true,
+          },
+        ],
+        environment: "latest",
+        mention: { kind: "issue", refs: [] },
+        template: releaseCommentPresets.standard,
+      }).split("\n")[0],
+    ).toBe("🎉 Included in **shiplane 0.9.0** and **@shiplane/github 0.6.0**");
+  });
+
+  it("given an app deployed to production, when its PR hears of it, then the environment is named and no npm page is linked", () => {
+    expect(
+      releaseComment({
+        about: { repository: REPO, number: 12 },
+        releases: [{ unit: "api", version: "1.4.0", tag: "api@1.4.0" }],
+        environment: "production",
+        mention: { kind: "issue", refs: [] },
+        template: releaseCommentPresets.standard,
+      }),
+    ).toBe(
+      `🎉 Included in **api 1.4.0** on **production**\n\n[Release notes](https://github.com/${REPO}/releases/tag/api%401.4.0)\n\n<!-- shiplane-release: api@1.4.0 production -->`,
+    );
+  });
+});
+
+describe("a release comment of your own", () => {
+  it("given your own template, when a PR hears of the release, then its placeholders are filled and the lines left empty are dropped", () => {
+    expect(
+      releaseComment({
+        about: { repository: REPO, number: 12 },
+        releases: [{ unit: "api", version: "1.4.0", tag: "api@1.4.0" }],
+        environment: "latest",
+        mention: { kind: "issue", refs: [] },
+        template: { pr: "Out in {versions}{environment}.\n\n{prs}", issue: "Fixed by {prs}." },
+      }),
+    ).toBe("Out in **api 1.4.0**.\n\n<!-- shiplane-release: api@1.4.0 latest -->");
   });
 });

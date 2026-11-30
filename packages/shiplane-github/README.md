@@ -59,13 +59,14 @@ export default defineRelease({
 
 It fills flow ports, so unit files take no key from it. The factories take:
 
-| Factory                     | Option          | Default    | Means                                                           |
-| --------------------------- | --------------- | ---------- | --------------------------------------------------------------- |
-| `gitHubCodeHost()`          |                 |            | No option                                                       |
-| `gitHubActionsCiPipeline()` | `shipWorkflow`  | `ship.yml` | The workflow a ship dispatches, given `units` and `environment` |
-| `releaseComments()`         | `codeHost`      | required   | Where the PRs and issues live, and the comments go              |
-| `releaseComments()`         | `sourceControl` | required   | Where the tags are, to find the version a ship follows          |
-| `releaseComments()`         | `apps`          | every app  | The apps whose ships comment                                    |
+| Factory                     | Option          | Default    | Means                                                            |
+| --------------------------- | --------------- | ---------- | ---------------------------------------------------------------- |
+| `gitHubCodeHost()`          |                 |            | No option                                                        |
+| `gitHubActionsCiPipeline()` | `shipWorkflow`  | `ship.yml` | The workflow a ship dispatches, given `units` and `environment`  |
+| `releaseComments()`         | `codeHost`      | required   | Where the PRs and issues live, and the comments go               |
+| `releaseComments()`         | `sourceControl` | required   | Where the tags are, to find the version a ship follows           |
+| `releaseComments()`         | `apps`          | every app  | The apps whose ships comment                                     |
+| `releaseComments()`         | `comment`       | one line   | `releaseCommentPresets.standard`, `.compact`, or `{ pr, issue }` |
 
 Source: `src/github-code-host.adapter.ts`, `src/github-actions-ci-pipeline.adapter.ts`,
 `ReleaseCommentsOptions` in `src/release-comments.feature.ts`.

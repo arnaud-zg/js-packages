@@ -11,7 +11,7 @@ import type {
 } from "shiplane/plugin";
 import { issueName, previousTag } from "shiplane/plugin";
 
-import type { Release } from "./issues";
+import type { CommentTemplate, Release } from "./issues";
 import { pullRequestNumbers, relatedIssues, releaseComment, releaseMarker } from "./issues";
 
 export interface ReleaseCommentsOptions {
@@ -21,6 +21,11 @@ export interface ReleaseCommentsOptions {
   sourceControl: ServiceAdapter<SourceControlPort>;
   /** The apps whose ships comment; every app when absent. */
   apps?: string[];
+  /**
+   * The comment's text, such as `releaseCommentPresets.standard` or your own `{ pr, issue }`.
+   * Unset: the one-line comment shiplane has always posted.
+   */
+  comment?: CommentTemplate;
 }
 
 interface Target {
@@ -42,20 +47,31 @@ const targetsOf = (
     about: IssueRef,
     { unit, tag, environment }: Shipped,
     refs: IssueRef[],
+    source: IssueRef,
   ) => {
     const key = `${environment} ${issueName(about)}`;
     const target = into.get(key) ?? { about, environment, kind, releases: [] };
     const release = target.releases.find((entry) => entry.tag === tag);
     if (release) release.refs.push(...refs);
-    else target.releases.push({ unit: unit.name, version: unit.version, tag, refs: [...refs] });
+    else {
+      target.releases.push({
+        unit: unit.name,
+        version: unit.version,
+        tag,
+        packageName: unit.packageName,
+        onNpm: unit.module === "published-package",
+        repository: source.repository,
+        refs: [...refs],
+      });
+    }
     into.set(key, target);
   };
   for (const { shipped, numbers } of reached) {
     for (const number of numbers) {
       const entry = linked.get(number);
       if (!entry) continue;
-      add(prs, "pr", entry.pr, shipped, entry.issues);
-      for (const issue of entry.issues) add(issues, "issue", issue, shipped, [entry.pr]);
+      add(prs, "pr", entry.pr, shipped, entry.issues, entry.pr);
+      for (const issue of entry.issues) add(issues, "issue", issue, shipped, [entry.pr], entry.pr);
     }
   }
   const sorted = [...prs.values()].sort((left, right) => left.about.number - right.about.number);
@@ -72,6 +88,7 @@ const followUpsOf = async (
   context: AfterShipContext,
   tags: ReadonlySet<string>,
   picked: readonly Shipped[],
+  comment: CommentTemplate | undefined,
 ): Promise<FollowUp[]> => {
   const reached = await Promise.all(
     picked.map(async (shipped) => {
@@ -118,7 +135,7 @@ const followUpsOf = async (
         run: () =>
           codeHost.comment(
             about,
-            releaseComment({ about, releases: pending, environment, mention }),
+            releaseComment({ about, releases: pending, environment, mention, template: comment }),
           ),
       },
     ];
@@ -130,11 +147,12 @@ export const releaseComments = ({
   codeHost,
   sourceControl,
   apps,
+  comment,
 }: ReleaseCommentsOptions): Feature => ({
   type: "feature",
   name: "release-comments",
   adapters: [codeHost, sourceControl],
-  options: apps ? { apps } : {},
+  options: { ...(apps ? { apps } : {}), ...(comment ? { comment } : {}) },
   requirements: () => [
     ...(codeHost.requirements?.() ?? []),
     ...(sourceControl.requirements?.() ?? []),
@@ -144,6 +162,6 @@ export const releaseComments = ({
     if (picked.length === 0) return [];
     const host = context.open(codeHost);
     const tags = await context.open(sourceControl).tags();
-    return followUpsOf(host, context, tags, picked);
+    return followUpsOf(host, context, tags, picked, comment);
   },
 });
