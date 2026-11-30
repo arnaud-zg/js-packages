@@ -13,6 +13,8 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: "./vitest.setup.ts",
+    // `*.test-d.tsx` files are type-checked on every `vitest run`, never executed.
+    typecheck: { enabled: true, tsconfig: "./tsconfig.json" },
     watch: false,
   },
 });

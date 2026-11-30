@@ -19,12 +19,16 @@ for why:
 ```tsx
 import { createExpoGoAwareComponent } from "expo-native-guard";
 
-export const CameraView = createExpoGoAwareComponent("CameraView", {
+import type { CameraViewProps } from "./CameraView";
+
+export const CameraView = createExpoGoAwareComponent<CameraViewProps>("CameraView", {
   native: () => require("./CameraView").CameraView,
   expoGo: () => require("./CameraView.expoGo").CameraView,
 });
 ```
 
+Type both components with `CameraViewProps`, so a fallback that drifts is a type error, see
+[Explanation § Why both components share one props type](./explanation.md#why-both-components-share-one-props-type).
 The `expoGo` result is wrapped with `withExpoGoIndicator` automatically, see
 [Reference § `withExpoGoIndicator`](./reference.md#withexpogoindicator) for what that renders.
 
@@ -44,22 +48,3 @@ export default function MyView(props: Props) {
   return <View {...props} />;
 }
 ```
-
-## Use the branching logic without a React import
-
-`loadExpoGoAwareModule` and `resolveUnlessExpoGo` are also available from `expo-native-guard/core`,
-with no `react`/`react-native` import, for callers that only need the branching logic and would
-otherwise pull in a React shim for nothing:
-
-```ts
-import { loadExpoGoAwareModule } from "expo-native-guard/core";
-
-const CameraModule = loadExpoGoAwareModule({
-  native: () => require("./CameraModule").CameraModule,
-  expoGo: () => require("./CameraModule.expoGo").CameraModule,
-});
-```
-
-The full `expo-native-guard` barrel (used in the two recipes above) also exports
-`withExpoGoIndicator`, a real `react-native` component. Pull from `/core` instead whenever a file
-doesn't render anything itself.

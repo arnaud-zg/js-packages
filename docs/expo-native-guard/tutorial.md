@@ -15,20 +15,25 @@ npm install expo-native-guard
 
 ## 2. Write a native implementation and an Expo Go fallback
 
-Two files, same shape: here, a native camera view and a placeholder for Expo Go:
+Two files, one props type: here, a native camera view and a placeholder for Expo Go:
 
 ```tsx
 // CameraView.tsx
 import { requireNativeViewManager } from "expo-modules-core";
 
-export const CameraView = requireNativeViewManager("MyCamera");
+export type CameraViewProps = { facing?: "front" | "back" };
+
+export const CameraView = requireNativeViewManager<CameraViewProps>("MyCamera");
 ```
 
 ```tsx
 // CameraView.expoGo.tsx
+import type { ComponentType } from "react";
 import { Text, View } from "react-native";
 
-export const CameraView = () => (
+import type { CameraViewProps } from "./CameraView";
+
+export const CameraView: ComponentType<CameraViewProps> = () => (
   <View>
     <Text>Camera preview isn't available in Expo Go.</Text>
   </View>
@@ -41,7 +46,9 @@ export const CameraView = () => (
 // index.tsx
 import { createExpoGoAwareComponent } from "expo-native-guard";
 
-export const CameraView = createExpoGoAwareComponent("CameraView", {
+import type { CameraViewProps } from "./CameraView";
+
+export const CameraView = createExpoGoAwareComponent<CameraViewProps>("CameraView", {
   native: () => require("./CameraView").CameraView,
   expoGo: () => require("./CameraView.expoGo").CameraView,
 });
@@ -49,6 +56,8 @@ export const CameraView = createExpoGoAwareComponent("CameraView", {
 
 Both loaders are `require()` calls, not static imports. That matters, see
 [Explanation](./explanation.md#why-the-loaders-must-be-require-calls-not-static-imports).
+`CameraViewProps` lets TypeScript catch a fallback that drifts from the native props, see
+[Explanation § Why both components share one props type](./explanation.md#why-both-components-share-one-props-type).
 
 ## 4. Run it
 
