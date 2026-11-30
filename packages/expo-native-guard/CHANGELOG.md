@@ -1,5 +1,13 @@
 # expo-native-guard
 
+## 0.2.0
+
+### Minor Changes
+
+* Removes the `expo-native-guard/core` subpath. It promised no React import, but it imports `expo`, which loads `react-native` and React. Import `loadExpoGoAwareModule` and `resolveUnlessExpoGo` from `expo-native-guard` instead. by @arnaud-zg in https://github.com/arnaud-zg/js-packages/pull/197
+
+* `createExpoGoAwareComponent` takes `import()` loaders: `createExpoGoAwareComponent("CameraView", { native: () => import("./CameraView"), expoGo: () => import("./CameraView.expoGo") })`. Both components are typed from their modules, with no cast: callers get the native props, and a fallback whose props drift is a type error while you still work in Expo Go. The module loads once, only on its branch. If the native module fails to load, the Expo Go fallback shows with its badge instead of a crash. `require()` loaders still work, for a component that must render on the first frame. by @arnaud-zg in https://github.com/arnaud-zg/js-packages/pull/198
+
 ## 0.1.4
 
 ### Patch Changes
