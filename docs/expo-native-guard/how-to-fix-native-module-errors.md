@@ -85,4 +85,4 @@ Go. The guarded code needs no change: outside Expo Go it loads the native implem
 ## Related
 
 - [Explanation § Why `import()` loaders](./explanation.md#why-import-loaders)
-- [Explanation § Why the loaders are functions](./explanation.md#why-the-loaders-are-functions-not-static-imports)
+- [Explanation § Static vs dynamic import](./explanation.md#static-vs-dynamic-import)

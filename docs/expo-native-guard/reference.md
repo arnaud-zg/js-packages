@@ -35,7 +35,7 @@ function createExpoGoAwareComponent<P extends object>(
 
 Picks between a native and an Expo Go component. The `expoGo` result is wrapped with
 `withExpoGoIndicator(name)` automatically. Loaders are functions, never static imports, see
-[Explanation § Why the loaders are functions](./explanation.md#why-the-loaders-are-functions-not-static-imports).
+[Explanation § Static vs dynamic import](./explanation.md#static-vs-dynamic-import).
 
 With `import()` loaders, `name` must be an export of both modules, and the fallback must take the
 native props. The component renders once its module loads, loads it once, and shows the Expo Go

@@ -4,19 +4,20 @@ Explanation**
 
 # 💡 Explanation: `expo-native-guard`
 
-## Why the loaders are functions, not static imports
+## Static vs dynamic import
 
-Bundlers, Metro included, evaluate top-level static imports eagerly. They do so whatever branch of
-code runs. A native-only module doesn't resolve inside Expo Go. A static
-`import { CameraView } from "./CameraView"` would throw before `isRunningInExpoGo()` is ever
-checked. That crash is what `expo-native-guard` exists to prevent. An `import()` or `require()` call
-inside a function body only resolves its module once that branch runs.
+| Form                                                | The module runs               |
+| --------------------------------------------------- | ----------------------------- |
+| Static: `import { CameraView } from "./CameraView"` | At app start: crashes Expo Go |
+| `() => require("./CameraView")`                     | When called. Sync, but `any`  |
+| Dynamic: `() => import("./CameraView")`             | When called. Typed, but async |
+
+So the loaders are always functions. Which one: [Choose a loader](#choose-a-loader).
 
 ## Why `import()` loaders
 
-`import("./CameraView")` is typed from the module, with the path written once. The factory picks the
-export named like the component from each module. Callers get the native props. A fallback that does
-not take them is a type error while you still work in Expo Go:
+The factory picks the export named like the component from each module. Callers get the native
+props. A fallback that does not take them is a type error while you still work in Expo Go:
 
 ```text
 Types of property 'CameraView' are incompatible.

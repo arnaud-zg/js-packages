@@ -48,8 +48,8 @@ export const CameraView = createExpoGoAwareComponent("CameraView", {
 ```
 
 Both loaders are `import()` calls, not static imports. That matters, see
-[Explanation](./explanation.md#why-the-loaders-are-functions-not-static-imports). TypeScript also
-checks that the fallback takes the native props, see
+[Explanation](./explanation.md#static-vs-dynamic-import). TypeScript also checks that the fallback
+takes the native props, see
 [Explanation § Why `import()` loaders](./explanation.md#why-import-loaders).
 
 ## 4. Run it

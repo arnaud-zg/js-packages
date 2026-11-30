@@ -13,7 +13,7 @@ A library with its own native code crashes Expo Go as soon as it is imported: se
 
 Give `createExpoGoAwareComponent` the export name plus one `import()` loader per implementation.
 Loaders are functions, never static imports, see
-[Explanation § Why the loaders are functions](./explanation.md#why-the-loaders-are-functions-not-static-imports):
+[Explanation § Static vs dynamic import](./explanation.md#static-vs-dynamic-import):
 
 ```tsx
 import { createExpoGoAwareComponent } from "expo-native-guard";
