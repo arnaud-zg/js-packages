@@ -6,35 +6,36 @@ import { withExpoGoIndicator } from "./withExpoGoIndicator";
 
 type PropsOf<T> = T extends ComponentType<infer P> ? P : never;
 
-const isThenable = (value: unknown): value is PromiseLike<unknown> =>
-  typeof value === "object" &&
-  value !== null &&
-  "then" in value &&
-  typeof value.then === "function";
+type Component = ComponentType<object>;
+type Module = Partial<Record<string, Component>>;
+// What a loader returns: a component from `require()`, or a module from `import()`.
+type Loaded = Component | Promise<Module>;
 
-const isComponent = (value: unknown): value is ComponentType<object> =>
-  typeof value === "function" || (typeof value === "object" && value !== null);
+const isImport = (loaded: Loaded): loaded is Promise<Module> => "then" in loaded;
 
-const hasExport = <K extends string>(module: unknown, name: K): module is Record<K, unknown> =>
-  typeof module === "object" && module !== null && name in module;
+const loadExport = async (
+  name: string,
+  loading: Promise<Module>,
+  onFailure?: () => Component,
+): Promise<{ default: Component }> => {
+  try {
+    const Export = (await loading)[name];
+    if (!Export) throw new Error(`"${name}" is not exported by its module`);
+    return { default: Export };
+  } catch (error) {
+    if (!onFailure) throw error;
+    console.warn(`expo-native-guard: ${name} failed to load, its Expo Go fallback shows`, error);
+    return { default: onFailure() };
+  }
+};
 
 // One load per component, started at creation: renders wait on it, never start another.
 const suspendUntilLoaded = (
   name: string,
-  loading: PromiseLike<unknown>,
-  onFailure?: () => ComponentType<object>,
-): ComponentType<object> => {
-  const loaded = Promise.resolve(loading)
-    .then((module) => {
-      const Component = hasExport(module, name) ? module[name] : undefined;
-      if (!isComponent(Component)) throw new Error(`"${name}" is not exported by its module`);
-      return { default: Component };
-    })
-    .catch((error: unknown) => {
-      if (!onFailure) throw error;
-      console.warn(`expo-native-guard: ${name} failed to load, its Expo Go fallback shows`, error);
-      return { default: onFailure() };
-    });
+  loading: Promise<Module>,
+  onFailure?: () => Component,
+): Component => {
+  const loaded = loadExport(name, loading, onFailure);
   // Marks the rejection handled when nothing ever renders the component.
   loaded.catch(() => undefined);
 
@@ -63,13 +64,10 @@ export function createExpoGoAwareComponent<
 // Mirrors createDatabaseBackedProvider(token, { postgres, sqlite }): auto-applies the indicator.
 export function createExpoGoAwareComponent(
   name: string,
-  loaders: { native: () => unknown; expoGo: () => unknown },
-): ComponentType<object> {
-  const toComponent = (loading: unknown, onFailure?: () => ComponentType<object>) => {
-    if (isThenable(loading)) return suspendUntilLoaded(name, loading, onFailure);
-    if (isComponent(loading)) return loading;
-    throw new Error(`${name}: a loader returned neither a component nor an import()`);
-  };
+  loaders: { native: () => Loaded; expoGo: () => Loaded },
+): Component {
+  const toComponent = (loaded: Loaded, onFailure?: () => Component) =>
+    isImport(loaded) ? suspendUntilLoaded(name, loaded, onFailure) : loaded;
   const expoGo = () => withExpoGoIndicator(toComponent(loaders.expoGo()), name);
 
   return loadExpoGoAwareModule({
