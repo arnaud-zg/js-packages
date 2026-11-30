@@ -1,6 +1,6 @@
 {
   "name": "expo-native-guard",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Keep testing in Expo Go when your app uses native-only libraries: each one shows a clearly marked fallback instead of crashing the app.",
   "keywords": [
     "react-native",

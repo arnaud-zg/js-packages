@@ -1,5 +1,17 @@
 # expo-native-guard
 
+## 0.1.4
+
+### Patch Changes
+
+* The Expo Go fallback badge renders from its own internal component; what it shows is unchanged. by @arnaud-zg in https://github.com/arnaud-zg/js-packages/pull/72
+
+* The npm page links to the current repository, says what the package does for your app, and links one step-by-step page for every native module error in Expo Go. by @arnaud-zg in https://github.com/arnaud-zg/js-packages/pull/193
+
+* The published JavaScript is minified, 32% to 52% smaller, and still tree-shakes as before: a bundler importing one function keeps the same bytes. Functions and classes keep their names, and source maps map back to the source. agent-context-budget and expo-pnpm-catalog stay CommonJS, with the same exports and command. by @arnaud-zg in https://github.com/arnaud-zg/js-packages/pull/154
+
+* `repository` names the repository the package is published from, which npm provenance checks. by @arnaud-zg in https://github.com/arnaud-zg/js-packages/pull/172
+
 ## 0.1.3
 
 ### Patch Changes
