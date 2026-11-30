@@ -34,6 +34,7 @@ import {
   flowOf,
   jobInput,
   runHere,
+  shippedOf,
   shipPlanOf,
   unitTag,
   versionFiles,
@@ -653,7 +654,7 @@ export const shipTo = async (
   sayTriggered(context, going, environment);
   await runFollowUps(
     context,
-    going.map(({ unit, input }) => ({ unit, tag: input.tag, environment })),
+    going.map((entry) => shippedOf(context, entry, entry.input.tag, environment)),
   );
   const dispatched = runs.length + (defaultBranch !== undefined && toDispatch.length > 0 ? 1 : 0);
   const watched =

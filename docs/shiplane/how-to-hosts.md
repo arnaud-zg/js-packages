@@ -57,7 +57,24 @@ features: [releaseComments({ codeHost, sourceControl })],
 ```
 
 Each PR in a shipped version, and each issue it relates to, gets one comment with the version and
-the environment.
+the environment. Pick its text with `comment`:
+
+```ts
+import { releaseCommentPresets } from "@shiplane/github";
+
+releaseComments({ codeHost, sourceControl, comment: releaseCommentPresets.standard });
+```
+
+| `comment`                        | A PR reads                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| unset                            | `🚀 Released to **latest** in version **0.2.0** (expo-native-guard).`          |
+| `releaseCommentPresets.standard` | `🎉 Included in **expo-native-guard 0.2.0**`, then release notes and npm links |
+| `releaseCommentPresets.compact`  | `🎉 Included in **expo-native-guard 0.2.0**`                                   |
+| `{ pr, issue }`                  | Your own text, with `{versions}`, `{environment}`, `{prs}` and `{links}`       |
+
+An issue reads the `issue` text: `✅ Shipped in **expo-native-guard 0.2.0** by #198`.
+`{environment}` is empty on npm's default channel, `latest`, and `{links}` only shows for a single
+release.
 
 ## Set up the sign-ins
 

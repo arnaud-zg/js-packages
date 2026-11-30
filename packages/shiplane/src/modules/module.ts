@@ -18,6 +18,7 @@ import type {
   Requirement,
   VersionContribution,
 } from "../ports/delivery.port";
+import type { ReleasePage } from "../ports/package-registry.port";
 import type { PlatformEnvPort } from "../ports/platform-env.port";
 import type { SourceControlPort } from "../ports/source-control.port";
 import type { VersioningPort } from "../ports/versioning.port";
@@ -36,6 +37,10 @@ export interface Shipped {
   unit: ReleaseUnit;
   tag: string;
   environment: Environment;
+  /** The name people know it by: its published name for a package, its unit's for an app. */
+  name?: string;
+  /** Where people get this version, when its module says, such as its npm page. */
+  page?: ReleasePage;
 }
 
 /** One thing done once apps ship, as data: a ship runs it, a plan only lists it. */
@@ -101,6 +106,8 @@ export interface ReleaseModule {
   readonly decide?: (context: DecideContext, input: AppInput) => Promise<Decision>;
   /** The name its registry publishes an app under, when it is not the workspace name. */
   readonly publishedName?: (context: DecideContext, input: AppInput) => string;
+  /** Where people get the version it ships, such as its npm page; absent when it cannot say. */
+  readonly page?: (context: DecideContext, input: AppInput) => ReleasePage | undefined;
   /** Every version its registry ever took, for a numbered test release; absent when it cannot say. */
   readonly publishedVersions?: (context: DecideContext, input: AppInput) => Promise<string[]>;
   /** Every dist-tag its registry holds, for `shiplane prune-snapshots`; absent when it cannot say. */

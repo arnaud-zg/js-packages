@@ -3,6 +3,8 @@ import { backendService, tagName } from "shiplane/plugin";
 import { planShips, serverHostingFake, shipTo, testContext, testUnit } from "shiplane/testing";
 import { describe, expect, it } from "vitest";
 
+import type { CommentTemplate } from "../issues";
+import { releaseCommentPresets } from "../issues";
 import { releaseComments } from "../release-comments.feature";
 
 const REPO = "acme/app";
@@ -25,7 +27,12 @@ const setUp = ({
   tagFormat,
   units = [EXPO],
   ...options
-}: { apps?: string[]; tagFormat?: string; units?: ReturnType<typeof testUnit>[] } = {}) => {
+}: {
+  apps?: string[];
+  comment?: CommentTemplate;
+  tagFormat?: string;
+  units?: ReturnType<typeof testUnit>[];
+} = {}) => {
   const tag = (unit: string, version: string) => tagName(unit, version, tagFormat);
   const world = testContext({
     units,
@@ -132,6 +139,22 @@ describe("telling PRs and issues a release shipped them", () => {
         body: "🚀 Released to **preview** in version **0.4.2** (expo).\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
       },
     ]);
+  });
+
+  it("given the standard preset, when a version ships to preview, then each PR reads as included, named by environment and linked to its release notes", async () => {
+    const { context, host, prompter } = setUp({ comment: releaseCommentPresets.standard });
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(onPrs(host.received)[0]).toEqual({
+      type: "comment",
+      issue: `${REPO}#1912`,
+      body: `🎉 Included in **expo 0.4.2** on **preview**\n\n[Release notes](https://github.com/${REPO}/releases/tag/expo%400.4.2)\n\n<!-- shiplane-release: expo@0.4.2 preview -->`,
+    });
+    expect(onIssues(host.received)[0]?.body.split("\n")[0]).toBe(
+      "✅ Shipped in **expo 0.4.2** on **preview** by #1912 and #1913",
+    );
   });
 
   it("given a version whose merged PRs relate to issues, when it ships to preview, then each issue gets one comment naming the environment, the version and its PRs", async () => {

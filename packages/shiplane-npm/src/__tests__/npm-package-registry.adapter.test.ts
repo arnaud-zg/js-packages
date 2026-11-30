@@ -1,3 +1,4 @@
+import type { Feature, Shipped } from "shiplane/plugin";
 import { publishedPackage } from "shiplane/plugin";
 import { readStatus, shipTo, testContext, testUnit } from "shiplane/testing";
 import { describe, expect, it } from "vitest";
@@ -218,6 +219,43 @@ describe("where a package stands, read from npm", () => {
         pending: true,
         hint: "0.1.0 released, not live yet",
       }),
+    ]);
+  });
+});
+
+describe("what a feature reads of a package npm shipped", () => {
+  it("given a package published under its own name, when it ships, then features read that name and its npm page", async () => {
+    const seen: Shipped[] = [];
+    const spy: Feature = {
+      type: "feature",
+      name: "spy",
+      adapters: [],
+      options: {},
+      requirements: () => [],
+      afterShip: (_context, shipped) => {
+        seen.push(...shipped);
+        return Promise.resolve([]);
+      },
+    };
+    const world = testContext({
+      units: [BUDGET],
+      modules: [publishedPackage({ packageRegistry: npmPackageRegistry() })],
+      features: () => [spy],
+    });
+    world.source.seed({ tags: { "context-budget@0.2.0": "head-1" } });
+    world.shell.seed("npm view @acme/context-budget@0.2.0 version", notOnRegistry);
+    world.prompter.answer(true);
+
+    await shipTo(world.context, "preview", {});
+
+    expect(seen.map(({ name, page }) => ({ name, page }))).toEqual([
+      {
+        name: "@acme/context-budget",
+        page: {
+          label: "npm",
+          url: "https://www.npmjs.com/package/@acme/context-budget/v/0.2.0",
+        },
+      },
     ]);
   });
 });

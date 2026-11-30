@@ -3,7 +3,7 @@ import path from "node:path";
 
 import type { DeployFlow, Environment } from "../domain/environment";
 import type { ReleaseUnit } from "../domain/unit";
-import type { AfterShipContext, AppInput, ReleaseModule } from "../modules/module";
+import type { AfterShipContext, AppInput, ReleaseModule, Shipped } from "../modules/module";
 import type { Command, DecideContext, Job } from "../ports/delivery.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
@@ -301,4 +301,22 @@ export const destination = (
 ) => {
   const label = environmentLabel(context, units, environment);
   return label === "live" ? label : `to ${label}`;
+};
+
+/** What a feature reads of a shipped version: its name as people know it, and where to get it. */
+export const shippedOf = (
+  context: ReleaseContext,
+  { unit, module, input }: { unit: ReleaseUnit; module: ReleaseModule; input: AppInput },
+  tag: string,
+  environment: Environment,
+): Shipped => {
+  const decide = decideContext(context);
+  const page = module.page?.(decide, input);
+  return {
+    unit,
+    tag,
+    environment,
+    name: module.publishedName?.(decide, input) ?? unit.name,
+    ...(page ? { page } : {}),
+  };
 };
