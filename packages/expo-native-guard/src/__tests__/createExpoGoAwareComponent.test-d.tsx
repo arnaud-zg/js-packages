@@ -31,14 +31,11 @@ describe("an Expo Go aware component checks its fallback against the native one"
   });
 
   it("given import() loaders, when the name is not an export of both modules, then it is a type error", () => {
-    createExpoGoAwareComponent(
-      // @ts-expect-error "Camera" is not exported by the modules
-      "Camera",
-      {
-        native: () => import("./fixtures/CameraView"),
-        expoGo: () => import("./fixtures/CameraView.expoGo"),
-      },
-    );
+    // @ts-expect-error "Camera" is not exported by the modules
+    createExpoGoAwareComponent("Camera", {
+      native: () => import("./fixtures/CameraView"),
+      expoGo: () => import("./fixtures/CameraView.expoGo"),
+    });
   });
 
   it("given require() loaders and no props type, then callers may pass any object", () => {

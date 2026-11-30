@@ -91,7 +91,8 @@ describe("createExpoGoAwareComponent", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { createExpoGoAwareComponent } = await import("../createExpoGoAwareComponent");
     const CameraView = createExpoGoAwareComponent("CameraView", {
-      native: () => Promise.reject(new Error("Cannot find native module 'MyCamera'")),
+      native: (): Promise<typeof import("./fixtures/CameraView")> =>
+        Promise.reject(new Error("Cannot find native module 'MyCamera'")),
       expoGo: () => import("./fixtures/CameraView.expoGo"),
     });
 
