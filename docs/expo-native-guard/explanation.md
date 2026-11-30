@@ -26,14 +26,6 @@ time, so the native module still loads only inside the `native` loader.
 A fallback with its own props type is not checked. A fallback may still ignore a prop: it may show
 less than the native component.
 
-## Why `expo-native-guard/core` has no React import
-
-`loadExpoGoAwareModule` and `resolveUnlessExpoGo` are pure branching logic: they don't touch `react`
-or `react-native`. Splitting them into their own subpath lets a caller that only needs the branching
-primitive (a native module lookup, not a component) use it without pulling in a React shim for
-nothing. The main `expo-native-guard` barrel re-exports both, plus `createExpoGoAwareComponent` and
-`withExpoGoIndicator`, which do render real components and so do need `react`/`react-native`.
-
 ## Why the Expo Go fallback gets a visible indicator, not just a passing test
 
 A unit test that mocks `isRunningInExpoGo()` proves each branch's own logic in isolation. It doesn't

@@ -1,3 +1,3 @@
 import { defineLibraryConfig } from "../../tsdown.library.mjs";
 
-export default defineLibraryConfig({ entry: ["src/index.ts", "src/core.ts"] });
+export default defineLibraryConfig({ entry: ["src/index.ts"] });

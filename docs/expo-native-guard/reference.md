@@ -6,10 +6,9 @@
 
 ## Exports
 
-| Package             | Subpath  | Resolves to     | Needs                                       |
-| ------------------- | -------- | --------------- | ------------------------------------------- |
-| `expo-native-guard` | `.`      | `dist/index.js` | `expo`, `react`, `react-native` (peer deps) |
-| `expo-native-guard` | `./core` | `dist/core.js`  | nothing (no `react`/`react-native` import)  |
+| Package             | Subpath | Resolves to     | Needs                                       |
+| ------------------- | ------- | --------------- | ------------------------------------------- |
+| `expo-native-guard` | `.`     | `dist/index.js` | `expo`, `react`, `react-native` (peer deps) |
 
 `expo`, `react`, and `react-native` are peer dependencies of `expo-native-guard`, not bundled: a
 consuming app always supplies its own, avoiding duplicate React instances. Ranges are floors, not
@@ -43,7 +42,7 @@ function loadExpoGoAwareModule<T>(loaders: { native: () => T; expoGo: () => T })
 ```
 
 The lower-level primitive `createExpoGoAwareComponent` is built on: picks between two loaders for
-any value, not just a component. Also exported from `expo-native-guard/core`.
+any value, not just a component.
 
 ## `resolveUnlessExpoGo`
 
@@ -53,8 +52,7 @@ function resolveUnlessExpoGo<T>(resolve: () => T): T | null;
 
 For a single native lookup (`requireNativeModule`/`requireNativeView`) rather than two full
 implementations. Returns `null` in Expo Go instead of throwing. Equivalent to
-`loadExpoGoAwareModule({ native: resolve, expoGo: () => null })`. Also exported from
-`expo-native-guard/core`.
+`loadExpoGoAwareModule({ native: resolve, expoGo: () => null })`.
 
 ## `withExpoGoIndicator`
 
@@ -68,5 +66,4 @@ function withExpoGoIndicator<P extends object>(
 Wraps a component with a visible reminder that it's a stand-in: a dotted red border and a
 `<name> · Expo Go` badge, built from plain `react-native` `View`/`Text`/`StyleSheet`, no other
 dependency. `createExpoGoAwareComponent` applies this automatically; only needed directly when
-composing `loadExpoGoAwareModule` by hand. Not exported from `expo-native-guard/core`: it renders a
-real component, so it needs `react-native`.
+composing `loadExpoGoAwareModule` by hand.

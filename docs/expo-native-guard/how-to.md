@@ -48,22 +48,3 @@ export default function MyView(props: Props) {
   return <View {...props} />;
 }
 ```
-
-## Use the branching logic without a React import
-
-`loadExpoGoAwareModule` and `resolveUnlessExpoGo` are also available from `expo-native-guard/core`,
-with no `react`/`react-native` import, for callers that only need the branching logic and would
-otherwise pull in a React shim for nothing:
-
-```ts
-import { loadExpoGoAwareModule } from "expo-native-guard/core";
-
-const CameraModule = loadExpoGoAwareModule({
-  native: () => require("./CameraModule").CameraModule,
-  expoGo: () => require("./CameraModule.expoGo").CameraModule,
-});
-```
-
-The full `expo-native-guard` barrel (used in the two recipes above) also exports
-`withExpoGoIndicator`, a real `react-native` component. Pull from `/core` instead whenever a file
-doesn't render anything itself.

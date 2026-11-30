@@ -7,7 +7,7 @@ Reference** · [💡 Explanation](./explanation.md)
 
 ```
 packages/
-  expo-native-guard/        src/index.ts (barrel), src/core.ts (no React import)
+  expo-native-guard/        src/index.ts (barrel)
   expo-pnpm-catalog/        src/index.ts (programmatic API), src/cli.ts (bin entry point)
   vite-workspace-resolver/  src/index.ts (Vite plugin)
   agent-context-budget/     src/index.ts (programmatic API), src/cli.ts (bin entry point)

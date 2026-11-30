@@ -88,17 +88,11 @@ expoGo: () => withExpoGoIndicator(require("./CameraView.expoGo").CameraView, "Ca
 
 ## 📋 Exports
 
-| Export                       | `expo-native-guard` | `expo-native-guard/core` |
-| ---------------------------- | ------------------- | ------------------------ |
-| `createExpoGoAwareComponent` | yes                 | no                       |
-| `loadExpoGoAwareModule`      | yes                 | yes                      |
-| `resolveUnlessExpoGo`        | yes                 | yes                      |
-| `withExpoGoIndicator`        | yes                 | no                       |
+`createExpoGoAwareComponent`, `loadExpoGoAwareModule`, `resolveUnlessExpoGo` and
+`withExpoGoIndicator`, all from `expo-native-guard`. `expo`, `react` and `react-native` are peer
+dependencies: `expo >=50.0.0`, `react-native >=0.73.0`.
 
-`expo-native-guard/core` has no React or `react-native` import. `expo`, `react` and `react-native`
-are peer dependencies: `expo >=50.0.0`, `react-native >=0.73.0`.
-
-Source: `src/index.ts`, `src/core.ts`.
+Source: `src/index.ts`.
 
 ## 📚 Docs
 
