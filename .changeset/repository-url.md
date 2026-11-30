@@ -1,6 +1,5 @@
 ---
 "agent-context-budget": patch
-"expo-native-guard": patch
 "expo-pnpm-catalog": patch
 "vite-workspace-resolver": patch
 "shiplane": patch
