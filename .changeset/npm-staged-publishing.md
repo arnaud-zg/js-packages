@@ -1,8 +1,8 @@
 ---
 "@shiplane/npm": minor
-"shiplane": patch
+"shiplane": minor
 ---
 
-`npmPackageRegistry({ staged: true })` uploads a release with `npm stage publish`: it is public only
-once a maintainer approves it with 2FA on npm. Off by default, recommended. Shipping again while a
-version waits uploads nothing, and test releases still publish at once.
+`npmPackageRegistry({ staged: true })` publishes a release with `npm stage publish`: it goes public
+once a maintainer approves it on npmjs.com, and shiplane says it waits for that. Off by default,
+recommended.

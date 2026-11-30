@@ -1,5 +1,7 @@
 ---
 "@shiplane/git": minor
+"@shiplane/eas": patch
+"shiplane": minor
 ---
 
-Read the default branch from `origin/HEAD`, else `main` or `master`; releases start from it.
+Releases start from the default branch git reports, `main` or `master`, read from `origin/HEAD`.

@@ -1,8 +1,7 @@
 ---
-"shiplane": patch
-"@shiplane/npm": patch
+"shiplane": minor
+"@shiplane/npm": minor
 ---
 
-On a GitHub Actions runner, a ship asks npm whether it trusts the workflow for each package before
-it writes, tags or publishes anything. When npm does not, it stops and prints the `npm trust`
-command of each package, instead of npm's bare `ENEEDAUTH` midway.
+On GitHub Actions, a ship checks npm trusts the workflow before it writes anything, and prints the
+`npm trust` command to run instead of failing midway. Trusted publishing needs no npm secret.
