@@ -32,6 +32,10 @@ Picks between a native and an Expo Go component. The `expoGo` result is wrapped 
 imports, see
 [Explanation § Why the loaders must be `require()` calls](./explanation.md#why-the-loaders-must-be-require-calls-not-static-imports).
 
+Pass the props type both components share as `P`: callers get those props, and a fallback typed with
+other props is a type error. Without `P`, nothing is checked, see
+[Explanation § Why both components share one props type](./explanation.md#why-both-components-share-one-props-type).
+
 ## `loadExpoGoAwareModule`
 
 ```ts

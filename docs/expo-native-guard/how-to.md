@@ -19,12 +19,16 @@ for why:
 ```tsx
 import { createExpoGoAwareComponent } from "expo-native-guard";
 
-export const CameraView = createExpoGoAwareComponent("CameraView", {
+import type { CameraViewProps } from "./CameraView";
+
+export const CameraView = createExpoGoAwareComponent<CameraViewProps>("CameraView", {
   native: () => require("./CameraView").CameraView,
   expoGo: () => require("./CameraView.expoGo").CameraView,
 });
 ```
 
+Type both components with `CameraViewProps`, so a fallback that drifts is a type error, see
+[Explanation § Why both components share one props type](./explanation.md#why-both-components-share-one-props-type).
 The `expoGo` result is wrapped with `withExpoGoIndicator` automatically, see
 [Reference § `withExpoGoIndicator`](./reference.md#withexpogoindicator) for what that renders.
 

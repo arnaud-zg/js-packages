@@ -32,21 +32,30 @@ everywhere else. Both loaders are `require()` calls, so Expo Go never evaluates 
 
 ```tsx
 // NativeThing.tsx: the only file that imports the native library
-export { Thing } from "any-native-library";
+import type { ComponentProps } from "react";
+import { Thing } from "any-native-library";
+
+export { Thing };
+export type ThingProps = ComponentProps<typeof Thing>;
 ```
 
 ```tsx
 // NativeThing.expoGo.tsx: what Expo Go shows instead
+import type { ComponentType } from "react";
 import { Text } from "react-native";
 
-export const Thing = () => <Text>Not available in Expo Go</Text>;
+import type { ThingProps } from "./NativeThing";
+
+export const Thing: ComponentType<ThingProps> = () => <Text>Not available in Expo Go</Text>;
 ```
 
 ```tsx
 // Thing.ts: import this one everywhere
 import { createExpoGoAwareComponent } from "expo-native-guard";
 
-export const Thing = createExpoGoAwareComponent("Thing", {
+import type { ThingProps } from "./NativeThing";
+
+export const Thing = createExpoGoAwareComponent<ThingProps>("Thing", {
   native: () => require("./NativeThing").Thing,
   expoGo: () => require("./NativeThing.expoGo").Thing,
 });
@@ -81,4 +90,5 @@ Go. The guarded code needs no change: outside Expo Go it loads the native implem
 
 ## Related
 
+- [Explanation § Why both components share one props type](./explanation.md#why-both-components-share-one-props-type)
 - [Explanation § Why the loaders must be `require()` calls](./explanation.md#why-the-loaders-must-be-require-calls-not-static-imports)

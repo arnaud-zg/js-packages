@@ -13,6 +13,19 @@ code actually runs. A native-only module doesn't resolve inside Expo Go, so a st
 `require()` call inside a function body only executes, and only resolves its module, once that
 branch actually runs.
 
+## Why both components share one props type
+
+`require()` returns `any`, so the factory cannot compare the two components it loads. If the native
+component renames a prop and the fallback does not follow, you only notice in a development build.
+
+Export one props type next to the native component. Type the fallback with it, and pass it to
+`createExpoGoAwareComponent<Props>`. A fallback that still reads a renamed prop is then a type error
+while you still work in Expo Go, and callers get the same props. `import type` is removed at build
+time, so the native module still loads only inside the `native` loader.
+
+A fallback with its own props type is not checked. A fallback may still ignore a prop: it may show
+less than the native component.
+
 ## Why `expo-native-guard/core` has no React import
 
 `loadExpoGoAwareModule` and `resolveUnlessExpoGo` are pure branching logic: they don't touch `react`

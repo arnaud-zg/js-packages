@@ -28,7 +28,9 @@ npm install expo-native-guard
 ```tsx
 import { createExpoGoAwareComponent } from "expo-native-guard";
 
-export const CameraView = createExpoGoAwareComponent("CameraView", {
+import type { CameraViewProps } from "./CameraView";
+
+export const CameraView = createExpoGoAwareComponent<CameraViewProps>("CameraView", {
   native: () => require("./CameraView").CameraView,
   expoGo: () => require("./CameraView.expoGo").CameraView,
 });
@@ -36,7 +38,9 @@ export const CameraView = createExpoGoAwareComponent("CameraView", {
 
 Both loaders are lazy: pass a `require()` call, not a static `import`. Bundlers evaluate top-level
 imports eagerly, so a static import of the native variant would crash Expo Go before the check ran.
-The `expoGo` result is wrapped with `withExpoGoIndicator` using the given name.
+The `expoGo` result is wrapped with `withExpoGoIndicator` using the given name. Type both components
+with `CameraViewProps` so TypeScript catches a fallback that drifts from the native props, see
+[why both components share one props type](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md#why-both-components-share-one-props-type).
 
 ## 🩹 Fixes Expo Go crashes from native code
 
