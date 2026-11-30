@@ -20,6 +20,13 @@ requires its paired minimum, `>=0.73.0`.
 ### `createExpoGoAwareComponent`
 
 ```ts
+// import() loaders: typed from the modules, `name` picks the export.
+function createExpoGoAwareComponent<K extends string, N, E>(
+  name: K,
+  loaders: { native: () => Promise<N>; expoGo: () => Promise<E> },
+): ComponentType<PropsOf<N[K]>>;
+
+// require() loaders: the component renders on the first frame.
 function createExpoGoAwareComponent<P extends object>(
   name: string,
   loaders: { native: () => ComponentType<P>; expoGo: () => ComponentType<P> },
@@ -27,13 +34,16 @@ function createExpoGoAwareComponent<P extends object>(
 ```
 
 Picks between a native and an Expo Go component. The `expoGo` result is wrapped with
-`withExpoGoIndicator(name)` automatically. Both loaders must be `require()` calls, not static
-imports, see
-[Explanation § Why the loaders must be `require()` calls](./explanation.md#why-the-loaders-must-be-require-calls-not-static-imports).
+`withExpoGoIndicator(name)` automatically. Loaders are functions, never static imports, see
+[Explanation § Why the loaders are functions](./explanation.md#why-the-loaders-are-functions-not-static-imports).
 
-Pass the props type both components share as `P`: callers get those props, and a fallback typed with
-other props is a type error. Without `P`, nothing is checked, see
-[Explanation § Why both components share one props type](./explanation.md#why-both-components-share-one-props-type).
+With `import()` loaders, `name` must be an export of both modules, and the fallback must take the
+native props. The component renders nothing until its module loads, loads it once, and shows the
+Expo Go fallback if the native module fails to load, see
+[Explanation § Why `import()` loaders](./explanation.md#why-import-loaders).
+
+With `require()` loaders, cast each one to its module, or nothing is checked, see
+[Explanation § When to use `require()` loaders](./explanation.md#when-to-use-require-loaders).
 
 ## `loadExpoGoAwareModule`
 

@@ -28,36 +28,27 @@ npm install expo-native-guard
 ```
 
 Put the library behind one file, write what Expo Go shows instead, then import a guarded version
-everywhere else. Both loaders are `require()` calls, so Expo Go never evaluates the library:
+everywhere else. Both loaders are `import()` calls, so Expo Go never evaluates the library:
 
 ```tsx
 // NativeThing.tsx: the only file that imports the native library
-import type { ComponentProps } from "react";
-import { Thing } from "any-native-library";
-
-export { Thing };
-export type ThingProps = ComponentProps<typeof Thing>;
+export { Thing } from "any-native-library";
 ```
 
 ```tsx
 // NativeThing.expoGo.tsx: what Expo Go shows instead
-import type { ComponentType } from "react";
 import { Text } from "react-native";
 
-import type { ThingProps } from "./NativeThing";
-
-export const Thing: ComponentType<ThingProps> = () => <Text>Not available in Expo Go</Text>;
+export const Thing = () => <Text>Not available in Expo Go</Text>;
 ```
 
 ```tsx
 // Thing.ts: import this one everywhere
 import { createExpoGoAwareComponent } from "expo-native-guard";
 
-import type { ThingProps } from "./NativeThing";
-
-export const Thing = createExpoGoAwareComponent<ThingProps>("Thing", {
-  native: () => require("./NativeThing").Thing,
-  expoGo: () => require("./NativeThing.expoGo").Thing,
+export const Thing = createExpoGoAwareComponent("Thing", {
+  native: () => import("./NativeThing"),
+  expoGo: () => import("./NativeThing.expoGo"),
 });
 ```
 
@@ -90,5 +81,5 @@ Go. The guarded code needs no change: outside Expo Go it loads the native implem
 
 ## Related
 
-- [Explanation § Why both components share one props type](./explanation.md#why-both-components-share-one-props-type)
-- [Explanation § Why the loaders must be `require()` calls](./explanation.md#why-the-loaders-must-be-require-calls-not-static-imports)
+- [Explanation § Why `import()` loaders](./explanation.md#why-import-loaders)
+- [Explanation § Why the loaders are functions](./explanation.md#why-the-loaders-are-functions-not-static-imports)

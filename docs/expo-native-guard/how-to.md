@@ -11,25 +11,22 @@ A library with its own native code crashes Expo Go as soon as it is imported: se
 
 ## Guard a native-only component
 
-Give `createExpoGoAwareComponent` a name plus one loader per implementation. Both loaders must be
-`require()` calls, not static imports. See
-[Explanation § Why the loaders must be `require()` calls](./explanation.md#why-the-loaders-must-be-require-calls-not-static-imports)
-for why:
+Give `createExpoGoAwareComponent` the export name plus one `import()` loader per implementation.
+Loaders are functions, never static imports, see
+[Explanation § Why the loaders are functions](./explanation.md#why-the-loaders-are-functions-not-static-imports):
 
 ```tsx
 import { createExpoGoAwareComponent } from "expo-native-guard";
 
-import type { CameraViewProps } from "./CameraView";
-
-export const CameraView = createExpoGoAwareComponent<CameraViewProps>("CameraView", {
-  native: () => require("./CameraView").CameraView,
-  expoGo: () => require("./CameraView.expoGo").CameraView,
+export const CameraView = createExpoGoAwareComponent("CameraView", {
+  native: () => import("./CameraView"),
+  expoGo: () => import("./CameraView.expoGo"),
 });
 ```
 
-Type both components with `CameraViewProps`, so a fallback that drifts is a type error, see
-[Explanation § Why both components share one props type](./explanation.md#why-both-components-share-one-props-type).
-The `expoGo` result is wrapped with `withExpoGoIndicator` automatically, see
+A fallback whose props drift from the native ones is a type error, see
+[Explanation § Why `import()` loaders](./explanation.md#why-import-loaders). The `expoGo` result is
+wrapped with `withExpoGoIndicator` automatically, see
 [Reference § `withExpoGoIndicator`](./reference.md#withexpogoindicator) for what that renders.
 
 ## Guard a single native lookup instead of two full implementations
