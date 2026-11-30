@@ -34,11 +34,25 @@ export const CameraView = createExpoGoAwareComponent("CameraView", {
 });
 ```
 
-Both loaders are functions, so Expo Go never loads the native module. `import()` types both
-components from their modules and rejects a fallback whose props drift from the native ones. The
-`expoGo` result is wrapped with `withExpoGoIndicator` using the given name. Need the first frame?
-Use
-[`require()` loaders](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md#when-to-use-require-loaders).
+Use `import()` loaders first. Both loaders are functions, so Expo Go never loads the native module.
+`import()` types both components from their modules. A fallback whose props drift from the native
+ones is a type error. The `expoGo` result is wrapped with `withExpoGoIndicator` using the given
+name.
+
+The component renders nothing until its module loads, about one frame. When it must render on the
+first frame, use `require()` loaders, each cast to its module so the props check still holds:
+
+```tsx
+import { createExpoGoAwareComponent } from "expo-native-guard";
+
+export const CameraView = createExpoGoAwareComponent("CameraView", {
+  native: () => (require("./CameraView") as typeof import("./CameraView")).CameraView,
+  expoGo: () => (require("./CameraView.expoGo") as typeof import("./CameraView.expoGo")).CameraView,
+});
+```
+
+Why the cast:
+[when to use `require()` loaders](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md#when-to-use-require-loaders).
 
 ## 🩹 Fixes Expo Go crashes from native code
 

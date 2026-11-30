@@ -55,6 +55,9 @@ export const Thing = createExpoGoAwareComponent("Thing", {
 In Expo Go the fallback renders with a `Thing · Expo Go` badge, so a placeholder is never mistaken
 for the real screen. Everywhere else the real component loads and no badge shows.
 
+It renders on the next frame. To render on the first one, see
+[How-to § Render on the first frame](./how-to.md#render-on-the-first-frame-with-require-loaders).
+
 A static `import` of the library anywhere else in the app still crashes Expo Go: keep every import
 of it behind the guard.
 

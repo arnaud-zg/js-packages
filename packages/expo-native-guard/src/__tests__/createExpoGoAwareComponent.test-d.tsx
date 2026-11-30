@@ -1,4 +1,5 @@
 // Static layer: `vitest` type-checks this file, it never runs it.
+/* eslint-disable @typescript-eslint/no-require-imports -- the documented require() form */
 import type { ComponentType, FC } from "react";
 import { describe, expectTypeOf, it } from "vitest";
 
@@ -11,6 +12,7 @@ type CameraViewProps = { facing: "front" | "back"; zoom?: number };
 declare const load: () => any;
 declare const sharedPropsFallback: FC<CameraViewProps>;
 declare const renamedPropFallback: FC<{ side: "front" | "back" }>;
+type DriftedModule = typeof import("./fixtures/CameraView.drifted.expoGo");
 
 describe("an Expo Go aware component checks its fallback against the native one", () => {
   it("given import() loaders, then callers get the native props", () => {
@@ -35,6 +37,28 @@ describe("an Expo Go aware component checks its fallback against the native one"
     createExpoGoAwareComponent("Camera", {
       native: () => import("./fixtures/CameraView"),
       expoGo: () => import("./fixtures/CameraView.expoGo"),
+    });
+  });
+
+  it("given require() loaders cast to their modules, then callers get the native props", () => {
+    const CameraView = createExpoGoAwareComponent("CameraView", {
+      native: () =>
+        (require("./fixtures/CameraView") as typeof import("./fixtures/CameraView")).CameraView,
+      expoGo: () =>
+        (require("./fixtures/CameraView.expoGo") as typeof import("./fixtures/CameraView.expoGo"))
+          .CameraView,
+    });
+
+    expectTypeOf(CameraView).toEqualTypeOf<ComponentType<CameraViewProps>>();
+  });
+
+  it("given require() loaders cast to their modules, when the fallback has other props, then it is a type error", () => {
+    createExpoGoAwareComponent("CameraView", {
+      native: () =>
+        (require("./fixtures/CameraView") as typeof import("./fixtures/CameraView")).CameraView,
+      expoGo: () =>
+        // @ts-expect-error the fallback does not take the native props
+        (require("./fixtures/CameraView.drifted.expoGo") as DriftedModule).CameraView,
     });
   });
 

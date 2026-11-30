@@ -28,9 +28,9 @@ native module fails to load, the Expo Go fallback shows with its badge instead o
 
 ## When to use `require()` loaders
 
-Use `require()` loaders when the component must render on the first frame. `require()` returns
-`any`. Cast each one to its module: the cast keeps the check and satisfies type-aware lint
-(`no-unsafe-return`):
+Use `import()` loaders first. Use `require()` loaders only when the component must render on the
+first frame. `require()` returns `any`. Cast each one to its module: the cast keeps the check and
+satisfies type-aware lint (`no-unsafe-return`):
 
 ```tsx
 native: () => (require("./CameraView") as typeof import("./CameraView")).CameraView,
