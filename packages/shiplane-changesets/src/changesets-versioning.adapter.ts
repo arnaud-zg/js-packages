@@ -11,6 +11,7 @@ import type {
 import { readConfig } from "@changesets/config";
 import { expandPatterns, workspacePatterns, z } from "shiplane/plugin";
 
+import type { Headings } from "./thanks";
 import { changesetText } from "./changeset-text";
 import { placeNotes } from "./thanks";
 
@@ -29,6 +30,11 @@ export interface ChangesetsOptions {
    * `Thanks @x!` on each line.
    */
   thanks?: string;
+  /**
+   * What each bump's section is called, such as `headings.impact` (`Breaking changes`, `Features`,
+   * `Fixes`) or your own `{ major, minor, patch }`. Unset keeps changesets' `Minor Changes`.
+   */
+  headings?: Headings;
 }
 
 const BumpSchema = z.enum(["major", "minor", "patch", "none"]);
@@ -117,15 +123,18 @@ const changesetsFiles = (
 
   /** The changelogs as they are; the returned function shapes the notes in those that changed. */
   const shapeNotes = () => {
-    const { line, thanks } = options;
-    if (line === undefined && thanks === undefined) return () => undefined;
+    const { line, thanks, headings } = options;
+    if (line === undefined && thanks === undefined && headings === undefined) {
+      return () => undefined;
+    }
     const files = workspacePackages().map(({ folder }) => path.join(root, folder, "CHANGELOG.md"));
     const read = (file: string) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "");
     const before = new Map(files.map((file) => [file, read(file)]));
     return () =>
       before.forEach((text, file) => {
         const now = read(file);
-        if (now && now !== text) fs.writeFileSync(file, placeNotes(now, { line, thanks }));
+        if (now && now !== text)
+          fs.writeFileSync(file, placeNotes(now, { line, thanks, headings }));
       });
   };
 

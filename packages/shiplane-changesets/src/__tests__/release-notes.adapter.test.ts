@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { ChangesetsOptions } from "../changesets-versioning.adapter";
 import { changesetsVersioning } from "../changesets-versioning.adapter";
-import { lines, presets } from "../thanks";
+import { headings, lines, presets } from "../thanks";
 
 const PREVIOUS = `## 1.0.0
 
@@ -40,6 +40,7 @@ const release = async (
   thanks: ChangesetsOptions["thanks"],
   written = RELEASED,
   line?: ChangesetsOptions["line"],
+  named?: ChangesetsOptions["headings"],
 ) => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "release-notes-"));
   fs.mkdirSync(path.join(root, ".changeset"));
@@ -55,7 +56,9 @@ const release = async (
       return Promise.resolve(0);
     },
   };
-  await changesetsVersioning({ thanks, line }).create({ root, shell }).apply([], []);
+  await changesetsVersioning({ thanks, line, headings: named })
+    .create({ root, shell })
+    .apply([], []);
   return fs.readFileSync(changelog(), "utf8");
 };
 
@@ -196,5 +199,30 @@ describe("shaping each change's line in release notes", () => {
     const written = RELEASED.replace(/^- .* - /gm, "- ");
 
     expect(await release(undefined, written, lines.whatsChanged)).toBe(written);
+  });
+});
+
+describe("naming each bump's section in release notes", () => {
+  const named = ({ headings: given, line }: Pick<ChangesetsOptions, "headings" | "line">) =>
+    release(undefined, RELEASED, line, given);
+
+  it("given the impact headings and the compact line, when a release is versioned, then it reads Features and Fixes, one short line each, and older releases keep theirs", async () => {
+    const text = await named({ headings: headings.impact, line: lines.compact });
+
+    expect(notes(text)).toBe(`### Features
+
+- Adds a thing. (https://github.com/acme/kit/pull/3)
+
+### Fixes
+
+- Fixes a thing. (https://github.com/acme/kit/pull/4)`);
+    expect(text.endsWith(PREVIOUS)).toBe(true);
+  });
+
+  it("given your own heading for one bump, when a release is versioned, then only that section is renamed", async () => {
+    const text = notes(await named({ headings: { patch: "Bug fixes" } })) ?? "";
+
+    expect(text).toMatch(/^### Minor Changes\n/);
+    expect(text).toContain("\n### Bug fixes\n");
   });
 });

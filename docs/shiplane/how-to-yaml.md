@@ -151,13 +151,14 @@ A plugin package does the same: it exports `catalog`, and its `package.json` has
 
 What a TS config imports by name, YAML writes as the name:
 
-| YAML                           | TS config                                            |
-| ------------------------------ | ---------------------------------------------------- |
-| `tag: plugin`                  | `tag: "plugin"`                                      |
-| `testComment: compact`         | `testComment: comments.compact`                      |
-| `testRelease: gitflow`         | `testRelease: testReleases.gitflow`                  |
-| `with: { line: whatsChanged }` | `changesetsVersioning({ line: lines.whatsChanged })` |
-| `with: { thanks: none }`       | `changesetsVersioning({ thanks: presets.none })`     |
+| YAML                           | TS config                                             |
+| ------------------------------ | ----------------------------------------------------- |
+| `tag: plugin`                  | `tag: "plugin"`                                       |
+| `testComment: compact`         | `testComment: comments.compact`                       |
+| `testRelease: gitflow`         | `testRelease: testReleases.gitflow`                   |
+| `with: { line: whatsChanged }` | `changesetsVersioning({ line: lines.whatsChanged })`  |
+| `with: { thanks: none }`       | `changesetsVersioning({ thanks: presets.none })`      |
+| `with: { headings: impact }`   | `changesetsVersioning({ headings: headings.impact })` |
 
 A function, such as a mascot drawn by code, has no YAML form: keep `shiplane.config.ts` for it.
 

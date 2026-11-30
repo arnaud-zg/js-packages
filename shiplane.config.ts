@@ -1,5 +1,5 @@
 // How this repository releases its own packages, with shiplane itself.
-import { changesetsVersioning, lines, presets } from "@shiplane/changesets";
+import { changesetsVersioning, headings, lines, presets } from "@shiplane/changesets";
 import { gitSourceControl } from "@shiplane/git";
 import {
   gitHubActionsCiPipeline,
@@ -18,7 +18,11 @@ export default defineRelease({
     sourceControl,
     codeHost,
     ciPipeline: gitHubActionsCiPipeline(),
-    versioning: changesetsVersioning({ line: lines.whatsChanged, thanks: presets.none }),
+    versioning: changesetsVersioning({
+      line: lines.compact,
+      thanks: presets.none,
+      headings: headings.impact,
+    }),
   }),
   modules: [publishedPackage({ packageRegistry: npmPackageRegistry({ staged: true }) })],
   // Packages only: nothing here deploys. From the earliest channel to the release.
