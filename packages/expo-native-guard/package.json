@@ -1,18 +1,17 @@
 {
   "name": "expo-native-guard",
   "version": "0.1.3",
-  "description": "Load native-only modules safely in Expo Go: picks a fallback implementation instead of crashing, and marks it with a visible badge.",
+  "description": "Keep testing in Expo Go when your app uses native-only libraries: each one shows a clearly marked fallback instead of crashing the app.",
   "keywords": [
+    "react-native",
     "expo",
     "expo-go",
-    "react-native",
     "native-module",
-    "expo-dev-client",
-    "turbomodules"
+    "expo-dev-client"
   ],
-  "homepage": "https://github.com/arnaud-zg/packages/tree/main/packages/expo-native-guard#readme",
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/expo-native-guard#readme",
   "bugs": {
-    "url": "https://github.com/arnaud-zg/packages/issues"
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
   },
   "repository": {
     "type": "git",

@@ -13,7 +13,7 @@ flowchart LR
 ```
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/arnaud-zg/packages/main/packages/expo-native-guard/assets/expo-go-fallback.png" width="300" alt="In Expo Go, a camera screen shows a 'Pick a photo instead' fallback inside a dotted red border with a 'CameraView · Expo Go' badge" />
+  <img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/packages/expo-native-guard/assets/expo-go-fallback.png" width="300" alt="In Expo Go, a camera screen shows a 'Pick a photo instead' fallback inside a dotted red border with a 'CameraView · Expo Go' badge" />
 </p>
 
 In Expo Go, the camera screen shows its fallback with the badge. In a development build or the store
@@ -38,15 +38,17 @@ Both loaders are lazy: pass a `require()` call, not a static `import`. Bundlers 
 imports eagerly, so a static import of the native variant would crash Expo Go before the check ran.
 The `expoGo` result is wrapped with `withExpoGoIndicator` using the given name.
 
-## 🩹 Fixes these errors
+## 🩹 Fixes Expo Go crashes from native code
+
+Any library with its own native code crashes Expo Go. The message depends on the library, for
+example:
 
 ```text
 Error: Cannot find native module 'MyNativeModule'
 ```
 
-```text
-Invariant Violation: TurboModuleRegistry.getEnforcing(...): 'RNMyModule' could not be found.
-```
+Step by step:
+[Fix native module errors in Expo Go](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to-fix-native-module-errors.md).
 
 ## ⚙️ Usage
 
@@ -97,15 +99,16 @@ Source: `src/index.ts`, `src/core.ts`.
 ## 📚 Docs
 
 - 🚀
-  **[Tutorial](https://github.com/arnaud-zg/packages/blob/main/docs/expo-native-guard/tutorial.md)**:
+  **[Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/tutorial.md)**:
   stop a native-only import from crashing Expo Go
-- 🛠️ **[How-to](https://github.com/arnaud-zg/packages/blob/main/docs/expo-native-guard/how-to.md)**:
+- 🛠️
+  **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to.md)**:
   guard a component, guard a single native lookup, use the logic without React
 - 📖
-  **[Reference](https://github.com/arnaud-zg/packages/blob/main/docs/expo-native-guard/reference.md)**:
+  **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/reference.md)**:
   every export and its signature, peer dependency ranges
 - 💡
-  **[Explanation](https://github.com/arnaud-zg/packages/blob/main/docs/expo-native-guard/explanation.md)**:
+  **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md)**:
   why `require()` loaders, why the badge, why the implementation layer stays thin
 
 ## 📈 Downloads

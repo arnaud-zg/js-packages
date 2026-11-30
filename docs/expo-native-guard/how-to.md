@@ -4,6 +4,11 @@
 
 # 🛠️ How-to guides: `expo-native-guard`
 
+## Fix a native module error in Expo Go
+
+A library with its own native code crashes Expo Go as soon as it is imported: see
+[Fix native module errors in Expo Go](./how-to-fix-native-module-errors.md).
+
 ## Guard a native-only component
 
 Give `createExpoGoAwareComponent` a name plus one loader per implementation. Both loaders must be
