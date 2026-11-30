@@ -15,25 +15,20 @@ npm install expo-native-guard
 
 ## 2. Write a native implementation and an Expo Go fallback
 
-Two files, one props type: here, a native camera view and a placeholder for Expo Go:
+Two files, same export name: here, a native camera view and a placeholder for Expo Go:
 
 ```tsx
 // CameraView.tsx
 import { requireNativeViewManager } from "expo-modules-core";
 
-export type CameraViewProps = { facing?: "front" | "back" };
-
-export const CameraView = requireNativeViewManager<CameraViewProps>("MyCamera");
+export const CameraView = requireNativeViewManager<{ facing?: "front" | "back" }>("MyCamera");
 ```
 
 ```tsx
 // CameraView.expoGo.tsx
-import type { ComponentType } from "react";
 import { Text, View } from "react-native";
 
-import type { CameraViewProps } from "./CameraView";
-
-export const CameraView: ComponentType<CameraViewProps> = () => (
+export const CameraView = () => (
   <View>
     <Text>Camera preview isn't available in Expo Go.</Text>
   </View>
@@ -46,18 +41,16 @@ export const CameraView: ComponentType<CameraViewProps> = () => (
 // index.tsx
 import { createExpoGoAwareComponent } from "expo-native-guard";
 
-import type { CameraViewProps } from "./CameraView";
-
-export const CameraView = createExpoGoAwareComponent<CameraViewProps>("CameraView", {
-  native: () => require("./CameraView").CameraView,
-  expoGo: () => require("./CameraView.expoGo").CameraView,
+export const CameraView = createExpoGoAwareComponent("CameraView", {
+  native: () => import("./CameraView"),
+  expoGo: () => import("./CameraView.expoGo"),
 });
 ```
 
-Both loaders are `require()` calls, not static imports. That matters, see
-[Explanation](./explanation.md#why-the-loaders-must-be-require-calls-not-static-imports).
-`CameraViewProps` lets TypeScript catch a fallback that drifts from the native props, see
-[Explanation § Why both components share one props type](./explanation.md#why-both-components-share-one-props-type).
+Both loaders are `import()` calls, not static imports. That matters, see
+[Explanation](./explanation.md#static-vs-dynamic-import). TypeScript also checks that the fallback
+takes the native props, see
+[Explanation § Why `import()` loaders](./explanation.md#why-import-loaders).
 
 ## 4. Run it
 

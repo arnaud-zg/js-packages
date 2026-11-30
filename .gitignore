@@ -151,3 +151,6 @@ vite.config.ts.timestamp-*
 
 # Stryker: vitest runner setup file, left beside the package when mutating in place
 stryker-setup-*.js
+
+# Vitest typecheck output, written by `vitest run` when typecheck is on
+.vitest/

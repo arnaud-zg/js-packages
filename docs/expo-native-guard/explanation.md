@@ -4,27 +4,40 @@ Explanation**
 
 # 💡 Explanation: `expo-native-guard`
 
-## Why the loaders must be `require()` calls, not static imports
+## Static vs dynamic import
 
-Bundlers (Metro included) evaluate top-level static imports eagerly, regardless of which branch of
-code actually runs. A native-only module doesn't resolve inside Expo Go, so a static
-`import { CameraView } from "./CameraView"` would throw at bundle-evaluation time, before
-`isRunningInExpoGo()` is ever checked: the crash `expo-native-guard` exists to prevent. A
-`require()` call inside a function body only executes, and only resolves its module, once that
-branch actually runs.
+| Form                                                | The module runs               |
+| --------------------------------------------------- | ----------------------------- |
+| Static: `import { CameraView } from "./CameraView"` | At app start: crashes Expo Go |
+| `() => require("./CameraView")`                     | When called. Sync, but `any`  |
+| Dynamic: `() => import("./CameraView")`             | When called. Typed, but async |
 
-## Why both components share one props type
+So the loaders are always functions. Which one: [Choose a loader](#choose-a-loader).
 
-`require()` returns `any`, so the factory cannot compare the two components it loads. If the native
-component renames a prop and the fallback does not follow, you only notice in a development build.
+## Why `import()` loaders
 
-Export one props type next to the native component. Type the fallback with it, and pass it to
-`createExpoGoAwareComponent<Props>`. A fallback that still reads a renamed prop is then a type error
-while you still work in Expo Go, and callers get the same props. `import type` is removed at build
-time, so the native module still loads only inside the `native` loader.
+The factory picks the export named like the component from each module. Callers get the native
+props. A fallback that does not take them is a type error while you still work in Expo Go:
 
-A fallback with its own props type is not checked. A fallback may still ignore a prop: it may show
-less than the native component.
+```text
+Types of property 'CameraView' are incompatible.
+```
+
+The module loads once, when the component is created, and only on its branch. If the native module
+fails to load, the Expo Go fallback shows with its badge instead of a crash.
+
+## Choose a loader
+
+| You need                                                       | Use         | Why                                                    |
+| -------------------------------------------------------------- | ----------- | ------------------------------------------------------ |
+| Most components                                                | `import()`  | Typed from the module, no cast, safe if the load fails |
+| The component on the first frame (inline text, no layout jump) | `require()` | `import()` renders nothing for about one frame         |
+| Tests that render it with `getBy...`, no `await`               | `require()` | `import()` needs `await findBy...`                     |
+| Code written for 0.1                                           | `require()` | It keeps working, no change needed                     |
+
+`require()` returns `any`, so cast each loader to its module. Without the cast, nothing compares the
+two components, and type-aware lint flags the loader. The cast form is in
+[How-to § Render on the first frame](./how-to.md#render-on-the-first-frame-with-require-loaders).
 
 ## Why the Expo Go fallback gets a visible indicator, not just a passing test
 
