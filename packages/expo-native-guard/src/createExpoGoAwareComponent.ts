@@ -61,7 +61,6 @@ export function createExpoGoAwareComponent<
   name: K,
   loaders: { native: () => Promise<N>; expoGo: () => Promise<E> },
 ): ComponentType<PropsOf<N[K]>>;
-// Mirrors createDatabaseBackedProvider(token, { postgres, sqlite }): auto-applies the indicator.
 export function createExpoGoAwareComponent(
   name: string,
   loaders: { native: () => Loaded; expoGo: () => Loaded },
