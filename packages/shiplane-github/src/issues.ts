@@ -1,5 +1,5 @@
-import type { Environment, IssueRef, LinkedPr } from "shiplane/plugin";
-import { isReleaseSubject, issueName } from "shiplane/plugin";
+import type { Environment, IssueRef, LinkedPr, ReleasePage } from "shiplane/plugin";
+import { isReleaseSubject, issueName, RELEASE_CHANNEL } from "shiplane/plugin";
 
 /** The pull requests squash-merged as these subjects (`... (#1912)`), release PRs aside. */
 export const pullRequestNumbers = (subjects: readonly string[]): number[] => [
@@ -50,19 +50,19 @@ export interface Release {
   unit: string;
   version: string;
   tag: string;
-  /** Its package name, such as `@shiplane/fly`, shown for a package on npm. */
-  packageName?: string;
-  /** Whether it is a package on npm, whose page `{links}` links. */
-  onNpm?: boolean;
+  /** The name people know it by, such as `@shiplane/fly`; the unit's name when absent. */
+  name?: string;
+  /** Where people get it, such as its npm page, as its module says. */
+  page?: ReleasePage;
   /** The repository its tag and GitHub Release are in; the commented one when absent. */
   repository?: string;
 }
 
 /**
  * A release comment's text, one for the PR and one for each issue it relates to. Placeholders:
- * `{versions}` `**expo-native-guard 0.2.0**`, `{environment}` ` on **<environment>**` (empty on npm's
- * default channel), `{prs}` `#198` (an issue's PRs), `{links}` its release notes and npm page (one
- * release only). A line left empty by a placeholder is dropped.
+ * `{versions}` `**expo-native-guard 0.2.0**`, `{environment}` ` on **<environment>**` (empty on the
+ * release channel), `{prs}` `#198` (an issue's PRs), `{links}` its release notes and the page its
+ * module names, such as npm (one release only). A line left empty by a placeholder is dropped.
  */
 export interface CommentTemplate {
   pr: string;
@@ -71,7 +71,7 @@ export interface CommentTemplate {
 
 /** Ready-made release comments. Use one as it is, or copy it and edit. */
 export const releaseCommentPresets = {
-  /** `🎉 Included in **expo-native-guard 0.2.0**`, then its release notes and npm links. */
+  /** `🎉 Included in **expo-native-guard 0.2.0**`, then its release notes and page links. */
   standard: {
     pr: "🎉 Included in {versions}{environment}\n\n{links}",
     issue: "✅ Shipped in {versions}{environment} by {prs}\n\n{links}",
@@ -118,16 +118,9 @@ export const releaseComment = ({
   return `🚀 Released to **${environment}** ${line}\n\n${markers}`;
 };
 
-/** The channel npm installs by default: a comment names any other environment. */
-const DEFAULT_CHANNEL = "latest";
-
-// A package is known by its npm name, an app by its unit's.
-const nameOf = (release: Release) =>
-  `${release.onNpm ? (release.packageName ?? release.unit) : release.unit} ${release.version}`;
+const nameOf = (release: Release) => `${release.name ?? release.unit} ${release.version}`;
 const notesOf = (about: IssueRef, release: Release) =>
   `https://github.com/${release.repository ?? about.repository}/releases/tag/${encodeURIComponent(release.tag)}`;
-const npmOf = (release: Release) =>
-  `https://www.npmjs.com/package/${release.packageName ?? release.unit}/v/${release.version}`;
 
 /** `a`, `a and b`, `a, b and c`. */
 const listed = (words: readonly string[]) =>
@@ -150,7 +143,7 @@ const fromTemplate = ({
   const [only] = releases;
   const values: Record<string, string> = {
     "{versions}": listed(releases.map((release) => `**${nameOf(release)}**`)),
-    "{environment}": environment === DEFAULT_CHANNEL ? "" : ` on **${environment}**`,
+    "{environment}": environment === RELEASE_CHANNEL ? "" : ` on **${environment}**`,
     "{prs}": listed(
       mention.kind === "pr"
         ? mention.refs.map((ref) =>
@@ -163,7 +156,7 @@ const fromTemplate = ({
       releases.length === 1 && only
         ? [
             `[Release notes](${notesOf(about, only)})`,
-            ...(only.onNpm ? [`[npm](${npmOf(only)})`] : []),
+            ...(only.page ? [`[${only.page.label}](${only.page.url})`] : []),
           ].join(" · ")
         : "",
   };

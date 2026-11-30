@@ -106,13 +106,13 @@ describe("the standard preset's comment a shipped PR or issue reads", () => {
     unit: "expo-native-guard",
     version: "0.2.0",
     tag: "expo-native-guard@0.2.0",
-    packageName: "expo-native-guard",
-    onNpm: true,
+    name: "expo-native-guard",
+    page: { label: "npm", url: "https://www.npmjs.com/package/expo-native-guard/v/0.2.0" },
   };
   const NOTES = `https://github.com/${REPO}/releases/tag/expo-native-guard%400.2.0`;
   const MARKER = "<!-- shiplane-release: expo-native-guard@0.2.0 latest -->";
 
-  it("given a PR shipped in one npm package, when it hears of the release, then it reads as included, with its release notes and npm page", () => {
+  it("given a PR shipped in one npm package, when it hears of the release, then it reads as included, with its release notes and the page its module names", () => {
     expect(
       releaseComment({
         about: { repository: REPO, number: 198 },
@@ -143,13 +143,12 @@ describe("the standard preset's comment a shipped PR or issue reads", () => {
       releaseComment({
         about: { repository: REPO, number: 430 },
         releases: [
-          { unit: "shiplane", version: "0.9.0", tag: "shiplane@0.9.0", onNpm: true },
+          { unit: "shiplane", version: "0.9.0", tag: "shiplane@0.9.0" },
           {
             unit: "shiplane-github",
             version: "0.6.0",
             tag: "shiplane-github@0.6.0",
-            packageName: "@shiplane/github",
-            onNpm: true,
+            name: "@shiplane/github",
           },
         ],
         environment: "latest",
@@ -159,7 +158,7 @@ describe("the standard preset's comment a shipped PR or issue reads", () => {
     ).toBe("🎉 Included in **shiplane 0.9.0** and **@shiplane/github 0.6.0**");
   });
 
-  it("given an app deployed to production, when its PR hears of it, then the environment is named and no npm page is linked", () => {
+  it("given an app deployed to production, when its PR hears of it, then the environment is named and only its release notes are linked", () => {
     expect(
       releaseComment({
         about: { repository: REPO, number: 12 },

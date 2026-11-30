@@ -310,6 +310,10 @@ export const npmPackageRegistry = (
     describe: (input) => `${nameOf(input)} on npm (${input.options.tag})`,
     // A branch release publishes once under its own tag: there is no tag to move.
     publishedName: nameOf,
+    page: (input) => ({
+      label: "npm",
+      url: `https://www.npmjs.com/package/${nameOf(input)}/v/${input.unit.version}`,
+    }),
     // A numbered test release, such as 0.6.0-beta.<n>, takes the next number npm does not hold.
     publishedVersions,
     // shiplane prune-snapshots reads every tag and removes the old snapshots' ones.

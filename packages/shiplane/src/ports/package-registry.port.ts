@@ -1,6 +1,13 @@
 import type { TaggedVersion } from "../domain/snapshotTags";
 import type { DecideContext, Decision, Delivery, Job, JobInput } from "./delivery.port";
 
+/** A page where people get a shipped version, such as its npm page. */
+export interface ReleasePage {
+  /** What a link to it reads, such as `npm`. */
+  label: string;
+  url: string;
+}
+
 /** Publishes a package and points a dist-tag at it: npm today. */
 export interface PackageRegistryPort<Options = Record<string, unknown>> extends Delivery<Options> {
   readonly capability: "package-registry";
@@ -8,6 +15,8 @@ export interface PackageRegistryPort<Options = Record<string, unknown>> extends 
   decide(context: DecideContext, input: JobInput<Options>): Promise<Decision>;
   /** The name it publishes the app under, when a rename it is told differs from the workspace name. */
   publishedName?(input: JobInput<Options>): string;
+  /** Where people get this version, such as its npm page. */
+  page?(input: JobInput<Options>): ReleasePage;
   /**
    * Every version of the package the registry ever took, unpublished ones included, for a test
    * release to number its next one without reusing a number the registry refuses.

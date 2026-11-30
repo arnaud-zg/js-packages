@@ -45,7 +45,7 @@ const targetsOf = (
     into: Map<string, Target>,
     kind: Target["kind"],
     about: IssueRef,
-    { unit, tag, environment }: Shipped,
+    { unit, tag, environment, name, page }: Shipped,
     refs: IssueRef[],
     source: IssueRef,
   ) => {
@@ -58,8 +58,8 @@ const targetsOf = (
         unit: unit.name,
         version: unit.version,
         tag,
-        packageName: unit.packageName,
-        onNpm: unit.module === "published-package",
+        ...(name ? { name } : {}),
+        ...(page ? { page } : {}),
         repository: source.repository,
         refs: [...refs],
       });

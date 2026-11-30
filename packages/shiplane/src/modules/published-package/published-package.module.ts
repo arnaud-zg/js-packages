@@ -14,6 +14,7 @@ export const publishedPackage = ({
   live: (context, input) => context.open(packageRegistry).live(context, input),
   publishedName: (context, input) =>
     context.open(packageRegistry).publishedName?.(input) ?? input.unit.packageName,
+  page: (context, input) => context.open(packageRegistry).page?.(input),
   publishedVersions: async (context, input) => {
     const registry = context.open(packageRegistry);
     if (!registry.publishedVersions) {
