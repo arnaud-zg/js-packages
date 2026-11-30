@@ -4,7 +4,7 @@
 "@shiplane/github": minor
 ---
 
-Release notes can read like GitHub's "What's Changed": `line` shapes each change, with the presets
-`lines.whatsChanged` and `lines.compact` or your own `{summary}`, `{authors}` and `{pr}`.
-`commitsVersioning()` keeps the pull request a subject ends on for it. A GitHub release ends on a
-`**Full Changelog**` link to the tag before.
+Shape the release notes with presets or your own templates: `line` for each change (`lines.compact`,
+`lines.whatsChanged`) and `headings` for each section (`headings.impact`: Breaking changes,
+Features, Fixes). A GitHub release ends on a `Full Changelog` link, and a hard-wrapped CHANGELOG
+shows each paragraph on one line.

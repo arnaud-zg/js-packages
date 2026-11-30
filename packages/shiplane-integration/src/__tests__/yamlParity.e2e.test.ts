@@ -13,8 +13,9 @@ const OWN_YAML = `flow:
   versioning:
     use: changesets
     with:
-      line: whatsChanged
+      line: compact
       thanks: none
+      headings: impact
 modules:
   - use: published-package
     with:

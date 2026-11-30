@@ -26,6 +26,32 @@ export const presets = {
   none: "{changes}",
 } as const;
 
+/** What each bump's section is called in the release notes, in place of changesets' own. */
+export interface Headings {
+  /** In place of `Major Changes`. */
+  major?: string;
+  /** In place of `Minor Changes`. */
+  minor?: string;
+  /** In place of `Patch Changes`. */
+  patch?: string;
+}
+
+/** Ready-made headings: use one as it is, or copy it and edit. */
+export const headings = {
+  /** `Breaking changes`, `Features` and `Fixes`, as most projects name them. */
+  impact: { major: "Breaking changes", minor: "Features", patch: "Fixes" },
+} as const satisfies Record<string, Headings>;
+
+// `### Minor Changes`, as changesets heads each bump's changes.
+const BUMP_HEADING = /^### (Major|Minor|Patch) Changes$/;
+
+/** The line, renamed when it is a bump's heading that `named` renames. */
+const headingOf = (text: string, named: Headings | undefined) => {
+  const bump = BUMP_HEADING.exec(text)?.[1]?.toLowerCase() as keyof Headings | undefined;
+  const name = bump ? named?.[bump] : undefined;
+  return name ? `### ${name}` : text;
+};
+
 interface Contributor {
   login: string;
   url: string;
@@ -93,6 +119,8 @@ export interface NotesOptions {
   line?: string;
   /** The section around the changes, such as `presets.sentence`. */
   thanks?: string;
+  /** What each bump's section is called, such as `headings.impact`. */
+  headings?: Headings;
 }
 
 /**
@@ -100,7 +128,10 @@ export interface NotesOptions {
  * the whole by `thanks`. A change missing a value `line` asks for stays as changesets wrote it. A
  * `thanks` without `{changes}` goes under the changes; a section that thanks no one gets no thanks.
  */
-export const placeNotes = (changelog: string, { line, thanks }: NotesOptions): string => {
+export const placeNotes = (
+  changelog: string,
+  { line, thanks, headings: named }: NotesOptions,
+): string => {
   const start = changelog.search(/^## /m);
   if (start === -1) return changelog;
   const headingEnd = changelog.indexOf("\n", start);
@@ -115,7 +146,7 @@ export const placeNotes = (changelog: string, { line, thanks }: NotesOptions): s
     const text = written[index] ?? "";
     const change = changeOf(text);
     if (!change) {
-      rewritten.push(text);
+      rewritten.push(headingOf(text, named));
       continue;
     }
     change.authors.forEach((person) => {

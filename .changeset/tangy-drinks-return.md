@@ -1,8 +1,7 @@
 ---
 "shiplane": patch
+"@shiplane/github": patch
 ---
 
-A release PR that is out of date, because it can no longer merge or because main gained more than
-other releases since it opened, is said with why, and versioned again from main as a new PR or left
-to fix by hand. A later run sees it fixed, still out of date, or merged with its tags or ship left
-to do.
+A release PR that can no longer merge, or fell behind main, says why and offers to version it again
+from main, or how to fix it by hand.

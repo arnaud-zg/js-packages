@@ -10,5 +10,5 @@
 "@shiplane/npm": patch
 ---
 
-Each shiplane package builds itself on `pnpm pack` and `pnpm publish`, so a publish run by hand
-outside `pnpm release` or the Ship workflow never ships a stale `dist`.
+Each shiplane package builds itself on `pnpm pack` and `pnpm publish`, so a publish by hand never
+ships a stale `dist`.

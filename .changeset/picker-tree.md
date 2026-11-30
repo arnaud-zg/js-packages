@@ -2,6 +2,6 @@
 "shiplane": minor
 ---
 
-With more than 15 units, the first question is a tree: units by parent folder, each folder opened,
-closed and selected as a whole, with how many are selected and why. A short list is unchanged.
-`Prompter` gains `multiselectGroups`.
+The first question names, beside each unit, the deployed apps its release can take along
+(`mobile, api use it, may go along`). With more than 15 units it becomes a tree by folder, each
+folder selected as a whole.
