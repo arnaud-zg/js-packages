@@ -22,21 +22,21 @@ not take them is a type error while you still work in Expo Go:
 Types of property 'CameraView' are incompatible.
 ```
 
-`import()` is async, so the component renders nothing until its module is loaded: about one frame in
-a store build. The module loads once, when the component is created, and only on its branch. If the
-native module fails to load, the Expo Go fallback shows with its badge instead of a crash.
+The module loads once, when the component is created, and only on its branch. If the native module
+fails to load, the Expo Go fallback shows with its badge instead of a crash.
 
-## When to use `require()` loaders
+## Choose a loader
 
-Use `import()` loaders first. Use `require()` loaders only when the component must render on the
-first frame. `require()` returns `any`. Cast each one to its module: the cast keeps the check and
-satisfies type-aware lint (`no-unsafe-return`):
+| You need                                                       | Use         | Why                                                    |
+| -------------------------------------------------------------- | ----------- | ------------------------------------------------------ |
+| Most components                                                | `import()`  | Typed from the module, no cast, safe if the load fails |
+| The component on the first frame (inline text, no layout jump) | `require()` | `import()` renders nothing for about one frame         |
+| Tests that render it with `getBy...`, no `await`               | `require()` | `import()` needs `await findBy...`                     |
+| Code written for 0.1                                           | `require()` | It keeps working, no change needed                     |
 
-```tsx
-native: () => (require("./CameraView") as typeof import("./CameraView")).CameraView,
-```
-
-Without the cast, nothing compares the two components.
+`require()` returns `any`, so cast each loader to its module. Without the cast, nothing compares the
+two components, and type-aware lint flags the loader. The cast form is in
+[How-to § Render on the first frame](./how-to.md#render-on-the-first-frame-with-require-loaders).
 
 ## Why the Expo Go fallback gets a visible indicator, not just a passing test
 

@@ -31,9 +31,8 @@ wrapped with `withExpoGoIndicator` automatically, see
 
 ## Render on the first frame with `require()` loaders
 
-`import()` loaders are the default. The component renders nothing until its module loads, about one
-frame. When that frame matters, use `require()` loaders, each cast to its module so the props check
-still holds:
+When the component must render on the first frame, use `require()` loaders, each cast to its module.
+When to pick which: [Explanation § Choose a loader](./explanation.md#choose-a-loader).
 
 ```tsx
 import { createExpoGoAwareComponent } from "expo-native-guard";
@@ -43,9 +42,6 @@ export const CameraView = createExpoGoAwareComponent("CameraView", {
   expoGo: () => (require("./CameraView.expoGo") as typeof import("./CameraView.expoGo")).CameraView,
 });
 ```
-
-Without the cast, `require()` is `any` and nothing compares the two components, see
-[Explanation § When to use `require()` loaders](./explanation.md#when-to-use-require-loaders).
 
 ## Guard a single native lookup instead of two full implementations
 

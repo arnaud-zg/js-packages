@@ -39,20 +39,8 @@ Use `import()` loaders first. Both loaders are functions, so Expo Go never loads
 ones is a type error. The `expoGo` result is wrapped with `withExpoGoIndicator` using the given
 name.
 
-The component renders nothing until its module loads, about one frame. When it must render on the
-first frame, use `require()` loaders, each cast to its module so the props check still holds:
-
-```tsx
-import { createExpoGoAwareComponent } from "expo-native-guard";
-
-export const CameraView = createExpoGoAwareComponent("CameraView", {
-  native: () => (require("./CameraView") as typeof import("./CameraView")).CameraView,
-  expoGo: () => (require("./CameraView.expoGo") as typeof import("./CameraView.expoGo")).CameraView,
-});
-```
-
-Why the cast:
-[when to use `require()` loaders](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md#when-to-use-require-loaders).
+Need the component on the first frame, or synchronous tests? See
+[choose a loader](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md#choose-a-loader).
 
 ## 🩹 Fixes Expo Go crashes from native code
 

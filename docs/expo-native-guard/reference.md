@@ -38,12 +38,9 @@ Picks between a native and an Expo Go component. The `expoGo` result is wrapped 
 [Explanation § Why the loaders are functions](./explanation.md#why-the-loaders-are-functions-not-static-imports).
 
 With `import()` loaders, `name` must be an export of both modules, and the fallback must take the
-native props. The component renders nothing until its module loads, loads it once, and shows the
-Expo Go fallback if the native module fails to load, see
-[Explanation § Why `import()` loaders](./explanation.md#why-import-loaders).
-
-With `require()` loaders, cast each one to its module, or nothing is checked, see
-[Explanation § When to use `require()` loaders](./explanation.md#when-to-use-require-loaders).
+native props. The component renders once its module loads, loads it once, and shows the Expo Go
+fallback if the native module fails to load. With `require()` loaders, cast each one to its module.
+Which to pick: [Explanation § Choose a loader](./explanation.md#choose-a-loader).
 
 ## `loadExpoGoAwareModule`
 
