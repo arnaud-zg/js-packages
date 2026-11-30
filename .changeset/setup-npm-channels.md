@@ -5,13 +5,12 @@
 "@shiplane/cloudflare-pages": minor
 "@shiplane/github-pages": minor
 "@shiplane/git": patch
+"@shiplane/eas": minor
+"@shiplane/fly": minor
 ---
 
-Say how a repository releases: `deployApps: { promote: [{ from: "preview", to: "production" }] }`
-for apps, and
-`publishPackages: { channels: ["nightly", "alpha", "beta", "rc", "latest"], onBranch: "snapshot" }`
-for packages. Both are optional and unset changes nothing. Environment names are yours, and there
-may be more than two: each promote step names `from` and `to`. `shiplane setup` writes a `ship.yml`
-listing them, with the permissions npm needs, and `shiplane doctor` keeps it in step.
-
-`ship.yml` is the only workflow: it uses the `.github/actions/ship` action.
+Say how a repository releases, with environment names of your own: `deployApps` promotes apps
+(`promote: [{ from: "preview", to: "production" }]`), and `publishPackages` lists the npm channels
+(`["nightly", "beta", "rc", "latest"]`). Both are optional. `shiplane setup` asks for the names or
+takes `--environments`, EAS uses them as profiles and channels, and Cloudflare Pages takes
+`secretsIn`.

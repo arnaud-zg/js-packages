@@ -3,6 +3,5 @@
 "@shiplane/github": minor
 ---
 
-A release PR carries the labels the config's `prLabels` names, and none when it names none. Before,
-every release PR got `type: chore`, made in the repository if it was missing. To keep it, set
-`prLabels: ["type: chore"]`.
+A release PR carries the labels `prLabels` names, and none by default. To keep the old `type: chore`
+label, set `prLabels: ["type: chore"]`.
