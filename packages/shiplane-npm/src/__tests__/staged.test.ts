@@ -44,6 +44,19 @@ describe("staging a package on npm", () => {
     ]);
   });
 
+  it("given a version it stages, when it ships, then it says the version waits for approval instead of shipping on its own", async () => {
+    const { context, shell, prompter, output } = setUp();
+    shell.seed(LIST, { stdout: "[]" });
+    prompter.answer(true);
+
+    expect(await shipTo(context, "preview", {})).toBe(true);
+
+    expect(output.text).toContain(
+      "kit@0.2.0 is not out yet: approve kit@0.2.0 on npmjs.com to publish it under latest.",
+    );
+    expect(output.text).not.toContain("on their own");
+  });
+
   it("given the version waits for approval, when it ships again, then nothing is uploaded and it says to approve it", async () => {
     const { context, shell, output, ran } = setUp();
     shell.seed(LIST, { stdout: JSON.stringify([{ version: "0.2.0" }]) });

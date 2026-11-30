@@ -467,6 +467,35 @@ const prepareStep = (
   ];
 };
 
+/** What a job still waits on a person for, when one of its jobs says so. */
+const approvalOf = ({ jobs }: Ready) =>
+  jobs.find(({ awaitsApproval }) => awaitsApproval)?.awaitsApproval;
+
+/** Says what ships on its own, and what waits for a person, such as a staged npm upload. */
+const sayTriggered = (context: ReleaseContext, going: Ready[], environment: Environment) => {
+  const onTheirOwn = going.filter((entry) => !approvalOf(entry));
+  if (onTheirOwn.length > 0) {
+    const names = onTheirOwn.map(({ input }) => input.tag).join(", ");
+    const where = destination(
+      context,
+      onTheirOwn.map(({ unit }) => unit.name),
+      environment,
+    );
+    context.progress.say(
+      "happy",
+      `${paint(["bold", "green"], "✓ Triggered.")} ${paint("dim", `${names}, shipping ${where} on their own.`)}`,
+    );
+  }
+  for (const entry of going) {
+    const approval = approvalOf(entry);
+    if (!approval) continue;
+    context.progress.say(
+      "resting",
+      `${paint(["bold", "yellow"], "⏸ Waiting for you.")} ${entry.input.tag} is not out yet: ${approval}.`,
+    );
+  }
+};
+
 /**
  * Ships every picked unit its environment does not run yet, and returns once each one is
  * triggered: EAS builds and workflows go on on their own, a Fly deploy from here once rolled out.
@@ -620,17 +649,8 @@ export const shipTo = async (
   const shipped = await runShipSteps(context, steps, outcomes);
   writeResult(context, outcomes);
   if (!shipped) return false;
-  const names = going.map(({ input }) => input.tag).join(", ");
-  const where = destination(
-    context,
-    going.map(({ unit }) => unit.name),
-    environment,
-  );
   output.line();
-  context.progress.say(
-    "happy",
-    `${paint(["bold", "green"], "✓ Triggered.")} ${paint("dim", `${names}, shipping ${where} on their own.`)}`,
-  );
+  sayTriggered(context, going, environment);
   await runFollowUps(
     context,
     going.map(({ unit, input }) => ({ unit, tag: input.tag, environment })),
