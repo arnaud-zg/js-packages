@@ -8,7 +8,6 @@ import { plural } from "../domain/words";
 import { CommandFailed } from "../ports/shell.port";
 import { buildCommandOf } from "./buildCommand";
 import { build } from "./buildIfNeeded";
-import { runtimesMeetRanges } from "./runtimeVersions";
 import { fail, paint } from "./say";
 import { runSteps } from "./steps";
 
@@ -27,6 +26,12 @@ const quietly =
       `${result.stdout}${result.stderr}`.trim(),
     );
   };
+
+/** The units a release builds when picked: every one under a `prepare`, else those with a build. */
+export const unitsThatBuild = (context: ReleaseContext, units: readonly ReleaseUnit[]) =>
+  context.release.prepare === undefined
+    ? units.filter((unit) => buildCommandOf(context, unit) !== null)
+    : units;
 
 /** What builds each unit that has something to build: the config's `prepare`, else its own build. */
 const buildSteps = (context: ReleaseContext, units: readonly ReleaseUnit[]) => {
@@ -60,7 +65,6 @@ export const buildBeforeRelease = async (
   const { output, progress, release, services } = context;
   const building = buildSteps(context, units);
   if (building.length === 0) return new Set();
-  if (!(await runtimesMeetRanges(context, units))) return null;
   const wasClean = await services.sourceControl.isClean();
   const steps = building.map(({ step }) => step);
   if (!(await runSteps(context, steps))) {
