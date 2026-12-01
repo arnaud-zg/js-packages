@@ -192,4 +192,12 @@ describe("a pending changeset", () => {
 
     expect(changesetApps(text, SAMPLE_UNITS)).toEqual(["api", "admin"]);
   });
+
+  it.each([
+    ["no frontmatter", "Notes only.\n"],
+    ["broken YAML", '---\n"@acme/api: patch\n---\n\nNotes.\n'],
+    ["a list, not keys", "---\n- '@acme/api'\n---\n\nNotes.\n"],
+  ])("given a file with %s, when read, then it names no app", (_what, text) => {
+    expect(changesetApps(text, SAMPLE_UNITS)).toEqual([]);
+  });
 });
