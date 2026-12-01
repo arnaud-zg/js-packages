@@ -3,6 +3,7 @@
 "expo-pnpm-catalog": minor
 ---
 
-Ships ES modules beside CommonJS: `import` loads `dist/index.mjs`, `require()` keeps loading
-`dist/index.js`, and the CLI runs as ESM. `engines.node` now reads `>=22.12.0`, the version the
-dependencies already required.
+Ships ES modules only. On Node `>=22.12.0`, now the minimum and the version the dependencies already
+required, `import` and `require()` both load `dist/index.js`. Tools that cannot `require()` an ES
+module, such as Jest without its ESM mode or TypeScript with `moduleResolution: "node"`, need
+`import` instead.
