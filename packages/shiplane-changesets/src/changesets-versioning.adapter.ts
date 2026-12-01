@@ -12,7 +12,7 @@ import { readConfig } from "@changesets/config";
 import { expandPatterns, workspacePatterns, z } from "shiplane/plugin";
 
 import type { Headings } from "./thanks";
-import { changesetText } from "./changeset-text";
+import { changesetText, packageOfLine } from "./changeset-text";
 import { placeNotes } from "./thanks";
 
 export interface ChangesetsOptions {
@@ -62,8 +62,6 @@ const PackageSchema = z.object({
   peerDependencies: z.record(z.string(), z.string()).optional(),
 });
 
-const LINE = /^"([^"]+)":\s*(\w+)\s*$/;
-
 const BUMP_AT_LINE_END = /(major|minor|patch)(\s*)$/;
 const SMALLEST_FIRST: readonly string[] = ["patch", "minor", "major"];
 
@@ -112,8 +110,8 @@ const changesetsFiles = (
       const [, frontmatter = "", ...rest] = original.split("---");
       const waiting = new Set(releases.map(({ name }) => name));
       const shipping = frontmatter.split("\n").filter((line) => {
-        const match = LINE.exec(line.trim());
-        return match && !waiting.has(match[1] ?? "");
+        const name = packageOfLine(line);
+        return name !== undefined && !waiting.has(name);
       });
       if (shipping.length === 0) fs.rmSync(fileOf(id));
       else fs.writeFileSync(fileOf(id), `---\n${shipping.join("\n")}\n---${rest.join("---")}`);

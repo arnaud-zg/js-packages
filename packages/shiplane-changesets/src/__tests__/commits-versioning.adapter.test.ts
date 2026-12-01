@@ -202,6 +202,16 @@ describe("versioning from commits, with no changeset to write", () => {
     ]);
   });
 
+  it("given a changeset someone wrote with the package's name in single quotes, when pending is read, then no change from that package's commits is added", async () => {
+    const port = setUp();
+    commit("plugins/reviewer/a.md", "fix(reviewer): a typo");
+    commit(".changeset/by-hand.md", `---\n'@acme/reviewer': major\n---\n\nBy hand.\n`);
+
+    const pending = await port.pending();
+
+    expect(pending.map(({ id }) => id)).toEqual(["by-hand"]);
+  });
+
   it("given a release applied and committed, when pending is read again, then nothing is left and no changeset file stays", async () => {
     const port = setUp();
     commit("plugins/reviewer/a.md", "feat(reviewer): add the audit skill");

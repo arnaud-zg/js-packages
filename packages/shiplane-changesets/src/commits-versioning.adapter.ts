@@ -4,7 +4,7 @@ import type { ServiceAdapter, Shell, VersioningPort } from "shiplane/plugin";
 import { isReleaseSubject, z } from "shiplane/plugin";
 
 import type { ChangesetsOptions } from "./changesets-versioning.adapter";
-import { changesetText } from "./changeset-text";
+import { changesetText, packagesOf } from "./changeset-text";
 import { changesetsVersioning } from "./changesets-versioning.adapter";
 import { changesetsFrom } from "./conventional";
 
@@ -66,7 +66,7 @@ const commitsFiles = ({
       ([name, folder]) =>
         !(folder === "." && packages.length > 1) &&
         !ignored.has(name) &&
-        !written.some(({ text }) => text.includes(`"${name}":`)),
+        !written.some(({ text }) => packagesOf(text).includes(name)),
     );
     const found = await Promise.all(
       moving.map(async ([name, folder]) => {

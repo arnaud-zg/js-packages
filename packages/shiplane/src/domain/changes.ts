@@ -1,3 +1,5 @@
+import { parse } from "yaml";
+
 /** A unit as changesets know it: its name here, its package name there. */
 export interface UnitRef {
   name: string;
@@ -101,10 +103,25 @@ export const splitChangesets = (
   );
 };
 
+const FRONTMATTER = /^\s*---\r?\n([\s\S]*?)\r?\n---/;
+
+/**
+ * The packages a changeset file names: its frontmatter's keys, quoted or not, as changesets reads
+ * them. A file that is not a changeset names none.
+ */
+const changesetPackages = (text: string): string[] => {
+  try {
+    const keys: unknown = parse(FRONTMATTER.exec(text)?.[1] ?? "");
+    return keys !== null && typeof keys === "object" && !Array.isArray(keys)
+      ? Object.keys(keys)
+      : [];
+  } catch {
+    return [];
+  }
+};
+
 /** The units a changeset file releases, read from its frontmatter. */
 export const changesetApps = (text: string, units: readonly UnitRef[]): string[] => {
-  const frontmatter = text.split("---")[1] ?? "";
-  return units
-    .filter(({ packageName }) => frontmatter.includes(`"${packageName}":`))
-    .map(({ name }) => name);
+  const named = new Set(changesetPackages(text));
+  return units.filter(({ packageName }) => named.has(packageName)).map(({ name }) => name);
 };
