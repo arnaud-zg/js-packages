@@ -84,6 +84,11 @@ const CASES: [string, AppBump[], string[]][] = [
     ["chore(marketing): release v1.0.0"],
   ],
   [
+    "a web app whose service sorts before it",
+    [...service("web-api", "1.1.0"), ...web("web", "2.1.0")],
+    ["chore(web): release v2.1.0"],
+  ],
+  [
     "a package family and two apps",
     [...shiplane(), ...web("landing", "1.2.0"), ...mobile("expo", "2.1.0")],
     [
@@ -177,6 +182,7 @@ describe("the release PR titles, from best case to worst", () => {
     expect(cameWithRelease({ app: "admin", version: "0.1.0", commit })).toBe(false);
     expect(cameWithRelease({ app: "shiplane-npm", version: "0.2.0", commit })).toBe(false);
     expect(cameWithRelease({ app: "shiplanex", version: "0.1.0", commit })).toBe(false);
+    expect(cameWithRelease({ app: "shiplane", version: "0.2.0", commit })).toBe(false);
     expect(cameWithRelease({ app: "landing", version: "1.2.0", commit })).toBe(true);
   });
 
@@ -188,5 +194,11 @@ describe("the release PR titles, from best case to worst", () => {
 
     expect(cameWithRelease({ app: "api", version: "0.1.0", commit })).toBe(false);
     expect(cameWithRelease({ app: "shiplane-api", version: "0.1.0", commit })).toBe(true);
+  });
+
+  it("given a revert of a family's release, when a member is checked, then it is not tagged there", () => {
+    const commit = { sha: "9a1b2c3", subject: 'Revert "chore(web): release v2.1.0" (#32)' };
+
+    expect(cameWithRelease({ app: "web-api", version: "1.1.0", commit })).toBe(false);
   });
 });
