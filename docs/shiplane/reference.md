@@ -141,6 +141,9 @@ happens before every build passed. It runs after the sign-in and env checks, wit
   still runs again before each ship when several units are picked, since one may overwrite what
   another wrote.
 - **A build that changes tracked files** stops the run: they would join the release PR.
+- **Before the first question**, the Node.js on PATH is checked against every range the root, each
+  unit that builds and their direct dependencies ask of it. One it does not meet stops the run
+  there, naming what needs which version.
 - `ship`, `promote` and test versions are unchanged.
 
 Source: `src/application/buildBeforeRelease.ts`.

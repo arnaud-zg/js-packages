@@ -4,13 +4,14 @@ import type { ReleaseTag } from "../domain/tags";
 import type { ReleaseContext } from "./context";
 import { nextStep, RELEASE_BRANCH_PREFIX } from "../domain/releasePr";
 import { plural } from "../domain/words";
-import { buildBeforeRelease } from "./buildBeforeRelease";
+import { buildBeforeRelease, unitsThatBuild } from "./buildBeforeRelease";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
 import { mayVersion, openReleasePr, printSummary } from "./openReleasePr";
 import { settleReleasePrs } from "./outOfDate";
 import { pickScope } from "./pickScope";
 import { prepareRelease } from "./prepareRelease";
 import { preflight } from "./requirements";
+import { runtimesMeetRanges } from "./runtimeVersions";
 import { hostLabel, listed, paint } from "./say";
 import { shipTo } from "./ship";
 import { runSteps } from "./steps";
@@ -113,6 +114,9 @@ export const releaseToEntry = async (
 ): Promise<boolean> => {
   const { output, services, progress } = context;
   const stage = (name: (typeof STAGES)[number]) => progress.stage(STAGES, STAGES.indexOf(name));
+  // Before the first question: a Node.js no unit that builds can use stops the run at once.
+  const building = unitsThatBuild(context, context.release.units);
+  if (building.length > 0 && !(await runtimesMeetRanges(context, building))) return false;
   stage("What to release");
   const picked = await pickScope(context, entry(context));
   if (!picked || picked.scope.size === 0) {
