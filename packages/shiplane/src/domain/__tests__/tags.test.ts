@@ -269,4 +269,99 @@ describe("the tag before a version", () => {
       }),
     ).toBe("v0.3.1");
   });
+
+  it("given api@1.0.0 and its beta before it, when the tag before 1.1.0 is read, then it is the release, not the prerelease", () => {
+    expect(
+      previousTag({
+        tags: new Set(["api@1.0.0-beta.2", "api@1.0.0"]),
+        unit: "api",
+        version: "1.1.0",
+      }),
+    ).toBe("api@1.0.0");
+  });
+
+  it("given betas numbered past 9, when the tag before 1.0.0 is read, then it is beta.10 by number", () => {
+    expect(
+      previousTag({
+        tags: new Set(["api@0.9.0", "api@1.0.0-beta.2", "api@1.0.0-beta.10", "api@1.0.0-beta.9"]),
+        unit: "api",
+        version: "1.0.0",
+      }),
+    ).toBe("api@1.0.0-beta.10");
+  });
+
+  it("given a prerelease, when the tag before it is read, then only the prereleases before it count", () => {
+    expect(
+      previousTag({
+        tags: new Set(["api@0.9.0", "api@1.0.0-beta.2", "api@1.0.0-beta.12"]),
+        unit: "api",
+        version: "1.0.0-beta.11",
+      }),
+    ).toBe("api@1.0.0-beta.2");
+  });
+
+  it("given 0.1.9 and 0.1.10, when the tag before 0.2.0 is read, then versions compare as numbers", () => {
+    expect(
+      previousTag({
+        tags: new Set(["v0.1.10", "v0.1.9"]),
+        unit: "configs",
+        version: "0.2.0",
+        format: "v{version}",
+      }),
+    ).toBe("v0.1.10");
+  });
+
+  it("given a two-part tag and a three-part one, when the tag before is read, then the missing part counts as 0", () => {
+    expect(
+      previousTag({
+        tags: new Set(["v1.0", "v1.0.1"]),
+        unit: "configs",
+        version: "1.1.0",
+        format: "v{version}",
+      }),
+    ).toBe("v1.0.1");
+  });
+
+  it("given an alpha, a beta and a release candidate, when the tag before 1.0.0 is read, then it is the release candidate", () => {
+    expect(
+      previousTag({
+        tags: new Set([
+          "api@1.0.0-rc.1",
+          "api@1.0.0-alpha.3",
+          "api@1.0.0-beta.1",
+          "api@1.0.0-beta",
+        ]),
+        unit: "api",
+        version: "1.0.0",
+      }),
+    ).toBe("api@1.0.0-rc.1");
+  });
+
+  it("given another unit's newer tag, when the tag before api's 1.1.0 is read, then only api's own tags count", () => {
+    expect(
+      previousTag({ tags: new Set(["api@1.0.0", "web@1.0.5"]), unit: "api", version: "1.1.0" }),
+    ).toBe("api@1.0.0");
+  });
+
+  it("given a format with text after the version, when the tag before is read, then the text is matched and left out of the version", () => {
+    expect(
+      previousTag({
+        tags: new Set(["api/v1.0.0/stable", "api/v1.0.1/canary"]),
+        unit: "api",
+        version: "1.1.0",
+        format: "{name}/v{version}/stable",
+      }),
+    ).toBe("api/v1.0.0/stable");
+  });
+
+  it("given a tag that only starts like a version tag, when the tag before the first release is read, then there is none", () => {
+    expect(
+      previousTag({
+        tags: new Set(["vendor-2"]),
+        unit: "configs",
+        version: "0.1.0",
+        format: "v{version}",
+      }),
+    ).toBeNull();
+  });
 });

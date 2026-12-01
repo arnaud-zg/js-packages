@@ -1,20 +1,33 @@
 import type { BumpLevel } from "./changes";
 
-const toParts = (version: string) =>
-  version.split(".").map((part) => Number.parseInt(part, 10) || 0);
+/** A version as its release numbers and its prerelease: `1.0.0-beta.2` is [1, 0, 0] and `beta.2`. */
+const partsOf = (version: string) => {
+  const [release = ""] = version.split("-", 1);
+  return {
+    numbers: release.split(".").map((part) => Number.parseInt(part, 10) || 0),
+    prerelease: version.slice(release.length + 1),
+  };
+};
 
-/** Negative, zero or positive, like a sort comparator: "0.1.10" is after "0.1.9". */
+/**
+ * Negative, zero or positive, like a sort comparator, by semver precedence: "0.1.10" is after
+ * "0.1.9", "beta.10" after "beta.2", and a prerelease before its release: "1.0.0-beta.2" < "1.0.0".
+ */
 export const compareVersions = (left: string, right: string): number => {
-  const leftParts = toParts(left);
-  const rightParts = toParts(right);
-  const length = Math.max(leftParts.length, rightParts.length);
+  const leftParts = partsOf(left);
+  const rightParts = partsOf(right);
+  const length = Math.max(leftParts.numbers.length, rightParts.numbers.length);
+  const difference = Array.from(
+    { length },
+    (_, index) => (leftParts.numbers[index] ?? 0) - (rightParts.numbers[index] ?? 0),
+  ).find((part) => part !== 0);
+  if (difference !== undefined) return difference;
 
-  for (let index = 0; index < length; index += 1) {
-    const difference = (leftParts[index] ?? 0) - (rightParts[index] ?? 0);
-    if (difference !== 0) return difference;
-  }
-
-  return 0;
+  const [leftPre, rightPre] = [leftParts.prerelease, rightParts.prerelease];
+  // A release has no prerelease and comes after every one of its own.
+  if (!leftPre || !rightPre) return Number(!leftPre) - Number(!rightPre);
+  // Identifiers in order, numbers by value: alpha < beta < beta.2 < beta.10 < rc.1.
+  return leftPre.localeCompare(rightPre, "en", { numeric: true });
 };
 
 export const nextPatch = (version: string) => {
