@@ -1,8 +1,8 @@
 import { defineLibraryConfig } from "../../tsdown.library.mjs";
 
-// CommonJS, as tsc built it before: require() keeps working. package.json keeps its exports and bin.
+// ES modules only: Node >=22.12 loads them with require() too. package.json keeps its exports and bin.
 export default defineLibraryConfig({
   entry: { index: "src/index.ts", cli: "src/cli.ts" },
-  format: ["cjs"],
+  format: ["esm"],
   exports: false,
 });
