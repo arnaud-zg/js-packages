@@ -53,8 +53,8 @@ const unmetFor = async (
 };
 
 /**
- * Before a release builds: each runtime on PATH meets every range the root, the picked units and
- * their direct dependencies ask of it. False, with what asks for which version, when one does not;
+ * Before a release asks anything: each runtime on PATH meets every range the root, the units that
+ * build and their direct dependencies ask of it. False, with what asks for which version, when one does not;
  * a version or range that cannot be read never stops a release.
  */
 export const runtimesMeetRanges = async (

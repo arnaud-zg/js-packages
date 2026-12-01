@@ -206,7 +206,7 @@ describe("Feature: every picked unit builds before a release writes anything", (
   });
 });
 
-describe("Feature: each runtime on PATH meets what the picked units ask of it before they build", () => {
+describe("Feature: each runtime on PATH meets what the units that build ask of it, before the first question", () => {
   const withAstro = {
     ...FILES,
     "packages/lib/package.json": built("@acme/lib", { dependencies: { astro: "6.0.0" } }),
@@ -226,6 +226,38 @@ describe("Feature: each runtime on PATH meets what the picked units ask of it be
     expect(made.builds()).toEqual([]);
     expect(made.output.text).toContain("Node.js v22.23.2 is not one this release builds with");
     expect(made.output.text).toContain("astro needs >=22.23.4");
+  });
+
+  it("given a dependency needing a newer Node, when releasing in a terminal, then it says so before any question or step", async () => {
+    const asking = branchWorld({
+      units: [lib, kit],
+      files: withAstro,
+      interactive: true,
+      yes: false,
+    });
+    asking.shell.seed("node --version", { stdout: "v22.23.2\n" });
+
+    expect(await releaseToEntry(asking.context)).toBe(false);
+
+    expect(asking.prompter.asked).toEqual([]);
+    expect(asking.progress.events.filter(({ kind }) => kind !== "say")).toEqual([]);
+    expect(asking.output.text).toContain("Node.js v22.23.2 is not one this release builds with");
+    expect(asking.output.text).toContain("Switch Node.js, then run:");
+    expect(asking.source.received).toEqual([]);
+    expect(asking.host.received).toEqual([]);
+  });
+
+  it("given nothing to build, when releasing, then no Node.js version is read", async () => {
+    const made = world({
+      files: {
+        "packages/lib/package.json": manifest({ name: "@acme/lib", version: "1.2.0" }),
+        "packages/kit/package.json": manifest({ name: "@acme/ui-kit", version: "0.4.0" }),
+      },
+    });
+
+    await made.release();
+
+    expect(made.shell.calls.some(({ command }) => command === "node")).toBe(false);
   });
 
   it("given a Node that meets every range, when releasing, then the units build", async () => {
