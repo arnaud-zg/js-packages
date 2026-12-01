@@ -21,6 +21,7 @@
   },
   "license": "MIT",
   "author": "Arnaud Zheng <arnaud.zg@gmail.com>",
+  "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -67,6 +68,6 @@
     "vitest": "catalog:"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12.0"
   }
 }
