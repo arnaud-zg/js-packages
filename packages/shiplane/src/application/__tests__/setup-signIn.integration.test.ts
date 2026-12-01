@@ -216,3 +216,84 @@ describe("Feature: signing in before a release writes anything", () => {
     expect(output.text).not.toContain("token check");
   });
 });
+
+describe("Feature: telling a passing sign-in from a failing one", () => {
+  const commands = (shell: ReturnType<typeof world>["shell"]) =>
+    shell.calls.map(({ command, args, cwd }) => `${[command, ...args].join(" ")} in ${cwd}`);
+
+  it("given one check passing and one failing, when signing in, then only the failing one is named and offered its fix", async () => {
+    const { context, prompter, shell, output } = world();
+    shell.seed("hostctl whoami", { status: 1 });
+    prompter.answer(false);
+
+    expect(await signIn(context, { requirements: [SITECTL, CLOUD], again: "retry" })).toBe(false);
+
+    expect(prompter.asked).toEqual(["Run hostctl login now?"]);
+    expect(output.text).toContain("Not signed in: hostctl:");
+    expect(output.text).not.toContain("sitectl");
+    expect(output.lines.slice(-2)).toEqual(["    hostctl login", "    shiplane"]);
+  });
+
+  it("given the person confirms the fix, when it runs, then it runs from the root and the check runs again", async () => {
+    const { context, prompter, shell, output } = world();
+    shell.seedOnce("hostctl whoami", { status: 1 });
+    prompter.answer(true);
+
+    expect(await signIn(context, { requirements: [CLOUD], again: "retry" })).toBe(true);
+
+    expect(commands(shell)).toEqual([
+      "hostctl whoami in /repo",
+      "hostctl login in /repo",
+      "hostctl whoami in /repo",
+    ]);
+    expect(output.text).not.toContain("Not signed in");
+  });
+
+  it("given a tool that is not installed and a person to ask, when signing in, then its fix is neither offered nor run", async () => {
+    const { context, prompter, shell } = world();
+    shell.seed("hostctl whoami", { status: 127 });
+
+    expect(await signIn(context, { requirements: [CLOUD], again: "retry" })).toBe(false);
+
+    expect(prompter.asked).toEqual([]);
+    expect(commands(shell)).toEqual(["hostctl whoami in /repo"]);
+  });
+
+  it("given --yes, when a sign-in fails, then its fix is not run unattended", async () => {
+    const { context, prompter, shell } = world({ yes: true });
+    shell.seed("hostctl whoami", { status: 1 });
+
+    expect(await signIn(context, { requirements: [CLOUD], again: "retry" })).toBe(false);
+
+    expect(prompter.asked).toEqual([]);
+    expect(commands(shell)).toEqual(["hostctl whoami in /repo"]);
+  });
+
+  it("given a failing sign-in with no fix and a person to ask, when signing in, then nothing is offered and only shiplane is listed", async () => {
+    const { context, prompter, shell, output } = world();
+    shell.seed("token check", { status: 1 });
+    const bare: Requirement = { label: "token", check: { command: "token", args: ["check"] } };
+
+    expect(await signIn(context, { requirements: [bare], again: "retry" })).toBe(false);
+
+    expect(prompter.asked).toEqual([]);
+    expect(output.lines.at(-1)).toBe("    shiplane");
+    expect(output.lines.at(-2)).not.toMatch(/^ {4}/);
+  });
+
+  it("given two failing sign-ins with their own help, when signing in, then both helps are said and shiplane is not listed", async () => {
+    const { context, shell, output } = world({ yes: true });
+    shell.seed("", { status: 1 });
+    const helped = (label: string, help: string) => need(label, { help });
+
+    expect(
+      await signIn(context, {
+        requirements: [helped("one", "Ask an admin."), helped("two", "Then wait.")],
+        again: "retry",
+      }),
+    ).toBe(false);
+
+    expect(output.text).toContain("nothing was written. Ask an admin. Then wait.");
+    expect(output.lines.slice(-2)).toEqual(["    one login", "    two login"]);
+  });
+});
