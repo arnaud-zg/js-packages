@@ -6,7 +6,11 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll } from "vitest";
+import { afterAll, vi } from "vitest";
+
+// Under mutation testing every line is instrumented and several runners share the CPU: a test that
+// takes seconds would pass its usual limit, fail Stryker's first run, and stop it before any mutant.
+if (process.env.STRYKER_MUTATOR_WORKER !== undefined) vi.setConfig({ testTimeout: 120_000 });
 
 for (const name of execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" })
   .split("\n")

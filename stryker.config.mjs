@@ -14,6 +14,9 @@ export default {
     "!src/**/*.d.ts",
     "!src/**/__tests__/**",
     "!src/**/testing/**",
+    // What only draws the terminal, a spinner redrawn in place: no release decision to mutate.
+    "!src/adapters/terminal/live-line.ts",
+    "!src/adapters/terminal/terminal-progress.adapter.ts",
   ],
   incremental: true,
   incrementalFile: ".cache/stryker-incremental.json",
