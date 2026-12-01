@@ -23,15 +23,22 @@
   "author": "Arnaud Zheng <arnaud.zg@gmail.com>",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.js"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     },
     "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
+  "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
   "bin": {
-    "expo-pnpm-catalog": "./dist/cli.js"
+    "expo-pnpm-catalog": "./dist/cli.mjs"
   },
   "files": [
     "dist",
@@ -67,6 +74,6 @@
     "vitest": "catalog:"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12.0"
   }
 }
