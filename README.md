@@ -19,7 +19,7 @@
 <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
 <a href="https://pnpm.io/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/Powered%20by-pnpm%20workspaces-F69220?logo=pnpm&logoColor=white" alt="Powered by pnpm workspaces"></a>
 <a href="https://www.typescriptlang.org/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript"></a>
-<a href="https://nodejs.org/api/esm.html" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/ESM-ready-F7DF1E?logo=javascript&logoColor=black" alt="ESM Ready"></a>
+<a href="https://nodejs.org/api/esm.html" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready"></a>
 <a href="https://nodejs.org" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22"></a>
 <br/>
 <a href="https://www.npmjs.com/package/expo-pnpm-catalog" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=expo-pnpm-catalog" alt="expo-pnpm-catalog npm version"></a>
