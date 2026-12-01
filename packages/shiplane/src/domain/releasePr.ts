@@ -74,22 +74,21 @@ const NOUN: Record<string, string> = {
   "internal-tool": "tool",
 };
 
+/** A family: its root first, then its `root-*` members in their own order. */
+type Family = [root: AppBump, ...members: AppBump[]];
+
 /**
  * The apps, gathered into families in their own order: a root moving with its `root-*` apps
- * (`shiplane`, `shiplane-npm`) is one family; any other app is a family of one.
+ * (`shiplane`, `shiplane-npm`) is one family; any other app is a family of one. The root is the app
+ * no other prefixes, wherever it sorts: `web-api` may come before `web`, yet `web` leads.
  */
-export const releaseFamilies = (bumps: AppBump[]): AppBump[][] => {
-  const roots = bumps.filter(
-    ({ app }) => !bumps.some((other) => other.app !== app && app.startsWith(`${other.app}-`)),
-  );
-  return roots.map((root) =>
-    bumps.filter(({ app }) => app === root.app || app.startsWith(`${root.app}-`)),
-  );
-};
+export const releaseFamilies = (bumps: AppBump[]): Family[] =>
+  bumps
+    .filter(({ app }) => !bumps.some((other) => app.startsWith(`${other.app}-`)))
+    .map((root) => [root, ...bumps.filter(({ app }) => app.startsWith(`${root.app}-`))]);
 
 /** One family as a title names it: `api v0.0.4`, `shiplane and 7 plugins v0.1.0`, `api v0.3.0 and 2 more services`. */
-const familyLabel = ([root, ...members]: AppBump[], kindOf: KindOf) => {
-  if (!root) return "";
+const familyLabel = ([root, ...members]: Family, kindOf: KindOf) => {
   // One member is clearer named than counted: `api v0.3.0, api-worker v0.3.0`.
   if (members.length < 2)
     return [root, ...members].map(({ app, to }) => `${app} v${to}`).join(", ");
@@ -157,8 +156,9 @@ export const releaseTitle = (bumps: AppBump[], kindOf: KindOf = () => undefined)
   if (others.length === 0) return releaseCommitTitle(first);
   // One family is one app's release: `chore(shiplane): release v0.1.0`, its plugins in the body.
   const families = releaseFamilies(bumps);
-  const [only] = families;
-  if (families.length === 1 && only?.[0]) return releaseCommitTitle(only[0]);
+  const roots = families.map(([root]) => root);
+  const lone = roots.length === 1 ? roots[0] : undefined;
+  if (lone) return releaseCommitTitle(lone);
   const every = `chore(release): ${sentence(bumps.map(({ app, to }) => `${app} v${to}`))}`;
   if (titleFits(every)) return every;
   // Families first: their own "and" never runs into the list's last one.
