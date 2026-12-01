@@ -334,6 +334,17 @@ describe("one platform's verdict", () => {
     expect(verdict).toMatchObject({ action: "pull" });
   });
 
+  it("given the 1.0.0 release against a 1.0.0-beta.2 build, when checked, then a build is needed, not a pull: a prerelease comes before its release", () => {
+    const verdict = platformVerdict(
+      state({
+        local: local({ version: "1.0.0" }),
+        shipped: { ...BUILD_230, appVersion: "1.0.0-beta.2" },
+      }),
+    );
+
+    expect(verdict).toMatchObject({ action: "build", why: "version-changed" });
+  });
+
   it("given a build for this version still running, when checked, then it says to wait for it", () => {
     const building = state({
       local: local({ version: "0.1.114", fingerprint: "23f706b9" }),
