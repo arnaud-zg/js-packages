@@ -502,7 +502,7 @@ describe("what the builds run on", () => {
     expect(release.problems).toEqual([]);
     expect(release.runtime?.name).toBe("Node.js");
     expect(release.runtime?.installs[0]).toBe("~/tools/node/*");
-    expect(release.runtime?.installs).toContain("$NVM_DIR/versions/node/*/bin");
+    expect(release.runtime?.installs).toContain("${NVM_DIR:-~/.nvm}/versions/node/*/bin");
   });
 
   it("given a versions folder with no *, when the release loads, then it fails saying what it must be", async () => {

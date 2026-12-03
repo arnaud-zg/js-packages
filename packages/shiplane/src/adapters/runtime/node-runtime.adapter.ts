@@ -1,16 +1,14 @@
 import type { Runtime } from "../../ports/runtime.port";
 
-/** Where each Node.js version manager keeps its versions: nvm, fnm, volta, mise, asdf, n. */
-const MANAGERS: readonly string[] = [
-  "$NVM_DIR/versions/node/*/bin",
-  "$FNM_DIR/node-versions/*/installation/bin",
-  "~/Library/Application Support/fnm/node-versions/*/installation/bin",
-  "~/.local/share/fnm/node-versions/*/installation/bin",
-  "$VOLTA_HOME/tools/image/node/*/bin",
-  "~/.local/share/mise/installs/node/*/bin",
-  "~/.asdf/installs/nodejs/*/bin",
-  "/usr/local/n/versions/node/*/bin",
-];
+/** Where each version manager keeps Node.js versions: its own variable, else its default. */
+const MANAGERS = {
+  nvm: "${NVM_DIR:-~/.nvm}/versions/node/*/bin",
+  fnm: "${FNM_DIR:-~/.local/share/fnm}/node-versions/*/installation/bin",
+  volta: "${VOLTA_HOME:-~/.volta}/tools/image/node/*/bin",
+  mise: "${MISE_DATA_DIR:-~/.local/share/mise}/installs/node/*/bin",
+  asdf: "${ASDF_DATA_DIR:-~/.asdf}/installs/nodejs/*/bin",
+  n: "${N_PREFIX:-/usr/local}/n/versions/node/*/bin",
+};
 
 export interface NodeRuntimeOptions {
   /**
@@ -38,6 +36,6 @@ export const nodeRuntime = ({ versions = [] }: NodeRuntimeOptions = {}): Runtime
       const { node } = engines as Record<string, unknown>;
       return typeof node === "string" && node.trim() !== "" ? node : undefined;
     },
-    installs: [...versions, ...MANAGERS],
+    installs: [...versions, ...Object.values(MANAGERS)],
   };
 };

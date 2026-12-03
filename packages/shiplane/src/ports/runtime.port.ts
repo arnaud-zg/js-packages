@@ -13,8 +13,8 @@ export interface Runtime {
   /**
    * Folders where other versions are installed, one version per `*`, such as
    * `$NVM_DIR/versions/node/*` + `/bin`: when the one on PATH does not fit, the release puts the
-   * newest that does first on PATH. `~` is the home folder and `$NAME` a variable; an unset one
-   * skips the line. Nothing after the `*` means its `bin`. Empty: never switch.
+   * newest that does first on PATH. `~` is the home folder, `$NAME` a variable and `${NAME:-default}`
+   * one with a default; an unset one without a default skips the line. Nothing after the `*` means its `bin`. Empty: never switch.
    */
   installs: readonly string[];
 }

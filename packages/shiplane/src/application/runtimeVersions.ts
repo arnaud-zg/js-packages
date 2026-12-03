@@ -52,17 +52,28 @@ const unmetFor = async (
   return unmet.length === 0 ? null : { version, asked, unmet };
 };
 
-/** A line of `installs` with `~` and each `$NAME` filled in: null when one is unset or no `*` marks the version. */
+/** `$NAME`, or `${NAME:-default}` that takes the default when NAME is unset, as a shell reads it. */
+const VARIABLE = /\$\{([A-Za-z_]\w*):-([^}]*)\}|\$([A-Za-z_]\w*)/g;
+
+/**
+ * A line of `installs` with each variable filled in, then a leading `~` as the home folder: null
+ * when a variable without a default is unset, or no `*` marks the version.
+ */
 const expand = ({ shell }: ReleaseContext, line: string) => {
-  const withHome = line.replace(/^~(?=\/|$)/, "$HOME");
-  const names = [...withHome.matchAll(/\$([A-Za-z_][A-Za-z0-9_]*)/g)].map(([, name = ""]) => name);
-  if (names.some((name) => !shell.env(name))) return null;
-  const filled = withHome.replace(
-    /\$([A-Za-z_][A-Za-z0-9_]*)/g,
-    (_, name: string) => shell.env(name) ?? "",
-  );
+  let unset = 0;
+  const filled = line
+    .replace(VARIABLE, (_, name?: string, fallback?: string, bare?: string) => {
+      const value = shell.env(name ?? bare ?? "") || fallback;
+      if (value === undefined) unset += 1;
+      return value ?? "";
+    })
+    .replace(/^~(?=\/|$)/, () => {
+      const home = shell.env("HOME");
+      if (!home) unset += 1;
+      return home ?? "";
+    });
   const star = filled.indexOf("*");
-  if (star === -1) return null;
+  if (unset > 0 || star === -1) return null;
   const below = filled.slice(star + 1).replace(/^\//, "");
   return { parent: filled.slice(0, star).replace(/\/$/, ""), below: below === "" ? "bin" : below };
 };

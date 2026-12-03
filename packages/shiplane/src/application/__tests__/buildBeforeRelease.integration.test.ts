@@ -287,6 +287,18 @@ describe("Feature: the runtime on PATH meets what the units that build ask of it
     ]);
   });
 
+  it("given nvm in its default folder with NVM_DIR unset, when releasing, then a version there builds", async () => {
+    const made = world({
+      files: { ...withAstro, ...installed("/home/me/.nvm/versions/node", ["v22.25.1"]) },
+    });
+    made.shell.seed("node --version", { stdout: "v22.23.2\n" });
+    made.shell.seedEnv({ HOME: "/home/me" });
+
+    await made.release();
+
+    expect(made.shell.env("PATH")).toBe("/home/me/.nvm/versions/node/v22.25.1/bin");
+  });
+
   it("given installed versions that all miss a range, when releasing, then it stops as before", async () => {
     const made = world({
       files: { ...withAstro, ...installed("/home/me/.nvm/versions/node", ["v20.19.0"]) },
