@@ -16,23 +16,23 @@
 
 <!-- Badges -->
 
-<a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
-<a href="https://pnpm.io/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/Powered%20by-pnpm%20workspaces-F69220?logo=pnpm&logoColor=white" alt="Powered by pnpm workspaces"></a>
-<a href="https://www.typescriptlang.org/" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript"></a>
-<a href="https://nodejs.org/api/esm.html" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready"></a>
-<a href="https://nodejs.org" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22"></a>
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/Powered%20by-pnpm%20workspaces-F69220?logo=pnpm&logoColor=white" alt="Powered by pnpm workspaces">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+<img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
 <br/>
-<a href="https://www.npmjs.com/package/expo-pnpm-catalog" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=expo-pnpm-catalog" alt="expo-pnpm-catalog npm version"></a>
-<a href="https://www.npmjs.com/package/expo-native-guard" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/expo-native-guard.svg?label=expo-native-guard" alt="expo-native-guard npm version"></a>
-<a href="https://www.npmjs.com/package/vite-workspace-resolver" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=vite-workspace-resolver" alt="vite-workspace-resolver npm version"></a>
-<a href="https://www.npmjs.com/package/agent-context-budget" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/agent-context-budget.svg?label=agent-context-budget" alt="agent-context-budget npm version"></a>
-<a href="https://www.npmjs.com/package/shiplane" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/v/shiplane.svg?label=shiplane" alt="shiplane npm version"></a>
+<a href="https://www.npmjs.com/package/expo-pnpm-catalog"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=expo-pnpm-catalog" alt="expo-pnpm-catalog npm version"></a>
+<a href="https://www.npmjs.com/package/expo-native-guard"><img src="https://img.shields.io/npm/v/expo-native-guard.svg?label=expo-native-guard" alt="expo-native-guard npm version"></a>
+<a href="https://www.npmjs.com/package/vite-workspace-resolver"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=vite-workspace-resolver" alt="vite-workspace-resolver npm version"></a>
+<a href="https://www.npmjs.com/package/agent-context-budget"><img src="https://img.shields.io/npm/v/agent-context-budget.svg?label=agent-context-budget" alt="agent-context-budget npm version"></a>
+<a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=shiplane" alt="shiplane npm version"></a>
 <br/>
-<a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/expo-pnpm-catalog.svg?label=expo-pnpm-catalog" alt="expo-pnpm-catalog npm downloads"></a>
-<a href="https://npm-stat.com/charts.html?package=expo-native-guard" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/expo-native-guard.svg?label=expo-native-guard" alt="expo-native-guard npm downloads"></a>
-<a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=vite-workspace-resolver" alt="vite-workspace-resolver npm downloads"></a>
-<a href="https://npm-stat.com/charts.html?package=agent-context-budget" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/agent-context-budget.svg?label=agent-context-budget" alt="agent-context-budget npm downloads"></a>
-<a href="https://npm-stat.com/charts.html?package=shiplane" target="_blank" rel="noopener noreferrer"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=shiplane" alt="shiplane npm downloads"></a>
+<a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog"><img src="https://img.shields.io/npm/dm/expo-pnpm-catalog.svg?label=expo-pnpm-catalog" alt="expo-pnpm-catalog npm downloads"></a>
+<a href="https://npm-stat.com/charts.html?package=expo-native-guard"><img src="https://img.shields.io/npm/dm/expo-native-guard.svg?label=expo-native-guard" alt="expo-native-guard npm downloads"></a>
+<a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=vite-workspace-resolver" alt="vite-workspace-resolver npm downloads"></a>
+<a href="https://npm-stat.com/charts.html?package=agent-context-budget"><img src="https://img.shields.io/npm/dm/agent-context-budget.svg?label=agent-context-budget" alt="agent-context-budget npm downloads"></a>
+<a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=shiplane" alt="shiplane npm downloads"></a>
 
 </div>
 
