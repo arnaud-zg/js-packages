@@ -477,6 +477,62 @@ describe("labelling the release pull request", () => {
   });
 });
 
+describe("what the builds run on", () => {
+  const withRuntime = (runtime: string) =>
+    MODULE_CONFIG.replace("  defineRelease,", "  defineRelease,\n  nodeRuntime,").replace(
+      "modules: [",
+      `runtime: ${runtime},\n  modules: [`,
+    );
+
+  it("given no runtime, when the release loads, then it leaves the default to the run", async () => {
+    const { root } = setUp({});
+
+    const release = await load(root);
+
+    expect(release).not.toHaveProperty("runtime");
+  });
+
+  it("given a runtime with folders of its own, when the release loads, then they come before the version managers", async () => {
+    const { root } = setUp({
+      "shiplane.config.ts": withRuntime('nodeRuntime({ versions: ["~/tools/node/*"] })'),
+    });
+
+    const release = await load(root);
+
+    expect(release.problems).toEqual([]);
+    expect(release.runtime?.name).toBe("Node.js");
+    expect(release.runtime?.installs[0]).toBe("~/tools/node/*");
+    expect(release.runtime?.installs).toContain("${NVM_DIR:-~/.nvm}/versions/node/*/bin");
+  });
+
+  it("given a versions folder with no *, when the release loads, then it fails saying what it must be", async () => {
+    const { root } = setUp({
+      "shiplane.config.ts": withRuntime('nodeRuntime({ versions: ["~/tools/node"] })'),
+    });
+
+    const release = await load(root);
+
+    expect(release.problems).toEqual([
+      expect.objectContaining({
+        message:
+          'it did not load: nodeRuntime versions are folders with one * for the version, such as "~/tools/node/*"',
+      }),
+    ]);
+  });
+
+  it("given a runtime that is not a runtime adapter, when the release loads, then it fails saying what they must be", async () => {
+    const { root } = setUp({ "shiplane.config.ts": withRuntime('"node"') });
+
+    const release = await load(root);
+
+    expect(release.problems).toEqual([
+      expect.objectContaining({
+        message: "it did not load: runtime is one runtime adapter, such as nodeRuntime()",
+      }),
+    ]);
+  });
+});
+
 describe("preparing each unit before it ships", () => {
   it("given a prepare naming {unit} and {dir}, when the release loads, then it keeps it as written", async () => {
     const { root } = setUp({

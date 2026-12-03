@@ -172,6 +172,9 @@ export const yamlFromDeclaration = (
       "use true, false, frames per mood, or keep shiplane.config.ts",
     );
   }
+  if (declared.runtime !== undefined) {
+    cannot("runtime", "is a runtime adapter: YAML has no runtime yet", "keep shiplane.config.ts");
+  }
   const document: Record<string, unknown> = {
     flow: yamlFlow,
     ...(declared.units === undefined ? {} : { units: declared.units }),

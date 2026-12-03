@@ -111,7 +111,7 @@ export const testContext = ({
     clock: new FixedClock(new Date("2026-10-12T09:00:00Z")),
     shell,
     files,
-    runtimes: [nodeRuntime],
+    runtime: nodeRuntime(),
     options: { yes, ci: false, ...(watch === "ask" ? {} : { watch }) },
   };
   return {

@@ -116,6 +116,7 @@ export default defineRelease({
 | `publishPackages` | Published packages only: `{ channels, onBranch }`, where they publish and what a branch may publish. [How-to](./how-to-destinations.md#publish-packages-on-channels)                                                                                                                                                                                    |
 | `prepare`         | A shell command run from the root before each unit ships from this machine or a runner, never before a CI dispatch, and [before a release](#build-before-a-release): `{unit}` its name, `{dir}` its folder, such as `"pnpm --filter {unit}... build"`. A failure fails that unit. Any other `{…}` fails loading: `unknown placeholder {app} in prepare` |
 | `prLabels`        | The labels a release PR carries, such as `["type: chore"]`; each one the repository lacks is made first. None when unset                                                                                                                                                                                                                                |
+| `runtime`         | The runtime the builds run on: `nodeRuntime()` (default). `nodeRuntime({ versions: ["~/tools/node/*"] })` looks in folders of your own first, one version per `*`. [Build before a release](#build-before-a-release)                                                                                                                                    |
 
 Source: `src/application/config/defineRelease.ts`. A `release.config.ts` still loads, with a line
 saying to rename it.
@@ -142,8 +143,10 @@ happens before every build passed. It runs after the sign-in and env checks, wit
   another wrote.
 - **A build that changes tracked files** stops the run: they would join the release PR.
 - **Before the first question**, the Node.js on PATH is checked against every range the root, each
-  unit that builds and their direct dependencies ask of it. One it does not meet stops the run
-  there, naming what needs which version.
+  unit that builds and their direct dependencies ask of it. When it misses one, the release builds
+  with the newest installed version that meets them all, from where nvm, fnm, volta, mise, asdf or n
+  keep theirs (folders in `runtime` first), and says which. It never installs one: with none
+  installed that fits, the run stops there, naming what needs which version.
 - `ship`, `promote` and test versions are unchanged.
 
 Source: `src/application/buildBeforeRelease.ts`.

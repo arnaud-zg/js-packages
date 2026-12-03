@@ -11,6 +11,7 @@ import type { Feature, ReleaseFlow, ReleaseModule } from "../../modules/module";
 import type { ServiceAdapter } from "../../ports/adapter.port";
 import type { ConfigReader } from "../../ports/config.port";
 import type { ManifestReader } from "../../ports/manifest.port";
+import type { Runtime } from "../../ports/runtime.port";
 import type { ConfigProblem } from "./problem";
 import type { UnitFile } from "./readUnitFile";
 import { NO_APPS, reachesUsers, RELEASE_CHANNEL } from "../../domain/environment";
@@ -62,6 +63,8 @@ export interface Release {
   via?: DeployPath;
   /** Whether a ship follows the CI runs it starts: true always, false never; unset, each ship asks. */
   watch?: boolean;
+  /** The one runtime the builds run on (`runtime`); `nodeRuntime()` when unset. */
+  runtime?: Runtime;
   /** How much the release says while it runs, as the config asks. */
   display?: DisplayChoice;
   /** Files still under their name from before shiplane. */
@@ -89,6 +92,7 @@ type Composed = Pick<
   | "testRelease"
   | "via"
   | "watch"
+  | "runtime"
   | "channels"
   | "onBranch"
   | "deployOnBranch"
@@ -225,6 +229,7 @@ const checkConfig = (loaded: unknown): Composed => {
     ...testReleaseOf(loaded.testRelease),
     via: viaOf(loaded.via),
     watch: watchOf(loaded.watch),
+    ...runtimeOf(loaded.runtime),
     ...deployApps,
     ...publishPackagesOf(loaded.publishPackages, deployApps.appFlow?.path ?? []),
     ...prepareOf(loaded.prepare),
@@ -391,6 +396,20 @@ const viaOf = (via: unknown): DeployPath | undefined => {
 const watchOf = (watch: unknown): boolean | undefined => {
   if (watch === undefined || typeof watch === "boolean") return watch;
   throw new Error("watch is true (follow the runs a ship starts) or false (never follow them)");
+};
+
+const isRuntime = (value: unknown): value is Runtime =>
+  isRecord(value) &&
+  typeof value.name === "string" &&
+  isRecord(value.version) &&
+  typeof value.rangeOf === "function" &&
+  Array.isArray(value.installs);
+
+/** The one runtime the builds run on: a runtime adapter such as `nodeRuntime()`. */
+const runtimeOf = (value: unknown) => {
+  if (value === undefined) return {};
+  if (!isRuntime(value)) throw new Error("runtime is one runtime adapter, such as nodeRuntime()");
+  return { runtime: value };
 };
 
 /** A config's mascot: true, false, frames per mood, or a function; anything else is ignored. */
@@ -613,6 +632,7 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
     features: config.features,
     ...(config.via ? { via: config.via } : {}),
     ...(config.watch === undefined ? {} : { watch: config.watch }),
+    ...(config.runtime === undefined ? {} : { runtime: config.runtime }),
     appFlow: config.appFlow ?? NO_APPS,
     ...(config.channels ? { channels: config.channels } : {}),
     ...(config.deployOnBranch === undefined ? {} : { deployOnBranch: config.deployOnBranch }),
