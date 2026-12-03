@@ -505,16 +505,6 @@ describe("what the builds run on", () => {
     expect(release.runtime?.installs).toContain("$NVM_DIR/versions/node/*/bin");
   });
 
-  it("given a runtime that never switches, when the release loads, then it has no folders to look in", async () => {
-    const { root } = setUp({
-      "shiplane.config.ts": withRuntime("nodeRuntime({ versions: false })"),
-    });
-
-    const release = await load(root);
-
-    expect(release.runtime?.installs).toEqual([]);
-  });
-
   it("given a versions folder with no *, when the release loads, then it fails saying what it must be", async () => {
     const { root } = setUp({
       "shiplane.config.ts": withRuntime('nodeRuntime({ versions: ["~/tools/node"] })'),

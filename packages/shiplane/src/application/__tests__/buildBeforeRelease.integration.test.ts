@@ -314,20 +314,6 @@ describe("Feature: the runtime on PATH meets what the units that build ask of it
     expect(made.builds()).not.toEqual([]);
   });
 
-  it("given nodeRuntime versions false, when releasing with a version that fits installed, then it stops as before", async () => {
-    const made = world({
-      files: { ...withAstro, ...installed("/home/me/.nvm/versions/node", ["v22.25.1"]) },
-    });
-    made.context.runtime = nodeRuntime({ versions: false });
-    made.shell.seed("node --version", { stdout: "v22.23.2\n" });
-    made.shell.seedEnv({ NVM_DIR: "/home/me/.nvm" });
-
-    expect(await made.release()).toBe(false);
-
-    expect(made.shell.env("PATH")).toBeUndefined();
-    expect(made.output.text).toContain("Switch Node.js, then run:");
-  });
-
   it("given a Node that meets every range, when releasing, then the units build", async () => {
     const made = world({ files: withAstro });
     made.shell.seed("node --version", { stdout: "v22.23.4\n" });

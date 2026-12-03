@@ -15,10 +15,9 @@ const MANAGERS: readonly string[] = [
 export interface NodeRuntimeOptions {
   /**
    * Folders holding other Node.js versions, one per `*`, such as `["~/tools/node/*"]` (its `bin`
-   * is used): looked in before where nvm, fnm, volta, mise, asdf and n keep theirs. `false` never
-   * switches: the release stops and says which version to use.
+   * is used): looked in before where nvm, fnm, volta, mise, asdf and n keep theirs.
    */
-  versions?: readonly string[] | false;
+  versions?: readonly string[];
 }
 
 /**
@@ -26,7 +25,7 @@ export interface NodeRuntimeOptions {
  * not fit, the release builds with the newest installed version that does.
  */
 export const nodeRuntime = ({ versions = [] }: NodeRuntimeOptions = {}): Runtime => {
-  if (versions !== false && versions.some((dir) => dir.split("*").length !== 2)) {
+  if (versions.some((dir) => dir.split("*").length !== 2)) {
     throw new Error(
       'nodeRuntime versions are folders with one * for the version, such as "~/tools/node/*"',
     );
@@ -39,6 +38,6 @@ export const nodeRuntime = ({ versions = [] }: NodeRuntimeOptions = {}): Runtime
       const { node } = engines as Record<string, unknown>;
       return typeof node === "string" && node.trim() !== "" ? node : undefined;
     },
-    installs: versions === false ? [] : [...versions, ...MANAGERS],
+    installs: [...versions, ...MANAGERS],
   };
 };
