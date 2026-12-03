@@ -3,9 +3,9 @@ import path from "node:path";
 
 import type { Files } from "../../ports/files.port";
 
-/** The repository on disk, under `root`. */
+/** The repository on disk, under `root`; an absolute path, such as a version manager's folder, as is. */
 export const nodeFiles = (root: string): Files => {
-  const at = (file: string) => path.join(root, file);
+  const at = (file: string) => path.resolve(root, file);
   return {
     exists: (file) => fs.existsSync(at(file)),
     read: (file) => (fs.existsSync(at(file)) ? fs.readFileSync(at(file), "utf8") : null),
@@ -15,9 +15,8 @@ export const nodeFiles = (root: string): Files => {
       fs.writeFileSync(at(file), text);
     },
     append: (file, text) => {
-      const at = path.resolve(root, file);
-      fs.mkdirSync(path.dirname(at), { recursive: true });
-      fs.appendFileSync(at, text);
+      fs.mkdirSync(path.dirname(at(file)), { recursive: true });
+      fs.appendFileSync(at(file), text);
     },
     remove: (file) => fs.rmSync(at(file), { force: true }),
     list: (dir) => (fs.existsSync(at(dir)) ? fs.readdirSync(at(dir)) : []),

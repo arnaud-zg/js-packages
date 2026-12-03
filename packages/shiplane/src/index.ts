@@ -53,5 +53,8 @@ export { internalTool } from "./modules/internal-tool/internal-tool.module";
 export { mobileApp } from "./modules/mobile-app/mobile-app.module";
 export { publishedPackage } from "./modules/published-package/published-package.module";
 export { webApp } from "./modules/web-app/web-app.module";
+export type { Runtime } from "./ports/runtime.port";
+export type { NodeRuntimeOptions } from "./adapters/runtime/node-runtime.adapter";
+export { nodeRuntime } from "./adapters/runtime/node-runtime.adapter";
 // Built in: the escape hatch for a host no plugin covers.
 export { shellServerHosting } from "./adapters/server-hosting/shell-server-hosting.adapter";

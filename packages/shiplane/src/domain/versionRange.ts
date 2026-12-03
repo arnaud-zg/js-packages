@@ -94,3 +94,10 @@ export const satisfies = (version: string, range: string): boolean | null => {
   if (branches.some((tests) => tests === null)) return null;
   return branches.some((tests) => (tests ?? []).every((test) => test(parsed)));
 };
+
+/** The newest of these versions, such as `v22.12.0` over `v20.19.1`; undefined when none reads. */
+export const newest = (versions: readonly string[]): string | undefined =>
+  versions
+    .map((text) => ({ text, version: parseVersion(text) }))
+    .filter((read): read is { text: string; version: Version } => read.version !== null)
+    .sort((a, b) => compare(b.version, a.version))[0]?.text;

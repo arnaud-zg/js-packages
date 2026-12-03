@@ -26,8 +26,11 @@ export interface ReleaseContext {
   shell: Shell;
   /** The repository's files, as a branch release writes and puts back its versions. */
   files: Files;
-  /** The runtimes the builds run on, each checked against what the packages ask of it. */
-  runtimes: readonly Runtime[];
+  /**
+   * The one runtime the builds run on, such as Node.js, checked against what the packages ask of
+   * it. Not shiplane's own engine: the toolchain of the repository being released.
+   */
+  runtime: Runtime;
   options: {
     /** Answers yes to every confirmation; where users are never accepts it. */
     yes: boolean;

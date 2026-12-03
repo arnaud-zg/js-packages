@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { nodeRuntime } from "../../adapters/runtime/node-runtime.adapter";
 import { releaseToEntry } from "../releaseToEntry";
 import { branchWorld, kit, lib, manifest } from "./releaseBranchWorld";
 
@@ -206,7 +207,7 @@ describe("Feature: every picked unit builds before a release writes anything", (
   });
 });
 
-describe("Feature: each runtime on PATH meets what the units that build ask of it, before the first question", () => {
+describe("Feature: the runtime on PATH meets what the units that build ask of it, before the first question", () => {
   const withAstro = {
     ...FILES,
     "packages/lib/package.json": built("@acme/lib", { dependencies: { astro: "6.0.0" } }),
@@ -258,6 +259,73 @@ describe("Feature: each runtime on PATH meets what the units that build ask of i
     await made.release();
 
     expect(made.shell.calls.some(({ command }) => command === "node")).toBe(false);
+  });
+
+  /** Node versions installed under a folder, each with its bin. */
+  const installed = (parent: string, versions: string[], below = "bin") =>
+    Object.fromEntries(versions.map((version) => [`${parent}/${version}/${below}/node`, ""]));
+
+  it("given nvm holds versions that fit, when releasing, then the newest one builds and it says so", async () => {
+    const made = world({
+      files: {
+        ...withAstro,
+        ...installed("/home/me/.nvm/versions/node", ["v20.19.0", "v22.24.0", "v22.25.1"]),
+      },
+    });
+    made.shell.seed("node --version", { stdout: "v22.23.2\n" });
+    made.shell.seedEnv({ NVM_DIR: "/home/me/.nvm", PATH: "/usr/bin" });
+
+    await made.release();
+
+    expect(made.shell.env("PATH")).toBe("/home/me/.nvm/versions/node/v22.25.1/bin:/usr/bin");
+    expect(made.output.text).toContain(
+      "Node.js v22.23.2 on PATH; using v22.25.1 from /home/me/.nvm/versions/node/v22.25.1/bin",
+    );
+    expect(made.builds().slice(0, 2)).toEqual([
+      "/packages/lib$ npm run build",
+      "/packages/kit$ npm run build",
+    ]);
+  });
+
+  it("given installed versions that all miss a range, when releasing, then it stops as before", async () => {
+    const made = world({
+      files: { ...withAstro, ...installed("/home/me/.nvm/versions/node", ["v20.19.0"]) },
+    });
+    made.shell.seed("node --version", { stdout: "v22.23.2\n" });
+    made.shell.seedEnv({ NVM_DIR: "/home/me/.nvm" });
+
+    expect(await made.release()).toBe(false);
+
+    wroteNothing(made);
+    expect(made.output.text).toContain("Switch Node.js, then run:");
+  });
+
+  it("given a folder of its own in nodeRuntime versions, when releasing, then a version there builds", async () => {
+    const made = world({
+      files: { ...withAstro, ...installed("/home/me/tools/node", ["22.30.0"]) },
+    });
+    made.context.runtime = nodeRuntime({ versions: ["~/tools/node/*"] });
+    made.shell.seed("node --version", { stdout: "v22.23.2\n" });
+    made.shell.seedEnv({ HOME: "/home/me" });
+
+    await made.release();
+
+    expect(made.shell.env("PATH")).toBe("/home/me/tools/node/22.30.0/bin");
+    expect(made.builds()).not.toEqual([]);
+  });
+
+  it("given nodeRuntime versions false, when releasing with a version that fits installed, then it stops as before", async () => {
+    const made = world({
+      files: { ...withAstro, ...installed("/home/me/.nvm/versions/node", ["v22.25.1"]) },
+    });
+    made.context.runtime = nodeRuntime({ versions: false });
+    made.shell.seed("node --version", { stdout: "v22.23.2\n" });
+    made.shell.seedEnv({ NVM_DIR: "/home/me/.nvm" });
+
+    expect(await made.release()).toBe(false);
+
+    expect(made.shell.env("PATH")).toBeUndefined();
+    expect(made.output.text).toContain("Switch Node.js, then run:");
   });
 
   it("given a Node that meets every range, when releasing, then the units build", async () => {

@@ -3,6 +3,7 @@ import type { Environment } from "../../domain/environment";
 import type { TagFormatName } from "../../domain/tags";
 import type { Channel, TestReleaseBranches } from "../../domain/testChannel";
 import type { Feature, ReleaseFlow, ReleaseModule } from "../../modules/module";
+import type { Runtime } from "../../ports/runtime.port";
 
 /** One step of an app's way to its users. Each name is yours. */
 export interface PromoteStep {
@@ -88,6 +89,13 @@ export interface ReleaseConfig {
    * `--no-watch` still win for one run. A failed run that was followed fails the ship.
    */
   watch?: boolean;
+  /**
+   * The one runtime the builds run on, checked against what the packages ask of it, such as
+   * `nodeRuntime({ versions: ["~/tools/node/*"] })`. When the one on PATH does not fit, the newest
+   * installed version that does is used. Unset: `nodeRuntime()`. Another language is another
+   * runtime adapter.
+   */
+  runtime?: Runtime;
   /**
    * A shell command run from the root before each unit ships from this machine (a laptop or a
    * runner), never before a CI dispatch: `{unit}` is the unit's name, `{dir}` its folder from the
