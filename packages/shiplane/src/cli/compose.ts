@@ -103,7 +103,7 @@ export const composeContext = (
     clock: systemClock,
     shell,
     files: nodeFiles(release.root),
-    runtimes: [nodeRuntime],
+    runtime: release.runtime ?? nodeRuntime(),
     options: { yes, ci: onGitHubActions(), ...(watch === undefined ? {} : { watch }) },
   };
 };
