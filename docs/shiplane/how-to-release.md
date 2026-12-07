@@ -178,8 +178,15 @@ left, with the same lines. While a PR cannot merge, the wait offers no merge key
 
 The next run says where #13 stands before anything else: `↻ #13 merges cleanly: ready to merge.`
 when it was fixed, the same question when it still cannot merge, and, once it is merged,
-`↻ Picking up a merged release` with the tags and the ship left to do. A release whose title names
-some units and counts the rest (`… and 10 more packages`) still tags each unit it changed.
+`↻ Picking up a merged release` with the tags and the ship left to do. Each unit is tagged on the
+release commit whose own `package.json` change moved it to that version, whatever the title names or
+counts; a release merged before this reads its title as it always did.
+
+One run opens one release PR, whatever it moves. Its title names the apps and counts the packages,
+`chore(release): web 2.1.0, api 1.4.0, mobile 3.0.0 with 24 packages`; its commit body holds one
+`name old -> new` line per unit. The PR body tables what deploys or builds, lists the release-only
+packages in one collapsed list and shows each app's notes collapsed. A package's notes stay in its
+CHANGELOG.md and the release published with its tag.
 
 ### A mobile build failed and main moved on
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AppBump } from "../../domain/changes";
-import { releasePrGroups, releaseTitle } from "../../domain/releasePr";
+import { releaseTitle } from "../../domain/releasePr";
 import { testContext, testUnit } from "../../testing/releaseContext";
 import { missingTags, tagRelease } from "../tagRelease";
 
@@ -137,68 +137,46 @@ describe("tagging what a release versioned", () => {
   });
 });
 
-describe("Feature: a family's root is tagged even when one of its members sorts first", () => {
-  const bump = (app: string, from: string, to: string): AppBump => ({
-    app,
-    from,
-    to,
-    notes: [],
-    movedWith: [],
-  });
-  const KINDS: Record<string, string> = { web: "web-app", storefront: "web-app" };
-  const kindOf = (app: string) => KINDS[app] ?? "backend-service";
-
-  // Units sort by module first: a backend-service member comes before its web-app root.
-  const release = (units: [string, string, string][], linked: string[][] = []) => {
-    const bumps = units.map(([app, from, to]) => bump(app, from, to));
-    const [group = []] = releasePrGroups(bumps, linked);
-    const title = releaseTitle(group, kindOf);
+describe("Feature: a release tags every unit its manifests moved, whatever its title says", () => {
+  const release = (units: [string, string, string][]) => {
+    const bumps: AppBump[] = units.map(([app, from, to]) => ({
+      app,
+      from,
+      to,
+      notes: [],
+      movedWith: [],
+    }));
+    const title = releaseTitle(bumps);
     const world = testContext({
-      units: units.map(([app, , to]) => testUnit(app, { version: to, module: kindOf(app) })),
+      units: units.map(([app, , to]) => testUnit(app, { version: to })),
     });
     world.source.seed({
       versionCommits: Object.fromEntries(
         units.map(([app, , to]) => [`apps/${app}@${to}`, { sha: "r1", subject: `${title} (#42)` }]),
       ),
+      files: Object.fromEntries(
+        units.flatMap(([app, from, to]) => [
+          [`r1:apps/${app}/package.json`, JSON.stringify({ version: to })],
+          [`r1^:apps/${app}/package.json`, JSON.stringify({ version: from })],
+        ]),
+      ),
       tags: Object.fromEntries(units.map(([app, from]) => [`${app}@${from}`, "r0"])),
     });
     world.prompter.answer(true);
-    return { ...world, title };
-  };
-  const tagged = async ({ context, source }: ReturnType<typeof release>) => {
-    await tagRelease(context, await missingTags(context));
-    return source.received.flatMap((event) => (event.type === "tag" ? [event.name] : []));
+    return world;
   };
 
-  it("given web-api sorted before its root web, when the release PR is titled and merged, then the title names web and both versions are tagged", async () => {
-    const world = release([
+  it("given web-api sorted before web, when their one release PR merges, then both versions are tagged", async () => {
+    const { context, source } = release([
       ["web-api", "1.0.0", "1.1.0"],
       ["web", "2.0.0", "2.1.0"],
     ]);
 
-    expect(world.title).toBe("chore(web): release v2.1.0");
-    expect(await tagged(world)).toEqual(["web-api@1.1.0", "web@2.1.0"]);
-  });
+    await tagRelease(context, await missingTags(context));
 
-  it("given a family released with another app, when the title counts the members after the root, then the root and every member are tagged at their own versions", async () => {
-    const world = release(
-      [
-        ["checkout-service", "2.0.0", "3.0.0"],
-        ["storefront-api", "1.0.0", "1.1.0"],
-        ["storefront-worker", "1.0.0", "1.1.0"],
-        ["storefront", "2.0.0", "2.1.0"],
-      ],
-      [["checkout-service", "storefront"]],
-    );
-
-    expect(world.title).toBe(
-      "chore(release): storefront v2.1.0 and 2 more apps and checkout-service v3.0.0",
-    );
-    expect(await tagged(world)).toEqual([
-      "checkout-service@3.0.0",
-      "storefront-api@1.1.0",
-      "storefront-worker@1.1.0",
-      "storefront@2.1.0",
+    expect(source.received.flatMap((event) => (event.type === "tag" ? [event.name] : []))).toEqual([
+      "web-api@1.1.0",
+      "web@2.1.0",
     ]);
   });
 });

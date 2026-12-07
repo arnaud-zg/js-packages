@@ -4,7 +4,6 @@ import type { StatusPlan } from "../changes";
 import { SAMPLE_UNITS } from "../../testing/sample";
 import { appBumps } from "../changes";
 import {
-  firstOverlap,
   mergeChoices,
   nextStep,
   releaseBranchName,
@@ -130,44 +129,86 @@ describe("the release pull request", () => {
   ];
 
   it("given three apps moving, when titled, then the title names each version", () => {
-    expect(releaseTitle(bumps)).toBe("chore(release): expo v0.2.0, api v0.0.2 and admin v0.1.1");
+    expect(releaseTitle(bumps)).toBe("chore(release): expo 0.2.0, api 0.0.2, admin 0.1.1");
   });
 
   it("given one app with one change, when titled, then the title is that app releasing its version", () => {
     expect(
       releaseTitle(landing(["Characters beside their words look at them, the mascot first."])),
-    ).toBe("chore(landing): release v0.1.1");
+    ).toBe("chore(release): landing 0.1.1");
   });
 
   it("given one app with twelve changes, when titled, then the title stays the same short line", () => {
     expect(
       releaseTitle(landing(Array.from({ length: 12 }, (_, index) => `Change ${index}.`))),
-    ).toBe("chore(landing): release v0.1.1");
+    ).toBe("chore(release): landing 0.1.1");
   });
 
-  it("given a change longer than a commit line, when committed, then it wraps under its bullet", () => {
-    const note = `The admin ${"follows missions ".repeat(8)}done.`;
-    const lines = releaseCommitBody(landing([note])).split("\n");
-
-    expect(lines.every((line) => line.length <= 100)).toBe(true);
-    expect(lines[1]?.startsWith("- The admin")).toBe(true);
-    expect(lines[2]?.startsWith("  ")).toBe(true);
-  });
-
-  it("given three apps moving, when committed, then the body lists each app's changes under its version", () => {
+  it("given three apps moving, when committed, then the body is one line per unit, old to new, and no changelog", () => {
     expect(releaseCommitBody(bumps)).toBe(
-      [
-        "expo 0.2.0",
-        "- The Android app builds again.",
-        "- An iPhone on iOS 17 cuts the plant out, with Apple Vision.",
-        "",
-        "api 0.0.2",
-        "- A plant not in the catalog yet never blocks its page.",
-        "",
-        "admin 0.1.1",
-        "- Moves with @acme/plant-contracts.",
-      ].join("\n"),
+      ["expo 0.1.114 -> 0.2.0", "api 0.0.1 -> 0.0.2", "admin 0.1.0 -> 0.1.1"].join("\n"),
     );
+  });
+
+  it("given 27 units moving, when titled, then the title stays under 100 characters, the units that deploy first, then a count", () => {
+    const fleet = [
+      ...["ui", "utils", "config"].flatMap((name) =>
+        Array.from({ length: 8 }, (_, index) => ({
+          app: `${name}-${index}`,
+          from: "1.0.0",
+          to: "1.1.0",
+          notes: [],
+          movedWith: [],
+        })),
+      ),
+      ...["web", "api", "mobile"].map((app) => ({
+        app,
+        from: "2.0.0",
+        to: "2.1.0",
+        notes: [],
+        movedWith: [],
+      })),
+    ];
+    const releaseOnly = (app: string) => !["web", "api", "mobile"].includes(app);
+
+    const title = releaseTitle(fleet, releaseOnly);
+
+    expect(`${title} (#12345)`.length).toBeLessThanOrEqual(100);
+    expect(title).toBe("chore(release): web 2.1.0, api 2.1.0, mobile 2.1.0 with 24 packages");
+  });
+
+  const unit = (app: string, to: string) => ({ app, from: "0.1.0", to, notes: [], movedWith: [] });
+  const isPackage = (app: string) =>
+    ["ui", "utils", "config"].includes(app) || app.startsWith("pkg-");
+
+  it.each([
+    ["one app", [unit("api", "1.4.0")], "chore(release): api 1.4.0"],
+    [
+      "apps only",
+      [unit("web", "2.1.0"), unit("api", "1.4.0")],
+      "chore(release): web 2.1.0, api 1.4.0",
+    ],
+    ["one package", [unit("ui", "1.2.0")], "chore(release): ui 1.2.0"],
+    [
+      "packages only",
+      [unit("ui", "1.2.0"), unit("utils", "1.0.1"), unit("config", "3.0.0")],
+      "chore(release): 3 packages",
+    ],
+    [
+      "an app and one package",
+      [unit("api", "1.4.0"), unit("ui", "1.2.0")],
+      "chore(release): api 1.4.0 with 1 package",
+    ],
+    [
+      "more apps than a header holds",
+      [
+        ...Array.from({ length: 9 }, (_, index) => unit(`storefront-region-${index}`, "10.20.30")),
+        ...Array.from({ length: 24 }, (_, index) => unit(`pkg-${index}`, "1.0.0")),
+      ],
+      "chore(release): 9 apps and 24 packages",
+    ],
+  ])("given %s, when titled, then the title reads as a person would say it", (_, units, title) => {
+    expect(releaseTitle(units, isPackage)).toBe(title);
   });
 
   it("given only internal packages moving, when titled, then the title says so", () => {
@@ -192,6 +233,21 @@ describe("the release pull request", () => {
       "| admin | 0.1.0 → 0.1.1   | Deploy preview (moved with @acme/plant-contracts) |",
     );
     expect(body).toContain("- An iPhone on iOS 17 cuts the plant out, with Apple Vision.");
+  });
+
+  it("given a release-only unit, when described, then it sits in a collapsed list and its notes are left to its changelog", () => {
+    const body = releasePrBody(
+      bumps,
+      () => "Deploy preview",
+      "to preview",
+      (app) => app === "api",
+    );
+
+    expect(body).not.toMatch(/^\| api /m);
+    expect(body).toContain("<summary>1 release-only unit</summary>");
+    expect(body).toContain("- api 0.0.1 → 0.0.2");
+    expect(body).not.toContain("A plant not in the catalog yet never blocks its page.");
+    expect(body).toContain("<summary>expo 0.2.0</summary>");
   });
 });
 
@@ -235,17 +291,5 @@ describe("merging the release PR from the terminal", () => {
 
   it("given any other key while waiting, when pressed, then nothing happens", () => {
     expect([waitKey("x"), waitKey(undefined)]).toEqual([null, null]);
-  });
-});
-
-describe("release PRs of one run never bump the same unit", () => {
-  it("given the expo PR and the api PR both bumping app, when the run checks them, then it names those two to merge into one", () => {
-    expect(
-      firstOverlap([["expo", "app"], ["api", "admin", "app", "es-core"], ["stay-fast"]]),
-    ).toEqual([0, 1]);
-  });
-
-  it("given PRs that bump different units, when the run checks them, then none overlap", () => {
-    expect(firstOverlap([["expo", "app"], ["api"], ["stay-fast"]])).toBeNull();
   });
 });
