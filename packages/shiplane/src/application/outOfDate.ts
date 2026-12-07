@@ -6,7 +6,7 @@ import { openReleasePr } from "./openReleasePr";
 import { prepareRelease } from "./prepareRelease";
 import { MANIFEST } from "./readScope";
 import { listed, paint } from "./say";
-import { runSteps } from "./steps";
+import { pullDefault } from "./steps";
 
 /** Why a release PR is out of date: the host cannot merge it, or main gained other work. */
 interface Staleness {
@@ -30,27 +30,30 @@ const stalenessOf = async (context: ReleaseContext, pr: OpenPr): Promise<Stalene
   return { conflicts, landed };
 };
 
+/** Where the PR left main, and main's tip now; null when the source control cannot say. */
+const forkPoint = async ({ services: { sourceControl } }: ReleaseContext, pr: OpenPr) => {
+  if (!pr.head || !sourceControl.mergeBase) return null;
+  const { originMain } = await sourceControl.position();
+  const base = await sourceControl.mergeBase(pr.head, originMain);
+  return base ? { base, head: pr.head, originMain } : null;
+};
+
 /** The files the PR and main both changed since it left main. */
 const bothChanged = async (context: ReleaseContext, pr: OpenPr) => {
   const { sourceControl } = context.services;
-  if (!pr.head || !sourceControl.mergeBase) return [];
-  const { originMain } = await sourceControl.position();
-  const base = await sourceControl.mergeBase(pr.head, originMain);
-  if (!base) return [];
+  const fork = await forkPoint(context, pr);
+  if (!fork) return [];
   const [ours, theirs] = await Promise.all([
-    sourceControl.diffNames(base, pr.head),
-    sourceControl.diffNames(base, originMain),
+    sourceControl.diffNames(fork.base, fork.head),
+    sourceControl.diffNames(fork.base, fork.originMain),
   ]);
   return ours.filter((file) => theirs.includes(file));
 };
 
 /** The units a release PR versions: those whose manifest it changed since it left main. */
 const releasedBy = async (context: ReleaseContext, pr: OpenPr) => {
-  const { sourceControl } = context.services;
-  if (!pr.head || !sourceControl.mergeBase) return new Set<string>();
-  const { originMain } = await sourceControl.position();
-  const base = await sourceControl.mergeBase(pr.head, originMain);
-  const files = base ? await sourceControl.diffNames(base, pr.head) : [];
+  const fork = await forkPoint(context, pr);
+  const files = fork ? await context.services.sourceControl.diffNames(fork.base, fork.head) : [];
   return new Set(
     context.release.units
       .filter(({ dir }) => files.includes(`${dir}/${MANIFEST}`))
@@ -172,13 +175,8 @@ const again = async (
     byHand(context, pr);
     return "left";
   }
-  const from = await services.sourceControl.defaultBranch();
-  const pulled = await runSteps(context, [
-    { label: `switch to ${from}`, run: () => services.sourceControl.switchTo(from) },
-    { label: `pull ${from}`, run: () => services.sourceControl.pull() },
-  ]);
-  if (!pulled) return null;
-  const fresh = { ...context, release: await context.load() };
+  const fresh = await pullDefault(context);
+  if (!fresh) return null;
   const apps = await releasedBy(fresh, pr);
   const prepared = await prepareRelease(fresh, apps.size > 0 ? apps : scope);
   if (prepared.bumps.length === 0 && prepared.packages === 0) {

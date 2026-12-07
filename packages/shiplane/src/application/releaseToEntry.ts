@@ -14,7 +14,7 @@ import { preflight } from "./requirements";
 import { runtimeMeetsRanges } from "./runtimeVersions";
 import { hostLabel, listed, paint } from "./say";
 import { shipTo } from "./ship";
-import { runSteps } from "./steps";
+import { pullDefault } from "./steps";
 import { missingTags, tagRelease } from "./tagRelease";
 import { destination, entry } from "./targets";
 import { waitForMerge } from "./waitForMerge";
@@ -180,13 +180,9 @@ export const releaseToEntry = async (
     queue = settled.prs;
   }
   if (prs.length > 0) {
-    const from = await services.sourceControl.defaultBranch();
-    const pulled = await runSteps(context, [
-      { label: `switch to ${from}`, run: () => services.sourceControl.switchTo(from) },
-      { label: `pull ${from}`, run: () => services.sourceControl.pull() },
-    ]);
+    const pulled = await pullDefault(current);
     if (!pulled) return false;
-    current = { ...current, release: await context.load() };
+    current = pulled;
   }
   const tags = prs.length > 0 ? await missingTags(current) : missing;
   if (tags.length > 0) stage("Tags");

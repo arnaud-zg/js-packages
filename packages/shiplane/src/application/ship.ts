@@ -11,7 +11,6 @@ import type { Outcomes, ShipStep } from "./shipSteps";
 import { onlyVersionFiles, shipsFrom, webShip } from "../domain/deploys";
 import { previousOf, reachesUsers, RELEASE_CHANNEL } from "../domain/environment";
 import { yesAllowed } from "../domain/governance";
-import { prepareLine } from "../domain/prepare";
 import { choosesPath, forcedPath, routeChoice, shipRuns } from "../domain/shipRoute";
 import { askPaths, ciLabel, pathLabel } from "./askPath";
 import { buildingIfNeeded } from "./buildIfNeeded";
@@ -428,35 +427,13 @@ const declined = async (
   return true;
 };
 
-/**
- * The unit's `prepare` from the config, as a step run from the root before the unit ships or
- * publishes from this machine; null when the config has none.
- */
-export const preparing = (
-  { release, shell }: ReleaseContext,
-  unit: { name: string; dir: string },
-  tag: string,
-) => {
-  if (release.prepare === undefined) return null;
-  const line = prepareLine(release.prepare, unit);
-  return {
-    label: `prepare ${tag}: ${line}`,
-    run: async () => {
-      const status = await shell.attach("sh", ["-c", line], { cwd: release.root });
-      if (status !== 0) throw new Error(`${line} exited with ${status}`);
-    },
-  };
-};
-
 const prepareStep = (
   context: ReleaseContext,
   { unit, input, jobs }: Ready,
   built: ReadonlySet<string>,
 ): ShipStep[] => {
   if (built.has(unit.name)) return [];
-  const step =
-    preparing(context, unit, input.tag) ??
-    buildingIfNeeded(context, { unit, tag: input.tag, jobs });
+  const step = buildingIfNeeded(context, { unit, tag: input.tag, jobs });
   if (step === null) return [];
   return [
     {

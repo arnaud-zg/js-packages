@@ -76,19 +76,25 @@ export interface ContextIo {
   setup?: Partial<SetupContext>;
 }
 
+/** How this terminal shows a run, and whether its progress animates: in a terminal, off CI. */
+const terminalDisplay = (config: DisplayChoice, flags: DisplayChoice) => {
+  const ci = onGitHubActions() || systemShell.env("CI") === "true";
+  const tty = Boolean(process.stdout.isTTY);
+  const display = resolveDisplay(config, flags, {
+    tty,
+    ci,
+    noMotion: Boolean(systemShell.env("NO_MOTION")),
+  });
+  return { display, animates: tty && !ci };
+};
+
 /** A context wired to this machine: its shell, its terminal, its clock, unless `io` says otherwise. */
 export const composeContext = (
   release: Release,
   { yes, watch, display: flags }: { yes: boolean; watch?: boolean; display: DisplayChoice },
   io: ContextIo = {},
 ): ReleaseContext => {
-  const ci = onGitHubActions() || systemShell.env("CI") === "true";
-  const tty = Boolean(process.stdout.isTTY);
-  const display = resolveDisplay(release.display ?? {}, flags, {
-    tty,
-    ci,
-    noMotion: Boolean(systemShell.env("NO_MOTION")),
-  });
+  const { display, animates } = terminalDisplay(release.display ?? {}, flags);
   const { shell = systemShell } = io;
   const output = io.output ?? terminalOutput;
   const open = opener(release.root, shell);
@@ -99,7 +105,7 @@ export const composeContext = (
     open,
     prompter: io.prompter ?? terminalPrompter(display),
     output,
-    progress: io.progress ?? terminalProgress(display, tty && !ci),
+    progress: io.progress ?? terminalProgress(display, animates),
     clock: systemClock,
     shell,
     files: nodeFiles(release.root),
@@ -113,17 +119,7 @@ export const composeSetup = async (
   root: string,
   io: Partial<SetupContext> = {},
 ): Promise<SetupContext> => {
-  const ci = onGitHubActions() || systemShell.env("CI") === "true";
-  const tty = Boolean(process.stdout.isTTY);
-  const display = resolveDisplay(
-    {},
-    { mascot: false },
-    {
-      tty,
-      ci,
-      noMotion: Boolean(systemShell.env("NO_MOTION")),
-    },
-  );
+  const { display, animates } = terminalDisplay({}, { mascot: false });
   return {
     root,
     files: nodeFiles(root),
@@ -132,7 +128,7 @@ export const composeSetup = async (
     output: terminalOutput,
     adapters: io.adapters ?? (await installedAdapters(root)),
     load: () => loadReleaseOnDisk(root),
-    progress: terminalProgress(display, tty && !ci),
+    progress: terminalProgress(display, animates),
     compose: (release) => composeContext(release, { yes: true, display: { mascot: false } }),
     version: installedVersion(),
     ...io,

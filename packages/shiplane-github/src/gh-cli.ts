@@ -34,7 +34,7 @@ export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(r
 export const ghCli = ({
   root,
   shell,
-  wait = sleep,
+  wait,
 }: {
   root: string;
   shell: Shell;

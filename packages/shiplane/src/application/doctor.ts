@@ -7,7 +7,7 @@ import { UNIT_FILE } from "./config/readUnitFile";
 import { releaseOrder } from "./releaseOrder";
 import { reportEnvToCheck } from "./reportEnvToCheck";
 import { checkStatus, requirementsOf } from "./requirements";
-import { paint } from "./say";
+import { paint, sayProblems } from "./say";
 import { refreshEditorSchema } from "./setupFiles";
 import { commandLine } from "./targets";
 
@@ -25,12 +25,7 @@ export const doctor = async (
   output.line(`${paint("cyan", "◆")}  ${paint("bold", "shiplane doctor")}`);
   const release = await context.load();
   if (release.problems.length > 0) {
-    release.problems.forEach(({ file, line, message, hint }) => {
-      output.line(
-        `${paint("red", "✗")}  ${paint("bold", line === undefined ? file : `${file}:${line}`)}  ${message}`,
-      );
-      if (hint) output.line(`   ${paint("dim", hint)}`);
-    });
+    sayProblems(output, release.problems);
     return false;
   }
   refreshEditorSchema(files, release);

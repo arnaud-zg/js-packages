@@ -14,24 +14,18 @@ export const mobileApp = ({
 }: Named & { mobileDistribution: DeliveryAdapter<MobileDistributionPort> }): ReleaseModule => ({
   ...deliveryModule("mobile-app", mobileDistribution, name),
   versionFiles: (unit, units, open) => open(mobileDistribution).versionFiles?.(unit, units) ?? [],
-  version: async (context, input) => {
-    const port = context.open(mobileDistribution);
-    return port.beforeVersion
-      ? port.beforeVersion(context, input)
-      : { added: [], writes: [], summary: [], onMerge: "" };
-  },
+  version: async (context, input) =>
+    (await context.open(mobileDistribution).beforeVersion?.(context, input)) ?? {
+      added: [],
+      writes: [],
+      summary: [],
+      onMerge: "",
+    },
   decide: (context, input) => context.open(mobileDistribution).decide(context, input),
   // A platform that cannot tell keeps the unit greyed, as before.
-  live: async (context, input) => {
-    const port = context.open(mobileDistribution);
-    return port.live ? port.live(context, input) : true;
-  },
-  health: async (context, input) => {
-    const port = context.open(mobileDistribution);
-    return port.health ? port.health(context, input) : null;
-  },
-  inspect: async (context, input) => {
-    const port = context.open(mobileDistribution);
-    return port.inspect ? port.inspect(context, input) : undefined;
-  },
+  live: async (context, input) =>
+    (await context.open(mobileDistribution).live?.(context, input)) ?? true,
+  health: async (context, input) =>
+    (await context.open(mobileDistribution).health?.(context, input)) ?? null,
+  inspect: async (context, input) => context.open(mobileDistribution).inspect?.(context, input),
 });

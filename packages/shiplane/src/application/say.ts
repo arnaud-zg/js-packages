@@ -1,10 +1,21 @@
 import { styleText } from "node:util";
 
+import type { Output } from "../ports/terminal.port";
+import type { ConfigProblem } from "./config/problem";
 import type { ReleaseContext } from "./context";
 
 type Style = Parameters<typeof styleText>[0];
 
 export const paint = (style: Style, text: string) => styleText(style, text);
+
+/** Config problems as `file:line  message`, each hint on the line below. */
+export const sayProblems = (output: Output, problems: readonly ConfigProblem[]) => {
+  problems.forEach(({ file, line, message, hint }) => {
+    const where = line === undefined ? file : `${file}:${line}`;
+    output.line(`${paint("red", "✗")}  ${paint("bold", where)}  ${message}`);
+    if (hint) output.line(`   ${paint("dim", hint)}`);
+  });
+};
 
 /** What a failure says, whatever was thrown. */
 export const reasonOf = (error: unknown) =>
