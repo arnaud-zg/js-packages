@@ -142,7 +142,7 @@ describe("Feature: doctor checks ship.yml passes the secrets the adapters need",
 
   it("given ship.yml missing a secret, when the person declines, then it is kept as written and doctor fails", async () => {
     const { context, prompter, files } = given({ files: { [SHIP_YML]: OWN } });
-    prompter.answer(false);
+    prompter.answer(false, false);
 
     expect(await doctor(context)).toBe(false);
 
@@ -162,7 +162,10 @@ describe("Feature: doctor checks ship.yml passes the secrets the adapters need",
   });
 
   it("given ship.yml pinned to an older shiplane and missing a secret, when doctor runs with --yes, then both are fixed", async () => {
-    const old = OWN.replace("@sha-0.6.0 # shiplane@0.6.0", "@sha-0.5.2 # shiplane@0.5.2");
+    const old = OWN.replace("@sha-0.6.0 # shiplane@0.6.0", "@sha-0.5.2 # shiplane@0.5.2").replace(
+      "          SENTRY_TOKEN: ${{ secrets.SENTRY_TOKEN }} # ours\n",
+      "",
+    );
     const { context, output, files } = given({ files: { [SHIP_YML]: old } });
 
     expect(await doctor(context, { yes: true })).toBe(true);
@@ -174,7 +177,7 @@ describe("Feature: doctor checks ship.yml passes the secrets the adapters need",
   it("given ship.yml pinned to an older shiplane and missing a secret, when the person re-pins only, then doctor still fails", async () => {
     const old = OWN.replace("@sha-0.6.0 # shiplane@0.6.0", "@sha-0.5.2 # shiplane@0.5.2");
     const { context, prompter, files } = given({ files: { [SHIP_YML]: old } });
-    prompter.answer(true, false);
+    prompter.answer(true, false, false);
 
     expect(await doctor(context)).toBe(false);
 

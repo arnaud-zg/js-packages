@@ -25,6 +25,7 @@ export const deliveryModule = <Port extends Delivery & { capability: string }>(
   typicalMinutes: adapter.typicalMinutes,
   ...(adapter.env ? { env: adapter.env } : {}),
   requirements: (apps) => apps.flatMap((unit) => adapter.requirements?.(unit) ?? []),
+  passes: (apps) => apps.flatMap((unit) => adapter.passes?.(unit) ?? []),
   ship: ({ open }, input) => {
     const port = open(adapter);
     return { where: port.describe(input), jobs: port.jobs(input) };

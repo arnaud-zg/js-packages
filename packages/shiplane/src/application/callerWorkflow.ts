@@ -45,9 +45,16 @@ const placesOf = (release: Release) => {
   };
 };
 
+/** The secrets apps pass on a runner besides sign-ins: their jobs' and their own scripts'. */
+const passedOf = (release: Release) =>
+  release.modules.flatMap((module) => [
+    ...(module.passes?.(release.units.filter((unit) => unit.module === module.name)) ?? []),
+    ...release.units.flatMap((unit) => (unit.module === module.name ? (unit.secrets ?? []) : [])),
+  ]);
+
 /**
- * What the release needs its caller workflow to pass: each secret its adapters read on a runner,
- * sorted, but `GH_TOKEN`, which shiplane's workflow sets itself; and its features' names.
+ * What the release needs its caller workflow to pass: each secret its adapters and apps read on a
+ * runner, sorted, but `GH_TOKEN`, which shiplane's workflow sets itself; and its features' names.
  */
 export const callerNeedsOf = (release: Release): CallerNeeds => {
   const requirements = requirementsOf(release);
@@ -62,7 +69,9 @@ export const callerNeedsOf = (release: Release): CallerNeeds => {
     apps,
     // A repository with nothing to ship still has a list to write.
     environments: environments.length > 0 ? environments : [RELEASE_CHANNEL],
-    secrets: [...new Set(requirements.flatMap(({ secrets = [] }) => secrets))]
+    secrets: [
+      ...new Set([...requirements.flatMap(({ secrets = [] }) => secrets), ...passedOf(release)]),
+    ]
       .filter((name) => name !== "GH_TOKEN")
       .sort(),
     features: release.features.map(({ name }) => name),
@@ -165,15 +174,29 @@ const repermitted = (text: string, content: string) => {
   return ours && theirs ? text.replace(ours, () => theirs) : text;
 };
 
-/** `text` giving the action the secrets `content` does; without a `with:`, left to the person. */
+/** The secrets `text` passes the action, by name. */
+const passedIn = (text: string) => text.split("\n").flatMap((line) => SECRET.exec(line)?.[1] ?? []);
+
+/** `text` without the lines passing these secrets. */
+const unsecreted = (names: readonly string[]) => (text: string) =>
+  text
+    .split("\n")
+    .filter((line) => !names.includes(SECRET.exec(line)?.[1] ?? ""))
+    .join("\n");
+
+/** `text` also giving the action the secrets `content` does; without a `with:`, left to the person. */
 const resecreted = (text: string, content: string) => {
-  const lines = text.split("\n").filter((line) => !SECRET.test(line));
+  const lines = text.split("\n");
+  const passed = passedIn(text);
   const uses = lines.findIndex((line) => USES.test(line));
   const start = lines.findIndex((line, index) => index > uses && WITH.test(line));
   if (start === -1) return text;
   const secrets = content
     .split("\n")
-    .filter((line) => SECRET.test(line))
+    .filter((line) => {
+      const secret = SECRET.exec(line)?.[1];
+      return secret !== undefined && !passed.includes(secret);
+    })
     .map((line) => `${indentOf(lines[start])}  ${line.trim()}`);
   const end = start + blockAt(lines, start).length;
   const given = [...lines.slice(0, end), ...secrets, ...lines.slice(end)].join("\n");
@@ -214,20 +237,16 @@ const whoNeeds = (release: Release, secret: string) => {
     );
     if (unit) return `${unit.dir} ships with ${module.provider}`;
   }
-  return "the release needs it";
+  const reader = release.units.find(({ secrets = [] }) => secrets.includes(secret));
+  return reader ? `${reader.dir} reads it` : "the release needs it";
 };
 
-/** What is wrong with the secrets a caller workflow passes, said by name; null when nothing is. */
-const secretsSaid = (release: Release, name: string, text: string, needed: readonly string[]) => {
-  const passed = text.split("\n").flatMap((line) => SECRET.exec(line)?.[1] ?? []);
-  const said = [
-    ...needed
-      .filter((secret) => !passed.includes(secret))
-      .map((secret) => `passes no ${secret}, and ${whoNeeds(release, secret)}`),
-    ...passed
-      .filter((secret) => !needed.includes(secret))
-      .map((secret) => `passes ${secret}, which no adapter needs`),
-  ];
+/** What a caller workflow lacks of the secrets it must pass, said by name; null when nothing. */
+const missingSaid = (release: Release, name: string, text: string, needed: readonly string[]) => {
+  const passed = passedIn(text);
+  const said = needed
+    .filter((secret) => !passed.includes(secret))
+    .map((secret) => `passes no ${secret}, and ${whoNeeds(release, secret)}`);
   return said.length === 0 ? null : `${name} ${said.join("; ")}`;
 };
 
@@ -238,6 +257,8 @@ interface Problem {
   fix: (text: string, content: string) => string;
   /** Set when fixing it loses the person's own workflow. */
   overwrites?: boolean;
+  /** Set when fixing it drops something it passes: asked, no by default, never assumed. */
+  removes?: boolean;
 }
 
 type Caller = NonNullable<ReturnType<typeof callerOf>>;
@@ -267,12 +288,21 @@ const problemsOf = (release: Release, caller: Caller, text: string | null): Prob
       fix: repinned,
     });
   }
-  const said = secretsSaid(release, name, text, needs.secrets);
+  const said = missingSaid(release, name, text, needs.secrets);
   if (said) {
     problems.push({
       said,
-      ask: `Pass ${file} only the secrets its adapters need, with the permissions they need?`,
+      ask: `Pass ${file} the secrets its adapters need, with the permissions they need?`,
       fix: resecreted,
+    });
+  }
+  const unneeded = passedIn(text).filter((secret) => !needs.secrets.includes(secret));
+  if (unneeded.length > 0) {
+    problems.push({
+      said: `${name} passes ${unneeded.join(", ")}, which no adapter needs`,
+      ask: `Stop passing ${unneeded.join(", ")} in ${file}? A secret an app's own scripts read belongs under secrets: in its shiplane.unit.yml.`,
+      fix: unsecreted(unneeded),
+      removes: true,
     });
   }
   const lacking = Object.entries(needs.permissions ?? {}).filter(
@@ -317,7 +347,8 @@ const problemsOf = (release: Release, caller: Caller, text: string | null): Prob
 /**
  * Doctor's check of the caller workflow, on a laptop only: there, pinned to the shiplane installed,
  * passing the secrets the configured adapters need, each problem said with its fix offered.
- * Replacing a person's own workflow is asked, never assumed; re-pinning and the secrets are not.
+ * Replacing a person's own workflow or dropping a secret it passes is asked, never assumed;
+ * re-pinning and adding the secrets are not.
  */
 export const checkCallerWorkflow = async (
   context: SetupContext,
@@ -339,9 +370,10 @@ export const checkCallerWorkflow = async (
   problems.forEach(({ said }) => output.line(`${bar}${paint("red", "✗")} ${said}`));
   const agreed: Problem[] = [];
   for (const problem of problems) {
-    const fixing = problem.overwrites
-      ? !yes && prompter.interactive && (await prompter.confirm(problem.ask, false))
-      : yes || (prompter.interactive && (await prompter.confirm(problem.ask, true)));
+    const fixing =
+      problem.overwrites || problem.removes
+        ? !yes && prompter.interactive && (await prompter.confirm(problem.ask, false))
+        : yes || (prompter.interactive && (await prompter.confirm(problem.ask, true)));
     if (fixing) agreed.push(problem);
   }
   if (agreed.length === 0) return false;
