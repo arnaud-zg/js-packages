@@ -152,22 +152,26 @@ const changesetsFiles = (
     // changeset status computes every move, dependents included, without writing anything. What
     // the release adds, holds back and caps lasts only for the time of the call.
     plan: async (added, held, ceiling) => {
-      const output = path.join(os.tmpdir(), `release-status-${process.pid}.json`);
+      // Its own folder per call, so two plans never read or remove each other's answer.
+      const folder = fs.mkdtempSync(path.join(os.tmpdir(), "release-status-"));
+      const output = path.join(folder, "status.json");
       added.forEach(write);
       const restore = holdBack(held);
       const uncap = capAt(ceiling);
       try {
         // changeset status writes nothing and exits 1 when no changeset is left.
         if (pendingIds().length === 0) return { changesets: [], releases: [] };
-        await shell.capture("pnpm", ["exec", "changeset", "status", `--output=${output}`], {
-          cwd: root,
-        });
+        const args = ["exec", "changeset", "status", `--output=${output}`];
+        const { status, stderr } = await shell.capture("pnpm", args, { cwd: root });
+        if (status !== 0) {
+          throw new Error(`pnpm ${args.join(" ")} exited with ${String(status)}: ${stderr.trim()}`);
+        }
         return StatusPlanSchema.parse(JSON.parse(fs.readFileSync(output, "utf8")));
       } finally {
         uncap();
         restore();
         added.forEach(({ id }) => fs.rmSync(fileOf(id), { force: true }));
-        fs.rmSync(output, { force: true });
+        fs.rmSync(folder, { recursive: true, force: true });
       }
     },
     apply: async (added, held, ceiling) => {

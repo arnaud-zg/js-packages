@@ -218,7 +218,9 @@ const apart = async (
 ): Promise<Prepared[]> => {
   const plan = (apps: ReadonlySet<string>) => prepareRelease(context, apps, chosen.contributions);
   let scopes = groups.map((group) => new Set(group.map(({ app }) => app)));
-  let planned = await Promise.all(scopes.map(plan));
+  // One after another: versioning rewrites the shared changeset files while it plans.
+  let planned: Prepared[] = [];
+  for (const scope of scopes) planned = [...planned, await plan(scope)];
   for (;;) {
     const overlap = firstOverlap(planned.map(({ bumps }) => bumps.map(({ app }) => app)));
     if (!overlap) return planned;
