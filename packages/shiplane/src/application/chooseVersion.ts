@@ -21,7 +21,6 @@ const forceVersion = async (
   const forced = await prepareRelease(
     context,
     prepared.scope,
-    {},
     forcedVersion(choices, level, reason, packages),
   );
   const version = choices.versions[level];
