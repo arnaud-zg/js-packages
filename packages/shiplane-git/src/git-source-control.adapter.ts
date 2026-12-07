@@ -1,6 +1,8 @@
 import type { ServiceAdapter, Shell, SourceControlPort } from "shiplane/plugin";
 import { commandFailed, mustCapture, retrying } from "shiplane/plugin";
 
+import { GIT_TOOL } from "./git-tool";
+
 export interface GitOptions {
   /** The branch releases start from; origin's default branch, main or master, when absent. */
   main?: string;
@@ -183,6 +185,8 @@ export type GitSourceControlAdapter = ServiceAdapter<SourceControlPort>;
 export const gitSourceControl = (options: GitOptions = {}): GitSourceControlAdapter => ({
   name: "git",
   options,
-  requirements: () => [{ label: "git", check: { command: "git", args: ["--version"] } }],
+  requirements: () => [
+    { label: "git", check: { command: "git", args: ["--version"] }, tools: [GIT_TOOL] },
+  ],
   create: ({ root, shell }) => gitSource({ root, shell, options }),
 });

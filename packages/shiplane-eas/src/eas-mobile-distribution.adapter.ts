@@ -2,6 +2,7 @@ import path from "node:path";
 import type { DeliveryAdapter, MobileDistributionPort } from "shiplane/plugin";
 import { defineMobileDistribution, entryOf, z } from "shiplane/plugin";
 
+import { easTool } from "./eas-tool";
 import { analyse, analysisJson, updateHealth } from "./eas/analyse";
 import { beforeVersion } from "./eas/before-version";
 import { clientFor } from "./eas/client";
@@ -78,6 +79,7 @@ export const easMobileDistribution = (): EasMobileDistributionAdapter =>
         check: { command: "pnpm", args: ["exec", "eas", "whoami"], cwd: unit.dir },
         fix: { command: "pnpm", args: ["exec", "eas", "login"], cwd: unit.dir },
         secrets: ["EXPO_TOKEN"],
+        tools: [easTool(unit.dir)],
       },
     ],
     env: easEnv,

@@ -1,10 +1,29 @@
-import type { Requirement, Shell } from "shiplane/plugin";
+import type { Requirement, Shell, ToolVersion } from "shiplane/plugin";
 import { firstLine, retrying } from "shiplane/plugin";
 
 // Primary and secondary limits both say "rate limit"; 429 is the plain HTTP form.
 const RATE_LIMITED = /rate limit|HTTP 429/i;
 // Four more tries, waiting twice as long each time.
 const RATE_LIMIT_WAITS_MS = [2_000, 4_000, 8_000, 16_000];
+
+/** The gh every adapter driving GitHub runs. */
+export const GH_TOOL: ToolVersion = {
+  name: "gh",
+  version: { command: "gh", args: ["--version"] },
+  // `gh release create --verify-tag` came in gh 2.21.0 (its release notes); every other call is older.
+  minimum: "2.21.0",
+  latest: { url: "https://api.github.com/repos/cli/cli/releases/latest" },
+  upgrade: {
+    default: { command: "sudo", args: ["apt-get", "install", "--only-upgrade", "gh"] },
+    darwin: { command: "brew", args: ["upgrade", "gh"] },
+    win32: { command: "winget", args: ["upgrade", "--id", "GitHub.cli"] },
+  },
+  install: {
+    default: { command: "sudo", args: ["apt-get", "install", "gh"] },
+    darwin: { command: "brew", args: ["install", "gh"] },
+    win32: { command: "winget", args: ["install", "--id", "GitHub.cli"] },
+  },
+};
 
 /** What every adapter driving gh needs: gh signed in. */
 export const GH_REQUIREMENT: Requirement = {
@@ -13,6 +32,7 @@ export const GH_REQUIREMENT: Requirement = {
   fix: { command: "gh", args: ["auth", "login"] },
   // Every GitHub-hosted runner has gh already.
   secrets: ["GH_TOKEN"],
+  tools: [GH_TOOL],
 };
 
 /** A gh call that failed, with everything gh said: a missing scope is named after the first line. */

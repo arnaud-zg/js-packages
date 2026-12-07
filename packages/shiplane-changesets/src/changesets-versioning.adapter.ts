@@ -13,6 +13,7 @@ import { expandPatterns, workspacePatterns, z } from "shiplane/plugin";
 
 import type { Headings } from "./thanks";
 import { changesetText, packageOfLine } from "./changeset-text";
+import { CHANGESET_REQUIREMENT } from "./changeset-tool";
 import { placeNotes } from "./thanks";
 
 export interface ChangesetsOptions {
@@ -252,5 +253,6 @@ export const changesetsVersioning = (
 ): ChangesetsVersioningAdapter => ({
   name: "changesets",
   options,
+  requirements: () => [CHANGESET_REQUIREMENT],
   create: ({ root, shell }) => changesetsFiles(root, shell, options),
 });

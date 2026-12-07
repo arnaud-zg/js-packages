@@ -1,5 +1,6 @@
 import type { PlannedChangeset } from "../domain/changes";
 import type { DeployFlow, Environment } from "../domain/environment";
+import type { PerPlatform } from "../domain/toolVersions";
 import type { ReleaseUnit } from "../domain/unit";
 import type { Adapter } from "./adapter.port";
 import type { CiPipelinePort } from "./ci-pipeline.port";
@@ -7,6 +8,7 @@ import type { CodeHostPort } from "./code-host.port";
 import type { Shell } from "./shell.port";
 import type { SourceControlPort } from "./source-control.port";
 import type { Choice } from "./terminal.port";
+import type { ToolSource } from "./tool-releases.port";
 
 /** One command, as data: run here, printed by a dry run, mirrored by a CI workflow. */
 export interface Command {
@@ -239,6 +241,24 @@ export interface Requirement {
   permissions?: Record<string, "read" | "write">;
   /** Variables, not secrets, the runner takes from its CI's settings, such as `PUBLIC_API_URL`. */
   variables?: string[];
+  /** The command-line tools it runs, each checked for its version before anything runs. */
+  tools?: ToolVersion[];
+}
+
+/** A command-line tool an adapter runs, and the versions it works with. */
+export interface ToolVersion {
+  /** As a person types it: `gh`. */
+  name: string;
+  /** Prints the installed version, such as `gh --version`: its first version-like word is read. */
+  version: Command;
+  /** The oldest version with every subcommand and flag the adapter runs: older blocks the release. */
+  minimum: string;
+  /** Where its newest release is looked up; never looked up when absent. */
+  latest?: ToolSource;
+  /** What upgrades it, offered when it is below its minimum and shown when a newer one is out. */
+  upgrade: PerPlatform<Command>;
+  /** What installs it when it is missing; its upgrade when absent. */
+  install?: PerPlatform<Command>;
 }
 
 declare const perEnvironment: unique symbol;

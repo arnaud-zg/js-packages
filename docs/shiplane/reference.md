@@ -225,6 +225,22 @@ Each takes an optional `name`, for two modules of one kind:
 
 - **Sign-ins first.** `shiplane` checks the picked units' tools before writing anything, and offers
   each fix.
+- **Tool versions before sign-ins.** Each tool an adapter runs is read at once, in parallel. One
+  missing or older than the adapter supports stops the run, naming both versions and the command; in
+  a terminal it offers that command, runs it and reads the version again. `--yes` never upgrades. A
+  newer release only prints one line, one command per installer:
+
+  ```text
+  │  ↑ Upgrades available: gh 2.40.1 → 2.63.0, git 2.39.5 → 2.47.1  (brew upgrade gh git)
+  ```
+
+  Nothing prints when every tool is current. Newest releases come from the npm registry or the
+  tool's release page, within 2 seconds, kept a day in the user cache folder (`$XDG_CACHE_HOME`,
+  `~/Library/Caches` or `%LOCALAPPDATA%`, then `shiplane/tool-releases.json`), and are never looked
+  up on CI (`CI` or `GITHUB_ACTIONS` set). A version that cannot be read, or a lookup that fails or
+  is slow, is a dim note and never stops the run. `shiplane doctor` prints one line per tool: `✓`
+  current, `↑` a newer release, `✗` missing or too old.
+
 - **Undo on failure.** A failed step undoes what ran, newest first: PRs closed, branches deleted,
   tags removed, back on `main`. A tag already pushed stays on origin, said with `shiplane tag` to
   finish its notes. What it cannot undo is printed as commands.
@@ -233,8 +249,8 @@ Each takes an optional `name`, for two modules of one kind:
 - **A forced version says why.** Any version but the computed one takes a line for the release
   notes, and a version versioning cannot land on stops the run before anything is written.
 
-Source: `src/application/steps.ts`, `src/application/requirements.ts`, `src/application/ship.ts`,
-`src/application/chooseVersion.ts`.
+Source: `src/application/steps.ts`, `src/application/requirements.ts`,
+`src/application/toolVersions.ts`, `src/application/ship.ts`, `src/application/chooseVersion.ts`.
 
 ## GitHub Actions workflow
 

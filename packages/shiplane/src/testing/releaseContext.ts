@@ -5,6 +5,7 @@ import type { Approval } from "../domain/releasePr";
 import type { ReleaseUnit } from "../domain/unit";
 import type { Feature, ReleaseModule } from "../modules/module";
 import type { Files } from "../ports/files.port";
+import type { ToolReleases } from "../ports/tool-releases.port";
 import { ciPipelineFake } from "../adapters/ci-pipeline/__fakes__/ci-pipeline.fake";
 import { codeHostFake } from "../adapters/code-host/__fakes__/code-host.fake";
 import { MemoryFiles } from "../adapters/files/__fakes__/memory-files.fake";
@@ -17,6 +18,7 @@ import {
   MemoryOutput,
   ScriptedPrompter,
 } from "../adapters/terminal/__fakes__/terminal.fake";
+import { toolReleasesFake } from "../adapters/tool-releases/__fakes__/tool-releases.fake";
 import { versioningFake } from "../adapters/versioning/__fakes__/versioning.fake";
 import { releaseFlow } from "../application/releaseFlow";
 import { DEFAULT_TAG_FORMAT } from "../domain/tags";
@@ -58,6 +60,7 @@ export const testContext = ({
   approval,
   appFlow = TEST_FLOW,
   files = new MemoryFiles(),
+  toolReleases = toolReleasesFake(),
 }: {
   units: ReleaseUnit[];
   modules?: ReleaseModule[];
@@ -74,6 +77,8 @@ export const testContext = ({
   appFlow?: DeployFlow;
   /** The repository's files; empty when absent. */
   files?: Files;
+  /** The newest releases of tools; none known when absent. */
+  toolReleases?: ToolReleases;
 }) => {
   const sourceControl = sourceControlFake();
   const codeHost = codeHostFake();
@@ -112,6 +117,7 @@ export const testContext = ({
     shell,
     files,
     runtime: nodeRuntime(),
+    toolReleases,
     options: { yes, ci: false, ...(watch === "ask" ? {} : { watch }) },
   };
   return {

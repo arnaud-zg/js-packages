@@ -6,6 +6,7 @@ import type { Runtime } from "../ports/runtime.port";
 import type { Shell } from "../ports/shell.port";
 import type { SourceControlPort } from "../ports/source-control.port";
 import type { Clock, Output, Progress, Prompter } from "../ports/terminal.port";
+import type { ToolReleases } from "../ports/tool-releases.port";
 import type { VersioningPort } from "../ports/versioning.port";
 import type { Release } from "./config/loadRelease";
 
@@ -31,6 +32,8 @@ export interface ReleaseContext {
    * it. Not shiplane's own engine: the toolchain of the repository being released.
    */
   runtime: Runtime;
+  /** Where the newest release of each tool the adapters run is looked up. */
+  toolReleases: ToolReleases;
   options: {
     /** Answers yes to every confirmation; where users are never accepts it. */
     yes: boolean;

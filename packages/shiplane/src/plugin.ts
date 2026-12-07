@@ -11,10 +11,14 @@ export type {
   Refusal,
   Requirement,
   Resolved,
+  ToolVersion,
   ShipKind,
   VersionChoice,
 } from "./ports/delivery.port";
 export type { Deploy } from "./ports/code-host.port";
+export type { ToolSource } from "./ports/tool-releases.port";
+export type { PerPlatform } from "./domain/toolVersions";
+export { readToolVersion } from "./domain/toolVersions";
 export type { Shell, ShellResult } from "./ports/shell.port";
 export { CommandFailed } from "./ports/shell.port";
 export { commandFailed, firstLine, mustCapture } from "./adapters/shell/must-capture";

@@ -107,6 +107,7 @@ describe("checking an Expo app is ready to ship with EAS", () => {
         check: { command: "pnpm", args: ["exec", "eas", "whoami"], cwd: "apps/expo" },
         fix: { command: "pnpm", args: ["exec", "eas", "login"], cwd: "apps/expo" },
         secrets: ["EXPO_TOKEN"],
+        tools: [expect.objectContaining({ name: "eas", minimum: "18.8.0" })],
       },
     ]);
   });

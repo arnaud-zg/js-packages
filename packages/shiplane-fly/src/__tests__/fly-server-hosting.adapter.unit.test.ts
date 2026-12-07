@@ -133,6 +133,7 @@ describe("checking this machine can deploy to Fly", () => {
           path: "$HOME/.fly/bin",
         },
         secrets: ["FLY_API_TOKEN"],
+        tools: [expect.objectContaining({ name: "flyctl", minimum: "0.1.0" })],
       },
     ]);
   });
