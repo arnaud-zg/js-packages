@@ -265,7 +265,7 @@ describe("Feature: the runtime on PATH meets what the units that build ask of it
   const installed = (parent: string, versions: string[], below = "bin") =>
     Object.fromEntries(versions.map((version) => [`${parent}/${version}/${below}/node`, ""]));
 
-  it("given nvm holds versions that fit, when releasing, then the newest one builds and it says so", async () => {
+  it("given nvm holds versions that fit, when releasing, then the newest one builds and nothing is said", async () => {
     const made = world({
       files: {
         ...withAstro,
@@ -278,9 +278,7 @@ describe("Feature: the runtime on PATH meets what the units that build ask of it
     await made.release();
 
     expect(made.shell.env("PATH")).toBe("/home/me/.nvm/versions/node/v22.25.1/bin:/usr/bin");
-    expect(made.output.text).toContain(
-      "Node.js v22.23.2 on PATH; using v22.25.1 from /home/me/.nvm/versions/node/v22.25.1/bin",
-    );
+    expect(made.output.text).not.toContain("Node.js");
     expect(made.builds().slice(0, 2)).toEqual([
       "/packages/lib$ npm run build",
       "/packages/kit$ npm run build",
@@ -326,15 +324,48 @@ describe("Feature: the runtime on PATH meets what the units that build ask of it
     expect(made.builds()).not.toEqual([]);
   });
 
-  it("given a Node that meets every range, when releasing, then the units build", async () => {
+  it("given a Node that meets every range, when releasing, then the units build and nothing is said", async () => {
     const made = world({ files: withAstro });
     made.shell.seed("node --version", { stdout: "v22.23.4\n" });
 
     await made.release();
 
+    expect(made.output.text).not.toContain("Node.js");
     expect(made.builds().slice(0, 2)).toEqual([
       "/packages/lib$ npm run build",
       "/packages/kit$ npm run build",
     ]);
+  });
+
+  it("given a Node whose version cannot be read, when releasing, then it warns and the units build", async () => {
+    const made = world({ files: withAstro });
+    made.shell.seed("node --version", { status: 1, stdout: "" });
+
+    await made.release();
+
+    expect(made.output.text).toContain(
+      "! Could not read the Node.js version: building with the one on PATH",
+    );
+    expect(made.builds()).not.toEqual([]);
+  });
+
+  it("given a range it cannot read, when releasing, then it warns which and the units build", async () => {
+    const made = world({
+      files: {
+        ...withAstro,
+        "packages/lib/node_modules/astro/package.json": manifest({
+          name: "astro",
+          engines: { node: "lts/iron" },
+        }),
+      },
+    });
+    made.shell.seed("node --version", { stdout: "v22.23.2\n" });
+
+    await made.release();
+
+    expect(made.output.text).toContain(
+      "! astro asks Node.js lts/iron, a range shiplane cannot read: building with v22.23.2",
+    );
+    expect(made.builds()).not.toEqual([]);
   });
 });
