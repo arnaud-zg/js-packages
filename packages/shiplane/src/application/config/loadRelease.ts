@@ -563,6 +563,7 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
           ...(result.unit.checkEnvBeforeDeploy
             ? { checkEnvBeforeDeploy: result.unit.checkEnvBeforeDeploy }
             : {}),
+          ...(result.unit.secrets ? { secrets: result.unit.secrets } : {}),
           options: result.unit.options,
           after: [],
         };

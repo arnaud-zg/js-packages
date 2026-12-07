@@ -129,6 +129,7 @@ export const flyServerHosting = (): FlyServerHostingAdapter =>
       found.app === undefined
         ? [{ key: "app", message: "Fly app?", initial: `${repository}-${folder.name}` }]
         : [],
+    passes: (unit) => FlyOptions.shape.buildSecrets.parse(unit.options.buildSecrets),
     requirements: () => [
       {
         label: "flyctl",

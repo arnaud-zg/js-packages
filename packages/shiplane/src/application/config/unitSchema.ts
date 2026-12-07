@@ -121,6 +121,11 @@ export const unitSchema = (module: ReleaseModule, path: Path) =>
       .optional()
       .describe('How to build this app, when its package.json has no "build" script'),
     checkEnvBeforeDeploy: checkEnvBeforeDeploySchema(path).optional(),
+    secrets: envVarNames
+      .optional()
+      .describe(
+        "Secrets this app's own scripts read in CI, such as an upload token: ship.yml passes them",
+      ),
     ...mapShape(module.settings.shape, (schema) => deepStrict(schema, path)),
   });
 
