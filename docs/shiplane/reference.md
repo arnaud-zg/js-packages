@@ -247,10 +247,17 @@ Each takes an optional `name`, for two modules of one kind:
   finish its notes. What it cannot undo is printed as commands.
 - **Retries.** A dropped push or pull is tried twice more, after 2s then 10s.
 - **Where users are asks.** You type its name to start, and `--yes` is refused there.
+- **Ctrl-C asks first.** While a deploy or publish runs from this machine, Ctrl-C does not reach the
+  command: shiplane asks `Stop the release? … Type stop to stop:`. Only `stop` ends it, cutting the
+  command off and marking its deployment failed; anything else, or another Ctrl-C, says
+  `Still shipping.` and the command goes on. These commands read no keyboard input, so one that
+  asks, such as npm for a one-time code, fails with its own error instead. With no terminal (CI, a
+  pipe) or on SIGTERM, it stops at once. A run killed outright leaves its deployment in progress;
+  the next ship marks it failed after an hour.
 - **A forced version says why.** Any version but the computed one takes a line for the release
   notes, and a version versioning cannot land on stops the run before anything is written.
 
-Source: `src/application/steps.ts`, `src/application/requirements.ts`,
+Source: `src/application/steps.ts`, `src/application/requirements.ts`, `src/application/targets.ts`,
 `src/application/toolVersions.ts`, `src/application/ship.ts`, `src/application/chooseVersion.ts`.
 
 ## GitHub Actions workflow
@@ -360,6 +367,9 @@ It passes, by name, only the secrets the configured adapters and apps read (thei
 `pull-requests: write` when `features` holds `releaseComments`. An adapter can ask for more, such as
 `contents: write` and `pages: write` for GitHub Pages. The variables a unit's build reads are in the
 job's `env:`, by name.
+
+Its `Ship` step sets `SHIPLANE_DEPLOYMENT_RECORDED=true`: GitHub records the job as a deployment, so
+shiplane adds no record for an npm package. An app still gets shiplane's own, which names its tag.
 
 The action declares the secrets it accepts, and gives them, with `GH_TOKEN`, only to its
 `Check what ships` and `Ship` steps' `env:`; nothing goes to `$GITHUB_ENV`:

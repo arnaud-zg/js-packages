@@ -10,6 +10,10 @@ export interface ShellCall {
 /** A shell that runs nothing: it keeps every call and answers from what was seeded. */
 export class RecordingShell implements Shell {
   readonly calls: ShellCall[] = [];
+  /** Each shielded command's `command args` line, in order. */
+  readonly shielded: string[] = [];
+  /** How many times the shielded commands were interrupted. */
+  interrupted = 0;
   private answers: { prefix: string; result: Partial<ShellResult>; once?: boolean }[] = [];
   private variables: Record<string, string> = {};
 
@@ -49,6 +53,12 @@ export class RecordingShell implements Shell {
   capture = (command: string, args: readonly string[], options: RunOptions = {}) =>
     Promise.resolve(this.answer(command, args, options));
 
-  attach = (command: string, args: readonly string[], options: RunOptions = {}) =>
-    Promise.resolve(this.answer(command, args, options).status);
+  attach = (command: string, args: readonly string[], options: RunOptions = {}) => {
+    if (options.shielded) this.shielded.push([command, ...args].join(" "));
+    return Promise.resolve(this.answer(command, args, options).status);
+  };
+
+  interrupt = () => {
+    this.interrupted += 1;
+  };
 }

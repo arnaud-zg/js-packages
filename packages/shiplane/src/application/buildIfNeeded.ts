@@ -160,8 +160,8 @@ export const build = async (
   return Math.max(changed, newestIn(context, dir));
 };
 
-/** Whether a job publishes what this checkout built: one run from a tag's worktree does not. */
-const publishesBuild = ({ needsBuild, from }: Job) => needsBuild === true && from === undefined;
+/** Whether a job publishes what this checkout built. */
+const publishesBuild = ({ needsBuild }: Job) => needsBuild === true;
 
 /** The build a unit's jobs need when the config has no `prepare`; null when there is none. */
 export const neededBuild = (context: ReleaseContext, unit: ReleaseUnit, jobs: readonly Job[]) => {

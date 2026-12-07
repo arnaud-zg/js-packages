@@ -94,12 +94,56 @@ const deploymentsQuery = (
   }
 }`;
 
+/** The task shiplane gives the deployments it opens, so it only ever closes its own. */
+const SHIPLANE_TASK = "shiplane";
+
+/** shiplane's recent deployments, each with its latest state and when it opened. */
+const OWN_DEPLOYMENTS = `query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    deployments(first: 100, orderBy: {field: CREATED_AT, direction: DESC}) {
+      nodes { databaseId task createdAt state environment commitOid ref { name } }
+    }
+  }
+}`;
+
+const OwnDeploymentsSchema = z.object({
+  data: z.object({
+    repository: z.object({
+      deployments: z.object({
+        nodes: z.array(
+          z.object({
+            databaseId: z.number(),
+            task: z.string().nullish(),
+            createdAt: z.string(),
+            state: z.string().nullish(),
+            environment: z.string().nullish(),
+            commitOid: z.string(),
+            ref: z.object({ name: z.string() }).nullish(),
+          }),
+        ),
+      }),
+    }),
+  }),
+});
+
 export const githubHost = (root: string, shell: Shell): CodeHostPort => {
   const { must, json } = ghCli({ root, shell });
   const graphql = (query: string, variables: string[] = []) =>
     json(["api", "graphql", ...variables, "-f", `query=${query}`]);
   /** A query on this repository: gh fills in its owner and name. */
   const repoQuery = (query: string) => graphql(query, ["-F", "owner={owner}", "-F", "name={repo}"]);
+  /** A deployment's next state; GitHub shows the latest one, with its run link when given. */
+  const deploymentStatus = async (id: string, state: string, logUrl?: string) => {
+    await must([
+      "api",
+      `repos/{owner}/{repo}/deployments/${id}/statuses`,
+      "--method",
+      "POST",
+      "-f",
+      `state=${state}`,
+      ...(logUrl ? ["-f", `log_url=${logUrl}`] : []),
+    ]);
+  };
   let lastPost = 0;
 
   return {
@@ -211,25 +255,37 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
           : [],
       );
     },
-    recordDeployment: async (ref, environment) => {
-      const created = z
-        .object({ id: z.number() })
-        .parse(
-          JSON.parse(
-            await must(
-              ["api", "repos/{owner}/{repo}/deployments", "--method", "POST", "--input", "-"],
-              JSON.stringify({ ref, environment, auto_merge: false, required_contexts: [] }),
-            ),
+    startDeployment: async ({ ref, environment, logUrl }) => {
+      const created = z.object({ id: z.number() }).parse(
+        JSON.parse(
+          await must(
+            ["api", "repos/{owner}/{repo}/deployments", "--method", "POST", "--input", "-"],
+            JSON.stringify({
+              ref,
+              environment,
+              task: SHIPLANE_TASK,
+              auto_merge: false,
+              required_contexts: [],
+            }),
           ),
-        );
-      await must([
-        "api",
-        `repos/{owner}/{repo}/deployments/${created.id}/statuses`,
-        "--method",
-        "POST",
-        "-f",
-        "state=success",
-      ]);
+        ),
+      );
+      const id = String(created.id);
+      await deploymentStatus(id, "in_progress", logUrl);
+      return id;
+    },
+    finishDeployment: ({ id, outcome, logUrl }) => deploymentStatus(id, outcome, logUrl),
+    closeAbandonedDeployments: async (before) => {
+      const { data } = OwnDeploymentsSchema.parse(await repoQuery(OWN_DEPLOYMENTS));
+      const abandoned = data.repository.deployments.nodes.filter(
+        ({ task, state, createdAt }) =>
+          task === SHIPLANE_TASK && state === "IN_PROGRESS" && new Date(createdAt) < before,
+      );
+      for (const { databaseId } of abandoned) await deploymentStatus(String(databaseId), "failure");
+      return abandoned.map(({ ref, commitOid, environment }) => ({
+        ref: ref?.name ?? commitOid,
+        environment: environment ?? "",
+      }));
     },
     pullRequests: async (numbers) => {
       const fields = numbers.map(

@@ -957,7 +957,6 @@ describe("retrying a mobile release that never reached preview", () => {
   const TAG = "expo@0.1.115";
   const RETRY = "What should ship?";
   const NO_TRACE = "Did the last attempt to ship 0.1.115 fail before it got this far?";
-  const HOW = "How should expo@0.1.115 ship to preview?";
   const OLDER = (platform: string) =>
     build(platform, "preview", { appVersion: "0.1.114", id: `${platform}-114` });
   const IOS_FAILED = build("ios", "preview", {
@@ -1010,7 +1009,7 @@ describe("retrying a mobile release that never reached preview", () => {
 
   it("given the iOS build failed and main moved on, when shipped, then it says why, offers the retry preselected and ships the tag through Fake CI without asking again", async () => {
     const { context, ci, shell, prompter, output } = iosFailed();
-    prompter.answer("retry", "ci");
+    prompter.answer("retry");
 
     expect(await shipTo(context, "preview", { scope: new Set(["expo"]) })).toBe(true);
 
@@ -1027,7 +1026,8 @@ describe("retrying a mobile release that never reached preview", () => {
     expect(output.text).toContain(
       "tag ✓, release notes ✓, Android ✓ build 42, iOS ✗ failed → build iOS, then submit",
     );
-    expect(prompter.asked).toEqual([RETRY, HOW]);
+    expect(prompter.asked).toEqual([RETRY]);
+    expect(output.text).toContain("main moved past it (packages/app/src/home.tsx changed since)");
     expect(easCalls(shell, "build")).toEqual([]);
     expect(ci.received).toEqual([
       {
@@ -1039,70 +1039,24 @@ describe("retrying a mobile release that never reached preview", () => {
     ]);
   });
 
-  it("given the iOS build failed and main moved on, when retried from this machine, then only iOS builds, from a worktree at the tag with the env files copied, and the worktree goes", async () => {
-    const { context, shell, source, prompter, workspace: ws } = iosFailed();
-    source.seed({ ignored: [".env", "apps/expo/.env.local"] });
-    prompter.answer("retry", "local");
+  it("given the iOS build failed and main moved on, when the retry is asked to run here, then this machine is refused: it ships only its checkout", async () => {
+    const { context, ci, shell, prompter, output } = iosFailed();
+    prompter.answer("retry");
 
-    expect(await shipTo(context, "preview", { scope: new Set(["expo"]) })).toBe(true);
+    expect(await shipTo(context, "preview", { scope: new Set(["expo"]), via: "local" })).toBe(true);
 
-    const added = source.received.find((event) => event.type === "worktree-add");
-    expect(added).toMatchObject({ type: "worktree-add", ref: TAG });
-    const dir = added?.type === "worktree-add" ? added.dir : "";
-    expect(shell.calls.filter(({ command }) => command === "cp").map(({ args }) => args)).toEqual([
-      [`${ws.root}/.env`, `${dir}/.env`],
-      [`${ws.root}/apps/expo/.env.local`, `${dir}/apps/expo/.env.local`],
-    ]);
-    expect(shell.calls).toContainEqual({
-      command: "pnpm",
-      args: ["install", "--frozen-lockfile"],
-      cwd: dir,
-      env: undefined,
-    });
-    expect(easCalls(shell, "build")).toEqual([
-      {
-        command: "pnpm",
-        args: [
-          "exec",
-          "eas",
-          "build",
-          "--profile",
-          "preview",
-          "--platform",
-          "ios",
-          "--auto-submit",
-          "--no-wait",
-        ],
-        cwd: `${dir}/apps/expo`,
-        env: { EXPO_ATLAS: "false", APP_VARIANT: "preview" },
-      },
-    ]);
-    expect(source.received.at(-1)).toEqual({ type: "worktree-remove", dir });
+    expect(output.text).toContain("main moved past it (packages/app/src/home.tsx changed since)");
+    expect(easCalls(shell, "build")).toEqual([]);
+    expect(ci.received).toEqual([]);
   });
 
-  it("given the build from the worktree fails, when retried from this machine, then the worktree is still removed and the run fails", async () => {
-    const { context, shell, source, prompter } = iosFailed();
-    shell.seedOnce("pnpm exec eas build --profile", { status: 1 });
-    prompter.answer("retry", "local");
-
-    expect(await shipTo(context, "preview", { scope: new Set(["expo"]) })).toBe(false);
-
-    const added = source.received.find((event) => event.type === "worktree-add");
-    expect(added).toBeDefined();
-    expect(source.received.at(-1)).toEqual({
-      type: "worktree-remove",
-      dir: added?.type === "worktree-add" ? added.dir : "",
-    });
-  });
-
-  it("given the tag and its notes exist and the build failed, when retried, then only the build runs: no tag, no release notes, no comment", async () => {
-    const { context, host, source, shell, prompter } = iosFailed();
-    prompter.answer("retry", "local");
+  it("given the tag and its notes exist and the build failed, when retried, then only the ship workflow runs: no tag, no release notes, no comment", async () => {
+    const { context, ci, host, source, prompter } = iosFailed();
+    prompter.answer("retry");
 
     await shipTo(context, "preview", { scope: new Set(["expo"]) });
 
-    expect(easCalls(shell, "build")).toHaveLength(1);
-    expect(easCalls(shell, "submit")).toEqual([]);
+    expect(ci.received.map(({ type }) => type)).toEqual(["dispatch"]);
     expect(source.received.filter(({ type }) => type === "tag" || type === "push-tags")).toEqual(
       [],
     );
@@ -1149,8 +1103,8 @@ describe("retrying a mobile release that never reached preview", () => {
     expect(output.text).toContain("pnpm shiplane");
   });
 
-  it("given the build finished but its submission failed, when retried, then only the submit runs, for that build", async () => {
-    const { context, shell, prompter, output } = movedOn({
+  it("given the build finished but its submission failed, when retried, then nothing builds and the tag ships through Fake CI", async () => {
+    const { context, ci, shell, prompter, output } = movedOn({
       platformBuilds: {
         ios: [build("ios", "preview", { id: "ios-7", gitCommitHash: "tag-expo" })],
         android: [ANDROID_BUILT],
@@ -1160,25 +1114,19 @@ describe("retrying a mobile release that never reached preview", () => {
         android: [submitted("ANDROID", "android-42")],
       },
     });
-    prompter.answer("retry", "local");
+    prompter.answer("retry");
 
     expect(await shipTo(context, "preview", { scope: new Set(["expo"]) })).toBe(true);
 
     expect(output.text).toContain("the iOS submission failed 1h ago.");
     expect(easCalls(shell, "build")).toEqual([]);
-    expect(easCalls(shell, "submit").map(({ args }) => args)).toEqual([
-      [
-        "exec",
-        "eas",
-        "submit",
-        "--platform",
-        "ios",
-        "--id",
-        "ios-7",
-        "--profile",
-        "preview",
-        "--non-interactive",
-      ],
+    expect(ci.received).toEqual([
+      {
+        type: "dispatch",
+        workflow: "ship.yml",
+        ref: TAG,
+        inputs: { units: "expo", environment: "preview" },
+      },
     ]);
   });
 
@@ -1204,8 +1152,8 @@ describe("retrying a mobile release that never reached preview", () => {
     ]);
   });
 
-  it("given both platforms built from the tag with the same native layer, the iOS submission failed and main got JS-only commits, when shipped, then the retry is offered and only iOS is submitted", async () => {
-    const { context, shell, prompter, output } = movedOn({
+  it("given both platforms built from the tag with the same native layer, the iOS submission failed and main got JS-only commits, when shipped, then the retry is offered and the tag ships through Fake CI", async () => {
+    const { context, ci, shell, prompter, output } = movedOn({
       local: "fp-shipped",
       platformBuilds: {
         ios: [build("ios", "preview", { id: "ios-7", gitCommitHash: "tag-expo" })],
@@ -1216,15 +1164,20 @@ describe("retrying a mobile release that never reached preview", () => {
         android: [submitted("ANDROID", "android-42")],
       },
     });
-    prompter.answer("retry", "local");
+    prompter.answer("retry");
 
     expect(await shipTo(context, "preview", { scope: new Set(["expo"]) })).toBe(true);
 
     expect(output.text).toContain("expo 0.1.115 didn't reach preview: the iOS submission failed");
     expect(output.text).not.toContain("expo 0.1.115 is on preview");
-    expect(easCalls(shell, "build")).toEqual([]);
-    expect(easCalls(shell, "submit").map(({ args }) => args.slice(3, 7))).toEqual([
-      ["--platform", "ios", "--id", "ios-7"],
+    expect(easCalls(shell, "submit")).toEqual([]);
+    expect(ci.received).toEqual([
+      {
+        type: "dispatch",
+        workflow: "ship.yml",
+        ref: TAG,
+        inputs: { units: "expo", environment: "preview" },
+      },
     ]);
   });
 
@@ -1250,29 +1203,6 @@ describe("retrying a mobile release that never reached preview", () => {
     expect(prompter.asked).toEqual([]);
     expect(output.text).toContain("expo 0.1.115 is on preview");
     expect(shell.calls.filter(({ args }) => args.includes("eas:update:preview"))).toEqual([]);
-  });
-
-  it("given the worktree cannot be made, when retried from this machine, then what was made of it is removed and the run fails", async () => {
-    const { context, source, prompter } = iosFailed();
-    source.failAt("worktree-add", 1, new Error("no space left"));
-    prompter.answer("retry", "local");
-
-    expect(await shipTo(context, "preview", { scope: new Set(["expo"]) })).toBe(false);
-
-    expect(source.received.at(-1)?.type).toBe("worktree-remove");
-  });
-
-  it("given the build fails and the worktree then cannot be removed, when retried from this machine, then the build's failure is reported and the leftover worktree is said", async () => {
-    const { context, shell, source, prompter, output } = iosFailed();
-    shell.seedOnce("pnpm exec eas build --profile", { status: 1 });
-    source.failAt("worktree-remove", 1, new Error("worktree locked"));
-    prompter.answer("retry", "local");
-
-    expect(await shipTo(context, "preview", { scope: new Set(["expo"]) })).toBe(false);
-
-    expect(output.text).toContain("pnpm exited with 1, nothing after it ran");
-    expect(output.text).toContain("could not remove the worktree");
-    expect(output.text).toContain("worktree locked");
   });
 
   it("given the iOS build failed with no terminal, when shipped, then it refuses and says a terminal run offers the retry", async () => {

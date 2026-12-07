@@ -83,7 +83,7 @@ export const renderServerHosting = () =>
 | -------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `settings`     | The unit file keys, a zod object with defaults                                                                      |
 | `describe`     | Where a tag lands, as a person reads it                                                                             |
-| `jobs`         | Commands as data: run here (from a tag's worktree with `from`), on CI (with `ci: { ref }`), or printed by `plan`    |
+| `jobs`         | Commands as data: run here (from this checkout), on CI (with `ci: { ref }`), or printed by `plan`                   |
 | `detect`       | What `setup` recognises in a folder                                                                                 |
 | `requirements` | Tools and sign-ins, each with a check and a fix, and the [`tools`](#tool-versions) it runs                          |
 | `passes`       | Optional: the secrets its jobs pass by name when set, such as build secrets. `ship.yml` passes them; never sign-ins |

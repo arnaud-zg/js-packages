@@ -1,7 +1,6 @@
-import os from "node:os";
-import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import type { ScriptedPrompter } from "../../adapters/terminal/__fakes__/terminal.fake";
 import type { ReleaseModule } from "../../modules/module";
 import type { Job } from "../../ports/delivery.port";
 import { serverHostingFake } from "../../adapters/server-hosting/__fakes__/server-hosting.fake";
@@ -22,11 +21,12 @@ import {
   environmentLabel,
   runHere,
   shipPlanOf,
+  STOP_WORD,
   unitTarget,
   versionFiles,
 } from "../targets";
 
-// Jobs run on a Fake shell and a Fake git: no command, worktree or deploy reaches this machine.
+// Jobs run on a Fake shell and a Fake git: no command or deploy reaches this machine.
 
 const API = testUnit("api", {
   module: "backend-service",
@@ -91,7 +91,7 @@ describe("Feature: shipping an app from this machine", () => {
         ],
         record: true,
       }),
-      { tag: "api@0.1.0", environment: "preview" },
+      { ref: "api@0.1.0", environment: "preview" },
     );
 
     expect(shell.calls).toEqual([
@@ -108,9 +108,197 @@ describe("Feature: shipping an app from this machine", () => {
   it("given a job not asking to be recorded, when it runs here, then no deploy is recorded", async () => {
     const { context, host } = world();
 
-    await runHere(context, job(), { tag: "api@0.1.0", environment: "preview" });
+    await runHere(context, job(), { ref: "api@0.1.0", environment: "preview" });
 
     expect(host.received).toEqual([]);
+  });
+
+  it("given a job run by a CI job, when it is recorded, then the deploy links that run", async () => {
+    const { context, host, ci } = world();
+    ci.seed({ runUrl: "https://ci.example/runs/7" });
+
+    await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+
+    expect(host.received).toEqual([
+      {
+        type: "record",
+        ref: "api@0.1.0",
+        environment: "preview",
+        logUrl: "https://ci.example/runs/7",
+      },
+    ]);
+  });
+
+  it("given a job to record, while its commands run, then the deploy shows in progress", async () => {
+    const { context, host, shell } = world();
+    const seen: string[] = [];
+    const attach = shell.attach;
+    shell.attach = async (command, args, options) => {
+      seen.push(...(await host.deployments()).map(({ state }) => state));
+      return attach(command, args, options);
+    };
+
+    await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+
+    expect(seen).toEqual(["running"]);
+    expect(await host.deployments()).toEqual([
+      { title: "Deploy api@0.1.0 to preview", state: "done" },
+    ]);
+  });
+
+  it("given a job to record whose command fails, when it runs, then the deploy is recorded as failed and the command's error is thrown", async () => {
+    const { context, host, shell } = world();
+    shell.seed("hostctl deploy", { status: 3 });
+
+    await expect(
+      runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" }),
+    ).rejects.toThrow("hostctl exited with 3");
+
+    expect(host.received).toEqual([
+      { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
+    ]);
+  });
+
+  /** Presses Ctrl-C while the job's first command runs; resolves once the person is answered. */
+  const ctrlCDuringCommand = (shell: RecordingShell, prompter: ScriptedPrompter) => {
+    const attach = shell.attach;
+    let pressed = false;
+    shell.attach = async (command, args, options) => {
+      if (!pressed) {
+        pressed = true;
+        const asked = prompter.asked.length;
+        process.listeners("SIGINT").at(-1)?.("SIGINT");
+        await vi.waitFor(() => expect(prompter.asked.length).toBeGreaterThan(asked));
+      }
+      return attach(command, args, options);
+    };
+  };
+
+  it("given a job, when it runs here, then its commands are kept from Ctrl-C", async () => {
+    const { context, shell } = world();
+
+    await runHere(context, job({}), { ref: "api@0.1.0", environment: "preview" });
+
+    expect(shell.shielded).toEqual(lines(shell));
+  });
+
+  it("given Ctrl-C while a recorded job runs, when the person types stop, then its commands are interrupted, its record closes as failed and the signal ends the run", async () => {
+    const { context, host, shell, prompter } = world();
+    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
+    prompter.answer(STOP_WORD);
+    ctrlCDuringCommand(shell, prompter);
+
+    try {
+      await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+      await vi.waitFor(() => expect(kill).toHaveBeenCalledWith(process.pid, "SIGINT"));
+    } finally {
+      kill.mockRestore();
+    }
+
+    expect(prompter.asked).toEqual([
+      "Stop the release? The command running now is cut off. Type stop to stop:",
+    ]);
+    expect(shell.interrupted).toBe(1);
+    expect(host.received).toEqual([
+      { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
+    ]);
+  });
+
+  it("given Ctrl-C while a recorded job runs, when the person types anything else, then the release keeps going and ends recorded as succeeded", async () => {
+    const { context, host, shell, prompter, output } = world();
+    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
+    prompter.answer("oops");
+    ctrlCDuringCommand(shell, prompter);
+
+    try {
+      await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+    } finally {
+      kill.mockRestore();
+    }
+
+    expect(kill).not.toHaveBeenCalled();
+    expect(shell.interrupted).toBe(0);
+    expect(output.lines).toContain("  Still shipping.");
+    expect(host.received).toEqual([{ type: "record", ref: "api@0.1.0", environment: "preview" }]);
+  });
+
+  it("given no terminal, when Ctrl-C comes while a job runs, then it stops at once without asking", async () => {
+    const { context, shell, prompter } = world();
+    Object.defineProperty(prompter, "interactive", { value: false });
+    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
+    const attach = shell.attach;
+    shell.attach = async (command, args, options) => {
+      process.listeners("SIGINT").at(-1)?.("SIGINT");
+      return attach(command, args, options);
+    };
+
+    try {
+      await runHere(context, job({}), { ref: "api@0.1.0", environment: "preview" });
+      await vi.waitFor(() => expect(kill).toHaveBeenCalledWith(process.pid, "SIGINT"));
+    } finally {
+      kill.mockRestore();
+    }
+
+    expect(prompter.asked).toEqual([]);
+    expect(shell.interrupted).toBe(1);
+  });
+
+  it("given a job that ran, when it is done, then Ctrl-C is no longer caught", async () => {
+    const { context } = world();
+    const before = process.listenerCount("SIGINT");
+
+    await runHere(context, job({}), { ref: "api@0.1.0", environment: "preview" });
+
+    expect(process.listenerCount("SIGINT")).toBe(before);
+  });
+
+  it("given a record only people read, inside a CI job that records its own run, when the job runs, then shiplane adds none", async () => {
+    const { context, host, ci } = world();
+    ci.seed({ recordsThisRun: true });
+
+    await runHere(context, job({ record: true }), {
+      ref: "pkg@0.1.0",
+      environment: "latest",
+      readBack: false,
+    });
+
+    expect(host.received).toEqual([]);
+  });
+
+  it("given a record shiplane reads back, inside a CI job that records its own run, when the job runs, then shiplane still records it", async () => {
+    const { context, host, ci } = world();
+    ci.seed({ recordsThisRun: true });
+
+    await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+
+    expect(host.received).toEqual([{ type: "record", ref: "api@0.1.0", environment: "preview" }]);
+  });
+
+  it("given a record only people read, when the host refuses it, then the job still runs and it says the record is not saved", async () => {
+    const { context, host, shell, output } = world();
+    host.failRecord(new Error("HTTP 422: No ref found"));
+
+    await runHere(context, job({ record: true }), {
+      ref: "abc1234",
+      environment: "nightly",
+      readBack: false,
+    });
+
+    expect(lines(shell)).toEqual(["hostctl deploy"]);
+    expect(output.lines).toEqual([
+      "  ! abc1234 on nightly: deploy record not saved: HTTP 422: No ref found",
+    ]);
+  });
+
+  it("given a record shiplane reads back, when the host refuses it, then nothing deploys and the ship fails", async () => {
+    const { context, host, shell } = world();
+    host.failRecord(new Error("HTTP 403"));
+
+    await expect(
+      runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" }),
+    ).rejects.toThrow("HTTP 403");
+
+    expect(shell.calls).toEqual([]);
   });
 
   it("given a secret that is set, when the job runs, then it is passed with its flag and value", async () => {
@@ -124,7 +312,7 @@ describe("Feature: shipping an app from this machine", () => {
           { command: "storectl", args: ["build"], secrets: [{ flag: "--env", name: "TOKEN" }] },
         ],
       }),
-      { tag: "app@1.0.0", environment: "production" },
+      { ref: "app@1.0.0", environment: "production" },
     );
 
     expect(shell.calls[0]?.args).toEqual(["build", "--env", "TOKEN=s3cret"]);
@@ -141,7 +329,7 @@ describe("Feature: shipping an app from this machine", () => {
           { command: "storectl", args: ["build"], secrets: [{ flag: "--env", name: "TOKEN" }] },
         ],
       }),
-      { tag: "app@1.0.0", environment: "production" },
+      { ref: "app@1.0.0", environment: "production" },
     );
 
     expect(shell.calls[0]?.args).toEqual(["build"]);
@@ -163,114 +351,13 @@ describe("Feature: shipping an app from this machine", () => {
           cleanup: [{ command: "git", args: ["checkout", "app.json"] }],
           record: true,
         }),
-        { tag: "api@0.1.0", environment: "preview" },
+        { ref: "api@0.1.0", environment: "preview" },
       ),
     ).rejects.toThrow("hostctl exited with 3");
 
     expect(lines(shell)).toEqual(["hostctl deploy", "git checkout app.json"]);
-    expect(host.received).toEqual([]);
-  });
-});
-
-describe("Feature: shipping exactly what a tag holds", () => {
-  const at = new Date("2026-10-12T09:00:00Z").getTime();
-  const dir = path.join(os.tmpdir(), `shiplane-api-0.1.0-${at}`);
-
-  it("given a job from a tag, when it runs here, then a worktree at the tag gets the env files, is installed, runs the job and is removed", async () => {
-    const { context, shell, source } = world();
-    source.seed({ ignored: [".env", "apps/api/.env.local", "apps/web/.env", "notes.txt"] });
-
-    await runHere(
-      context,
-      job({
-        from: "api@0.1.0",
-        local: [{ command: "hostctl", args: ["deploy"], cwd: "apps/api" }],
-      }),
-      { tag: "api@0.1.0", environment: "preview" },
-    );
-
-    expect(source.received).toEqual([
-      { type: "worktree-add", dir, ref: "api@0.1.0" },
-      { type: "worktree-remove", dir },
-    ]);
-    expect(shell.calls).toEqual([
-      {
-        command: "cp",
-        args: [path.join("/repo", ".env"), path.join(dir, ".env")],
-        cwd: undefined,
-        env: undefined,
-      },
-      {
-        command: "cp",
-        args: [path.join("/repo", "apps/api/.env.local"), path.join(dir, "apps/api/.env.local")],
-        cwd: undefined,
-        env: undefined,
-      },
-      { command: "pnpm", args: ["install", "--frozen-lockfile"], cwd: dir, env: undefined },
-      { command: "hostctl", args: ["deploy"], cwd: path.join(dir, "apps/api"), env: undefined },
-    ]);
-  });
-
-  it("given a job from a tag, when it runs, then Ctrl-C is caught only while it runs and the worktree is still removed", async () => {
-    const { context, source } = world();
-    const before = process.listenerCount("SIGINT") + process.listenerCount("SIGTERM");
-    const during: number[] = [];
-    context.shell = Object.assign(new RecordingShell(), {
-      attach: () => {
-        during.push(process.listenerCount("SIGINT"), process.listenerCount("SIGTERM"));
-        return Promise.resolve(0);
-      },
-    });
-
-    await runHere(context, job({ from: "api@0.1.0" }), {
-      tag: "api@0.1.0",
-      environment: "preview",
-    });
-
-    expect(during.slice(0, 2)).toEqual([
-      process.listenerCount("SIGINT") + 1,
-      process.listenerCount("SIGTERM") + 1,
-    ]);
-    expect(process.listenerCount("SIGINT") + process.listenerCount("SIGTERM")).toBe(before);
-    expect(source.received.at(-1)).toEqual({ type: "worktree-remove", dir });
-  });
-
-  it("given an env file that cannot be copied, when the job runs from its tag, then it fails saying why and removes the worktree", async () => {
-    const { context, shell, source } = world();
-    source.seed({ ignored: [".env"] });
-    shell.seed("cp", { status: 1, stderr: "permission denied\n" });
-
-    await expect(
-      runHere(context, job({ from: "api@0.1.0" }), { tag: "api@0.1.0", environment: "preview" }),
-    ).rejects.toThrow("copying .env failed: permission denied");
-
-    expect(lines(shell)).not.toContain("pnpm install --frozen-lockfile");
-    expect(source.received.at(-1)).toEqual({ type: "worktree-remove", dir });
-  });
-
-  it("given an install that fails, when the job runs from its tag, then the job never runs", async () => {
-    const { context, shell } = world();
-    shell.seed("pnpm install", { status: 1 });
-
-    await expect(
-      runHere(context, job({ from: "api@0.1.0" }), { tag: "api@0.1.0", environment: "preview" }),
-    ).rejects.toThrow("pnpm install exited with 1");
-
-    expect(lines(shell)).toEqual(["pnpm install --frozen-lockfile"]);
-  });
-
-  it("given a worktree that cannot be removed, when the job ends, then it says how to remove it by hand", async () => {
-    const { context, source, output } = world();
-    source.failAt("worktree-remove", 1, new Error("locked"));
-
-    await runHere(context, job({ from: "api@0.1.0" }), {
-      tag: "api@0.1.0",
-      environment: "preview",
-    });
-
-    expect(output.lines).toEqual([
-      `  ! could not remove the worktree ${dir}: locked`,
-      `    git worktree remove --force ${dir}`,
+    expect(host.received).toEqual([
+      { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
     ]);
   });
 });

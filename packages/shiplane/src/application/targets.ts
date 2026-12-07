@@ -1,9 +1,9 @@
-import os from "node:os";
 import path from "node:path";
 
 import type { DeployFlow, Environment } from "../domain/environment";
 import type { ReleaseUnit } from "../domain/unit";
 import type { AfterShipContext, AppInput, ReleaseModule, Shipped } from "../modules/module";
+import type { DeployOutcome } from "../ports/code-host.port";
 import type { Command, DecideContext, Job } from "../ports/delivery.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
@@ -11,7 +11,7 @@ import { changesReaching, codeFolders } from "../domain/codeScope";
 import { entryOf } from "../domain/environment";
 import { tagName } from "../domain/tags";
 import { optionsFor } from "./config/optionsFor";
-import { reasonOf } from "./say";
+import { paint, reasonOf } from "./say";
 
 /** The module that ships an app: the one its unit file names. */
 export const moduleOf = ({ release }: ReleaseContext, unit: ReleaseUnit) =>
@@ -130,6 +130,7 @@ const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) 
     shell.attach(step.command, [...step.args, ...secretArgs(step)], {
       cwd: path.join(root, step.cwd ?? ""),
       env: step.env,
+      shielded: true,
     });
   try {
     for (const step of job.local) {
@@ -143,68 +144,132 @@ const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) 
 
 const SIGNALS = ["SIGINT", "SIGTERM"] as const;
 
+/** What a person types to stop a release a Ctrl-C interrupted. */
+export const STOP_WORD = "stop";
+
 /**
- * Runs a job from a worktree detached at its tag: installed, given the checkout's ignored `.env*`
- * files at the root and in each folder a command runs in, and always removed after, also when it
- * was half made or the run is interrupted. A removal that fails is said, never in place of the
- * run's own failure.
+ * Runs `work`, whose commands Ctrl-C does not reach: a person at a terminal is asked first, and only
+ * typing `stop` ends the release; anything else keeps it going. Stopping interrupts the commands,
+ * runs `onStop`, then lets the signal do what it would have. With nobody to ask, or on SIGTERM, it
+ * stops at once.
  */
-const runFromTag = async (context: ReleaseContext, job: Job, tag: string) => {
-  const { shell, release, services, clock, output } = context;
-  const dir = path.join(
-    os.tmpdir(),
-    `shiplane-${tag.replace(/[^\w.-]/g, "-")}-${clock.now().getTime()}`,
-  );
-  const folders = [...new Set(job.local.flatMap(({ cwd }) => (cwd ? [cwd] : [])))];
-  let removing: Promise<void> | null = null;
-  const remove = () => {
-    removing ??= services.sourceControl.removeWorktree(dir).catch((error: unknown) => {
-      const reason = reasonOf(error);
-      output.line(`  ! could not remove the worktree ${dir}: ${reason}`);
-      output.line(`    git worktree remove --force ${dir}`);
-    });
-    return removing;
-  };
-  // Interrupted, the worktree goes first, then the signal does what it would have.
-  const onSignal = (signal: NodeJS.Signals) => {
+const askBeforeStopping = async <T>(
+  { prompter, shell, output }: ReleaseContext,
+  onStop: () => Promise<unknown>,
+  work: () => Promise<T>,
+) => {
+  let asking = false;
+  let done = false;
+  const stop = (signal: NodeJS.Signals) => {
     detach();
-    void remove().finally(() => process.kill(process.pid, signal));
+    shell.interrupt?.();
+    void onStop().finally(() => process.kill(process.pid, signal));
+  };
+  const onSignal = (signal: NodeJS.Signals) => {
+    if (signal !== "SIGINT" || !prompter.interactive) return stop(signal);
+    // One question at a time: a Ctrl-C while it is open answers it.
+    if (asking) return;
+    asking = true;
+    void prompter
+      .typed(
+        `Stop the release? The command running now is cut off. Type ${STOP_WORD} to stop:`,
+        STOP_WORD,
+      )
+      .then(
+        (sure) => {
+          asking = false;
+          if (done) return;
+          if (sure) stop(signal);
+          else output.line(`  ${paint("dim", "Still shipping.")}`);
+        },
+        () => stop(signal),
+      );
   };
   const detach = () => SIGNALS.forEach((signal) => process.off(signal, onSignal));
-  SIGNALS.forEach((signal) => process.once(signal, onSignal));
+  SIGNALS.forEach((signal) => process.on(signal, onSignal));
   try {
-    await services.sourceControl.addWorktree(dir, tag);
-    const envFiles = await services.sourceControl.ignoredFiles([
-      ".env*",
-      ...folders.map((folder) => path.posix.join(folder, ".env*")),
-    ]);
-    for (const file of envFiles) {
-      const { status, stderr } = await shell.capture("cp", [
-        path.join(release.root, file),
-        path.join(dir, file),
-      ]);
-      if (status !== 0) throw new Error(`copying ${file} failed: ${stderr.trim()}`);
-    }
-    const installed = await shell.attach("pnpm", ["install", "--frozen-lockfile"], { cwd: dir });
-    if (installed !== 0) throw new Error(`pnpm install exited with ${installed}`);
-    await runIn(context, job, dir);
+    return await work();
   } finally {
+    done = true;
     detach();
-    await remove();
+  }
+};
+
+/** What a deploy record names, and whether shiplane reads it back. */
+export interface DeployRecord {
+  /** The release tag, or the commit a test release published. */
+  ref: string;
+  environment: Environment;
+  /**
+   * False when the unit's own platform says what is live, such as a registry: the record is then
+   * only for people to read. True when unset: the record is how shiplane knows what runs there.
+   */
+  readBack?: boolean;
+}
+
+/** Whether shiplane reads a module's deploy records back: not when its platform says what is live. */
+export const readsRecordsBack = (module: Pick<ReleaseModule, "live">) => module.live === undefined;
+
+/**
+ * One call on a deploy record. A record shiplane reads back is part of the ship, so its failure
+ * fails it; a record only people read just warns, and the ship goes on without it.
+ */
+const onRecord = async <T>(
+  { output }: ReleaseContext,
+  { ref, environment, readBack = true }: DeployRecord,
+  call: () => Promise<T>,
+): Promise<T | undefined> => {
+  if (readBack) return call();
+  try {
+    return await call();
+  } catch (error) {
+    output.line(
+      `  ${paint("yellow", "!")} ${ref} on ${environment}: deploy record not saved: ${reasonOf(error)}`,
+    );
+    return undefined;
   }
 };
 
 /**
- * Runs a job's commands here in order, from its tag when it names one, then records the deploy.
- * Throws on the first failure.
+ * Runs a job's commands here in order, from this checkout. A job that asks for it is
+ * recorded as a deploy: in progress first, then succeeded or failed (Ctrl-C included), linked to the
+ * CI run doing it; inside a CI job that records its own run, only records shiplane reads back are
+ * made. Throws on the first failed command.
  */
-export const runHere = async (
-  context: ReleaseContext,
-  job: Job,
-  { tag, environment }: { tag: string; environment: Environment },
-) => {
-  await (job.from ? runFromTag(context, job, job.from) : runIn(context, job, context.release.root));
-  if (job.record) await context.services.codeHost.recordDeployment(tag, environment);
+export const runHere = async (context: ReleaseContext, job: Job, record: DeployRecord) => {
+  const { codeHost, ciPipeline } = context.services;
+  const logUrl = ciPipeline.runUrl?.();
+  const linked = logUrl ? { logUrl } : {};
+  // Inside a CI job that records its own run, a record only people read would show it twice.
+  const records =
+    job.record === true && !(record.readBack === false && ciPipeline.recordsThisRun?.());
+  const id = records
+    ? await onRecord(context, record, () =>
+        codeHost.startDeployment({ ref: record.ref, environment: record.environment, ...linked }),
+      )
+    : undefined;
+  let finishing: Promise<void> | undefined;
+  // Once only, whichever comes first: the job's end, or an interrupt that would leave it in progress.
+  const finish = (outcome: DeployOutcome) =>
+    (finishing ??=
+      id === undefined
+        ? Promise.resolve()
+        : onRecord(context, record, () =>
+            codeHost.finishDeployment({ id, outcome, ...linked }),
+          ).then(() => undefined));
+  try {
+    // A stopped release closes its open record as failed, or it would stay in progress for good.
+    await askBeforeStopping(
+      context,
+      () => finish("failure"),
+      () => runIn(context, job, context.release.root),
+    );
+  } catch (error) {
+    // The command's failure is what the person needs: a record that cannot close says nothing more.
+    await finish("failure").catch(() => undefined);
+    throw error;
+  }
+  await finish("success");
 };
 
 /** Dispatches the ship workflow on a ref for its units and returns at once: the runner ships them. */
