@@ -4,10 +4,10 @@ import { forPlatform, joinCommands, judgeTool, readToolVersion } from "../toolVe
 
 describe("Feature: reading the version a tool prints", () => {
   it.each([
-    ["gh version 2.63.0 (2024-11-27)\nhttps://github.com/cli/cli/releases/tag/v2.63.0\n", "2.63.0"],
-    ["flyctl v0.3.45 darwin/arm64 Commit: 1a2b3c BuildDate: 2024-12-02T10:00:00Z\n", "0.3.45"],
-    ["eas-cli/14.2.0 darwin-arm64 node-v22.11.0\n", "14.2.0"],
-    [" ⛅️ wrangler 3.99.0\n---------------\n", "3.99.0"],
+    ["hostctl version 2.63.0 (2024-11-27)\nhttps://example.com/releases/tag/v2.63.0\n", "2.63.0"],
+    ["hostctl v0.3.45 darwin/arm64 Commit: 1a2b3c BuildDate: 2024-12-02T10:00:00Z\n", "0.3.45"],
+    ["store-cli/14.2.0 darwin-arm64 node-v22.11.0\n", "14.2.0"],
+    [" ⛅️ sitectl 3.99.0\n---------------\n", "3.99.0"],
     ["git version 2.39.5 (Apple Git-154)\n", "2.39.5"],
     ["git version 2.47.1.windows.1\n", "2.47.1"],
     ["9.15.0\n", "9.15.0"],
@@ -67,18 +67,18 @@ describe("Feature: one upgrade command per installer", () => {
   const brew = (name: string) => ({ command: "brew", args: ["upgrade", name] });
 
   it("given two tools upgraded by the same installer, when joined, then one command names both", () => {
-    expect(joinCommands([brew("gh"), brew("flyctl")])).toEqual([
-      { command: "brew", args: ["upgrade", "gh", "flyctl"] },
+    expect(joinCommands([brew("hostctl"), brew("sitectl")])).toEqual([
+      { command: "brew", args: ["upgrade", "hostctl", "sitectl"] },
     ]);
   });
 
   it("given installers that differ or run in another folder, when joined, then each stays its own", () => {
-    const own = { command: "flyctl", args: ["version", "upgrade"] };
+    const own = { command: "hostctl", args: ["version", "upgrade"] };
     const inApp = { command: "pnpm", args: ["add", "-D", "a@latest"], cwd: "apps/app" };
     const inRoot = { command: "pnpm", args: ["add", "-D", "b@latest"] };
 
-    expect(joinCommands([brew("gh"), own, inApp, inRoot, brew("git")])).toEqual([
-      { command: "brew", args: ["upgrade", "gh", "git"] },
+    expect(joinCommands([brew("sitectl"), own, inApp, inRoot, brew("git")])).toEqual([
+      { command: "brew", args: ["upgrade", "sitectl", "git"] },
       own,
       inApp,
       inRoot,
@@ -86,7 +86,7 @@ describe("Feature: one upgrade command per installer", () => {
   });
 
   it("given commands per platform, when picked, then the platform's own wins over the default", () => {
-    const commands = { default: brew("gh"), win32: { command: "winget", args: ["upgrade"] } };
+    const commands = { default: brew("hostctl"), win32: { command: "winget", args: ["upgrade"] } };
 
     expect(forPlatform(commands, "win32")).toEqual(commands.win32);
     expect(forPlatform(commands, "linux")).toEqual(commands.default);

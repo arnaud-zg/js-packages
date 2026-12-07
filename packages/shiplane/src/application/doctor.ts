@@ -10,6 +10,7 @@ import { checkStatus, requirementsOf } from "./requirements";
 import { paint, sayProblems } from "./say";
 import { refreshEditorSchema } from "./setupFiles";
 import { commandLine } from "./targets";
+import { doctorTools } from "./toolVersions";
 
 /**
  * `shiplane doctor`: the config as written, the editor schema refreshed, the release order, a warning
@@ -46,6 +47,7 @@ export const doctor = async (
     ),
   );
   const unique = requirementsOf(release);
+  const toolsFit = await doctorTools(context, unique);
   const failing: Requirement[] = [];
   const missing = new Set<string>();
   for (const requirement of unique) {
@@ -78,7 +80,7 @@ export const doctor = async (
   }
   const shipsOnCi = await checkCallerWorkflow(context, release, { yes });
   const envSet = await reportEnvToCheck({ release, shell, output });
-  const passed = failing.length === 0 && shipsOnCi && envSet;
+  const passed = toolsFit && failing.length === 0 && shipsOnCi && envSet;
   output.line(
     `${paint("dim", "└")}  Next: ${paint("cyan", passed ? "shiplane status" : "shiplane doctor")}`,
   );

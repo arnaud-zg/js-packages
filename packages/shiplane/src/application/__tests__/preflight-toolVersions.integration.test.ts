@@ -62,8 +62,8 @@ const world = (
     yes: options.yes,
     toolReleases: releases,
   });
-  base.shell.seed("hostctl --version", { stdout: "hostctl version 2.1.0 (2026-11-02)\n" });
-  base.shell.seed("sitectl --version", { stdout: " sitectl 1.0.0\n" });
+  base.shell.seedOnce("hostctl --version", { stdout: "hostctl version 2.1.0 (2026-11-02)\n" });
+  base.shell.seedOnce("sitectl --version", { stdout: " sitectl 1.0.0\n" });
   if (options.ci) base.shell.seedEnv({ CI: "true" });
   return { ...base, releases };
 };
@@ -87,7 +87,7 @@ describe("Feature: a tool older than its adapter supports blocks the release", (
 
   it("given hostctl below its minimum and the upgrade declined, when the release preflights, then it stops before any sign-in, naming the versions and the command", async () => {
     const { context, prompter, shell, output } = world();
-    shell.seed("hostctl --version", { stdout: "hostctl version 1.9.0\n" });
+    shell.seedOnce("hostctl --version", { stdout: "hostctl version 1.9.0\n" });
     prompter.answer(false);
 
     expect(await preflight(context, BOTH)).toBe(false);
@@ -99,7 +99,7 @@ describe("Feature: a tool older than its adapter supports blocks the release", (
 
   it("given --yes, when a tool is below its minimum, then nothing is upgraded and the release stops with the command", async () => {
     const { context, prompter, shell, output } = world({ yes: true });
-    shell.seed("hostctl --version", { stdout: "1.0.0\n" });
+    shell.seedOnce("hostctl --version", { stdout: "1.0.0\n" });
 
     expect(await preflight(context, BOTH)).toBe(false);
 
@@ -110,7 +110,7 @@ describe("Feature: a tool older than its adapter supports blocks the release", (
 
   it("given a tool that is not installed, when the release preflights, then it stops with the install command", async () => {
     const { context, shell, output } = world({ yes: true });
-    shell.seed("sitectl --version", { status: 127 });
+    shell.seedOnce("sitectl --version", { status: 127 });
 
     expect(await preflight(context, BOTH)).toBe(false);
 
@@ -163,7 +163,7 @@ describe("Feature: newer releases are shown in one line, never blocking", () => 
 
   it("given a version it cannot read, when the release preflights, then it goes on with a note", async () => {
     const { context, shell, output } = world();
-    shell.seed("hostctl --version", { stdout: "hostctl (development build)\n" });
+    shell.seedOnce("hostctl --version", { stdout: "hostctl (development build)\n" });
 
     expect(await preflight(context, BOTH)).toBe(true);
 
@@ -173,7 +173,7 @@ describe("Feature: newer releases are shown in one line, never blocking", () => 
 
 describe("Feature: doctor shows each tool", () => {
   it("given one tool current, one upgradable and one too old, when doctor checks tools, then each has its own line and it fails", async () => {
-    const { context, shell } = world({
+    const { context, shell, output } = world({
       latest: { "npm:@acme/hostctl": "2.4.0", "npm:@acme/sitectl": "1.0.0" },
     });
     const old = tool("oldctl", "3.0.0", { latest: undefined });
@@ -182,7 +182,7 @@ describe("Feature: doctor shows each tool", () => {
 
     expect(await doctorTools({ ...context, root: "/repo" }, requirements)).toBe(false);
 
-    const text = context.output.text;
+    const { text } = output;
     expect(text).toContain("↑ hostctl 2.1.0 → 2.4.0");
     expect(text).toContain("✓ sitectl 1.0.0");
     expect(text).toContain("✗ oldctl 2.0.0, needs 3.0.0");

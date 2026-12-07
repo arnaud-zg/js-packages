@@ -6,6 +6,7 @@ import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { fail } from "./say";
 import { commandLine } from "./targets";
+import { checkTools } from "./toolVersions";
 import { unattended } from "./unattended";
 
 /**
@@ -67,6 +68,7 @@ export const signIn = async (
   context: ReleaseContext,
   { requirements, again }: { requirements: readonly Requirement[]; again: string },
 ): Promise<boolean> => {
+  if (!(await checkTools(context, { requirements, again }))) return false;
   const { shell, prompter, release } = context;
   const failing: Requirement[] = [];
   for (const requirement of requirements) {

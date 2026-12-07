@@ -3,6 +3,7 @@ import type { AnyDeliveryAdapter } from "../modules/suggest";
 import type { Files } from "../ports/files.port";
 import type { Shell } from "../ports/shell.port";
 import type { Output, Progress, Prompter } from "../ports/terminal.port";
+import type { ToolReleases } from "../ports/tool-releases.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 
@@ -25,4 +26,6 @@ export interface SetupContext {
   environments?: readonly Environment[];
   /** The shiplane running, which the caller workflow pins; none is written or checked without it. */
   version?: string;
+  /** Where doctor looks up the newest release of each tool; never looked up when absent. */
+  toolReleases?: ToolReleases;
 }

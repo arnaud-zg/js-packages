@@ -18,6 +18,7 @@ import {
   terminalOutput,
   terminalPrompter,
 } from "../adapters/terminal/terminal.adapter";
+import { webToolReleases } from "../adapters/tool-releases/tool-releases.adapter";
 import { loadRelease } from "../application/config/loadRelease";
 import { resolveDisplay } from "../domain/display";
 import { installedVersion } from "./installed";
@@ -110,6 +111,7 @@ export const composeContext = (
     shell,
     files: nodeFiles(release.root),
     runtime: release.runtime ?? nodeRuntime(),
+    toolReleases: webToolReleases(),
     options: { yes, ci: onGitHubActions(), ...(watch === undefined ? {} : { watch }) },
   };
 };
@@ -131,6 +133,7 @@ export const composeSetup = async (
     progress: terminalProgress(display, animates),
     compose: (release) => composeContext(release, { yes: true, display: { mascot: false } }),
     version: installedVersion(),
+    toolReleases: webToolReleases(),
     ...io,
   };
 };
