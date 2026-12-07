@@ -2,7 +2,7 @@ import type { ReleaseTag, TagCandidate } from "../domain/tags";
 import type { ReleaseContext } from "./context";
 import type { Step } from "./steps";
 import { changelogSection, firstRelease, previousTag, releaseTags } from "../domain/tags";
-import { MANIFEST, namedUnits } from "./readScope";
+import { namedUnits, versionBrought } from "./readScope";
 import { confirm, paint } from "./say";
 import { runSteps } from "./steps";
 
@@ -15,11 +15,12 @@ export const missingTags = async (context: ReleaseContext): Promise<ReleaseTag[]
     namedUnits(context),
   ]);
   const candidates = await Promise.all(
-    release.units.map(async ({ name, dir, version }): Promise<TagCandidate[]> => {
-      const commit = await services.sourceControl.versionCommit(dir, MANIFEST, version);
+    release.units.map(async (unit): Promise<TagCandidate[]> => {
+      const { name, version } = unit;
+      const brought = await versionBrought(context, unit);
       // A unit a changeset names releases through its release PR, never as it stands.
       const first = !named.has(name) && firstRelease(name, version, tags, release.tagFormat);
-      return commit ? [{ app: name, version, commit, first }] : [];
+      return brought ? [{ app: name, version, ...brought, first }] : [];
     }),
   );
   return releaseTags(candidates.flat(), tags, notes, release.tagFormat);

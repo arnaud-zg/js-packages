@@ -1,20 +1,17 @@
 import type { AppBump } from "../domain/changes";
-import type { KindOf, OpenPr } from "../domain/releasePr";
+import type { OpenPr, ReleaseOnly } from "../domain/releasePr";
 import type { ReleaseContext } from "./context";
 import type { Prepared } from "./prepareRelease";
 import { releaseSource } from "../domain/governance";
 import {
-  firstOverlap,
   releaseBranchName,
   releaseCommitBody,
   releasePrBody,
-  releasePrGroups,
   releaseTitle,
   titleFits,
 } from "../domain/releasePr";
 import { plural } from "../domain/words";
 import { chooseVersion } from "./chooseVersion";
-import { prepareRelease } from "./prepareRelease";
 import { fail, listed, paint } from "./say";
 import { openPrSteps } from "./steps";
 import { destination, entry, environmentLabel, moduleOf } from "./targets";
@@ -158,18 +155,8 @@ export const openReleasePr = async (
   if (refused(context, prepared)) return null;
   const defaultBranch = await services.sourceControl.defaultBranch();
   if (!(await mayVersion(context))) return null;
-  const kindOf: KindOf = (app) => {
-    const unit = context.release.units.find(({ name }) => name === app);
-    return unit && moduleOf(context, unit)?.kind;
-  };
-  const groups = prGroupsOf(context, prepared);
-  const titles = groups.map((group) => releaseTitle(group, kindOf));
   const planned = [
-    groups.length > 1
-      ? `Open ${groups.length} release PRs from main, one per app, then wait for you to squash merge each:\n${titles
-          .map((title) => `       ${title}`)
-          .join("\n")}`
-      : "Open the release PR, then wait for you to squash merge it",
+    "Open the release PR, then wait for you to squash merge it",
     "Tag each version and publish its release notes",
     ...Object.values(prepared.contributions).flatMap(({ step }) => (step ? [step] : [])),
   ];
@@ -181,80 +168,21 @@ export const openReleasePr = async (
     output.line(paint("dim", "Nothing ran."));
     return null;
   }
-  // A forced version can change what a plugin decides, and what its changeset ties together.
+  // A forced version can change what a plugin decides.
   if (refused(context, chosen)) return null;
-  const opening = prGroupsOf(context, chosen);
-  const now = clock.now();
-  const prs: OpenPr[] = [];
-  const releases = opening.length > 1 ? await apart(context, opening, chosen) : [chosen];
-  for (const scoped of releases) {
-    const [first] = scoped.bumps;
-    const branch = `${releaseBranchName(now)}${releases.length > 1 && first ? `-${first.app}` : ""}`;
-    const pr = await openOne(context, scoped, { kindOf, branch, from: defaultBranch, replaces });
-    if (!pr) {
-      if (prs.length > 0) {
-        output.line(
-          paint(
-            "dim",
-            `  ${listed(prs.map(({ number }) => `#${number}`))} stay open: merge them, then run shiplane for the rest.`,
-          ),
-        );
-      }
-      return null;
-    }
-    prs.push(pr);
-  }
-  return prs;
+  const branch = releaseBranchName(clock.now());
+  const pr = await openOne(context, chosen, { branch, from: defaultBranch, replaces });
+  return pr ? [pr] : null;
 };
 
-/**
- * Each release PR planned on its own; two that would bump a unit in common, as a package both
- * use, become one, so merging the first can never leave the other conflicting.
- */
-const apart = async (
-  context: ReleaseContext,
-  groups: readonly AppBump[][],
-  chosen: Prepared,
-): Promise<Prepared[]> => {
-  const plan = (apps: ReadonlySet<string>) => prepareRelease(context, apps, chosen.contributions);
-  let scopes = groups.map((group) => new Set(group.map(({ app }) => app)));
-  // One after another: versioning rewrites the shared changeset files while it plans.
-  let planned: Prepared[] = [];
-  for (const scope of scopes) planned = [...planned, await plan(scope)];
-  for (;;) {
-    const overlap = firstOverlap(planned.map(({ bumps }) => bumps.map(({ app }) => app)));
-    if (!overlap) return planned;
-    const [left, right] = overlap;
-    const union = new Set([...(scopes[left] ?? []), ...(scopes[right] ?? [])]);
-    const merged = await plan(union);
-    // The merged PR takes the first one's place, so the PRs open in the same order.
-    scopes = scopes.flatMap((scope, index) =>
-      index === left ? [union] : index === right ? [] : [scope],
-    );
-    planned = planned.flatMap((each, index) =>
-      index === left ? [merged] : index === right ? [] : [each],
-    );
-  }
-};
-
-/**
- * The apps each release PR takes: one PR per app, a family as one. Apps one changeset names or
- * one moving with the other share a PR. A release moving internal packages stays one PR: their
- * changelog lines have no app to go with.
- */
-const prGroupsOf = ({ release }: ReleaseContext, prepared: Prepared) => {
-  if (prepared.packages > 0) return [prepared.bumps];
-  const appOf = (packageName: string) =>
-    release.units.find((unit) => unit.packageName === packageName)?.name;
-  const linked = [
-    ...prepared.shipped.map(({ releases }) => releases.map(({ name }) => appOf(name) ?? name)),
-    ...prepared.bumps.map(({ app, movedWith }) => [
-      app,
-      ...movedWith.map((name) => appOf(name) ?? name),
-    ]),
-  ];
-  return releasePrGroups(prepared.bumps, linked);
-};
+/** A unit nothing deploys or builds, whose plugin adds nothing to say on merge: a package. */
+const releaseOnlyIn =
+  (context: ReleaseContext, { contributions }: Prepared): ReleaseOnly =>
+  (app) => {
+    const unit = context.release.units.find(({ name }) => name === app);
+    if (!unit || contributions[app]?.onMerge) return false;
+    return moduleOf(context, unit)?.releaseOnly === true;
+  };
 
 /** The line a release PR opens with when it takes the place of release PRs main moved past. */
 const replacedLine = (replaces: readonly OpenPr[]) =>
@@ -266,17 +194,12 @@ const replacedLine = (replaces: readonly OpenPr[]) =>
 const openOne = async (
   context: ReleaseContext,
   prepared: Prepared,
-  {
-    kindOf,
-    branch,
-    from,
-    replaces,
-  }: { kindOf: KindOf; branch: string; from: string; replaces: readonly OpenPr[] },
+  { branch, from, replaces }: { branch: string; from: string; replaces: readonly OpenPr[] },
 ): Promise<OpenPr | null> => {
   const { services } = context;
-  const title = releaseTitle(prepared.bumps, kindOf);
-  // A title naming more apps than a header holds skips the commit hooks (commitlint's 100
-  // characters) for this commit only.
+  const releaseOnly = releaseOnlyIn(context, prepared);
+  const title = releaseTitle(prepared.bumps, releaseOnly);
+  // Only one unit whose own name outgrows commitlint's 100 characters still skips the hooks.
   const skipHooks = !titleFits(title);
   return openPrSteps(context, {
     branch,
@@ -285,7 +208,12 @@ const openOne = async (
     title,
     body:
       replacedLine(replaces) +
-      releasePrBody(prepared.bumps, shipsOnMerge(context, prepared), whereTo(context, prepared)),
+      releasePrBody(
+        prepared.bumps,
+        shipsOnMerge(context, prepared),
+        whereTo(context, prepared),
+        releaseOnly,
+      ),
     work: [
       {
         label: "versions and changelogs",

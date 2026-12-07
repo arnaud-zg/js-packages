@@ -35,3 +35,13 @@ export const readManifest = ({
   if (text === null) return null;
   return PackageJsonSchema.safeParse(JSON.parse(text)).data ?? null;
 };
+
+/** The version a package.json's text holds, or null when it holds none or is not JSON. */
+export const manifestVersion = (text: string | null): string | null => {
+  if (text === null) return null;
+  try {
+    return PackageJsonSchema.safeParse(JSON.parse(text)).data?.version ?? null;
+  } catch {
+    return null;
+  }
+};

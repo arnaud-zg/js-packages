@@ -4,7 +4,6 @@ import type { StatusPlan } from "../changes";
 import { SAMPLE_UNITS } from "../../testing/sample";
 import { appBumps } from "../changes";
 import {
-  firstOverlap,
   mergeChoices,
   nextStep,
   releaseBranchName,
@@ -136,13 +135,13 @@ describe("the release pull request", () => {
   it("given one app with one change, when titled, then the title is that app releasing its version", () => {
     expect(
       releaseTitle(landing(["Characters beside their words look at them, the mascot first."])),
-    ).toBe("chore(landing): release v0.1.1");
+    ).toBe("chore(release): landing 0.1.1");
   });
 
   it("given one app with twelve changes, when titled, then the title stays the same short line", () => {
     expect(
       releaseTitle(landing(Array.from({ length: 12 }, (_, index) => `Change ${index}.`))),
-    ).toBe("chore(landing): release v0.1.1");
+    ).toBe("chore(release): landing 0.1.1");
   });
 
   it("given three apps moving, when committed, then the body is one line per unit, old to new, and no changelog", () => {
@@ -292,17 +291,5 @@ describe("merging the release PR from the terminal", () => {
 
   it("given any other key while waiting, when pressed, then nothing happens", () => {
     expect([waitKey("x"), waitKey(undefined)]).toEqual([null, null]);
-  });
-});
-
-describe("release PRs of one run never bump the same unit", () => {
-  it("given the expo PR and the api PR both bumping app, when the run checks them, then it names those two to merge into one", () => {
-    expect(
-      firstOverlap([["expo", "app"], ["api", "admin", "app", "es-core"], ["stay-fast"]]),
-    ).toEqual([0, 1]);
-  });
-
-  it("given PRs that bump different units, when the run checks them, then none overlap", () => {
-    expect(firstOverlap([["expo", "app"], ["api"], ["stay-fast"]])).toBeNull();
   });
 });

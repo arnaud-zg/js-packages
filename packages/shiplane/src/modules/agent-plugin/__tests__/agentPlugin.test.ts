@@ -95,7 +95,7 @@ describe("a plugin for coding agents, released from the repository agents instal
     const claude = JSON.parse(read(".claude-plugin/plugin.json")) as { dependencies: unknown };
     expect(claude.dependencies).toEqual([{ name: "base", version: "0.7.0" }]);
     expect(host.received).toContainEqual(
-      expect.objectContaining({ type: "pr", title: "chore(reviewer): release v0.8.0" }),
+      expect.objectContaining({ type: "pr", title: "chore(release): reviewer 0.8.0" }),
     );
   });
 

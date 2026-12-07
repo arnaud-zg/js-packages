@@ -9,9 +9,30 @@ import { deployRunTitle } from "../domain/deploys";
 import { previousOf } from "../domain/environment";
 import { deployedUsers } from "../domain/scope";
 import { cameWithRelease, firstRelease, tagName } from "../domain/tags";
+import { manifestVersion } from "./manifest";
 import { checkout, decideContext, flowOf, hasNoEnvironment, jobInput, moduleOf } from "./targets";
 
 export const MANIFEST = "package.json";
+
+/**
+ * The commit that brought a unit's version, and whether that commit's own manifest change moved the
+ * unit there, read before and after it. Null when no commit holds the version.
+ */
+export const versionBrought = async (
+  { services }: ReleaseContext,
+  { dir, version }: Pick<ReleaseUnit, "dir" | "version">,
+) => {
+  const commit = await services.sourceControl.versionCommit(dir, MANIFEST, version);
+  if (!commit) return null;
+  const manifest = `${dir}/${MANIFEST}`;
+  const [after, before] = await Promise.all([
+    services.sourceControl.fileAt(commit.sha, manifest).then(manifestVersion),
+    services.sourceControl.fileAt(`${commit.sha}^`, manifest).then(manifestVersion),
+  ]);
+  // A manifest it cannot read leaves the commit's subject to say what it released.
+  if (after === null) return { commit };
+  return { commit, moved: after === version && before !== version };
+};
 
 export const unitRefs = (units: readonly ReleaseUnit[]): UnitRef[] =>
   units.map(({ name, packageName }) => ({ name, packageName }));
@@ -64,7 +85,7 @@ export const readScope = async (
       const tag = tagName(unit.name, unit.version, context.release.tagFormat);
       const target = moduleOf(context, unit);
       const decidedBy = target?.decidedBy;
-      const commit = await services.sourceControl.versionCommit(unit.dir, MANIFEST, unit.version);
+      const brought = await versionBrought(context, unit);
       const tagged = (await services.sourceControl.tagCommit(tag)) !== null;
       // A module that reads its platform (a registry) says what runs; else deploy records do.
       const live = async (on: Environment) => {
@@ -79,10 +100,11 @@ export const readScope = async (
         changesets: named.filter((apps) => apps.includes(unit.name)).length,
         tagged,
         versioned:
-          commit !== null && cameWithRelease({ app: unit.name, version: unit.version, commit }),
+          brought !== null &&
+          cameWithRelease({ app: unit.name, version: unit.version, ...brought }),
         firstRelease:
           !tagged &&
-          commit !== null &&
+          brought !== null &&
           firstRelease(unit.name, unit.version, tags, context.release.tagFormat),
         onChannel: await live(environment),
         onPrevious: previous === null || (await live(previous)),

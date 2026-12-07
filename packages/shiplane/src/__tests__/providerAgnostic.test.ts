@@ -33,7 +33,6 @@ const KNOWN = [
   "cli/__tests__/rehearsal.test.ts",
   "cli/__tests__/setup.e2e.test.ts",
   "domain/__tests__/codeScope.test.ts",
-  "domain/__tests__/releaseTitle.test.ts",
   "testing/consumer.ts",
 ];
 

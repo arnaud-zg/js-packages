@@ -86,7 +86,7 @@ describe("seeing the computed version", () => {
 
     expect(world.prompter.asked).toEqual([VERSION]);
     expect(world.versioning.applied[0]).toMatchObject({ added: [], ceiling: undefined });
-    expect(titles(world)).toEqual(["chore(api): release v0.5.0"]);
+    expect(titles(world)).toEqual(["chore(release): api 0.5.0"]);
   });
 
   it("given the person cancels, when the release is offered, then nothing is written", async () => {
@@ -109,7 +109,7 @@ describe("forcing another version", () => {
     await release(world);
 
     expect(world.prompter.asked).toEqual([VERSION, WHY_MAJOR]);
-    expect(titles(world)).toEqual(["chore(api): release v1.0.0"]);
+    expect(titles(world)).toEqual(["chore(release): api 1.0.0"]);
     expect(bodies(world)[0]).toContain(
       "Version forced to 1.0.0 instead of 0.5.0: Drops subjectsSince from SourceControlPort",
     );
@@ -129,7 +129,7 @@ describe("forcing another version", () => {
     await release(world);
 
     expect(world.prompter.asked).toEqual([VERSION, WHY_PATCH]);
-    expect(titles(world)).toEqual(["chore(api): release v0.4.1"]);
+    expect(titles(world)).toEqual(["chore(release): api 0.4.1"]);
     expect(world.versioning.applied[0]?.ceiling).toBe("patch");
     expect(world.output.text).toContain("! 0.4.1 instead of 0.5.0: Docs and wording only");
   });
@@ -150,7 +150,7 @@ describe("forcing another version", () => {
     await release(world);
 
     expect(world.prompter.asked).toEqual([VERSION, WHY_MAJOR, VERSION]);
-    expect(titles(world)).toEqual(["chore(api): release v0.5.0"]);
+    expect(titles(world)).toEqual(["chore(release): api 0.5.0"]);
   });
 
   it("given Esc on the reason then on the versions, when asked, then nothing is written", async () => {
@@ -264,7 +264,7 @@ describe("when no version is asked", () => {
     await release(world);
 
     expect(world.prompter.asked).toEqual([]);
-    expect(titles(world)).toEqual(["chore(api): release v0.5.0"]);
+    expect(titles(world)).toEqual(["chore(release): api 0.5.0"]);
   });
 
   it("given no terminal, when the release is offered, then nothing is asked and nothing runs", async () => {
