@@ -1,11 +1,13 @@
 ---
 "shiplane": minor
+"@shiplane/npm": minor
 "@shiplane/github": minor
 ---
 
-shiplane is the one recorder of every deploy, on this machine and on a runner: each record opens in
-progress, ends as succeeded or failed (Ctrl-C included), and links the GitHub Actions run that did
-it. The `ship.yml` shiplane writes keeps its environment for secrets and rules with
-`deployment: false`, and `shiplane doctor` offers that fix to one written before, so no ship shows
-twice. `CodeHostPort.recordDeployment` is replaced by `startDeployment` and `finishDeployment`;
-`CiPipelinePort` gains `runUrl` and `outdated`.
+shiplane records every deploy and npm publish itself, from this machine and from a runner alike:
+once a job ends, GitHub Deployments shows whether it succeeded or failed, linked to the Actions run
+that did it. A local npm publish or tag move now shows there too, under its environment or test
+channel: the release tag, or the commit a test release came from; a record GitHub refuses for a
+package only warns. The `ship.yml` shiplane writes keeps its environment for secrets and rules with
+`deployment: false`, so no ship shows twice. `CodeHostPort.recordDeployment` takes an object with
+the outcome and an optional run link; `CiPipelinePort` gains `runUrl`.

@@ -185,37 +185,28 @@ export class CodeHostFake implements CodeHostPort {
     return this;
   }
 
-  /** Each deploy record opened, by id: in progress until it is finished. */
-  private readonly open = new Map<string, { ref: string; environment: Environment; at: Deploy }>();
-
-  startDeployment = ({ ref, environment }: { ref: string; environment: Environment }) => {
-    if (this.recordError) return Promise.reject(this.recordError);
-    const at: Deploy = { title: `Deploy ${ref} to ${environment}`, state: "running" };
-    this.state.deployments.push(at);
-    const id = `deploy-${this.open.size + 1}`;
-    this.open.set(id, { ref, environment, at });
-    return Promise.resolve(id);
-  };
-
   /** A success is received as `record`, a failure as `record-failure`; `logUrl` only when given. */
-  finishDeployment = ({
-    id,
+  recordDeployment = ({
+    ref,
+    environment,
     outcome,
     logUrl,
   }: {
-    id: string;
+    ref: string;
+    environment: Environment;
     outcome: DeployOutcome;
     logUrl?: string;
   }) => {
-    const opened = this.open.get(id);
-    if (!opened) return Promise.reject(new Error(`no deploy record ${id}`));
-    const { ref, environment, at } = opened;
-    at.state = outcome === "success" ? "done" : "none";
+    if (this.recordError) return Promise.reject(this.recordError);
     this.received.push({
       type: outcome === "success" ? "record" : "record-failure",
       ref,
       environment,
       ...(logUrl ? { logUrl } : {}),
+    });
+    this.state.deployments.push({
+      title: `Deploy ${ref} to ${environment}`,
+      state: outcome === "success" ? "done" : "none",
     });
     return Promise.resolve();
   };

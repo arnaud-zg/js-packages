@@ -269,39 +269,6 @@ describe("following the runs a ship dispatched", () => {
     );
   });
 
-  it("given a workflow an older shiplane wrote, when it is checked, then GitHub recording the job is the one thing to fix, and the fix keeps the rest", () => {
-    const older = [
-      "jobs:",
-      "  ship:",
-      "    # A dry run reads the environment's secrets and records no deployment.",
-      "    environment:",
-      "      name: ${{ inputs.environment }}",
-      "      deployment: ${{ !inputs.dry-run }}",
-      "    runs-on: ubuntu-26.04",
-      "",
-    ].join("\n");
-
-    const [upgrade, ...rest] = pipeline().outdated?.(older) ?? [];
-
-    expect(rest).toEqual([]);
-    expect(upgrade?.fix(older)).toBe(
-      [
-        "jobs:",
-        "  ship:",
-        "    # For its secrets and rules: shiplane records each deploy, so GitHub records none.",
-        "    environment:",
-        "      name: ${{ inputs.environment }}",
-        "      deployment: false",
-        "    runs-on: ubuntu-26.04",
-        "",
-      ].join("\n"),
-    );
-  });
-
-  it("given the workflow this shiplane writes, when it is checked, then nothing is outdated", () => {
-    expect(pipeline().outdated?.(CALLER)).toEqual([]);
-  });
-
   it("given this machine, when the core asks for a run page, then there is none", () => {
     expect(pipeline().runUrl?.()).toBeUndefined();
   });

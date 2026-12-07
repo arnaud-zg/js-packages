@@ -75,8 +75,8 @@ there instead. shiplane still records each npm publish in GitHub Deployments, un
 people: the release tag, or the commit a test release came from. Nothing reads that record back, so
 a record GitHub refuses only warns.
 
-shiplane is the one recorder, on a laptop and on a runner alike: each record opens in progress, ends
-as succeeded or failed, and links the Actions run that did it. The ship job names its environment
+shiplane is the one recorder, on a laptop and on a runner alike: once a job ends, it records whether
+it succeeded or failed, linked to the Actions run that did it. The ship job names its environment
 for the secrets and rules, with `deployment: false`, so GitHub adds no record of its own beside it.
 
 ## A mobile app takes an update unless its native layer changed

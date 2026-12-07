@@ -108,7 +108,6 @@ const callerOf = ({ version, root, shell, files }: SetupContext, release: Releas
     version,
     needs,
     offers: ci.offers?.bind(ci),
-    outdated: ci.outdated?.bind(ci),
     make: () => make(version, needs),
   };
 };
@@ -340,14 +339,6 @@ const problemsOf = (release: Release, caller: Caller, text: string | null): Prob
       said: `${name} passes no ${unread.join(", ")}`,
       ask: `Pass ${file} the variables its builds read?`,
       fix: (current) => withVariables(current, unread),
-    });
-  }
-  // What the pipeline itself knows its older workflows still do.
-  for (const { said, ask, fix } of caller.outdated?.(text) ?? []) {
-    problems.push({
-      said: `${name} ${said}`,
-      ask: `${ask} in ${file}?`,
-      fix: (current) => fix(current),
     });
   }
   return problems;
