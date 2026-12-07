@@ -1,6 +1,6 @@
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { ReleaseModule } from "../../modules/module";
 import type { Job } from "../../ports/delivery.port";
@@ -129,23 +129,6 @@ describe("Feature: shipping an app from this machine", () => {
     ]);
   });
 
-  it("given a job to record, while its commands run, then the deploy shows in progress", async () => {
-    const { context, host, shell } = world();
-    const seen: string[] = [];
-    const attach = shell.attach;
-    shell.attach = async (command, args, options) => {
-      seen.push(...(await host.deployments()).map(({ state }) => state));
-      return attach(command, args, options);
-    };
-
-    await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
-
-    expect(seen).toEqual(["running"]);
-    expect(await host.deployments()).toEqual([
-      { title: "Deploy api@0.1.0 to preview", state: "done" },
-    ]);
-  });
-
   it("given a job to record whose command fails, when it runs, then the deploy is recorded as failed and the command's error is thrown", async () => {
     const { context, host, shell } = world();
     shell.seed("hostctl deploy", { status: 3 });
@@ -153,28 +136,6 @@ describe("Feature: shipping an app from this machine", () => {
     await expect(
       runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" }),
     ).rejects.toThrow("hostctl exited with 3");
-
-    expect(host.received).toEqual([
-      { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
-    ]);
-  });
-
-  it("given a job to record, when it is interrupted, then its record closes as failed before the signal ends the run", async () => {
-    const { context, host, shell } = world();
-    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
-    const attach = shell.attach;
-    shell.attach = async (command, args, options) => {
-      const onSignal = process.listeners("SIGINT").at(-1);
-      onSignal?.("SIGINT");
-      await vi.waitFor(() => expect(kill).toHaveBeenCalledWith(process.pid, "SIGINT"));
-      return attach(command, args, options);
-    };
-
-    try {
-      await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
-    } finally {
-      kill.mockRestore();
-    }
 
     expect(host.received).toEqual([
       { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
@@ -197,15 +158,13 @@ describe("Feature: shipping an app from this machine", () => {
     ]);
   });
 
-  it("given a record shiplane reads back, when the host refuses it, then nothing deploys and the ship fails", async () => {
-    const { context, host, shell } = world();
+  it("given a record shiplane reads back, when the host refuses it, then the ship fails, since the next one could not see the deploy", async () => {
+    const { context, host } = world();
     host.failRecord(new Error("HTTP 403"));
 
     await expect(
       runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" }),
     ).rejects.toThrow("HTTP 403");
-
-    expect(shell.calls).toEqual([]);
   });
 
   it("given a secret that is set, when the job runs, then it is passed with its flag and value", async () => {

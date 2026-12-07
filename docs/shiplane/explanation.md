@@ -79,8 +79,8 @@ Each record is kept under its provider's name for the environment, `<provider>/<
 repository shipping with several platforms shows each on its own row. Records written before under
 the plain name still count when shiplane reads them back.
 
-shiplane is the one recorder, on a laptop and on a runner alike: each record opens in progress, ends
-as succeeded or failed, and links the Actions run that did it. The ship job names its environment
+shiplane is the one recorder, on a laptop and on a runner alike: once a job ends, it records whether
+it succeeded or failed, linked to the Actions run that did it. The ship job names its environment
 for the secrets and rules, with `deployment: false`, so GitHub adds no record of its own beside it.
 
 ## A mobile app takes an update unless its native layer changed

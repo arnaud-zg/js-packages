@@ -193,39 +193,6 @@ describe("Feature: doctor checks the workflow a repository ships from", () => {
     );
   });
 
-  it("given ship.yml doing what the pipeline says an older shiplane wrote, when doctor runs and the person agrees, then the pipeline's own fix is applied", async () => {
-    const repo = memoryRepository(
-      { ...REPO, [SHIP_YML]: `${callerFor("0.6.0")}# old way\n` },
-      [serverHostingFake()],
-      { interactive: true },
-    );
-    const calling = callingPipeline(["0.6.0"]);
-    const pipeline: ServiceAdapter<CiPipelinePort> = {
-      name: "calling",
-      create: (context) =>
-        Object.assign(calling.create(context), {
-          outdated: (content: string) =>
-            content.includes("# old way")
-              ? [
-                  {
-                    said: "does it the old way",
-                    ask: "Do it the new way",
-                    fix: (text: string) => text.replace("# old way", "# new way"),
-                  },
-                ]
-              : [],
-        }),
-    };
-    const context = runningShiplane(repo.context, "0.6.0", pipeline);
-    repo.prompter.answer(true);
-
-    expect(await doctor(context)).toBe(true);
-
-    expect(repo.output.lines).toContain("│  ✗ ship.yml does it the old way");
-    expect(repo.prompter.asked).toEqual([`Do it the new way in ${SHIP_YML}?`]);
-    expect(repo.files.read(SHIP_YML)).toBe(`${callerFor("0.6.0")}# new way\n`);
-  });
-
   it("given ship.yml pinned to an older shiplane, when doctor runs with --yes, then it is re-pinned without asking", async () => {
     const { context, prompter, files } = given({ files: { [SHIP_YML]: OWN_PINNED } });
 

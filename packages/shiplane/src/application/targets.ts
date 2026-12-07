@@ -145,21 +145,6 @@ const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) 
 
 const SIGNALS = ["SIGINT", "SIGTERM"] as const;
 
-/** Runs `work`; interrupted, `onInterrupt` runs first, then the signal does what it would have. */
-const interruptible = async <T>(onInterrupt: () => Promise<unknown>, work: () => Promise<T>) => {
-  const onSignal = (signal: NodeJS.Signals) => {
-    detach();
-    void onInterrupt().finally(() => process.kill(process.pid, signal));
-  };
-  const detach = () => SIGNALS.forEach((signal) => process.off(signal, onSignal));
-  SIGNALS.forEach((signal) => process.once(signal, onSignal));
-  try {
-    return await work();
-  } finally {
-    detach();
-  }
-};
-
 /**
  * Runs a job from a worktree detached at its tag: installed, given the checkout's ignored `.env*`
  * files at the root and in each folder a command runs in, and always removed after, also when it
@@ -167,7 +152,7 @@ const interruptible = async <T>(onInterrupt: () => Promise<unknown>, work: () =>
  * run's own failure.
  */
 const runFromTag = async (context: ReleaseContext, job: Job, tag: string) => {
-  const { services, clock, output } = context;
+  const { shell, release, services, clock, output } = context;
   const dir = path.join(
     os.tmpdir(),
     `shiplane-${tag.replace(/[^\w.-]/g, "-")}-${clock.now().getTime()}`,
@@ -182,35 +167,33 @@ const runFromTag = async (context: ReleaseContext, job: Job, tag: string) => {
     });
     return removing;
   };
+  // Interrupted, the worktree goes first, then the signal does what it would have.
+  const onSignal = (signal: NodeJS.Signals) => {
+    detach();
+    void remove().finally(() => process.kill(process.pid, signal));
+  };
+  const detach = () => SIGNALS.forEach((signal) => process.off(signal, onSignal));
+  SIGNALS.forEach((signal) => process.once(signal, onSignal));
   try {
-    await interruptible(remove, () => fromWorktree(context, job, { dir, tag, folders }));
+    await services.sourceControl.addWorktree(dir, tag);
+    const envFiles = await services.sourceControl.ignoredFiles([
+      ".env*",
+      ...folders.map((folder) => path.posix.join(folder, ".env*")),
+    ]);
+    for (const file of envFiles) {
+      const { status, stderr } = await shell.capture("cp", [
+        path.join(release.root, file),
+        path.join(dir, file),
+      ]);
+      if (status !== 0) throw new Error(`copying ${file} failed: ${stderr.trim()}`);
+    }
+    const installed = await shell.attach("pnpm", ["install", "--frozen-lockfile"], { cwd: dir });
+    if (installed !== 0) throw new Error(`pnpm install exited with ${installed}`);
+    await runIn(context, job, dir);
   } finally {
+    detach();
     await remove();
   }
-};
-
-/** Makes the worktree at the tag, gives it the checkout's `.env*` files, installs it, runs the job. */
-const fromWorktree = async (
-  context: ReleaseContext,
-  job: Job,
-  { dir, tag, folders }: { dir: string; tag: string; folders: string[] },
-) => {
-  const { shell, release, services } = context;
-  await services.sourceControl.addWorktree(dir, tag);
-  const envFiles = await services.sourceControl.ignoredFiles([
-    ".env*",
-    ...folders.map((folder) => path.posix.join(folder, ".env*")),
-  ]);
-  for (const file of envFiles) {
-    const { status, stderr } = await shell.capture("cp", [
-      path.join(release.root, file),
-      path.join(dir, file),
-    ]);
-    if (status !== 0) throw new Error(`copying ${file} failed: ${stderr.trim()}`);
-  }
-  const installed = await shell.attach("pnpm", ["install", "--frozen-lockfile"], { cwd: dir });
-  if (installed !== 0) throw new Error(`pnpm install exited with ${installed}`);
-  await runIn(context, job, dir);
 };
 
 /** What a deploy record names, and whether shiplane reads it back. */
@@ -235,59 +218,49 @@ export const recordedAs = ({ provider, environment }: DeployRecord) =>
 export const readsRecordsBack = (module: Pick<ReleaseModule, "live">) => module.live === undefined;
 
 /**
- * One call on a deploy record. A record shiplane reads back is part of the ship, so its failure
- * fails it; a record only people read just warns, and the ship goes on without it.
+ * Records how a job ended. A record shiplane reads back is part of the ship, so its failure fails
+ * it; a record only people read just warns: what shipped is out either way.
  */
-const onRecord = async <T>(
-  { output }: ReleaseContext,
-  { ref, environment, readBack = true }: DeployRecord,
-  call: () => Promise<T>,
-): Promise<T | undefined> => {
-  if (readBack) return call();
+const recordDeploy = async (
+  { services, output }: ReleaseContext,
+  deploy: DeployRecord,
+  outcome: DeployOutcome,
+) => {
+  const { ref, environment, readBack = true } = deploy;
+  const logUrl = services.ciPipeline.runUrl?.();
+  const record = () =>
+    services.codeHost.recordDeployment({
+      ref,
+      environment: recordedAs(deploy),
+      outcome,
+      ...(logUrl ? { logUrl } : {}),
+    });
+  if (readBack) return record();
   try {
-    return await call();
+    await record();
   } catch (error) {
     output.line(
       `  ${paint("yellow", "!")} ${ref} on ${environment}: deploy record not saved: ${reasonOf(error)}`,
     );
-    return undefined;
   }
 };
 
 /**
  * Runs a job's commands here in order, from its tag when it names one. A job that asks for it is
- * recorded as a deploy: in progress first, then succeeded or failed, linked to the CI run doing it.
- * Throws on the first failed command.
+ * recorded once it ends, succeeded or failed, linked to the CI run doing it; a job cut short may go
+ * unrecorded, never left in progress. Throws on the first failed command.
  */
 export const runHere = async (context: ReleaseContext, job: Job, record: DeployRecord) => {
-  const { codeHost, ciPipeline } = context.services;
-  const logUrl = ciPipeline.runUrl?.();
-  const linked = logUrl ? { logUrl } : {};
-  const id = job.record
-    ? await onRecord(context, record, () =>
-        codeHost.startDeployment({ ref: record.ref, environment: recordedAs(record), ...linked }),
-      )
-    : undefined;
-  let finishing: Promise<void> | undefined;
-  // Once only, whichever comes first: the job's end, or an interrupt that would leave it in progress.
-  const finish = (outcome: DeployOutcome) =>
-    (finishing ??=
-      id === undefined
-        ? Promise.resolve()
-        : onRecord(context, record, () =>
-            codeHost.finishDeployment({ id, outcome, ...linked }),
-          ).then(() => undefined));
   try {
-    const run = () =>
-      job.from ? runFromTag(context, job, job.from) : runIn(context, job, context.release.root);
-    // An open record is closed as failed on Ctrl-C, or it would stay in progress for good.
-    await (id === undefined ? run() : interruptible(() => finish("failure"), run));
+    await (job.from
+      ? runFromTag(context, job, job.from)
+      : runIn(context, job, context.release.root));
   } catch (error) {
-    // The command's failure is what the person needs: a record that cannot close says nothing more.
-    await finish("failure").catch(() => undefined);
+    // The command's failure is what the person needs: a record that cannot be saved says nothing more.
+    if (job.record) await recordDeploy(context, record, "failure").catch(() => undefined);
     throw error;
   }
-  await finish("success");
+  if (job.record) await recordDeploy(context, record, "success");
 };
 
 /** Dispatches the ship workflow on a ref for its units and returns at once: the runner ships them. */

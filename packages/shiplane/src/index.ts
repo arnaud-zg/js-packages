@@ -31,7 +31,6 @@ export type {
   CiPipelinePort,
   MinutesBlocked,
   PipelineRun,
-  WorkflowUpgrade,
 } from "./ports/ci-pipeline.port";
 export type { CodeHostPort, DeployOutcome } from "./ports/code-host.port";
 export type { SourceControlPort } from "./ports/source-control.port";

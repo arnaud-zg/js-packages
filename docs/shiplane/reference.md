@@ -328,7 +328,8 @@ so the environment's branch rule holds. `dry-run: true` shows what would ship an
 deployment. The job names the environment, with `deployment: false`, so `doctor --ci` reads the
 secrets kept there while shiplane alone records each deploy. GitHub fails such a job when the
 environment has custom deployment protection rules; required reviewers and branch rules still apply.
-`doctor` offers to turn off GitHub's own record in a `ship.yml` written before.
+A `ship.yml` written before still lets GitHub record each run too, under the branch it ran on: set
+`deployment: false` there to keep one record per ship.
 
 `doctor --ci` stops at the first problem and prints this section's link. Source:
 `src/application/doctorCi.ts`, `src/application/shipSteps.ts`.

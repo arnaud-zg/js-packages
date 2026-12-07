@@ -100,18 +100,6 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
     json(["api", "graphql", ...variables, "-f", `query=${query}`]);
   /** A query on this repository: gh fills in its owner and name. */
   const repoQuery = (query: string) => graphql(query, ["-F", "owner={owner}", "-F", "name={repo}"]);
-  /** A deployment's next state; GitHub shows the latest one, with its run link when given. */
-  const deploymentStatus = async (id: string, state: string, logUrl?: string) => {
-    await must([
-      "api",
-      `repos/{owner}/{repo}/deployments/${id}/statuses`,
-      "--method",
-      "POST",
-      "-f",
-      `state=${state}`,
-      ...(logUrl ? ["-f", `log_url=${logUrl}`] : []),
-    ]);
-  };
   let lastPost = 0;
 
   return {
@@ -223,7 +211,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
           : [],
       );
     },
-    startDeployment: async ({ ref, environment, logUrl }) => {
+    recordDeployment: async ({ ref, environment, outcome, logUrl }) => {
       const created = z
         .object({ id: z.number() })
         .parse(
@@ -234,11 +222,16 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
             ),
           ),
         );
-      const id = String(created.id);
-      await deploymentStatus(id, "in_progress", logUrl);
-      return id;
+      await must([
+        "api",
+        `repos/{owner}/{repo}/deployments/${created.id}/statuses`,
+        "--method",
+        "POST",
+        "-f",
+        `state=${outcome}`,
+        ...(logUrl ? ["-f", `log_url=${logUrl}`] : []),
+      ]);
     },
-    finishDeployment: ({ id, outcome, logUrl }) => deploymentStatus(id, outcome, logUrl),
     pullRequests: async (numbers) => {
       const fields = numbers.map(
         (number, index) => `a${index}: pullRequest(number: ${number}) { ${LINKED_PR_FIELDS} }`,
