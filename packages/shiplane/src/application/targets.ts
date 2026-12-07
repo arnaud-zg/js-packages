@@ -1,4 +1,3 @@
-import os from "node:os";
 import path from "node:path";
 
 import type { DeployFlow, Environment } from "../domain/environment";
@@ -159,59 +158,6 @@ const interruptible = async <T>(onInterrupt: () => Promise<unknown>, work: () =>
   }
 };
 
-/**
- * Runs a job from a worktree detached at its tag: installed, given the checkout's ignored `.env*`
- * files at the root and in each folder a command runs in, and always removed after, also when it
- * was half made or the run is interrupted. A removal that fails is said, never in place of the
- * run's own failure.
- */
-const runFromTag = async (context: ReleaseContext, job: Job, tag: string) => {
-  const { services, clock, output } = context;
-  const dir = path.join(
-    os.tmpdir(),
-    `shiplane-${tag.replace(/[^\w.-]/g, "-")}-${clock.now().getTime()}`,
-  );
-  const folders = [...new Set(job.local.flatMap(({ cwd }) => (cwd ? [cwd] : [])))];
-  let removing: Promise<void> | null = null;
-  const remove = () => {
-    removing ??= services.sourceControl.removeWorktree(dir).catch((error: unknown) => {
-      const reason = reasonOf(error);
-      output.line(`  ! could not remove the worktree ${dir}: ${reason}`);
-      output.line(`    git worktree remove --force ${dir}`);
-    });
-    return removing;
-  };
-  try {
-    await interruptible(remove, () => fromWorktree(context, job, { dir, tag, folders }));
-  } finally {
-    await remove();
-  }
-};
-
-/** Makes the worktree at the tag, gives it the checkout's `.env*` files, installs it, runs the job. */
-const fromWorktree = async (
-  context: ReleaseContext,
-  job: Job,
-  { dir, tag, folders }: { dir: string; tag: string; folders: string[] },
-) => {
-  const { shell, release, services } = context;
-  await services.sourceControl.addWorktree(dir, tag);
-  const envFiles = await services.sourceControl.ignoredFiles([
-    ".env*",
-    ...folders.map((folder) => path.posix.join(folder, ".env*")),
-  ]);
-  for (const file of envFiles) {
-    const { status, stderr } = await shell.capture("cp", [
-      path.join(release.root, file),
-      path.join(dir, file),
-    ]);
-    if (status !== 0) throw new Error(`copying ${file} failed: ${stderr.trim()}`);
-  }
-  const installed = await shell.attach("pnpm", ["install", "--frozen-lockfile"], { cwd: dir });
-  if (installed !== 0) throw new Error(`pnpm install exited with ${installed}`);
-  await runIn(context, job, dir);
-};
-
 /** What a deploy record names, and whether shiplane reads it back. */
 export interface DeployRecord {
   /** The release tag, or the commit a test release published. */
@@ -248,7 +194,7 @@ const onRecord = async <T>(
 };
 
 /**
- * Runs a job's commands here in order, from its tag when it names one. A job that asks for it is
+ * Runs a job's commands here in order, from this checkout. A job that asks for it is
  * recorded as a deploy: in progress first, then succeeded or failed (Ctrl-C included), linked to the
  * CI run doing it; inside a CI job that records its own run, only records shiplane reads back are
  * made. Throws on the first failed command.
@@ -275,8 +221,7 @@ export const runHere = async (context: ReleaseContext, job: Job, record: DeployR
             codeHost.finishDeployment({ id, outcome, ...linked }),
           ).then(() => undefined));
   try {
-    const run = () =>
-      job.from ? runFromTag(context, job, job.from) : runIn(context, job, context.release.root);
+    const run = () => runIn(context, job, context.release.root);
     // An open record is closed as failed on Ctrl-C, or it would stay in progress for good.
     await (id === undefined ? run() : interruptible(() => finish("failure"), run));
   } catch (error) {

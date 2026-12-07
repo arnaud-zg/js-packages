@@ -1,5 +1,3 @@
-import os from "node:os";
-import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ReleaseModule } from "../../modules/module";
@@ -26,7 +24,7 @@ import {
   versionFiles,
 } from "../targets";
 
-// Jobs run on a Fake shell and a Fake git: no command, worktree or deploy reaches this machine.
+// Jobs run on a Fake shell and a Fake git: no command or deploy reaches this machine.
 
 const API = testUnit("api", {
   module: "backend-service",
@@ -287,109 +285,6 @@ describe("Feature: shipping an app from this machine", () => {
     expect(lines(shell)).toEqual(["hostctl deploy", "git checkout app.json"]);
     expect(host.received).toEqual([
       { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
-    ]);
-  });
-});
-
-describe("Feature: shipping exactly what a tag holds", () => {
-  const at = new Date("2026-10-12T09:00:00Z").getTime();
-  const dir = path.join(os.tmpdir(), `shiplane-api-0.1.0-${at}`);
-
-  it("given a job from a tag, when it runs here, then a worktree at the tag gets the env files, is installed, runs the job and is removed", async () => {
-    const { context, shell, source } = world();
-    source.seed({ ignored: [".env", "apps/api/.env.local", "apps/web/.env", "notes.txt"] });
-
-    await runHere(
-      context,
-      job({
-        from: "api@0.1.0",
-        local: [{ command: "hostctl", args: ["deploy"], cwd: "apps/api" }],
-      }),
-      { ref: "api@0.1.0", environment: "preview" },
-    );
-
-    expect(source.received).toEqual([
-      { type: "worktree-add", dir, ref: "api@0.1.0" },
-      { type: "worktree-remove", dir },
-    ]);
-    expect(shell.calls).toEqual([
-      {
-        command: "cp",
-        args: [path.join("/repo", ".env"), path.join(dir, ".env")],
-        cwd: undefined,
-        env: undefined,
-      },
-      {
-        command: "cp",
-        args: [path.join("/repo", "apps/api/.env.local"), path.join(dir, "apps/api/.env.local")],
-        cwd: undefined,
-        env: undefined,
-      },
-      { command: "pnpm", args: ["install", "--frozen-lockfile"], cwd: dir, env: undefined },
-      { command: "hostctl", args: ["deploy"], cwd: path.join(dir, "apps/api"), env: undefined },
-    ]);
-  });
-
-  it("given a job from a tag, when it runs, then Ctrl-C is caught only while it runs and the worktree is still removed", async () => {
-    const { context, source } = world();
-    const before = process.listenerCount("SIGINT") + process.listenerCount("SIGTERM");
-    const during: number[] = [];
-    context.shell = Object.assign(new RecordingShell(), {
-      attach: () => {
-        during.push(process.listenerCount("SIGINT"), process.listenerCount("SIGTERM"));
-        return Promise.resolve(0);
-      },
-    });
-
-    await runHere(context, job({ from: "api@0.1.0" }), {
-      ref: "api@0.1.0",
-      environment: "preview",
-    });
-
-    expect(during.slice(0, 2)).toEqual([
-      process.listenerCount("SIGINT") + 1,
-      process.listenerCount("SIGTERM") + 1,
-    ]);
-    expect(process.listenerCount("SIGINT") + process.listenerCount("SIGTERM")).toBe(before);
-    expect(source.received.at(-1)).toEqual({ type: "worktree-remove", dir });
-  });
-
-  it("given an env file that cannot be copied, when the job runs from its tag, then it fails saying why and removes the worktree", async () => {
-    const { context, shell, source } = world();
-    source.seed({ ignored: [".env"] });
-    shell.seed("cp", { status: 1, stderr: "permission denied\n" });
-
-    await expect(
-      runHere(context, job({ from: "api@0.1.0" }), { ref: "api@0.1.0", environment: "preview" }),
-    ).rejects.toThrow("copying .env failed: permission denied");
-
-    expect(lines(shell)).not.toContain("pnpm install --frozen-lockfile");
-    expect(source.received.at(-1)).toEqual({ type: "worktree-remove", dir });
-  });
-
-  it("given an install that fails, when the job runs from its tag, then the job never runs", async () => {
-    const { context, shell } = world();
-    shell.seed("pnpm install", { status: 1 });
-
-    await expect(
-      runHere(context, job({ from: "api@0.1.0" }), { ref: "api@0.1.0", environment: "preview" }),
-    ).rejects.toThrow("pnpm install exited with 1");
-
-    expect(lines(shell)).toEqual(["pnpm install --frozen-lockfile"]);
-  });
-
-  it("given a worktree that cannot be removed, when the job ends, then it says how to remove it by hand", async () => {
-    const { context, source, output } = world();
-    source.failAt("worktree-remove", 1, new Error("locked"));
-
-    await runHere(context, job({ from: "api@0.1.0" }), {
-      ref: "api@0.1.0",
-      environment: "preview",
-    });
-
-    expect(output.lines).toEqual([
-      `  ! could not remove the worktree ${dir}: locked`,
-      `    git worktree remove --force ${dir}`,
     ]);
   });
 });

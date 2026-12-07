@@ -122,12 +122,6 @@ const gitSource = ({
           ...patterns.map((pattern) => `:(glob)${pattern}`),
         ]),
       ),
-    addWorktree: async (dir, ref) => {
-      await must(["worktree", "add", "--quiet", "--detach", dir, ref]);
-    },
-    removeWorktree: async (dir) => {
-      await must(["worktree", "remove", "--force", dir]);
-    },
     createBranch: async (name) => {
       await must(["switch", "--quiet", "-c", name]);
     },

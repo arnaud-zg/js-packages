@@ -575,10 +575,7 @@ export const shipTo = async (
   const toDispatch = packages.filter((entry) => paths.get(entry) === "ci");
   const going = ready.filter((entry) => !choosesPath(entry) || paths.has(entry));
   if (going.length === 0) return !stuck;
-  // A job run from its tag's worktree leaves this checkout alone.
-  const runsHere = going.some(
-    (entry) => paths.get(entry) === "local" && entry.jobs.some(({ from }) => !from),
-  );
+  const runsHere = going.some((entry) => paths.get(entry) === "local");
   if (runsHere && !(await services.sourceControl.isClean())) {
     fail(
       context,

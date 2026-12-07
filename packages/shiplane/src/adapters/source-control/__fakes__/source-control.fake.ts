@@ -35,9 +35,7 @@ export type SourceEvent =
   | { type: "discard"; files: string[] }
   | { type: "delete-branch"; name: string }
   | { type: "delete-remote"; branch: string }
-  | { type: "delete-tag"; name: string }
-  | { type: "worktree-add"; dir: string; ref: string }
-  | { type: "worktree-remove"; dir: string };
+  | { type: "delete-tag"; name: string };
 
 /** A repository held in memory: seed what it contains, read back what it received. */
 export class SourceControlFake implements SourceControlPort {
@@ -100,10 +98,6 @@ export class SourceControlFake implements SourceControlPort {
       this.state.ignored.filter((file) => matchers.some((matcher) => matcher.test(file))),
     );
   };
-
-  addWorktree = (dir: string, ref: string) => this.record({ type: "worktree-add", dir, ref });
-
-  removeWorktree = (dir: string) => this.record({ type: "worktree-remove", dir });
 
   createBranch = async (name: string) => {
     await this.record({ type: "branch", name });
