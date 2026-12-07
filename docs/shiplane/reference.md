@@ -182,6 +182,8 @@ app: # every other key belongs to that module's plugin
 url: ${units.other.url} # another unit's value, same environment
 checkEnvBeforeDeploy: # env var names a deploy waits for, read on the platform
   - SENTRY_DSN
+secrets: # secrets the app's own scripts read in CI, passed by ship.yml
+  - SENTRY_AUTH_TOKEN
 ```
 
 - A map keyed by the environments of `deployApps.promote`, all of them, is a value per environment.
@@ -192,6 +194,9 @@ checkEnvBeforeDeploy: # env var names a deploy waits for, read on the platform
 - `checkEnvBeforeDeploy` belongs to shiplane, not to the module. It is one list for every
   environment, or `all` plus a list per environment. Each name is UPPER_SNAKE. A name not listed is
   never checked. See [Check env before deploy](./how-to-apps.md#check-env-before-deploy).
+- `secrets` belongs to shiplane too: the secrets the app's own scripts read on a runner, such as a
+  source map upload token read after `eas update`. No adapter can know them, so `ship.yml` passes
+  them by name and `shiplane doctor` counts them as needed. Each name is UPPER_SNAKE.
 
 ## Modules
 
@@ -331,12 +336,13 @@ Its `environment` input lists where the repository ships: apps' environments, th
 permissions npm needs and a `dry-run` input. With neither key set, doctor leaves an existing list as
 it is.
 
-It passes, by name, only the secrets the configured adapters read (their requirements' `secrets`,
-sorted, but `GH_TOKEN`, which the action sets itself). Its `permissions:` are `contents: read`,
-`deployments: write`, `actions: read`, plus `issues: write` and `pull-requests: write` when
-`features` holds `releaseComments`. An adapter can ask for more, such as `contents: write` and
-`pages: write` for GitHub Pages. The variables a unit's build reads are in the job's `env:`, by
-name.
+It passes, by name, only the secrets the configured adapters and apps read (their requirements'
+`secrets`, the secrets an adapter's jobs pass, such as Fly's `buildSecrets`, and each unit file's
+`secrets`, sorted, but `GH_TOKEN`, which the action sets itself). Its `permissions:` are
+`contents: read`, `deployments: write`, `actions: read`, plus `issues: write` and
+`pull-requests: write` when `features` holds `releaseComments`. An adapter can ask for more, such as
+`contents: write` and `pages: write` for GitHub Pages. The variables a unit's build reads are in the
+job's `env:`, by name.
 
 The action declares the secrets it accepts, and gives them, with `GH_TOKEN`, only to its
 `Check what ships` and `Ship` steps' `env:`; nothing goes to `$GITHUB_ENV`:
@@ -362,11 +368,13 @@ the entry to add for a JSON5 or `package.json` config, and creates none.
 | `ship.yml missing`                                            | Write it (yes by default; `--yes` writes it). Not said when `via` is `local` |
 | `ship.yml does not ship with shiplane`                        | Replace it (no by default; never with `--yes` or unattended)                 |
 | `ship.yml pins shiplane@0.5.2, installed 0.6.0`               | Re-pin: the `uses:` line                                                     |
-| `ship.yml passes no EXPO_TOKEN, and apps/expo ships with eas` | Rewrite only `secrets:` and `permissions:` (`--yes` rewrites them)           |
+| `ship.yml passes no EXPO_TOKEN, and apps/expo ships with eas` | Add the missing secrets and `permissions:` (`--yes` adds them)               |
+| `ship.yml passes SENTRY_TOKEN, which no adapter needs`        | Stop passing it (no by default; never with `--yes` or unattended)            |
 
-The secrets check also says `ship.yml passes SENTRY_TOKEN, which no adapter needs` and
-`ship.yml passes every secret (inherit), not only FLY_API_TOKEN`. Its fix keeps the rest of the file
-as written.
+A secret only an app's own scripts read belongs under `secrets:` in its unit file: then it is
+needed, and never offered for removal. The secrets check also says
+`ship.yml passes every secret (inherit), not only FLY_API_TOKEN`. Its fixes keep the rest of the
+file as written.
 
 Pinned to the installed version and passing the secrets its adapters read, it prints one
 `✓ ship.yml` line. Source: `src/application/callerWorkflow.ts`.
