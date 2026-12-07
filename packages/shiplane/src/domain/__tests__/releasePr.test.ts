@@ -130,7 +130,7 @@ describe("the release pull request", () => {
   ];
 
   it("given three apps moving, when titled, then the title names each version", () => {
-    expect(releaseTitle(bumps)).toBe("chore(release): expo v0.2.0, api v0.0.2 and admin v0.1.1");
+    expect(releaseTitle(bumps)).toBe("chore(release): expo 0.2.0, api 0.0.2, admin 0.1.1");
   });
 
   it("given one app with one change, when titled, then the title is that app releasing its version", () => {
@@ -175,9 +175,41 @@ describe("the release pull request", () => {
     const title = releaseTitle(fleet, releaseOnly);
 
     expect(`${title} (#12345)`.length).toBeLessThanOrEqual(100);
-    expect(title).toMatch(
-      /^chore\(release\): web v2\.1\.0, api v2\.1\.0, mobile v2\.1\.0, .+ and \d+ more$/,
-    );
+    expect(title).toBe("chore(release): web 2.1.0, api 2.1.0, mobile 2.1.0 with 24 packages");
+  });
+
+  const unit = (app: string, to: string) => ({ app, from: "0.1.0", to, notes: [], movedWith: [] });
+  const isPackage = (app: string) =>
+    ["ui", "utils", "config"].includes(app) || app.startsWith("pkg-");
+
+  it.each([
+    ["one app", [unit("api", "1.4.0")], "chore(release): api 1.4.0"],
+    [
+      "apps only",
+      [unit("web", "2.1.0"), unit("api", "1.4.0")],
+      "chore(release): web 2.1.0, api 1.4.0",
+    ],
+    ["one package", [unit("ui", "1.2.0")], "chore(release): ui 1.2.0"],
+    [
+      "packages only",
+      [unit("ui", "1.2.0"), unit("utils", "1.0.1"), unit("config", "3.0.0")],
+      "chore(release): 3 packages",
+    ],
+    [
+      "an app and one package",
+      [unit("api", "1.4.0"), unit("ui", "1.2.0")],
+      "chore(release): api 1.4.0 with 1 package",
+    ],
+    [
+      "more apps than a header holds",
+      [
+        ...Array.from({ length: 9 }, (_, index) => unit(`storefront-region-${index}`, "10.20.30")),
+        ...Array.from({ length: 24 }, (_, index) => unit(`pkg-${index}`, "1.0.0")),
+      ],
+      "chore(release): 9 apps and 24 packages",
+    ],
+  ])("given %s, when titled, then the title reads as a person would say it", (_, units, title) => {
+    expect(releaseTitle(units, isPackage)).toBe(title);
   });
 
   it("given only internal packages moving, when titled, then the title says so", () => {

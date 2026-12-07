@@ -93,7 +93,7 @@ const opened = async () => {
   const commit = world.source.received.find((event) => event.type === "commit");
   const pr = world.host.received.find((event) => event.type === "pr");
   if (commit?.type !== "commit" || pr?.type !== "pr") throw new Error("no release PR opened");
-  return { commit, pr };
+  return { commit, pr, world };
 };
 
 /** Main after the release PR is squash merged as #42: each manifest moved from its old version to its new one. */
@@ -122,14 +122,13 @@ const tagged = async (world: ReturnType<typeof merged>) => {
 };
 
 describe("Feature: a release PR short enough to read", () => {
-  it("given a release of 27 units, when the release PR opens, then its title stays under 100 characters and names the apps first", async () => {
-    const { commit, pr } = await opened();
+  it("given a release of 27 units, when the release PR opens, then one PR opens, titled under 100 characters with the apps by version and the packages counted", async () => {
+    const { commit, pr, world } = await opened();
 
     expect(pr.title).toBe(commit.title);
+    expect(world.host.received.filter((event) => event.type === "pr")).toHaveLength(1);
     expect(`${pr.title} (#12345)`.length).toBeLessThanOrEqual(100);
-    expect(pr.title).toMatch(
-      /^chore\(release\): web v2\.1\.0, api v2\.1\.0, mobile v2\.1\.0, .+ and \d+ more$/,
-    );
+    expect(pr.title).toBe("chore(release): web 2.1.0, api 2.1.0, mobile 2.1.0 with 24 packages");
   });
 
   it("given a release of 27 units, when it is committed, then the commit keeps its hooks and its body is one line per unit, no changelog", async () => {
@@ -174,7 +173,10 @@ describe("Feature: a release PR short enough to read", () => {
 
   it("given a release-titled commit whose manifest did not move the unit, when tags are looked for, then that unit is not tagged, even when the subject names it", async () => {
     const every = units(TO);
-    const world = merged("chore(release): web v2.1.0, api v2.1.0 and 25 more (#42)", every);
+    const world = merged(
+      "chore(release): web 2.1.0, api 2.1.0, mobile 2.1.0 with 24 packages (#42)",
+      every,
+    );
     const unmoved = JSON.stringify({ version: "2.1.0" });
     world.source.seed({
       files: Object.fromEntries(

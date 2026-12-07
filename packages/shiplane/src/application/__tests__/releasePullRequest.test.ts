@@ -53,7 +53,7 @@ const setUp = ({ linked = true }: { linked?: boolean } = {}) => {
 };
 
 describe("opening the release pull request", () => {
-  it("given api and admin with changesets of their own, when the release opens, then each gets its own release PR from main", async () => {
+  it("given api and admin with changesets of their own, when the release opens, then one release PR from main versions both, holding nothing back", async () => {
     const { context, source, host, versioning, prompter } = setUp({ linked: false });
     prompter.answer(true);
 
@@ -66,29 +66,13 @@ describe("opening the release pull request", () => {
       host.received.flatMap((event) => (event.type === "pr" ? [[event.head, event.title]] : [])),
     ).toEqual([
       [
-        expect.stringMatching(/^shiplane\/release-2026-10-12-\d{4}-api$/),
-        "chore(api): release v0.0.2",
-      ],
-      [
-        expect.stringMatching(/^shiplane\/release-2026-10-12-\d{4}-admin$/),
-        "chore(admin): release v0.2.0",
+        expect.stringMatching(/^shiplane\/release-2026-10-12-\d{4}$/),
+        "chore(release): api 0.0.2, admin 0.2.0",
       ],
     ]);
-    expect(versioning.applied.map(({ held }) => held.map(({ id }) => id))).toEqual([
-      ["admin-history"],
-      ["plant-not-in-catalog"],
-    ]);
-    expect(source.received.map(({ type }) => type)).toEqual([
-      "branch",
-      "commit",
-      "push",
-      "switch",
-      "branch",
-      "commit",
-      "push",
-      "switch",
-    ]);
-    expect(prs).toHaveLength(2);
+    expect(versioning.applied.map(({ held }) => held.map(({ id }) => id))).toEqual([[]]);
+    expect(source.received.map(({ type }) => type)).toEqual(["branch", "commit", "push", "switch"]);
+    expect(prs).toHaveLength(1);
   });
 
   it("given four packages of one family, when the release opens, then the family is one release PR titled by its root", async () => {
