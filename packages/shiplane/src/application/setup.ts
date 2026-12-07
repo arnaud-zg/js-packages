@@ -6,7 +6,7 @@ import type { FolderView } from "../ports/delivery.port";
 import type { CustomPortKey } from "./customAdapter";
 import type { SetupContext } from "./setupContext";
 import type { FlowChoice, FlowPort, ModuleEntry } from "./setupFiles";
-import { moduleFor } from "../modules/suggest";
+import { moduleFor, suggestedFor } from "../modules/suggest";
 import { runner } from "./buildCommand";
 import { callerWrite, renovateWrite } from "./callerWorkflow";
 import { chooseEnvironments, needsEnvironments } from "./chooseEnvironments";
@@ -83,24 +83,6 @@ const APP_KINDS = [
 ] as const;
 
 type AppKind = (typeof APP_KINDS)[number]["value"];
-
-const CUSTOM_PORT_OF: Record<Exclude<AppKind, "skip">, CustomPortKey> = {
-  "server-hosting": "serverHosting",
-  "static-hosting": "staticHosting",
-  "mobile-distribution": "mobileDistribution",
-  "package-registry": "packageRegistry",
-};
-
-const MODULE_OF: Record<CustomPortKey, string> = {
-  sourceControl: "",
-  codeHost: "",
-  ciPipeline: "",
-  versioning: "",
-  serverHosting: "backendService",
-  staticHosting: "webApp",
-  mobileDistribution: "mobileApp",
-  packageRegistry: "publishedPackage",
-};
 
 /** Files of another CI service: with one of them, GitHub alone does not mean GitHub Actions. */
 const OTHER_CI = [
@@ -460,7 +442,7 @@ const placeFolder = async (
     const environments = guess?.adapter === adapter ? guess.detection?.environments : undefined;
     return { folder, module: place(adapter), options, environments };
   }
-  const port = CUSTOM_PORT_OF[kind];
+  const { factory, port } = suggestedFor(kind);
   const name = await askName(
     context,
     port,
@@ -471,7 +453,7 @@ const placeFolder = async (
   if (name === null) return null;
   const module = kebab(name);
   state.entries.push({
-    factory: MODULE_OF[port],
+    factory,
     port,
     adapter: name,
     name: module,
