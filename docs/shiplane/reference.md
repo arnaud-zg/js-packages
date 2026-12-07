@@ -143,11 +143,11 @@ happens before every build passed. It runs after the sign-in and env checks, wit
   another wrote.
 - **A build that changes tracked files** stops the run: they would join the release PR.
 - **Before the first question**, the Node.js on PATH is checked against every range the root, each
-  unit that builds and their direct dependencies ask of it. When it misses one, the release builds
-  with the newest installed version that meets them all, from where nvm, fnm, volta, mise, asdf or n
-  keep theirs (folders in `runtime` first), without a word. It never installs one: with none
-  installed that fits, the run stops there with an error, naming what needs which version. A version
-  or range it cannot read prints a warning and the release goes on.
+  unit that builds and their direct dependencies ask of it. When it misses one, or its version
+  cannot be read, the release builds with the newest installed version that meets them all, from
+  where nvm, fnm, volta, mise, asdf or n keep theirs (folders in `runtime` first), without a word. A
+  range it cannot read counts as met. It never installs one: when a version that misses is read and
+  none installed fits, the run stops there with an error, naming what needs which version.
 - `ship`, `promote` and test versions are unchanged.
 
 Source: `src/application/buildBeforeRelease.ts`.
