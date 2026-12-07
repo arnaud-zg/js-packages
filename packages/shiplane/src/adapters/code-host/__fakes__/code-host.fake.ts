@@ -185,28 +185,55 @@ export class CodeHostFake implements CodeHostPort {
     return this;
   }
 
+  /** Each deploy record opened, by id: in progress until it is finished. */
+  private readonly open = new Map<string, { ref: string; environment: Environment; at: Deploy }>();
+
+  startDeployment = ({ ref, environment }: { ref: string; environment: Environment }) => {
+    if (this.recordError) return Promise.reject(this.recordError);
+    const at: Deploy = { title: `Deploy ${ref} to ${environment}`, state: "running" };
+    this.state.deployments.push(at);
+    const id = `deploy-${this.open.size + 1}`;
+    this.open.set(id, { ref, environment, at });
+    return Promise.resolve(id);
+  };
+
+  /** Records a stopped run left in progress, as `closeAbandonedDeployments` finds them. */
+  private abandoned: { ref: string; environment: Environment }[] = [];
+
+  /** Seeds records a stopped run left in progress, each closed by the next ship. */
+  leaveInProgress(...records: { ref: string; environment: Environment }[]) {
+    this.abandoned.push(...records);
+    return this;
+  }
+
+  closeAbandonedDeployments = () => {
+    const closed = this.abandoned;
+    this.abandoned = [];
+    closed.forEach(({ ref, environment }) =>
+      this.received.push({ type: "record-failure", ref, environment }),
+    );
+    return Promise.resolve(closed);
+  };
+
   /** A success is received as `record`, a failure as `record-failure`; `logUrl` only when given. */
-  recordDeployment = ({
-    ref,
-    environment,
+  finishDeployment = ({
+    id,
     outcome,
     logUrl,
   }: {
-    ref: string;
-    environment: Environment;
+    id: string;
     outcome: DeployOutcome;
     logUrl?: string;
   }) => {
-    if (this.recordError) return Promise.reject(this.recordError);
+    const opened = this.open.get(id);
+    if (!opened) return Promise.reject(new Error(`no deploy record ${id}`));
+    const { ref, environment, at } = opened;
+    at.state = outcome === "success" ? "done" : "none";
     this.received.push({
       type: outcome === "success" ? "record" : "record-failure",
       ref,
       environment,
       ...(logUrl ? { logUrl } : {}),
-    });
-    this.state.deployments.push({
-      title: `Deploy ${ref} to ${environment}`,
-      state: outcome === "success" ? "done" : "none",
     });
     return Promise.resolve();
   };

@@ -146,6 +146,18 @@ describe("Feature: a branch release for testers", () => {
     });
   });
 
+  it("given a test release on the ship job on Actions, which GitHub records, when it is out, then shiplane adds no second record", async () => {
+    // given
+    const world = setUp();
+    world.ci.seed({ recordsThisRun: true });
+
+    // when
+    await branchRelease(world.context, { onDefault: "release" });
+
+    // then
+    expect(world.host.received).not.toContainEqual(expect.objectContaining({ type: "record" }));
+  });
+
   it("given a package published under another name, when its branch release is out, then testers are told to install that name", async () => {
     // given
     const world = setUp();

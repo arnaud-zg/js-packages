@@ -119,6 +119,17 @@ describe("publishing a package to npm under next, then latest", () => {
     });
   });
 
+  it("given the ship job on Actions, which GitHub records, when it publishes, then shiplane adds no second record", async () => {
+    const { context, shell, prompter, host, ci } = setUp();
+    ci.seed({ recordsThisRun: true });
+    shell.seed("npm view @acme/context-budget@0.2.0 version", notOnRegistry);
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(host.received).not.toContainEqual(expect.objectContaining({ type: "record" }));
+  });
+
   it("given the code host refuses the record, when it publishes, then the ship still succeeds and says so", async () => {
     const { context, shell, prompter, host, output } = setUp();
     host.failRecord(new Error("HTTP 403: Resource not accessible"));

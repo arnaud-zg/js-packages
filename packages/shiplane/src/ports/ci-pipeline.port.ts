@@ -81,6 +81,11 @@ export interface CiPipelinePort {
   watchLine?: (run: PipelineRun) => string;
   /** The page of the run this process is part of; undefined off the pipeline, or when unset. */
   runUrl?: () => string | undefined;
+  /**
+   * True inside a pipeline job that records its own deployment, as GitHub Actions does for a job
+   * that names its environment: a record only people read is then not made a second time.
+   */
+  recordsThisRun?: () => boolean;
   /** The command a dry run prints for a dispatch, as a person would type it. */
   dispatchLine?: (workflow: string, ref: string, inputs: Record<string, string>) => string;
   /**

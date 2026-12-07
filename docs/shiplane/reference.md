@@ -325,11 +325,9 @@ With packages, a name that is no environment publishes them: `latest` the releas
 as `shiplane test-release <name> <units>`. The caller lists the names as choices and allows
 `contents: write` and `id-token: write`. `ref` is then ignored: the run publishes the ref it is on,
 so the environment's branch rule holds. `dry-run: true` shows what would ship and records no
-deployment. The job names the environment, with `deployment: false`, so `doctor --ci` reads the
-secrets kept there while shiplane alone records each deploy. GitHub fails such a job when the
-environment has custom deployment protection rules; required reviewers and branch rules still apply.
-A `ship.yml` written before still lets GitHub record each run too, under the branch it ran on: set
-`deployment: false` there to keep one record per ship.
+deployment: the job still names the environment, with `deployment: false`, so `doctor --ci` reads
+the secrets kept there. GitHub fails such a job when the environment has custom deployment
+protection rules; required reviewers and branch rules still apply.
 
 `doctor --ci` stops at the first problem and prints this section's link. Source:
 `src/application/doctorCi.ts`, `src/application/shipSteps.ts`.
@@ -362,6 +360,9 @@ It passes, by name, only the secrets the configured adapters and apps read (thei
 `pull-requests: write` when `features` holds `releaseComments`. An adapter can ask for more, such as
 `contents: write` and `pages: write` for GitHub Pages. The variables a unit's build reads are in the
 job's `env:`, by name.
+
+Its `Ship` step sets `SHIPLANE_DEPLOYMENT_RECORDED=true`: GitHub records the job as a deployment, so
+shiplane adds no record for an npm package. An app still gets shiplane's own, which names its tag.
 
 The action declares the secrets it accepts, and gives them, with `GH_TOKEN`, only to its
 `Check what ships` and `Ship` steps' `env:`; nothing goes to `$GITHUB_ENV`:

@@ -216,14 +216,14 @@ const reoffered = (text: string, content: string) => {
   return line ? text.replace(OPTIONS, (_line, indent: string) => `${indent}${line}`) : text;
 };
 
-/** `text` binding its job to the environment on every run, a dry run too. */
+/** `text` binding its job to the environment on a dry run too, recording no deployment then. */
 const unhidden = (text: string) =>
   text.replace(HIDING, (_found, indent: string) =>
     [
-      `${indent}# For its secrets and rules: shiplane records each deploy, so GitHub records none.`,
+      `${indent}# A dry run reads the environment's secrets and records no deployment.`,
       `${indent}environment:`,
       `${indent}  name: \${{ inputs.environment }}`,
-      `${indent}  deployment: false`,
+      `${indent}  deployment: \${{ !inputs.dry-run }}`,
     ].join("\n"),
   );
 

@@ -183,10 +183,10 @@ describe("Feature: doctor checks the workflow a repository ships from", () => {
         "  ship:\n",
         [
           "  ship:",
-          "    # For its secrets and rules: shiplane records each deploy, so GitHub records none.",
+          "    # A dry run reads the environment's secrets and records no deployment.",
           "    environment:",
           "      name: ${{ inputs.environment }}",
-          "      deployment: false",
+          "      deployment: ${{ !inputs.dry-run }}",
           "",
         ].join("\n"),
       ),
