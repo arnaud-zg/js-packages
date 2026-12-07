@@ -95,21 +95,36 @@ const table = (head: string[], rows: string[][]) =>
 const summaryFile = (context: ReleaseContext) =>
   context.options.ci ? context.shell.env("GITHUB_STEP_SUMMARY") : undefined;
 
+/** Adds a titled table to the run page, when the runner has one. */
+const writeSection = (context: ReleaseContext, title: string, head: string[], rows: string[][]) => {
+  const file = summaryFile(context);
+  if (file)
+    context.files.append(
+      file,
+      `### ${title}
+
+${table(head, rows)}
+
+`,
+    );
+};
+
 /** On a runner's run page: each unit about to ship, in release order, and where it stands. */
 export const writePlan = async (
   context: ReleaseContext,
   environment: Environment,
   units: ReadonlySet<string>,
 ) => {
-  const file = summaryFile(context);
-  if (!file) return;
+  if (!summaryFile(context)) return;
   const status = await readStatus(context, environment);
   const rows = status.units
     .filter(({ unit }) => units.has(unit))
     .map(({ unit, target, version, hint }) => [unit, target, version, hint]);
-  context.files.append(
-    file,
-    `### Ship to ${environment}\n\n${table(["Unit", "Target", "Version", "Where it stands"], rows)}\n\n`,
+  writeSection(
+    context,
+    `Ship to ${environment}`,
+    ["Unit", "Target", "Version", "Where it stands"],
+    rows,
   );
 };
 
@@ -128,11 +143,9 @@ export const writeTestPlan = (
     dryRun = false,
   }: { channel: string; packages: readonly TestRow[]; dryRun?: boolean },
 ) => {
-  const file = summaryFile(context);
-  if (!file) return;
   const rows = packages.map(({ name, version }) => [name, version]);
-  const title = `### Ship to ${channel}${dryRun ? " (dry run)" : ""}: ${plural(packages.length, "package")}`;
-  context.files.append(file, `${title}\n\n${table(["Package", "Version"], rows)}\n\n`);
+  const title = `Ship to ${channel}${dryRun ? " (dry run)" : ""}: ${plural(packages.length, "package")}`;
+  writeSection(context, title, ["Package", "Version"], rows);
 };
 
 /** On a runner's run page: how each package of a test release went. */
@@ -140,16 +153,12 @@ export const writeTestResult = (
   context: ReleaseContext,
   results: readonly (TestRow & { outcome: Outcome })[],
 ) => {
-  const file = summaryFile(context);
-  if (!file) return;
   const rows = results.map(({ name, version, outcome }) => [name, version, outcome]);
-  context.files.append(file, `### Result\n\n${table(["Package", "Version", "Result"], rows)}\n\n`);
+  writeSection(context, "Result", ["Package", "Version", "Result"], rows);
 };
 
 /** On a runner's run page: how each unit's prepare and ship went. */
 export const writeResult = (context: ReleaseContext, outcomes: Outcomes) => {
-  const file = summaryFile(context);
-  if (!file) return;
   const rows = [...outcomes].map(([unit, { prepare, ship }]) => [unit, prepare, ship]);
-  context.files.append(file, `### Result\n\n${table(["Unit", "Prepare", "Ship"], rows)}\n\n`);
+  writeSection(context, "Result", ["Unit", "Prepare", "Ship"], rows);
 };

@@ -25,7 +25,6 @@ import { readManifest } from "./manifest";
 import { MANIFEST } from "./readScope";
 import { signIn, signInsOf } from "./requirements";
 import { paint, reasonOf } from "./say";
-import { preparing } from "./ship";
 import { writeTestPlan, writeTestResult } from "./shipSteps";
 import { runSteps } from "./steps";
 import { decideContext, entry, isRegistry, runHere, shipPlanOf, unitTarget } from "./targets";
@@ -176,8 +175,7 @@ const publishingOf = (
   const { jobs } = shipPlanOf(context, target.module, input);
   const tagged = `${name}@${candidate.version}`;
   // What publishes is built from this commit, never a dist left from before.
-  const prepare =
-    preparing(context, unit, tagged) ?? buildingIfNeeded(context, { unit, tag: tagged, jobs });
+  const prepare = buildingIfNeeded(context, { unit, tag: tagged, jobs });
   const steps = [
     ...(prepare ? [prepare] : []),
     ...jobs.map((job) => ({

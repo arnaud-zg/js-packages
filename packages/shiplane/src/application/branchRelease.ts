@@ -12,7 +12,7 @@ import { appsOnBranch, deployOnBranch } from "./deployOnBranch";
 import { publishRoute } from "./publishRoute";
 import { releaseToEntry } from "./releaseToEntry";
 import { fail, paint, reasonOf } from "./say";
-import { runSteps } from "./steps";
+import { pullDefault, runSteps } from "./steps";
 import { isRegistry } from "./targets";
 import { watchRuns } from "./watchRuns";
 
@@ -102,13 +102,9 @@ const switchAndRelease = async (
   { defaultBranch }: Here,
   via: DeployPath | undefined,
 ) => {
-  const { sourceControl } = context.services;
-  const pulled = await runSteps(context, [
-    { label: `switch to ${defaultBranch}`, run: () => sourceControl.switchTo(defaultBranch) },
-    { label: `pull ${defaultBranch}`, run: () => sourceControl.pull() },
-  ]);
+  const pulled = await pullDefault(context, defaultBranch);
   if (!pulled) return false;
-  return releaseToEntry({ ...context, release: await context.load() }, { via });
+  return releaseToEntry(pulled, { via });
 };
 
 /** What the test version publishes on the channel; null, said, when its registry cannot say. */

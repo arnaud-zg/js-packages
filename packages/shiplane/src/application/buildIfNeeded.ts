@@ -4,6 +4,7 @@ import type { ReleaseUnit } from "../domain/unit";
 import type { Job } from "../ports/delivery.port";
 import type { ReleaseContext } from "./context";
 import type { PackageJson } from "./manifest";
+import { prepareLine } from "../domain/prepare";
 import { buildCommandOf } from "./buildCommand";
 import { readManifest } from "./manifest";
 import { paint } from "./say";
@@ -169,13 +170,36 @@ export const neededBuild = (context: ReleaseContext, unit: ReleaseUnit, jobs: re
 };
 
 /**
- * Builds a unit when its build is missing or older than its sources, the workspace packages it uses
- * first, as a step run right before its jobs; null when nothing needs one.
+ * The unit's `prepare` from the config, as a step run from the root before the unit ships or
+ * publishes from this machine; null when the config has none.
+ */
+const preparing = (
+  { release, shell }: ReleaseContext,
+  unit: { name: string; dir: string },
+  tag: string,
+) => {
+  if (release.prepare === undefined) return null;
+  const line = prepareLine(release.prepare, unit);
+  return {
+    label: `prepare ${tag}: ${line}`,
+    run: async () => {
+      const status = await shell.attach("sh", ["-c", line], { cwd: release.root });
+      if (status !== 0) throw new Error(`${line} exited with ${status}`);
+    },
+  };
+};
+
+/**
+ * The unit's `prepare` when the config has one, else builds it when its build is missing or older
+ * than its sources, the workspace packages it uses first, as a step run right before its jobs;
+ * null when nothing needs one.
  */
 export const buildingIfNeeded = (
   context: ReleaseContext,
   { unit, tag, jobs }: { unit: ReleaseUnit; tag: string; jobs: readonly Job[] },
 ) => {
+  const prepare = preparing(context, unit, tag);
+  if (prepare) return prepare;
   if (neededBuild(context, unit, jobs) === null) return null;
   return {
     label: `build ${tag} if needed`,

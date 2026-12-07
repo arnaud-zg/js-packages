@@ -6,7 +6,6 @@ import { buildingIfNeeded } from "./buildIfNeeded";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
 import { signIn, signInsOf } from "./requirements";
 import { confirm, listed, paint } from "./say";
-import { preparing } from "./ship";
 import { runSteps } from "./steps";
 import { isRegistry, moduleOf, runHere, shipPlanOf, unitTarget } from "./targets";
 
@@ -65,7 +64,7 @@ export const deployOnBranch = async (
     const version = branchVersion({ current: unit.version, branch: here.branch, sha: here.head });
     const tag = `${unit.name}@${version}`;
     const { jobs } = shipPlanOf(context, target.module, { ...target.input, tag });
-    const prepare = preparing(context, unit, tag) ?? buildingIfNeeded(context, { unit, tag, jobs });
+    const prepare = buildingIfNeeded(context, { unit, tag, jobs });
     return [
       ...(prepare ? [prepare] : []),
       ...jobs.map((job) => ({

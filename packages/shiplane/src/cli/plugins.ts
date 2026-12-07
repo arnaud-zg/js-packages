@@ -11,8 +11,8 @@ import { localEntries, localsIn, YAML_CONFIG_FILES } from "../adapters/config/ya
 import { shellServerHosting } from "../adapters/server-hosting/shell-server-hosting.adapter";
 import { isCatalogEntry } from "../application/config/catalog";
 import { isRecord } from "../application/config/values";
-import { PackageJsonSchema } from "../application/manifest";
 import { catalog as ownCatalog } from "../modules/catalog";
+import { manifestAt } from "./installed";
 
 /** A plugin's own word on what setup may offer: `"shiplane": { "adapters": ["flyServerHosting"] }`. */
 const PluginManifestSchema = z.object({
@@ -21,24 +21,35 @@ const PluginManifestSchema = z.object({
 
 const readJson = (file: string): unknown => JSON.parse(fs.readFileSync(file, "utf8"));
 
+/** The packages the repository at `root` depends on, and a require resolving them from there. */
+const dependenciesAt = (root: string) => {
+  const manifest = manifestAt(root);
+  const names = Object.keys({ ...manifest?.dependencies, ...manifest?.devDependencies });
+  return { names, require: createRequire(path.join(root, "package.json")) };
+};
+
+/** A dependency's own `shiplane` key; undefined when it has none, or its package.json does not read. */
+const shiplaneKeyOf = (require: NodeJS.Require, name: string) => {
+  try {
+    return PluginManifestSchema.safeParse(readJson(require.resolve(`${name}/package.json`))).data
+      ?.shiplane;
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * The delivery adapters setup can offer: the built-in shell adapter, then each one a plugin this
  * repository depends on names in its package.json. A plugin that does not load is skipped.
  */
 export const installedAdapters = async (root: string): Promise<AnyDeliveryAdapter[]> => {
-  const manifestFile = path.join(root, "package.json");
-  if (!fs.existsSync(manifestFile)) return [shellServerHosting()];
-  const manifest = PackageJsonSchema.safeParse(readJson(manifestFile)).data;
-  const names = Object.keys({ ...manifest?.dependencies, ...manifest?.devDependencies });
-  const require = createRequire(manifestFile);
+  if (!fs.existsSync(path.join(root, "package.json"))) return [shellServerHosting()];
+  const { names, require } = dependenciesAt(root);
   const found = await Promise.all(
     names.map(async (name): Promise<AnyDeliveryAdapter[]> => {
+      const factories = shiplaneKeyOf(require, name)?.adapters ?? [];
+      if (factories.length === 0) return [];
       try {
-        const own = PluginManifestSchema.safeParse(
-          readJson(require.resolve(`${name}/package.json`)),
-        );
-        const factories = own.data?.shiplane?.adapters ?? [];
-        if (factories.length === 0) return [];
         const loaded: unknown = await import(pathToFileURL(require.resolve(name)).href);
         if (!isRecord(loaded)) return [];
         return factories.flatMap((factory) => {
@@ -71,23 +82,8 @@ const FIRST_PARTY = [
  * A plugin that does not load, or exports no catalog, adds nothing.
  */
 export const installedCatalog = async (root: string): Promise<CatalogEntry[]> => {
-  const manifestFile = path.join(root, "package.json");
-  const manifest = fs.existsSync(manifestFile)
-    ? PackageJsonSchema.safeParse(readJson(manifestFile)).data
-    : undefined;
-  const require = createRequire(manifestFile);
-  const declared = Object.keys({ ...manifest?.dependencies, ...manifest?.devDependencies }).filter(
-    (name) => {
-      try {
-        const own = PluginManifestSchema.safeParse(
-          readJson(require.resolve(`${name}/package.json`)),
-        );
-        return own.data?.shiplane !== undefined;
-      } catch {
-        return false;
-      }
-    },
-  );
+  const { names: dependencies, require } = dependenciesAt(root);
+  const declared = dependencies.filter((name) => shiplaneKeyOf(require, name) !== undefined);
   const names = [...new Set([...FIRST_PARTY, ...declared])];
   const found = await Promise.all(
     names.map(async (name): Promise<CatalogEntry[]> => {

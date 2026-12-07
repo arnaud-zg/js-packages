@@ -23,7 +23,7 @@ export interface Suggested {
   port: string;
 }
 
-const SUGGESTED: Record<AnyDeliveryAdapter["capability"], Suggested> = {
+const SUGGESTED = {
   "server-hosting": { kind: "backend-service", factory: "backendService", port: "serverHosting" },
   "static-hosting": { kind: "web-app", factory: "webApp", port: "staticHosting" },
   "mobile-distribution": {
@@ -36,7 +36,11 @@ const SUGGESTED: Record<AnyDeliveryAdapter["capability"], Suggested> = {
     factory: "publishedPackage",
     port: "packageRegistry",
   },
-};
+} as const satisfies Record<AnyDeliveryAdapter["capability"], Suggested>;
+
+/** The module a capability suggests, its port named exactly. */
+export const suggestedFor = <K extends AnyDeliveryAdapter["capability"]>(capability: K) =>
+  SUGGESTED[capability];
 
 export const suggestedModule = (adapter: AnyDeliveryAdapter): Suggested =>
   SUGGESTED[adapter.capability];

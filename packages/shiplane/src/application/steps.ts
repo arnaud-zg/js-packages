@@ -151,3 +151,57 @@ export const openPrStep = (
     },
   };
 };
+
+interface PrPlan {
+  branch: string;
+  from: string;
+  label: string;
+  work: readonly Step[];
+  title: string;
+  body: string;
+}
+
+/**
+ * Branches from `from`, runs `work` there, pushes the branch, opens its pull request and goes
+ * back to `from`. The pull request, or null when a step failed and the run was undone.
+ */
+export const openPrSteps = async (
+  context: ReleaseContext,
+  { branch, from, label, work, title, body }: PrPlan,
+): Promise<OpenPr | null> => {
+  const { codeHost, sourceControl } = context.services;
+  const { prLabels } = context.release;
+  const created: { pr?: OpenPr } = {};
+  const done = await runSteps(context, [
+    branchStep(context, { branch, from }),
+    ...work,
+    pushStep(context, branch),
+    openPrStep(context, label, async () => {
+      created.pr = await codeHost.createPr({
+        base: from,
+        head: branch,
+        title,
+        body,
+        ...(prLabels ? { labels: prLabels } : {}),
+      });
+      return created.pr;
+    }),
+    { label: `back to ${from}`, run: () => sourceControl.switchTo(from) },
+  ]);
+  return done && created.pr ? created.pr : null;
+};
+
+/** Switches to the default branch and pulls it: the release read again there, null when a step failed. */
+export const pullDefault = async (
+  context: ReleaseContext,
+  from?: string,
+): Promise<ReleaseContext | null> => {
+  const { sourceControl } = context.services;
+  const branch = from ?? (await sourceControl.defaultBranch());
+  const pulled = await runSteps(context, [
+    { label: `switch to ${branch}`, run: () => sourceControl.switchTo(branch) },
+    { label: `pull ${branch}`, run: () => sourceControl.pull() },
+  ]);
+  if (!pulled) return null;
+  return { ...context, release: await context.load() };
+};
