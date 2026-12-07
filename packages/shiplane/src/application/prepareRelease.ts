@@ -53,18 +53,11 @@ const contributionsOf = async (
   scope: ReadonlySet<string>,
   bumps: readonly AppBump[],
   along: readonly Companion[],
-  known: Readonly<Record<string, VersionContribution>> = {},
 ) => {
   const at = await checkout(context);
   const contributions: Record<string, VersionContribution> = {};
   const covered = (name: string) => scope.has(name) || along.some(({ app }) => app === name);
   for (const unit of context.release.units.filter(({ name }) => covered(name))) {
-    // Already answered for the whole release: one release PR of several never asks twice.
-    const answered = known[unit.name];
-    if (answered) {
-      contributions[unit.name] = answered;
-      continue;
-    }
     const target = unitTarget(context, { unit, environment: entry(context), ...at });
     const version = target?.module.version?.bind(target.module);
     if (!target || !version) continue;
@@ -91,7 +84,6 @@ const contributionsOf = async (
 export const prepareRelease = async (
   context: ReleaseContext,
   scope: ReadonlySet<string>,
-  known: Readonly<Record<string, VersionContribution>> = {},
   forced?: ForcedVersion,
 ): Promise<Prepared> => {
   const { release, services } = context;
@@ -113,7 +105,6 @@ export const prepareRelease = async (
     scope,
     appBumps(picked, dependencies, refs),
     draggedUnits(picked, dependencies, refs, scope),
-    known,
   );
   const added = [
     ...own,

@@ -53,7 +53,7 @@ const setUp = ({ linked = true }: { linked?: boolean } = {}) => {
 };
 
 describe("opening the release pull request", () => {
-  it("given api and admin with changesets of their own, when the release opens, then each gets its own release PR from main", async () => {
+  it("given api and admin with changesets of their own, when the release opens, then one release PR from main versions both, holding nothing back", async () => {
     const { context, source, host, versioning, prompter } = setUp({ linked: false });
     prompter.answer(true);
 
@@ -66,29 +66,13 @@ describe("opening the release pull request", () => {
       host.received.flatMap((event) => (event.type === "pr" ? [[event.head, event.title]] : [])),
     ).toEqual([
       [
-        expect.stringMatching(/^shiplane\/release-2026-10-12-\d{4}-api$/),
-        "chore(api): release v0.0.2",
-      ],
-      [
-        expect.stringMatching(/^shiplane\/release-2026-10-12-\d{4}-admin$/),
-        "chore(admin): release v0.2.0",
+        expect.stringMatching(/^shiplane\/release-2026-10-12-\d{4}$/),
+        "chore(release): api 0.0.2, admin 0.2.0",
       ],
     ]);
-    expect(versioning.applied.map(({ held }) => held.map(({ id }) => id))).toEqual([
-      ["admin-history"],
-      ["plant-not-in-catalog"],
-    ]);
-    expect(source.received.map(({ type }) => type)).toEqual([
-      "branch",
-      "commit",
-      "push",
-      "switch",
-      "branch",
-      "commit",
-      "push",
-      "switch",
-    ]);
-    expect(prs).toHaveLength(2);
+    expect(versioning.applied.map(({ held }) => held.map(({ id }) => id))).toEqual([[]]);
+    expect(source.received.map(({ type }) => type)).toEqual(["branch", "commit", "push", "switch"]);
+    expect(prs).toHaveLength(1);
   });
 
   it("given four packages of one family, when the release opens, then the family is one release PR titled by its root", async () => {
@@ -123,7 +107,7 @@ describe("opening the release pull request", () => {
 
     expect(
       world.host.received.flatMap((event) => (event.type === "pr" ? [event.title] : [])),
-    ).toEqual(["chore(kit): release v1.1.0"]);
+    ).toEqual(["chore(release): kit 1.1.0, kit-cli 1.1.0, kit-react 1.1.0, kit-vue 1.1.0"]);
   });
 
   it("given changesets for api and admin, when the release opens, then both are versioned on one branch with one PR saying what each ships", async () => {
@@ -147,7 +131,7 @@ describe("opening the release pull request", () => {
         type: "pr",
         base: "main",
         head: expect.stringMatching(/^shiplane\/release-2026-10-12-\d{4}$/),
-        title: "chore(release): api v0.0.2 and admin v0.2.0",
+        title: "chore(release): api 0.0.2, admin 0.2.0",
       }),
     ]);
     expect(prs?.map(({ number }) => number)).toEqual([1800]);
@@ -192,7 +176,7 @@ describe("opening the release pull request", () => {
 
     expect(source.received.filter(({ type }) => type === "commit")).toEqual([
       expect.objectContaining({
-        title: "chore(release): api v0.0.2 and admin v0.2.0",
+        title: "chore(release): api 0.0.2, admin 0.2.0",
         files: changed,
       }),
     ]);
@@ -218,7 +202,7 @@ describe("opening the release pull request", () => {
     await openReleasePr(context, await prepareRelease(context, new Set(["api"])));
 
     expect(host.received).toEqual([
-      expect.objectContaining({ type: "pr", title: "chore(api): release v0.0.2" }),
+      expect.objectContaining({ type: "pr", title: "chore(release): api 0.0.2" }),
     ]);
   });
 
@@ -403,17 +387,16 @@ describe("the release commit's hooks", () => {
     return world;
   };
 
-  it("given four apps one changeset ties together, when their names overflow one header, then their one PR names them all and its commit skips the hooks", async () => {
+  it("given four apps one changeset ties together, when their names overflow one header, then their one PR counts them and its commit keeps the hooks", async () => {
     const { context, host, source, prompter } = setUpMany();
     prompter.answer("minor");
 
     await openReleasePr(context, await prepareRelease(context, new Set(NAMES)));
 
-    const title =
-      "chore(release): customer-billing-gateway v1.1.0, partner-onboarding-portal v1.1.0, warehouse-inventory-sync v1.1.0 and support-ticket-dashboard v1.1.0";
+    const title = "chore(release): 4 apps";
     expect(host.received).toEqual([expect.objectContaining({ type: "pr", title })]);
     expect(source.received.filter(({ type }) => type === "commit")).toEqual([
-      expect.objectContaining({ title, skipHooks: true }),
+      expect.not.objectContaining({ skipHooks: true }),
     ]);
   });
 

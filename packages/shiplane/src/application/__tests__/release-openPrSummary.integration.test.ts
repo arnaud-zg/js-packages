@@ -84,7 +84,7 @@ describe("seeing what a release will do before anything is written", () => {
     ]);
   });
 
-  it("given api and admin picked, when the person dry-runs the release, then the steps open one release PR per app, each named", async () => {
+  it("given api and admin picked, when the person dry-runs the release, then the steps open one release PR for both", async () => {
     const { context, output, prompter } = setUp();
     prompter.answer(false);
 
@@ -99,11 +99,7 @@ describe("seeing what a release will do before anything is written", () => {
       "  admin          0.1.0 → 0.2.0       ↑ ship  fake",
       "",
       "  Steps",
-      [
-        "  1. Open 2 release PRs from main, one per app, then wait for you to squash merge each:",
-        "       chore(api): release v0.0.2",
-        "       chore(admin): release v0.2.0",
-      ].join("\n"),
+      "  1. Open the release PR, then wait for you to squash merge it",
       "  2. Tag each version and publish its release notes",
       "",
       "Nothing ran.",
@@ -351,7 +347,7 @@ describe("opening a release PR only from an up-to-date default branch", () => {
 });
 
 describe("opening a release PR", () => {
-  it("given a single app, when its release PR opens, then the person sees each step in order and the commit carries its release notes", async () => {
+  it("given a single app, when its release PR opens, then the person sees each step in order and the commit body carries its version move", async () => {
     const { context, source, progress, prompter } = setUp();
     prompter.answer("patch");
 
@@ -361,7 +357,7 @@ describe("opening a release PR", () => {
       [
         "branch shiplane/release-2026-10-12-1100 from main",
         "versions and changelogs",
-        'commit "chore(api): release v0.0.2"',
+        'commit "chore(release): api 0.0.2"',
         "push shiplane/release-2026-10-12-1100",
         "open the release pull request",
         "back to main",
@@ -370,8 +366,8 @@ describe("opening a release PR", () => {
     expect(source.received).toContainEqual({
       type: "commit",
       files: ["apps/api/package.json"],
-      title: "chore(api): release v0.0.2",
-      body: "api 0.0.2\n- A search with no result shows an empty page, not an error.",
+      title: "chore(release): api 0.0.2",
+      body: "api 0.0.1 -> 0.0.2",
     });
   });
 
@@ -398,50 +394,6 @@ describe("opening a release PR", () => {
 
     const [pr] = host.received;
     expect(pr?.type === "pr" && pr.body.startsWith("## 🎯 What & why")).toBe(true);
-  });
-
-  it("given two release PR groups, when the release plans them, then each gets its own plan and every changeset file is as it was", async () => {
-    const world = setUp();
-    const { context, versioning, prompter } = world;
-    // Like changesets, each plan rewrites the shared changeset files and puts them back after.
-    const files = new Map(pendingOf([SEARCH, HISTORY]).map(({ id, text }) => [id, text]));
-    const before = new Map(files);
-    const answer = versioning.plan;
-    versioning.plan = async (added, held, ceiling) => {
-      const originals = new Map(files);
-      files.forEach((_text, id) => files.set(id, "rewritten by a plan"));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      try {
-        return await answer(added, held, ceiling);
-      } finally {
-        originals.forEach((text, id) => files.set(id, text));
-      }
-    };
-    prompter.answer(true);
-
-    const prs = await openReleasePr(
-      context,
-      await prepareRelease(context, new Set(["api", "admin"])),
-    );
-
-    expect(prs).toHaveLength(2);
-    expect(files).toEqual(before);
-  });
-
-  it("given two release PRs and the second cannot be pushed, when the release stops, then the person is told the first stays open", async () => {
-    const { context, source, output, prompter } = setUp();
-    source.failAt("push", 2, new Error("rejected"));
-    prompter.answer(true);
-
-    const prs = await openReleasePr(
-      context,
-      await prepareRelease(context, new Set(["api", "admin"])),
-    );
-
-    expect(prs).toBeNull();
-    expect(output.lines.at(-1)).toBe(
-      "  #1800 stay open: merge them, then run shiplane for the rest.",
-    );
   });
 
   it("given a single release PR that cannot be pushed, when the release stops, then no PR is said to stay open", async () => {

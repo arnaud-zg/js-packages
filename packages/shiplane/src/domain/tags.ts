@@ -61,6 +61,11 @@ export interface TagCandidate {
   commit: { sha: string; subject: string };
   /** No version of the unit was ever tagged: the commit that added it brings its first release. */
   first?: boolean;
+  /**
+   * Whether the commit's own change to the unit's manifest moved it to this version, read before and
+   * after; absent when the manifests could not be read.
+   */
+  moved?: boolean;
 }
 
 /**
@@ -112,7 +117,7 @@ const familyRelease = (app: string, subject: string) => {
 };
 
 // Older titles named versions without the v ("chore(release): api 0.0.3 brings ..."): both count.
-export const cameWithRelease = ({ app, version, commit }: TagCandidate) => {
+const namedInSubject = ({ app, version, commit }: TagCandidate) => {
   const exact = `${literal(version)}(?![\\w.])`;
   return (
     new RegExp(`^chore\\(${literal(app)}\\): release v${exact}`).test(commit.subject) ||
@@ -129,6 +134,15 @@ export const cameWithRelease = ({ app, version, commit }: TagCandidate) => {
         inFamily(app, version, commit.subject)))
   );
 };
+
+/**
+ * A release commit brought the version when its own manifest change moved the unit there: exact,
+ * whatever its title names or counts. Without the manifests, the title is read as before.
+ */
+export const cameWithRelease = (candidate: TagCandidate) =>
+  candidate.moved === undefined
+    ? namedInSubject(candidate)
+    : candidate.moved && isReleaseSubject(candidate.commit.subject);
 
 /** The tags and release notes still missing for the versions releases brought. */
 export const releaseTags = (
