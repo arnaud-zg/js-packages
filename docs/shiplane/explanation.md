@@ -75,12 +75,12 @@ there instead.
 
 On GitHub Actions, GitHub records each ship itself: the job names its environment, so its deployment
 shows waiting, in progress, then done or failed. From a laptop no workflow runs, so shiplane records
-it instead, in the same environment: in progress, then succeeded or failed, Ctrl-C included. An npm
-record names the release tag, or the commit a test release came from; nothing reads it back, so one
-GitHub refuses only warns. An app still gets shiplane's own record on Actions too, beside GitHub's:
-GitHub's names the branch the run started on, and shiplane needs the tag to know what each
-environment runs. A record a stopped run left in progress for over an hour is marked failed by the
-next ship, so it never blocks one as deploying already.
+it instead, in the same environment: in progress, then succeeded or failed, also when you stop it
+with Ctrl-C. An npm record names the release tag, or the commit a test release came from; nothing
+reads it back, so one GitHub refuses only warns. An app still gets shiplane's own record on Actions
+too, beside GitHub's: GitHub's names the branch the run started on, and shiplane needs the tag to
+know what each environment runs. A record a stopped run left in progress for over an hour is marked
+failed by the next ship, so it never blocks one as deploying already.
 
 ## A mobile app takes an update unless its native layer changed
 

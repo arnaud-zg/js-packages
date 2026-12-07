@@ -152,6 +152,19 @@ describe("writing a plugin's commands with shiplane's helpers", () => {
     expect({ result, tries, waits }).toEqual({ result: "ok", tries: 2, waits: [5] });
   });
 
+  it.skipIf(process.platform === "win32")(
+    "given a shielded command still running, when shiplane interrupts it, then it ends without waiting for its own end",
+    async () => {
+      const started = Date.now();
+      const running = systemShell.attach("sleep", ["30"], { shielded: true });
+
+      setTimeout(() => systemShell.interrupt?.(), 100);
+
+      expect(await running).not.toBe(0);
+      expect(Date.now() - started).toBeLessThan(10_000);
+    },
+  );
+
   it("given a retry with no wait of its own, when the service is busy, then it waits for real and tries again", async () => {
     let tries = 0;
 

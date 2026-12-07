@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { ScriptedPrompter } from "../../adapters/terminal/__fakes__/terminal.fake";
 import type { ReleaseModule } from "../../modules/module";
 import type { Job } from "../../ports/delivery.port";
 import { serverHostingFake } from "../../adapters/server-hosting/__fakes__/server-hosting.fake";
@@ -20,6 +21,7 @@ import {
   environmentLabel,
   runHere,
   shipPlanOf,
+  STOP_WORD,
   unitTarget,
   versionFiles,
 } from "../targets";
@@ -157,16 +159,56 @@ describe("Feature: shipping an app from this machine", () => {
     ]);
   });
 
-  it("given a job to record, when it is interrupted, then its record closes as failed before the signal ends the run", async () => {
-    const { context, host, shell } = world();
-    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
+  /** Presses Ctrl-C while the job's first command runs; resolves once the person is answered. */
+  const ctrlCDuringCommand = (shell: RecordingShell, prompter: ScriptedPrompter) => {
     const attach = shell.attach;
+    let pressed = false;
     shell.attach = async (command, args, options) => {
-      const onSignal = process.listeners("SIGINT").at(-1);
-      onSignal?.("SIGINT");
-      await vi.waitFor(() => expect(kill).toHaveBeenCalledWith(process.pid, "SIGINT"));
+      if (!pressed) {
+        pressed = true;
+        const asked = prompter.asked.length;
+        process.listeners("SIGINT").at(-1)?.("SIGINT");
+        await vi.waitFor(() => expect(prompter.asked.length).toBeGreaterThan(asked));
+      }
       return attach(command, args, options);
     };
+  };
+
+  it("given a job, when it runs here, then its commands are kept from Ctrl-C", async () => {
+    const { context, shell } = world();
+
+    await runHere(context, job({}), { ref: "api@0.1.0", environment: "preview" });
+
+    expect(shell.shielded).toEqual(lines(shell));
+  });
+
+  it("given Ctrl-C while a recorded job runs, when the person types stop, then its commands are interrupted, its record closes as failed and the signal ends the run", async () => {
+    const { context, host, shell, prompter } = world();
+    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
+    prompter.answer(STOP_WORD);
+    ctrlCDuringCommand(shell, prompter);
+
+    try {
+      await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+      await vi.waitFor(() => expect(kill).toHaveBeenCalledWith(process.pid, "SIGINT"));
+    } finally {
+      kill.mockRestore();
+    }
+
+    expect(prompter.asked).toEqual([
+      "Stop the release? The command running now is cut off. Type stop to stop:",
+    ]);
+    expect(shell.interrupted).toBe(1);
+    expect(host.received).toEqual([
+      { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
+    ]);
+  });
+
+  it("given Ctrl-C while a recorded job runs, when the person types anything else, then the release keeps going and ends recorded as succeeded", async () => {
+    const { context, host, shell, prompter, output } = world();
+    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
+    prompter.answer("oops");
+    ctrlCDuringCommand(shell, prompter);
 
     try {
       await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
@@ -174,9 +216,40 @@ describe("Feature: shipping an app from this machine", () => {
       kill.mockRestore();
     }
 
-    expect(host.received).toEqual([
-      { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
-    ]);
+    expect(kill).not.toHaveBeenCalled();
+    expect(shell.interrupted).toBe(0);
+    expect(output.lines).toContain("  Still shipping.");
+    expect(host.received).toEqual([{ type: "record", ref: "api@0.1.0", environment: "preview" }]);
+  });
+
+  it("given no terminal, when Ctrl-C comes while a job runs, then it stops at once without asking", async () => {
+    const { context, shell, prompter } = world();
+    Object.defineProperty(prompter, "interactive", { value: false });
+    const kill = vi.spyOn(process, "kill").mockImplementation(() => true);
+    const attach = shell.attach;
+    shell.attach = async (command, args, options) => {
+      process.listeners("SIGINT").at(-1)?.("SIGINT");
+      return attach(command, args, options);
+    };
+
+    try {
+      await runHere(context, job({}), { ref: "api@0.1.0", environment: "preview" });
+      await vi.waitFor(() => expect(kill).toHaveBeenCalledWith(process.pid, "SIGINT"));
+    } finally {
+      kill.mockRestore();
+    }
+
+    expect(prompter.asked).toEqual([]);
+    expect(shell.interrupted).toBe(1);
+  });
+
+  it("given a job that ran, when it is done, then Ctrl-C is no longer caught", async () => {
+    const { context } = world();
+    const before = process.listenerCount("SIGINT");
+
+    await runHere(context, job({}), { ref: "api@0.1.0", environment: "preview" });
+
+    expect(process.listenerCount("SIGINT")).toBe(before);
   });
 
   it("given a record only people read, inside a CI job that records its own run, when the job runs, then shiplane adds none", async () => {

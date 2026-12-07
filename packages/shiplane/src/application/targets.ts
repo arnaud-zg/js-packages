@@ -130,6 +130,7 @@ const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) 
     shell.attach(step.command, [...step.args, ...secretArgs(step)], {
       cwd: path.join(root, step.cwd ?? ""),
       env: step.env,
+      shielded: true,
     });
   try {
     for (const step of job.local) {
@@ -143,17 +144,53 @@ const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) 
 
 const SIGNALS = ["SIGINT", "SIGTERM"] as const;
 
-/** Runs `work`; interrupted, `onInterrupt` runs first, then the signal does what it would have. */
-const interruptible = async <T>(onInterrupt: () => Promise<unknown>, work: () => Promise<T>) => {
-  const onSignal = (signal: NodeJS.Signals) => {
+/** What a person types to stop a release a Ctrl-C interrupted. */
+export const STOP_WORD = "stop";
+
+/**
+ * Runs `work`, whose commands Ctrl-C does not reach: a person at a terminal is asked first, and only
+ * typing `stop` ends the release; anything else keeps it going. Stopping interrupts the commands,
+ * runs `onStop`, then lets the signal do what it would have. With nobody to ask, or on SIGTERM, it
+ * stops at once.
+ */
+const askBeforeStopping = async <T>(
+  { prompter, shell, output }: ReleaseContext,
+  onStop: () => Promise<unknown>,
+  work: () => Promise<T>,
+) => {
+  let asking = false;
+  let done = false;
+  const stop = (signal: NodeJS.Signals) => {
     detach();
-    void onInterrupt().finally(() => process.kill(process.pid, signal));
+    shell.interrupt?.();
+    void onStop().finally(() => process.kill(process.pid, signal));
+  };
+  const onSignal = (signal: NodeJS.Signals) => {
+    if (signal !== "SIGINT" || !prompter.interactive) return stop(signal);
+    // One question at a time: a Ctrl-C while it is open answers it.
+    if (asking) return;
+    asking = true;
+    void prompter
+      .typed(
+        `Stop the release? The command running now is cut off. Type ${STOP_WORD} to stop:`,
+        STOP_WORD,
+      )
+      .then(
+        (sure) => {
+          asking = false;
+          if (done) return;
+          if (sure) stop(signal);
+          else output.line(`  ${paint("dim", "Still shipping.")}`);
+        },
+        () => stop(signal),
+      );
   };
   const detach = () => SIGNALS.forEach((signal) => process.off(signal, onSignal));
-  SIGNALS.forEach((signal) => process.once(signal, onSignal));
+  SIGNALS.forEach((signal) => process.on(signal, onSignal));
   try {
     return await work();
   } finally {
+    done = true;
     detach();
   }
 };
@@ -221,9 +258,12 @@ export const runHere = async (context: ReleaseContext, job: Job, record: DeployR
             codeHost.finishDeployment({ id, outcome, ...linked }),
           ).then(() => undefined));
   try {
-    const run = () => runIn(context, job, context.release.root);
-    // An open record is closed as failed on Ctrl-C, or it would stay in progress for good.
-    await (id === undefined ? run() : interruptible(() => finish("failure"), run));
+    // A stopped release closes its open record as failed, or it would stay in progress for good.
+    await askBeforeStopping(
+      context,
+      () => finish("failure"),
+      () => runIn(context, job, context.release.root),
+    );
   } catch (error) {
     // The command's failure is what the person needs: a record that cannot close says nothing more.
     await finish("failure").catch(() => undefined);
