@@ -61,15 +61,23 @@ const published = async (context: DecideContext, name: string, version: string) 
   return result.status === 0 && result.stdout.trim() === version;
 };
 
+/** `npm view <args> --json`, parsed; null when npm failed or a notice took the JSON's place. */
+const npmView = async <Schema extends z.ZodType>(
+  context: DecideContext,
+  args: string[],
+  schema: Schema,
+): Promise<z.output<Schema> | null> => {
+  const result = await context.shell.capture("npm", ["view", ...args, "--json"]);
+  if (result.status !== 0) return null;
+  const parsed = parseJson({ text: result.stdout || "{}", schema });
+  return parsed.success ? parsed.data : null;
+};
+
 const DistTags = z.record(z.string(), z.string());
 
 /** The package's dist-tags, or none when npm failed or a notice took the JSON's place. */
-const distTags = async (context: DecideContext, name: string) => {
-  const result = await context.shell.capture("npm", ["view", name, "dist-tags", "--json"]);
-  if (result.status !== 0) return {};
-  const parsed = parseJson({ text: result.stdout || "{}", schema: DistTags });
-  return parsed.success ? parsed.data : {};
-};
+const distTags = async (context: DecideContext, name: string) =>
+  (await npmView(context, [name, "dist-tags"], DistTags)) ?? {};
 
 const TagsAndTimes = z.object({
   "dist-tags": DistTags.default({}),
@@ -78,17 +86,9 @@ const TagsAndTimes = z.object({
 
 /** Every dist-tag with when its version was published; none when npm failed or never had it. */
 const tags = async (context: DecideContext, input: JobInput<Options>): Promise<TaggedVersion[]> => {
-  const result = await context.shell.capture("npm", [
-    "view",
-    nameOf(input),
-    "dist-tags",
-    "time",
-    "--json",
-  ]);
-  if (result.status !== 0) return [];
-  const parsed = parseJson({ text: result.stdout || "{}", schema: TagsAndTimes });
-  if (!parsed.success) return [];
-  const { "dist-tags": byTag, time } = parsed.data;
+  const viewed = await npmView(context, [nameOf(input), "dist-tags", "time"], TagsAndTimes);
+  if (!viewed) return [];
+  const { "dist-tags": byTag, time } = viewed;
   return Object.entries(byTag).map(([tag, version]) => ({
     tag,
     version,
@@ -125,10 +125,8 @@ const NOT_VERSIONS = new Set(["created", "modified"]);
  * twice. None when it is not published yet or npm failed.
  */
 const publishedVersions = async (context: DecideContext, input: JobInput<Options>) => {
-  const result = await context.shell.capture("npm", ["view", nameOf(input), "time", "--json"]);
-  if (result.status !== 0) return [];
-  const parsed = parseJson({ text: result.stdout || "{}", schema: Times });
-  return parsed.success ? Object.keys(parsed.data).filter((key) => !NOT_VERSIONS.has(key)) : [];
+  const times = (await npmView(context, [nameOf(input), "time"], Times)) ?? {};
+  return Object.keys(times).filter((key) => !NOT_VERSIONS.has(key));
 };
 
 const StagedVersions = z.array(z.object({ version: z.string() }));
