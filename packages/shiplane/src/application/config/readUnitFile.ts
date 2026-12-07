@@ -23,6 +23,8 @@ export interface UnitFile {
   buildCommand?: string;
   /** Its `checkEnvBeforeDeploy:`, when it lists one. */
   checkEnvBeforeDeploy?: EnvToCheck;
+  /** Its `secrets:`, when it lists some. */
+  secrets?: string[];
   options: Record<string, unknown>;
   /** The line a key path sits on, for problems found after reading. */
   lineOf: (at: readonly string[]) => number | undefined;
@@ -81,7 +83,7 @@ const describeIssue = (
   return [{ file, line: lineAt(at), message: `"${name}": ${issue.message}` }];
 };
 
-const CORE_KEYS = new Set(["module", "buildCommand", "checkEnvBeforeDeploy"]);
+const CORE_KEYS = new Set(["module", "buildCommand", "checkEnvBeforeDeploy", "secrets"]);
 
 const envVarNames = (list: readonly string[] = []) => list.filter(isEnvVarName);
 
@@ -164,11 +166,13 @@ export const readUnitFile = (
   const options = Object.fromEntries(Object.entries(data).filter(([key]) => !CORE_KEYS.has(key)));
   const buildCommand = typeof data.buildCommand === "string" ? data.buildCommand : undefined;
   const written = parsed.data.checkEnvBeforeDeploy;
+  const { secrets } = parsed.data;
   return {
     unit: {
       module: named,
       ...(buildCommand ? { buildCommand } : {}),
       ...(written ? { checkEnvBeforeDeploy: envToCheck(written) } : {}),
+      ...(secrets?.length ? { secrets } : {}),
       options,
       lineOf: (at) => lineAt(at),
     },

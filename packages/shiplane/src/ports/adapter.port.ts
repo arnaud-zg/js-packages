@@ -52,6 +52,8 @@ export interface DeliveryAdapter<Port extends { capability: string }> extends Ad
   ) => Question[];
   /** Tools and sign-ins it needs for an app. */
   readonly requirements?: (unit: ReleaseUnit) => Requirement[];
+  /** Secrets its jobs pass by name when set, such as build secrets: the CI workflow passes them. */
+  readonly passes?: (unit: ReleaseUnit) => string[];
   /** Lists the env var names its platform holds, for `checkEnvBeforeDeploy`. */
   readonly env?: (context: AdapterContext) => PlatformEnvPort;
 }

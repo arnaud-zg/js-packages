@@ -94,6 +94,7 @@ export const memoryLoad =
                 version: manifest?.version ?? "0.0.0",
                 module: result.unit.module,
                 ...(result.unit.buildCommand ? { buildCommand: result.unit.buildCommand } : {}),
+                ...(result.unit.secrets ? { secrets: result.unit.secrets } : {}),
                 options: result.unit.options,
                 after: [],
               },

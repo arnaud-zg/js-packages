@@ -55,7 +55,9 @@ also takes a map keyed by the environments of `deployApps.promote`.
 | `url`          |              | Where it answers, for other units to read, per environment               |
 | `buildSecrets` | `[]`         | Variables its image build reads as secrets, passed by name when set      |
 
-Source: `FlyOptions` in `src/fly-server-hosting.adapter.ts`. `shiplane docs fly` prints the same.
+`shiplane doctor` expects the ship workflow to pass each `buildSecrets` name, and never checks them
+as sign-ins: a missing one is skipped. Source: `FlyOptions` in `src/fly-server-hosting.adapter.ts`.
+`shiplane docs fly` prints the same.
 
 ## 🧪 Example
 

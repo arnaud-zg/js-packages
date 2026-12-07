@@ -136,6 +136,18 @@ describe("checking this machine can deploy to Fly", () => {
       },
     ]);
   });
+
+  it("given build secrets, when shiplane doctor checks the ship workflow, then the workflow must pass each one, and signing in checks none", () => {
+    const unit = testUnit("api", {
+      module: "backend-service",
+      options: { app: "acme-api", buildSecrets: ["SENTRY_AUTH_TOKEN", "POSTHOG_API_KEY"] },
+    });
+
+    expect(fly.passes?.(unit)).toEqual(["SENTRY_AUTH_TOKEN", "POSTHOG_API_KEY"]);
+    expect(fly.requirements?.(unit).flatMap(({ secrets = [] }) => secrets)).toEqual([
+      "FLY_API_TOKEN",
+    ]);
+  });
 });
 
 describe("writing a Fly unit file with editor help", () => {

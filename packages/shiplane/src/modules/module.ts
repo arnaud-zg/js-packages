@@ -87,6 +87,8 @@ export interface ReleaseModule {
   readonly typicalMinutes?: number;
   /** Tools and sign-ins it needs, given the apps that name it. */
   readonly requirements?: (apps: readonly ReleaseUnit[]) => Requirement[];
+  /** Secrets its jobs pass by name when set, given the apps that name it; never checked as sign-ins. */
+  readonly passes?: (apps: readonly ReleaseUnit[]) => string[];
   /** Lists the env var names its apps' platform holds; without it, their env is not checked. */
   readonly env?: (context: AdapterContext) => PlatformEnvPort;
   /** Files a release may change after a tag without changing what ships. Relative to the root. */

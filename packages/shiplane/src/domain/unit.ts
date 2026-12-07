@@ -16,6 +16,8 @@ export interface ReleaseUnit {
   buildCommand?: string;
   /** Its `checkEnvBeforeDeploy:`, when its unit file lists one. */
   checkEnvBeforeDeploy?: EnvToCheck;
+  /** Its `secrets:`: what its own scripts read on a runner, which the CI workflow passes. */
+  secrets?: string[];
   /** As written: per-environment maps and references are resolved by `optionsFor`. */
   options: Record<string, unknown>;
   /** Units whose values it reads: they are dispatched before it. */
