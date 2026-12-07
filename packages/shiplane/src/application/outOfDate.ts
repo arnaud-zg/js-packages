@@ -30,27 +30,30 @@ const stalenessOf = async (context: ReleaseContext, pr: OpenPr): Promise<Stalene
   return { conflicts, landed };
 };
 
+/** Where the PR left main, and main's tip now; null when the source control cannot say. */
+const forkPoint = async ({ services: { sourceControl } }: ReleaseContext, pr: OpenPr) => {
+  if (!pr.head || !sourceControl.mergeBase) return null;
+  const { originMain } = await sourceControl.position();
+  const base = await sourceControl.mergeBase(pr.head, originMain);
+  return base ? { base, head: pr.head, originMain } : null;
+};
+
 /** The files the PR and main both changed since it left main. */
 const bothChanged = async (context: ReleaseContext, pr: OpenPr) => {
   const { sourceControl } = context.services;
-  if (!pr.head || !sourceControl.mergeBase) return [];
-  const { originMain } = await sourceControl.position();
-  const base = await sourceControl.mergeBase(pr.head, originMain);
-  if (!base) return [];
+  const fork = await forkPoint(context, pr);
+  if (!fork) return [];
   const [ours, theirs] = await Promise.all([
-    sourceControl.diffNames(base, pr.head),
-    sourceControl.diffNames(base, originMain),
+    sourceControl.diffNames(fork.base, fork.head),
+    sourceControl.diffNames(fork.base, fork.originMain),
   ]);
   return ours.filter((file) => theirs.includes(file));
 };
 
 /** The units a release PR versions: those whose manifest it changed since it left main. */
 const releasedBy = async (context: ReleaseContext, pr: OpenPr) => {
-  const { sourceControl } = context.services;
-  if (!pr.head || !sourceControl.mergeBase) return new Set<string>();
-  const { originMain } = await sourceControl.position();
-  const base = await sourceControl.mergeBase(pr.head, originMain);
-  const files = base ? await sourceControl.diffNames(base, pr.head) : [];
+  const fork = await forkPoint(context, pr);
+  const files = fork ? await context.services.sourceControl.diffNames(fork.base, fork.head) : [];
   return new Set(
     context.release.units
       .filter(({ dir }) => files.includes(`${dir}/${MANIFEST}`))
