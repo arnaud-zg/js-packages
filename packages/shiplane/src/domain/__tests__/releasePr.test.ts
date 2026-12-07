@@ -145,28 +145,38 @@ describe("the release pull request", () => {
     ).toBe("chore(landing): release v0.1.1");
   });
 
-  it("given a change longer than a commit line, when committed, then it wraps under its bullet", () => {
-    const note = `The admin ${"follows missions ".repeat(8)}done.`;
-    const lines = releaseCommitBody(landing([note])).split("\n");
-
-    expect(lines.every((line) => line.length <= 100)).toBe(true);
-    expect(lines[1]?.startsWith("- The admin")).toBe(true);
-    expect(lines[2]?.startsWith("  ")).toBe(true);
+  it("given three apps moving, when committed, then the body is one line per unit, old to new, and no changelog", () => {
+    expect(releaseCommitBody(bumps)).toBe(
+      ["expo 0.1.114 -> 0.2.0", "api 0.0.1 -> 0.0.2", "admin 0.1.0 -> 0.1.1"].join("\n"),
+    );
   });
 
-  it("given three apps moving, when committed, then the body lists each app's changes under its version", () => {
-    expect(releaseCommitBody(bumps)).toBe(
-      [
-        "expo 0.2.0",
-        "- The Android app builds again.",
-        "- An iPhone on iOS 17 cuts the plant out, with Apple Vision.",
-        "",
-        "api 0.0.2",
-        "- A plant not in the catalog yet never blocks its page.",
-        "",
-        "admin 0.1.1",
-        "- Moves with @acme/plant-contracts.",
-      ].join("\n"),
+  it("given 27 units moving, when titled, then the title stays under 100 characters, the units that deploy first, then a count", () => {
+    const fleet = [
+      ...["ui", "utils", "config"].flatMap((name) =>
+        Array.from({ length: 8 }, (_, index) => ({
+          app: `${name}-${index}`,
+          from: "1.0.0",
+          to: "1.1.0",
+          notes: [],
+          movedWith: [],
+        })),
+      ),
+      ...["web", "api", "mobile"].map((app) => ({
+        app,
+        from: "2.0.0",
+        to: "2.1.0",
+        notes: [],
+        movedWith: [],
+      })),
+    ];
+    const releaseOnly = (app: string) => !["web", "api", "mobile"].includes(app);
+
+    const title = releaseTitle(fleet, releaseOnly);
+
+    expect(`${title} (#12345)`.length).toBeLessThanOrEqual(100);
+    expect(title).toMatch(
+      /^chore\(release\): web v2\.1\.0, api v2\.1\.0, mobile v2\.1\.0, .+ and \d+ more$/,
     );
   });
 
@@ -192,6 +202,21 @@ describe("the release pull request", () => {
       "| admin | 0.1.0 → 0.1.1   | Deploy preview (moved with @acme/plant-contracts) |",
     );
     expect(body).toContain("- An iPhone on iOS 17 cuts the plant out, with Apple Vision.");
+  });
+
+  it("given a release-only unit, when described, then it sits in a collapsed list and its notes are left to its changelog", () => {
+    const body = releasePrBody(
+      bumps,
+      () => "Deploy preview",
+      "to preview",
+      (app) => app === "api",
+    );
+
+    expect(body).not.toMatch(/^\| api /m);
+    expect(body).toContain("<summary>1 release-only unit</summary>");
+    expect(body).toContain("- api 0.0.1 → 0.0.2");
+    expect(body).not.toContain("A plant not in the catalog yet never blocks its page.");
+    expect(body).toContain("<summary>expo 0.2.0</summary>");
   });
 });
 
