@@ -6,7 +6,7 @@ import { openReleasePr } from "./openReleasePr";
 import { prepareRelease } from "./prepareRelease";
 import { MANIFEST } from "./readScope";
 import { listed, paint } from "./say";
-import { runSteps } from "./steps";
+import { pullDefault } from "./steps";
 
 /** Why a release PR is out of date: the host cannot merge it, or main gained other work. */
 interface Staleness {
@@ -172,13 +172,8 @@ const again = async (
     byHand(context, pr);
     return "left";
   }
-  const from = await services.sourceControl.defaultBranch();
-  const pulled = await runSteps(context, [
-    { label: `switch to ${from}`, run: () => services.sourceControl.switchTo(from) },
-    { label: `pull ${from}`, run: () => services.sourceControl.pull() },
-  ]);
-  if (!pulled) return null;
-  const fresh = { ...context, release: await context.load() };
+  const fresh = await pullDefault(context);
+  if (!fresh) return null;
   const apps = await releasedBy(fresh, pr);
   const prepared = await prepareRelease(fresh, apps.size > 0 ? apps : scope);
   if (prepared.bumps.length === 0 && prepared.packages === 0) {

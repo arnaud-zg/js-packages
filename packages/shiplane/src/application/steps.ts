@@ -190,3 +190,18 @@ export const openPrSteps = async (
   ]);
   return done && created.pr ? created.pr : null;
 };
+
+/** Switches to the default branch and pulls it: the release read again there, null when a step failed. */
+export const pullDefault = async (
+  context: ReleaseContext,
+  from?: string,
+): Promise<ReleaseContext | null> => {
+  const { sourceControl } = context.services;
+  const branch = from ?? (await sourceControl.defaultBranch());
+  const pulled = await runSteps(context, [
+    { label: `switch to ${branch}`, run: () => sourceControl.switchTo(branch) },
+    { label: `pull ${branch}`, run: () => sourceControl.pull() },
+  ]);
+  if (!pulled) return null;
+  return { ...context, release: await context.load() };
+};
