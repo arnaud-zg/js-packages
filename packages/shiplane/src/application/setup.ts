@@ -6,13 +6,14 @@ import type { FolderView } from "../ports/delivery.port";
 import type { CustomPortKey } from "./customAdapter";
 import type { SetupContext } from "./setupContext";
 import type { FlowChoice, FlowPort, ModuleEntry } from "./setupFiles";
+import type { Write } from "./setupWrites";
 import { moduleFor, suggestedFor } from "../modules/suggest";
 import { runner } from "./buildCommand";
 import { callerWrite, renovateWrite } from "./callerWorkflow";
 import { chooseEnvironments, needsEnvironments } from "./chooseEnvironments";
-import { UNIT_FILE, UNIT_FILES } from "./config/readUnitFile";
+import { UNIT_FILE } from "./config/readUnitFile";
 import { expandPatterns, workspacePatterns } from "./config/workspaceFolders";
-import { YAML_CONFIG_FILE, YAML_CONFIG_FILES } from "./config/yamlDeclaration";
+import { YAML_CONFIG_FILES } from "./config/yamlDeclaration";
 import {
   CUSTOM_PORTS,
   customFiles,
@@ -27,35 +28,25 @@ import { readManifest } from "./manifest";
 import { rehearse } from "./rehearse";
 import { paint } from "./say";
 import {
-  addToConfig,
   CHANGESETS_CLI,
   changesetsConfig,
   COMMITS_VERSIONING,
   CONFIG_FILE,
   DEFAULT_FLOW,
   FLOW_PORTS,
-  folderView,
   githubRepository,
   placeModule,
   releasePackage,
-  renderConfig,
   renderUnit,
   SCHEMA_FILE,
   schemaLineFor,
   schemaText,
-  withPromote,
 } from "./setupFiles";
-import { addToYamlConfig, renderYamlConfig, withCatalog, withYamlPromote } from "./setupYaml";
+import { configWrites, unplacedFolders } from "./setupWrites";
+import { withCatalog } from "./setupYaml";
 import { unattended } from "./unattended";
 
-/** A file setup writes: its text, and whether it is new. */
-export interface Write {
-  file: string;
-  text: string;
-  created: boolean;
-  /** Why setup writes it, said beside it when that is not plain from the file. */
-  reason?: string;
-}
+export type { Write } from "./setupWrites";
 
 const ok = paint("green", "✓");
 const unsure = paint("yellow", "?");
@@ -326,10 +317,7 @@ const chooseFolders = async (
 
 /** Folders under these patterns with a manifest and no unit file yet. */
 const newFolders = (context: SetupContext, patterns: readonly string[]): FolderView[] =>
-  expandPatterns(context.files, patterns)
-    .filter((dir) => dir !== "." && context.files.exists(path.posix.join(dir, "package.json")))
-    .filter((dir) => !UNIT_FILES.some((name) => context.files.exists(path.posix.join(dir, name))))
-    .map((dir) => folderView(context.files, dir));
+  unplacedFolders(context.files, expandPatterns(context.files, patterns));
 
 interface Placed {
   folder: FolderView;
@@ -463,49 +451,6 @@ const placeFolder = async (
   return { folder, module, options: {} };
 };
 
-/** The config: written whole the first time, else the new modules added to the one there. */
-const configWrites = (
-  { files }: SetupContext,
-  {
-    existing,
-    entries,
-    pkg,
-    flow,
-    patterns,
-    yaml,
-    path: environments,
-  }: {
-    existing: boolean;
-    entries: readonly ModuleEntry[];
-    pkg: string;
-    flow: Record<FlowPort, FlowChoice> | null;
-    patterns: string[] | null;
-    /** Set when the config is, or is to be, shiplane.yml. */
-    yaml: boolean;
-    /** The environments to write, when the config does not name any and an app needs them. */
-    path: readonly string[] | null;
-  },
-): Write[] => {
-  const file = yaml ? YAML_CONFIG_FILE : CONFIG_FILE;
-  if (!existing) {
-    const units =
-      patterns && patterns.join() !== workspacePatterns(files).join() ? patterns : undefined;
-    const text = yaml
-      ? renderYamlConfig(entries, flow ?? DEFAULT_FLOW, units, environments)
-      : renderConfig(entries, pkg, flow ?? DEFAULT_FLOW, units, environments);
-    return [{ file, text, created: true }];
-  }
-  if (entries.length === 0 && !environments) return [];
-  const before = files.read(file) ?? "";
-  const add = (text: string, entry: ModuleEntry) =>
-    (yaml ? addToYamlConfig(text, entry) : addToConfig(text, entry, pkg)) ?? text;
-  const added = entries.reduce(add, before);
-  const named =
-    environments &&
-    (yaml ? withYamlPromote(added, environments) : withPromote(added, environments));
-  return [{ file, text: named ?? added, created: false }];
-};
-
 /** In a YAML config, each custom adapter's file also exports the catalog shiplane.yml names. */
 const withCatalogs = (
   writes: readonly Write[],
@@ -637,7 +582,7 @@ export const setup = async (
 
   if (yaml) writes.splice(0, writes.length, ...withCatalogs(writes, entries, flow, pkg));
   writes.unshift(
-    ...configWrites(context, {
+    ...configWrites(context.files, {
       existing: existing !== null,
       entries,
       pkg,

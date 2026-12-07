@@ -5,32 +5,30 @@ import type { AnyDeliveryAdapter } from "../modules/suggest";
 import type { Detection, FolderView } from "../ports/delivery.port";
 import type { SetupContext } from "./setupContext";
 import type { ModuleEntry } from "./setupFiles";
+import type { Write } from "./setupWrites";
 import { NO_APPS } from "../domain/environment";
 import { moduleFor } from "../modules/suggest";
 import { chooseEnvironments, needsEnvironments } from "./chooseEnvironments";
-import { UNIT_FILE, UNIT_FILES } from "./config/readUnitFile";
+import { UNIT_FILE } from "./config/readUnitFile";
 import { isRecord } from "./config/values";
 import { expandPatterns, workspacePatterns } from "./config/workspaceFolders";
 import { doctor } from "./doctor";
 import { paint } from "./say";
 import {
-  addToConfig,
   CONFIG_FILE,
   editorSettingsFile,
-  folderView,
   githubRepository,
   placeModule,
   releasePackage,
   renderBlankUnit,
-  renderConfig,
   renderUnit,
   repositoryName,
   SCHEMA_FILE,
   schemaLineFor,
   schemaText,
   withEditorSchema,
-  withPromote,
 } from "./setupFiles";
+import { configWrites as setupConfigWrites, unplacedFolders } from "./setupWrites";
 
 interface Candidate {
   folder: FolderView;
@@ -45,12 +43,6 @@ interface Placed {
   reason?: string;
   /** The environments its detection saw. */
   environments?: string[];
-}
-
-interface Write {
-  file: string;
-  text: string;
-  created: boolean;
 }
 
 const bar = paint("dim", "│");
@@ -72,11 +64,8 @@ export const scanFolders = (
   context: SetupContext,
   adapters: readonly AnyDeliveryAdapter[],
 ): Candidate[] =>
-  expandPatterns(context.root, workspacePatterns(context.root))
-    .filter((dir) => dir !== "." && context.files.exists(path.posix.join(dir, "package.json")))
-    .filter((dir) => !UNIT_FILES.some((name) => context.files.exists(path.posix.join(dir, name))))
-    .map((dir) => {
-      const folder = folderView(context.files, dir);
+  unplacedFolders(context.files, expandPatterns(context.root, workspacePatterns(context.root))).map(
+    (folder) => {
       const detections = adapters.flatMap((adapter) => {
         const detection = adapter.detect?.(folder);
         return detection ? [{ adapter, detection }] : [];
@@ -86,7 +75,8 @@ export const scanFolders = (
         .find(Boolean);
       const guess = strongest ?? null;
       return { folder, guess };
-    });
+    },
+  );
 
 /** The options a placed folder needs that its folder did not say, asked or taken as suggested. */
 export const askOptions = async (
@@ -161,17 +151,16 @@ const configWrites = (
     /** The environments to write, when the config names none and an app needs them. */
     path: readonly string[] | null;
   },
-): Write[] => {
-  if (!existing) {
-    const text = renderConfig(entries, pkg, undefined, undefined, environments);
-    return [{ file: CONFIG_FILE, text, created: true }];
-  }
-  const before = files.read(CONFIG_FILE) ?? "";
-  const added = entries.reduce((text, entry) => addToConfig(text, entry, pkg) ?? text, before);
-  const config = (environments && withPromote(added, environments)) ?? added;
-  if (config === files.read(CONFIG_FILE)) return [];
-  return [{ file: CONFIG_FILE, text: config, created: false }];
-};
+): Write[] =>
+  setupConfigWrites(files, {
+    existing,
+    entries,
+    pkg,
+    flow: null,
+    patterns: null,
+    yaml: false,
+    path: environments,
+  }).filter(({ created, text }) => created || text !== files.read(CONFIG_FILE));
 
 /** The editor's settings mapping unit files to the schema, unless an earlier init mapped them. */
 const editorWrites = ({ files, output }: SetupContext): Write[] => {
