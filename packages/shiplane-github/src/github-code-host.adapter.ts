@@ -98,6 +98,8 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
   const { must, json } = ghCli({ root, shell });
   const graphql = (query: string, variables: string[] = []) =>
     json(["api", "graphql", ...variables, "-f", `query=${query}`]);
+  /** A query on this repository: gh fills in its owner and name. */
+  const repoQuery = (query: string) => graphql(query, ["-F", "owner={owner}", "-F", "name={repo}"]);
   let lastPost = 0;
 
   return {
@@ -162,18 +164,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
       }
     },
     mergeMethods: async () => {
-      const { repository } = RepoMergeSchema.parse(
-        await json([
-          "api",
-          "graphql",
-          "-F",
-          "owner={owner}",
-          "-F",
-          "name={repo}",
-          "-f",
-          `query=${MERGE_QUERY}`,
-        ]),
-      ).data;
+      const { repository } = RepoMergeSchema.parse(await repoQuery(MERGE_QUERY)).data;
       const allowed = [
         repository.mergeCommitAllowed && METHOD.MERGE,
         repository.squashMergeAllowed && METHOD.SQUASH,
@@ -213,18 +204,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
       ]);
     },
     deployments: async (environments) => {
-      const { data } = DeploymentsSchema.parse(
-        await json([
-          "api",
-          "graphql",
-          "-F",
-          "owner={owner}",
-          "-F",
-          "name={repo}",
-          "-f",
-          `query=${deploymentsQuery(environments)}`,
-        ]),
-      );
+      const { data } = DeploymentsSchema.parse(await repoQuery(deploymentsQuery(environments)));
       return data.repository.deployments.nodes.flatMap(({ environment, state, ref }) =>
         ref && state && environment && environments.some((name) => name === environment)
           ? [{ title: deployRunTitle(ref.name, environment), state: deployState([state]) }]
@@ -256,9 +236,8 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
         (number, index) => `a${index}: pullRequest(number: ${number}) { ${LINKED_PR_FIELDS} }`,
       );
       const { data } = PullRequestsSchema.parse(
-        await graphql(
+        await repoQuery(
           `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields.join(" ")} } }`,
-          ["-F", "owner={owner}", "-F", "name={repo}"],
         ),
       );
       return Object.values(data.repository).map((pr, index) => {
