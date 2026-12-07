@@ -140,7 +140,11 @@ describe("checking the machine before a release", () => {
 
     expect(adapter.name).toBe("git");
     expect(adapter.requirements?.()).toEqual([
-      { label: "git", check: { command: "git", args: ["--version"] } },
+      {
+        label: "git",
+        check: { command: "git", args: ["--version"] },
+        tools: [expect.objectContaining({ name: "git", minimum: "2.23.0" })],
+      },
     ]);
   });
 });

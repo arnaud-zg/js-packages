@@ -15,6 +15,8 @@ import {
   z,
 } from "shiplane/plugin";
 
+import { FLYCTL_TOOL } from "./flyctl-tool";
+
 const FlyOptions = z.object({
   app: perEnv(z.string()).describe("The Fly app, per environment"),
   config: perEnv(z.string())
@@ -140,6 +142,7 @@ export const flyServerHosting = (): FlyServerHostingAdapter =>
           path: "$HOME/.fly/bin",
         },
         secrets: ["FLY_API_TOKEN"],
+        tools: [FLYCTL_TOOL],
       },
     ],
     jobs: ({ unit, tag, options }) => [

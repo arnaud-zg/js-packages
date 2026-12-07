@@ -41,6 +41,7 @@ describe("shipping through a GitHub Actions workflow", () => {
         check: { command: "gh", args: ["auth", "status"] },
         fix: { command: "gh", args: ["auth", "login"] },
         secrets: ["GH_TOKEN"],
+        tools: [expect.objectContaining({ name: "gh", minimum: "2.21.0" })],
       },
     ]);
   });

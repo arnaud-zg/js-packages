@@ -85,9 +85,43 @@ export const renderServerHosting = () =>
 | `describe`     | Where a tag lands, as a person reads it                                                                             |
 | `jobs`         | Commands as data: run here (from a tag's worktree with `from`), on CI (with `ci: { ref }`), or printed by `plan`    |
 | `detect`       | What `setup` recognises in a folder                                                                                 |
-| `requirements` | Tools and sign-ins, each with a check and a fix                                                                     |
+| `requirements` | Tools and sign-ins, each with a check and a fix, and the [`tools`](#tool-versions) it runs                          |
 | `passes`       | Optional: the secrets its jobs pass by name when set, such as build secrets. `ship.yml` passes them; never sign-ins |
 | `env`          | Optional: lists the env var names its platform holds, and the command to set them                                   |
+
+### Tool versions
+
+A requirement lists the command-line tools it runs in `tools`. Before anything runs, each is read
+and compared with its `minimum`: older or missing stops the release with the `upgrade` or `install`
+command, and a newer `latest` release prints one compact line.
+
+```ts
+import type { ToolVersion } from "shiplane/plugin";
+
+export const RENDER_TOOL: ToolVersion = {
+  name: "render",
+  version: { command: "render", args: ["--version"] },
+  // `deploys create --wait` came in 1.2.0 (its changelog): the oldest with every flag used.
+  minimum: "1.2.0",
+  latest: { npm: "@acme/render-cli" },
+  upgrade: {
+    default: { command: "npm", args: ["install", "--global", "@acme/render-cli@latest"] },
+    darwin: { command: "brew", args: ["upgrade", "render"] },
+  },
+};
+```
+
+| Field     | Means                                                                                         |
+| --------- | --------------------------------------------------------------------------------------------- |
+| `version` | Prints the version: its first `1.2` or `1.2.3`, a leading `v`, prerelease and build tolerated |
+| `minimum` | The oldest version with every subcommand and flag the adapter runs; name the source           |
+| `latest`  | Optional: `{ npm: "<package>" }`, or `{ url }` answering JSON with `version` or `tag_name`    |
+| `upgrade` | `default`, plus `darwin`, `linux` or `win32` where it differs                                 |
+| `install` | Optional: what installs it when missing; `upgrade` when absent                                |
+
+Two tools upgraded by one installer, such as `brew upgrade gh` and `brew upgrade git`, are offered
+as one command. `readToolVersion` from `shiplane/plugin` reads an output the way the check does, for
+a test of the versions your tool prints.
 
 Source: `src/ports/delivery.port.ts`. `defineStaticHosting`, `defineMobileDistribution` and
 `definePackageRegistry` work the same, plus their port's own members. Name the factories in the
