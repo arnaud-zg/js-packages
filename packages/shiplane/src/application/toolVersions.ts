@@ -82,38 +82,35 @@ const fixOf = ({ tool, state }: ToolReport): Command =>
     process.platform,
   );
 
-const describeBlocked = ({ tool, state }: ToolReport) =>
-  state.kind === "below"
-    ? `${tool.name} ${state.installed}, needs ${tool.minimum}`
-    : `${tool.name} not installed`;
+/** A tool as a person reads it: `gh 2.40.1 → 2.63.0`, `gh 2.10.0, needs 2.21.0`. */
+const summaryOf = ({ tool, state }: ToolReport) => {
+  if (state.kind === "missing") return `${tool.name} not installed`;
+  if (state.kind === "unread") return `${tool.name} version not read, not checked`;
+  if (state.kind === "below") return `${tool.name} ${state.installed}, needs ${tool.minimum}`;
+  if (state.kind === "upgradable") return `${tool.name} ${state.installed} → ${state.latest}`;
+  return `${tool.name} ${state.installed}`;
+};
 
-const joinedLine = (reports: readonly ToolReport[]) =>
-  joinCommands(reports.map(fixOf)).map(commandLine).join("; ");
+const fixesOf = (reports: readonly ToolReport[]) =>
+  joinCommands(reports.map(fixOf)).map(commandLine);
+
+const note = (text: string) => `${paint("dim", "│")}  ${paint("dim", `· ${text}`)}`;
 
 /** One line for every tool a newer release is out for, the dim notes, nothing when all is current. */
 const sayUpgradesAndNotes = (output: Output, reports: readonly ToolReport[]) => {
   const upgradable = reports.filter(({ state }) => state.kind === "upgradable");
   if (upgradable.length > 0) {
-    const list = upgradable
-      .map(({ tool, state }) =>
-        state.kind === "upgradable" ? `${tool.name} ${state.installed} → ${state.latest}` : "",
-      )
-      .join(", ");
+    const list = upgradable.map(summaryOf).join(", ");
+    const fixes = paint("dim", `(${fixesOf(upgradable).join("; ")})`);
     output.line(
-      `${paint("dim", "│")}  ${paint("cyan", "↑")} Upgrades available: ${list}  ${paint("dim", `(${joinedLine(upgradable)})`)}`,
+      `${paint("dim", "│")}  ${paint("cyan", "↑")} Upgrades available: ${list}  ${fixes}`,
     );
   }
   reports
     .filter(({ state }) => state.kind === "unread")
-    .forEach(({ tool }) =>
-      output.line(
-        `${paint("dim", "│")}  ${paint("dim", `· ${tool.name} version not read, not checked`)}`,
-      ),
-    );
+    .forEach((report) => output.line(note(summaryOf(report))));
   if (reports.some(({ lookupFailed }) => lookupFailed)) {
-    output.line(
-      `${paint("dim", "│")}  ${paint("dim", "· newest versions not looked up: offline or slow")}`,
-    );
+    output.line(note("newest versions not looked up: offline or slow"));
   }
 };
 
@@ -152,34 +149,27 @@ export const checkTools = async (
   const allMissing = short.every(({ state }) => state.kind === "missing");
   fail(
     context,
-    `${allMissing ? "Tools missing" : "Tools too old"}: ${short.map(describeBlocked).join("; ")}`,
+    `${allMissing ? "Tools missing" : "Tools too old"}: ${short.map(summaryOf).join("; ")}`,
     `nothing was written. Install or upgrade, then ${again}.`,
-    joinCommands(short.map(fixOf)).map(commandLine),
+    fixesOf(short),
   );
   return false;
 };
 
-const MARKS: Record<ToolState["kind"], string> = {
-  current: paint("green", "✓"),
-  upgradable: paint("cyan", "↑"),
-  below: paint("red", "✗"),
-  missing: paint("red", "✗"),
-  unread: paint("dim", "·"),
+const MARKS: Record<ToolState["kind"], [Parameters<typeof paint>[0], string]> = {
+  current: ["green", "✓"],
+  upgradable: ["cyan", "↑"],
+  below: ["red", "✗"],
+  missing: ["red", "✗"],
+  unread: ["dim", "·"],
 };
 
 const doctorLine = (report: ToolReport) => {
-  const { tool, state } = report;
-  const detail: Record<ToolState["kind"], () => string> = {
-    current: () => (state.kind === "current" ? `${tool.name} ${state.installed}` : ""),
-    upgradable: () =>
-      state.kind === "upgradable"
-        ? `${tool.name} ${state.installed} → ${state.latest}  ${paint("dim", joinedLine([report]))}`
-        : "",
-    below: () => `${describeBlocked(report)}  ${paint("dim", joinedLine([report]))}`,
-    missing: () => `${describeBlocked(report)}  ${paint("dim", joinedLine([report]))}`,
-    unread: () => `${tool.name}  ${paint("dim", "version not read, not checked")}`,
-  };
-  return `${paint("dim", "│")}  ${MARKS[state.kind]} ${detail[state.kind]()}`;
+  const [color, mark] = MARKS[report.state.kind];
+  const fix = ["current", "unread"].includes(report.state.kind)
+    ? ""
+    : `  ${paint("dim", fixesOf([report]).join("; "))}`;
+  return `${paint("dim", "│")}  ${paint(color, mark)} ${summaryOf(report)}${fix}`;
 };
 
 /** `shiplane doctor`: one line per tool, ✓ current, ↑ newer out, ✗ missing or too old. */
