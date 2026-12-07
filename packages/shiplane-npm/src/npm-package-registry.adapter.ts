@@ -20,6 +20,7 @@ import {
   z,
 } from "shiplane/plugin";
 
+import { PNPM_TOOL } from "./pnpm-tool";
 import { trustRequirement } from "./trusted-publishing";
 
 const NpmOptions = z.object({
@@ -335,6 +336,7 @@ export const npmPackageRegistry = (
         label: "npm",
         check: signInCheck(),
         fix: { command: "npm", args: ["login"] },
+        tools: [PNPM_TOOL],
         // A runner stages with a short-lived OIDC token, no secret.
         ...(staged ? { permissions: { "id-token": "write" as const } } : {}),
       },
