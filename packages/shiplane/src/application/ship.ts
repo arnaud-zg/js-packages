@@ -8,7 +8,7 @@ import type { Decision, Job, ShipKind } from "../ports/delivery.port";
 import type { Shipment } from "./askPath";
 import type { ReleaseContext } from "./context";
 import type { Outcomes, ShipStep } from "./shipSteps";
-import { onlyVersionFiles, shipsFrom, webShip } from "../domain/deploys";
+import { onlyVersionFiles, recordedNames, shipsFrom, webShip } from "../domain/deploys";
 import { previousOf, reachesUsers, RELEASE_CHANNEL } from "../domain/environment";
 import { yesAllowed } from "../domain/governance";
 import { choosesPath, forcedPath, routeChoice, shipRuns } from "../domain/shipRoute";
@@ -19,7 +19,7 @@ import { runFollowUps } from "./followUps";
 import { mapLimit } from "./mapLimit";
 import { publishRoute } from "./publishRoute";
 import { pullRequestFirst } from "./pullRequestFirst";
-import { deployedOn } from "./readScope";
+import { deployedOn, recordedPath } from "./readScope";
 import { signIn, signInsOf } from "./requirements";
 import { confirm, fail, paint } from "./say";
 import { runShipSteps, writePlan, writeResult } from "./shipSteps";
@@ -74,8 +74,10 @@ const webDecision = (
   const ship = webShip({
     environment,
     flow,
-    run: deployedOn(history, tag, environment),
-    onPrevious: previous === null || deployedOn(history, tag, previous) === "done",
+    run: deployedOn(history, tag, recordedNames(module.provider, environment)),
+    onPrevious:
+      previous === null ||
+      deployedOn(history, tag, recordedNames(module.provider, previous)) === "done",
   });
   if (ship === "deploy") return { action: "ship", kind: "deploy", jobs };
   return {
@@ -143,7 +145,7 @@ const decideAll = async (
 ): Promise<Ready[] | null> => {
   const { release, services, output } = context;
   const recorded = await services.codeHost
-    .deployments(context.release.appFlow.path)
+    .deployments(recordedPath(context.release))
     .catch(() => []);
   const picked = release.units.flatMap((unit) => {
     const found = unitTag(context, unit);
@@ -598,6 +600,7 @@ export const shipTo = async (
           runHere(context, job, {
             ref: entry.input.tag,
             environment: entry.input.environment,
+            provider: entry.module.provider,
             readBack: readsRecordsBack(entry.module),
           }),
         tags: [entry.input.tag],

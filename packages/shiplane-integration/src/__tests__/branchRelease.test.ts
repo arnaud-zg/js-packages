@@ -142,7 +142,7 @@ describe("Feature: a branch release for testers", () => {
     expect(world.host.received).toContainEqual({
       type: "record",
       ref: HEAD,
-      environment: "snapshot",
+      environment: "npm/snapshot",
     });
   });
 

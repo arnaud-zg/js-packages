@@ -115,7 +115,7 @@ describe("publishing a package to npm under next, then latest", () => {
     expect(host.received).toContainEqual({
       type: "record",
       ref: "context-budget@0.2.0",
-      environment: "preview",
+      environment: "npm/preview",
     });
   });
 

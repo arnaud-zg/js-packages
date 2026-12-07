@@ -198,6 +198,7 @@ const publishingOf = (
         runHere(context, job, {
           ref: here.head,
           environment: channel,
+          provider: target.module.provider,
           readBack: readsRecordsBack(target.module),
         }),
     })),
