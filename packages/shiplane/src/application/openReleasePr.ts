@@ -16,7 +16,7 @@ import { plural } from "../domain/words";
 import { chooseVersion } from "./chooseVersion";
 import { prepareRelease } from "./prepareRelease";
 import { fail, listed, paint } from "./say";
-import { branchStep, openPrStep, pushStep, runSteps } from "./steps";
+import { openPrSteps } from "./steps";
 import { destination, entry, environmentLabel, moduleOf } from "./targets";
 
 /** What happens to a unit once the release PR merges: its module ships the version. */
@@ -278,43 +278,31 @@ const openOne = async (
   // A title naming more apps than a header holds skips the commit hooks (commitlint's 100
   // characters) for this commit only.
   const skipHooks = !titleFits(title);
-  const created: { pr?: OpenPr } = {};
-  const done = await runSteps(context, [
-    branchStep(context, { branch, from }),
-    {
-      label: "versions and changelogs",
-      run: () =>
-        services.versioning.apply(prepared.added, prepared.split.waits, prepared.forced?.level),
-    },
-    ...Object.values(prepared.contributions).flatMap(({ writes }) => writes),
-    {
-      label: `commit "${title}"`,
-      run: async () =>
-        services.sourceControl.commit(
-          await services.sourceControl.changedFiles(),
-          title,
-          releaseCommitBody(prepared.bumps) || undefined,
-          { skipHooks },
-        ),
-    },
-    pushStep(context, branch),
-    openPrStep(context, "open the release pull request", async () => {
-      created.pr = await services.codeHost.createPr({
-        base: from,
-        head: branch,
-        title,
-        body:
-          replacedLine(replaces) +
-          releasePrBody(
-            prepared.bumps,
-            shipsOnMerge(context, prepared),
-            whereTo(context, prepared),
+  return openPrSteps(context, {
+    branch,
+    from,
+    label: "open the release pull request",
+    title,
+    body:
+      replacedLine(replaces) +
+      releasePrBody(prepared.bumps, shipsOnMerge(context, prepared), whereTo(context, prepared)),
+    work: [
+      {
+        label: "versions and changelogs",
+        run: () =>
+          services.versioning.apply(prepared.added, prepared.split.waits, prepared.forced?.level),
+      },
+      ...Object.values(prepared.contributions).flatMap(({ writes }) => writes),
+      {
+        label: `commit "${title}"`,
+        run: async () =>
+          services.sourceControl.commit(
+            await services.sourceControl.changedFiles(),
+            title,
+            releaseCommitBody(prepared.bumps) || undefined,
+            { skipHooks },
           ),
-        ...(context.release.prLabels ? { labels: context.release.prLabels } : {}),
-      });
-      return created.pr;
-    }),
-    { label: `back to ${from}`, run: () => services.sourceControl.switchTo(from) },
-  ]);
-  return done && created.pr ? created.pr : null;
+      },
+    ],
+  });
 };
