@@ -27,7 +27,15 @@ import { signIn, signInsOf } from "./requirements";
 import { paint, reasonOf } from "./say";
 import { writeTestPlan, writeTestResult } from "./shipSteps";
 import { runSteps } from "./steps";
-import { decideContext, entry, isRegistry, runHere, shipPlanOf, unitTarget } from "./targets";
+import {
+  decideContext,
+  entry,
+  isRegistry,
+  readsRecordsBack,
+  runHere,
+  shipPlanOf,
+  unitTarget,
+} from "./targets";
 
 /** Where this checkout stands, as a branch release reads it. */
 export interface Here {
@@ -155,7 +163,12 @@ const publishesToNpmjs = (manifest: PackageJson | null) => {
 /** One unit at its branch version, as its registry publishes it under the branch's tag. */
 const publishingOf = (
   context: ReleaseContext,
-  { candidate, here, tag }: { candidate: Candidate; here: Here; tag: string },
+  {
+    candidate,
+    here,
+    tag,
+    channel,
+  }: { candidate: Candidate; here: Here; tag: string; channel: Channel },
 ): Publishing[] => {
   const unit = { ...candidate.unit, version: candidate.version };
   const target = unitTarget(context, {
@@ -180,7 +193,13 @@ const publishingOf = (
     ...(prepare ? [prepare] : []),
     ...jobs.map((job) => ({
       label: job.label,
-      run: () => runHere(context, job, { tag: target.tag, environment: entry(context) }),
+      // No release tag names a test version: its record names the commit, on the channel.
+      run: () =>
+        runHere(context, job, {
+          ref: here.head,
+          environment: channel,
+          readBack: readsRecordsBack(target.module),
+        }),
     })),
   ];
   return [{ published: { name, version: candidate.version, tag, onNpmjs }, steps }];
@@ -350,7 +369,12 @@ export const publishBranch = async (context: ReleaseContext, run: BranchRun) => 
   });
   if (!signedIn) return false;
   const publishing = run.plan.publish.flatMap((candidate) =>
-    publishingOf(context, { candidate, here: run.here, tag: run.plan.tag }),
+    publishingOf(context, {
+      candidate,
+      here: run.here,
+      tag: run.plan.tag,
+      channel: run.plan.channel,
+    }),
   );
   if (!(await publishAll(context, { plan: run.plan, publishing }))) return false;
   const published = publishing.map((entry) => entry.published);

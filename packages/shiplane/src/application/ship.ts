@@ -32,6 +32,7 @@ import {
   environmentLabel,
   flowOf,
   jobInput,
+  readsRecordsBack,
   runHere,
   shippedOf,
   shipPlanOf,
@@ -593,7 +594,12 @@ export const shipTo = async (
       ...prepareStep(context, entry, built),
       ...entry.jobs.map((job) => ({
         label: job.label,
-        run: () => runHere(context, job, entry.input),
+        run: () =>
+          runHere(context, job, {
+            ref: entry.input.tag,
+            environment: entry.input.environment,
+            readBack: readsRecordsBack(entry.module),
+          }),
         tags: [entry.input.tag],
         unit: entry.unit.name,
         stage: "ship" as const,

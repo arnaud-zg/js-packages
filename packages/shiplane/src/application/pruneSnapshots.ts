@@ -83,7 +83,7 @@ const removeAll = async (context: ReleaseContext, stale: readonly Stale[], otp?:
         await context.progress.during(
           job.label,
           "working",
-          () => runHere(context, job, { tag: entry.target.tag, environment: firstOf(context) }),
+          () => runHere(context, job, { ref: entry.target.tag, environment: firstOf(context) }),
           { index, total: stale.length },
         );
         break;

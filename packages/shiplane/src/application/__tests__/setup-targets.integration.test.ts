@@ -91,7 +91,7 @@ describe("Feature: shipping an app from this machine", () => {
         ],
         record: true,
       }),
-      { tag: "api@0.1.0", environment: "preview" },
+      { ref: "api@0.1.0", environment: "preview" },
     );
 
     expect(shell.calls).toEqual([
@@ -108,9 +108,55 @@ describe("Feature: shipping an app from this machine", () => {
   it("given a job not asking to be recorded, when it runs here, then no deploy is recorded", async () => {
     const { context, host } = world();
 
-    await runHere(context, job(), { tag: "api@0.1.0", environment: "preview" });
+    await runHere(context, job(), { ref: "api@0.1.0", environment: "preview" });
 
     expect(host.received).toEqual([]);
+  });
+
+  it("given a record shiplane reads back and a CI job that records its own run, when the job runs, then shiplane still records it", async () => {
+    const { context, host, ci } = world();
+    ci.seed({ recordsThisRun: true });
+
+    await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+
+    expect(host.received).toEqual([{ type: "record", ref: "api@0.1.0", environment: "preview" }]);
+  });
+
+  it("given a record only people read and a CI job that records its own run, when the job runs, then it is not recorded twice", async () => {
+    const { context, host, ci } = world();
+    ci.seed({ recordsThisRun: true });
+
+    await runHere(context, job({ record: true }), {
+      ref: "pkg@0.1.0",
+      environment: "latest",
+      readBack: false,
+    });
+
+    expect(host.received).toEqual([]);
+  });
+
+  it("given a record only people read, when the host refuses it, then the ship goes on and says it is not recorded", async () => {
+    const { context, host, output } = world();
+    host.failRecord(new Error("HTTP 422: No ref found"));
+
+    await runHere(context, job({ record: true }), {
+      ref: "abc1234",
+      environment: "nightly",
+      readBack: false,
+    });
+
+    expect(output.lines).toEqual([
+      "  ! abc1234 is on nightly, not recorded there: HTTP 422: No ref found",
+    ]);
+  });
+
+  it("given a record shiplane reads back, when the host refuses it, then the ship fails", async () => {
+    const { context, host } = world();
+    host.failRecord(new Error("HTTP 403"));
+
+    await expect(
+      runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" }),
+    ).rejects.toThrow("HTTP 403");
   });
 
   it("given a secret that is set, when the job runs, then it is passed with its flag and value", async () => {
@@ -124,7 +170,7 @@ describe("Feature: shipping an app from this machine", () => {
           { command: "storectl", args: ["build"], secrets: [{ flag: "--env", name: "TOKEN" }] },
         ],
       }),
-      { tag: "app@1.0.0", environment: "production" },
+      { ref: "app@1.0.0", environment: "production" },
     );
 
     expect(shell.calls[0]?.args).toEqual(["build", "--env", "TOKEN=s3cret"]);
@@ -141,7 +187,7 @@ describe("Feature: shipping an app from this machine", () => {
           { command: "storectl", args: ["build"], secrets: [{ flag: "--env", name: "TOKEN" }] },
         ],
       }),
-      { tag: "app@1.0.0", environment: "production" },
+      { ref: "app@1.0.0", environment: "production" },
     );
 
     expect(shell.calls[0]?.args).toEqual(["build"]);
@@ -163,7 +209,7 @@ describe("Feature: shipping an app from this machine", () => {
           cleanup: [{ command: "git", args: ["checkout", "app.json"] }],
           record: true,
         }),
-        { tag: "api@0.1.0", environment: "preview" },
+        { ref: "api@0.1.0", environment: "preview" },
       ),
     ).rejects.toThrow("hostctl exited with 3");
 
@@ -186,7 +232,7 @@ describe("Feature: shipping exactly what a tag holds", () => {
         from: "api@0.1.0",
         local: [{ command: "hostctl", args: ["deploy"], cwd: "apps/api" }],
       }),
-      { tag: "api@0.1.0", environment: "preview" },
+      { ref: "api@0.1.0", environment: "preview" },
     );
 
     expect(source.received).toEqual([
@@ -223,7 +269,7 @@ describe("Feature: shipping exactly what a tag holds", () => {
     });
 
     await runHere(context, job({ from: "api@0.1.0" }), {
-      tag: "api@0.1.0",
+      ref: "api@0.1.0",
       environment: "preview",
     });
 
@@ -241,7 +287,7 @@ describe("Feature: shipping exactly what a tag holds", () => {
     shell.seed("cp", { status: 1, stderr: "permission denied\n" });
 
     await expect(
-      runHere(context, job({ from: "api@0.1.0" }), { tag: "api@0.1.0", environment: "preview" }),
+      runHere(context, job({ from: "api@0.1.0" }), { ref: "api@0.1.0", environment: "preview" }),
     ).rejects.toThrow("copying .env failed: permission denied");
 
     expect(lines(shell)).not.toContain("pnpm install --frozen-lockfile");
@@ -253,7 +299,7 @@ describe("Feature: shipping exactly what a tag holds", () => {
     shell.seed("pnpm install", { status: 1 });
 
     await expect(
-      runHere(context, job({ from: "api@0.1.0" }), { tag: "api@0.1.0", environment: "preview" }),
+      runHere(context, job({ from: "api@0.1.0" }), { ref: "api@0.1.0", environment: "preview" }),
     ).rejects.toThrow("pnpm install exited with 1");
 
     expect(lines(shell)).toEqual(["pnpm install --frozen-lockfile"]);
@@ -264,7 +310,7 @@ describe("Feature: shipping exactly what a tag holds", () => {
     source.failAt("worktree-remove", 1, new Error("locked"));
 
     await runHere(context, job({ from: "api@0.1.0" }), {
-      tag: "api@0.1.0",
+      ref: "api@0.1.0",
       environment: "preview",
     });
 

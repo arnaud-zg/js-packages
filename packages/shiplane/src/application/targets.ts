@@ -11,7 +11,7 @@ import { changesReaching, codeFolders } from "../domain/codeScope";
 import { entryOf } from "../domain/environment";
 import { tagName } from "../domain/tags";
 import { optionsFor } from "./config/optionsFor";
-import { reasonOf } from "./say";
+import { paint, reasonOf } from "./say";
 
 /** The module that ships an app: the one its unit file names. */
 export const moduleOf = ({ release }: ReleaseContext, unit: ReleaseUnit) =>
@@ -194,17 +194,48 @@ const runFromTag = async (context: ReleaseContext, job: Job, tag: string) => {
   }
 };
 
+/** What a deploy record names, and whether shiplane reads it back. */
+export interface DeployRecord {
+  /** The release tag, or the commit a test release published. */
+  ref: string;
+  environment: Environment;
+  /**
+   * False when the unit's own platform says what is live, such as a registry: the record is then
+   * only for people to read. True when unset: the record is how shiplane knows what runs there.
+   */
+  readBack?: boolean;
+}
+
+/** Whether shiplane reads a module's deploy records back: not when its platform says what is live. */
+export const readsRecordsBack = (module: Pick<ReleaseModule, "live">) => module.live === undefined;
+
+/**
+ * Records a deploy that already went out. A record shiplane reads back is part of the ship, so its
+ * failure fails it. A record only people read is skipped when the CI job records its own run, and
+ * its failure only warns: what shipped is live either way.
+ */
+const recordDeploy = async (
+  { services, output }: ReleaseContext,
+  { ref, environment, readBack = true }: DeployRecord,
+) => {
+  if (readBack) return services.codeHost.recordDeployment(ref, environment);
+  if (services.ciPipeline.recordsThisRun?.()) return;
+  try {
+    await services.codeHost.recordDeployment(ref, environment);
+  } catch (error) {
+    output.line(
+      `  ${paint("yellow", "!")} ${ref} is on ${environment}, not recorded there: ${reasonOf(error)}`,
+    );
+  }
+};
+
 /**
  * Runs a job's commands here in order, from its tag when it names one, then records the deploy.
- * Throws on the first failure.
+ * Throws on the first failed command.
  */
-export const runHere = async (
-  context: ReleaseContext,
-  job: Job,
-  { tag, environment }: { tag: string; environment: Environment },
-) => {
+export const runHere = async (context: ReleaseContext, job: Job, record: DeployRecord) => {
   await (job.from ? runFromTag(context, job, job.from) : runIn(context, job, context.release.root));
-  if (job.record) await context.services.codeHost.recordDeployment(tag, environment);
+  if (job.record) await recordDeploy(context, record);
 };
 
 /** Dispatches the ship workflow on a ref for its units and returns at once: the runner ships them. */

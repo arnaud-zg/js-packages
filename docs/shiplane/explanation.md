@@ -71,7 +71,10 @@ deploy there.
 
 GitHub Deployments records each deploy under its tag, so every machine knows what preview and
 production run without a local file. npm and EAS know their own state, so their plugins read it
-there instead.
+there instead. shiplane still records each npm publish in GitHub Deployments, under its channel, for
+people: the release tag, or the commit a test release came from. Nothing reads that record back, so
+a GitHub Actions job that records its own run gets no second one, and a record GitHub refuses only
+warns.
 
 ## A mobile app takes an update unless its native layer changed
 

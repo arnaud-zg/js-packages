@@ -361,6 +361,10 @@ It passes, by name, only the secrets the configured adapters and apps read (thei
 `contents: write` and `pages: write` for GitHub Pages. The variables a unit's build reads are in the
 job's `env:`, by name.
 
+Its `Ship` step sets `SHIPLANE_DEPLOYMENT_RECORDED=true`: the job names its environment, so GitHub
+records the run, and shiplane adds no record of its own for a package. An app's record is still
+shiplane's, since the run is on the default branch and shiplane reads back the tag it names.
+
 The action declares the secrets it accepts, and gives them, with `GH_TOKEN`, only to its
 `Check what ships` and `Ship` steps' `env:`; nothing goes to `$GITHUB_ENV`:
 

@@ -11,6 +11,8 @@ interface PipelineState {
   showsRuns: boolean;
   /** How each watched run ends, by id; succeeded unless seeded. */
   outcomes: Record<string, boolean>;
+  /** Whether this run is a CI job that records its own deployment; false unless seeded. */
+  recordsThisRun: boolean;
 }
 
 export interface Dispatched {
@@ -28,6 +30,7 @@ export class CiPipelineFake implements CiPipelinePort {
     measured: {},
     showsRuns: true,
     outcomes: {},
+    recordsThisRun: false,
   };
 
   readonly received: Dispatched[] = [];
@@ -83,6 +86,8 @@ export class CiPipelineFake implements CiPipelinePort {
   };
 
   watchLine = (run: PipelineRun) => `fake-ci watch ${run.id}`;
+
+  recordsThisRun = () => this.state.recordsThisRun;
 
   minutes = () => Promise.resolve(this.state.minutes);
   measuredMinutes = (workflow: string) => Promise.resolve(this.state.measured[workflow] ?? []);

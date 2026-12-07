@@ -218,6 +218,8 @@ const publishJob = (input: JobInput<Options>): Job => {
       ...(input.dropTag ? [untag] : []),
     ],
     needsBuild: true,
+    // Live under its tag once this runs: the code host records it on the channel.
+    record: true,
     ...(options.publishAs ? { cleanup: [rename(unit.packageName)] } : {}),
   };
 };
@@ -230,6 +232,7 @@ const moveTagJob = (input: JobInput<Options>): Job => ({
       args: ["dist-tag", "add", `${nameOf(input)}@${input.unit.version}`, input.options.tag],
     },
   ],
+  record: true,
 });
 
 /** Each fact the decision may read, each read at most once and only when it is asked for. */

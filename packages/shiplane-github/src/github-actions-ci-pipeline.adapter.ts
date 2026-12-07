@@ -50,6 +50,12 @@ const SHIPLANE_REPO = "arnaud-zg/js-packages";
 
 const NPMJS = "https://registry.npmjs.org";
 
+/**
+ * Set by the ship action when its job names an environment and records a deployment: GitHub then
+ * records the run itself, and a second record would only repeat it.
+ */
+const DEPLOYMENT_RECORDED = "SHIPLANE_DEPLOYMENT_RECORDED";
+
 const AttestationsSchema = z.object({
   attestations: z.array(
     z.object({
@@ -316,6 +322,7 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
     watch: async ({ id }) =>
       (await shell.attach("gh", ["run", "watch", id, "--exit-status"], { cwd: root })) === 0,
     watchLine: ({ id }) => `gh run watch ${id}`,
+    recordsThisRun: () => shell.env(DEPLOYMENT_RECORDED) === "true",
     callerWorkflow: async (version, needs) => {
       const tag = `shiplane@${version}`;
       const orMissing = (error: unknown) => {

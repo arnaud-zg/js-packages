@@ -172,7 +172,16 @@ export class CodeHostFake implements CodeHostPort {
 
   deployments = () => Promise.resolve(this.state.deployments);
 
+  private recordError: Error | null = null;
+
+  /** Every deploy record throws `error`. */
+  failRecord(error: Error) {
+    this.recordError = error;
+    return this;
+  }
+
   recordDeployment = (ref: string, environment: Environment) => {
+    if (this.recordError) return Promise.reject(this.recordError);
     this.received.push({ type: "record", ref, environment });
     this.state.deployments.push({ title: `Deploy ${ref} to ${environment}`, state: "done" });
     return Promise.resolve();

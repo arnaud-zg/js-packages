@@ -255,6 +255,19 @@ describe("following the runs a ship dispatched", () => {
     ]);
     expect(pipeline().watchLine?.(run)).toBe("gh run watch 42");
   });
+
+  it("given the ship action's job, which records its own deployment, when the core asks, then this run records itself", () => {
+    const shell = new RecordingShell();
+    shell.seedEnv({ SHIPLANE_DEPLOYMENT_RECORDED: "true" });
+
+    expect(gitHubActionsCiPipeline().create({ root: "/repo", shell }).recordsThisRun?.()).toBe(
+      true,
+    );
+  });
+
+  it("given this machine or another job, when the core asks, then shiplane records the deploy itself", () => {
+    expect(pipeline().recordsThisRun?.()).toBe(false);
+  });
 });
 
 describe("checking a ship fits the GitHub Actions minutes budget", () => {

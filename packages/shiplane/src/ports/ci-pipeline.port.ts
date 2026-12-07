@@ -79,6 +79,11 @@ export interface CiPipelinePort {
   watch?: (run: PipelineRun) => Promise<boolean>;
   /** The command that follows a run live, as a person would type it. */
   watchLine?: (run: PipelineRun) => string;
+  /**
+   * True when this process runs inside a pipeline job that records its own deployment, so a ship
+   * records none of its own: one deploy, one record. False or unset: the ship records it.
+   */
+  recordsThisRun?: () => boolean;
   /** The command a dry run prints for a dispatch, as a person would type it. */
   dispatchLine?: (workflow: string, ref: string, inputs: Record<string, string>) => string;
   /**

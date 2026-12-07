@@ -105,6 +105,44 @@ describe("publishing a package to npm under next, then latest", () => {
     expect(output.text).toContain("on npm under next");
   });
 
+  it("given a released version npm does not have, when it ships to preview from this machine, then the code host records its tag there", async () => {
+    const { context, shell, prompter, host } = setUp();
+    shell.seed("npm view @acme/context-budget@0.2.0 version", notOnRegistry);
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(host.received).toContainEqual({
+      type: "record",
+      ref: "context-budget@0.2.0",
+      environment: "preview",
+    });
+  });
+
+  it("given a CI job that records its own run, when it publishes, then the code host gets no second record", async () => {
+    const { context, shell, prompter, host, ci } = setUp();
+    ci.seed({ recordsThisRun: true });
+    shell.seed("npm view @acme/context-budget@0.2.0 version", notOnRegistry);
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(host.received).not.toContainEqual(expect.objectContaining({ type: "record" }));
+  });
+
+  it("given the code host refuses the record, when it publishes, then the ship still succeeds and says so", async () => {
+    const { context, shell, prompter, host, output } = setUp();
+    host.failRecord(new Error("HTTP 403: Resource not accessible"));
+    shell.seed("npm view @acme/context-budget@0.2.0 version", notOnRegistry);
+    prompter.answer(true);
+
+    expect(await shipTo(context, "preview", {})).toBe(true);
+
+    expect(output.text).toContain(
+      "context-budget@0.2.0 is on preview, not recorded there: HTTP 403: Resource not accessible",
+    );
+  });
+
   it("given preview published it, when production ships, then latest moves to it without publishing again", async () => {
     const { context, shell, prompter } = setUp();
     shell.seed("npm view @acme/context-budget@0.2.0 version", { stdout: "0.2.0" });

@@ -71,7 +71,7 @@ export const deployOnBranch = async (
         label: job.label,
         // This checkout, not a tag: the branch has none.
         run: () =>
-          runHere(context, { ...job, from: undefined, record: false }, { tag, environment }),
+          runHere(context, { ...job, from: undefined, record: false }, { ref: tag, environment }),
       })),
     ];
   });
