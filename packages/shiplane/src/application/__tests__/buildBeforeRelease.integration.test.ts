@@ -337,19 +337,31 @@ describe("Feature: the runtime on PATH meets what the units that build ask of it
     ]);
   });
 
-  it("given a Node whose version cannot be read, when releasing, then it warns and the units build", async () => {
+  it("given a Node whose version cannot be read and nvm holds one that fits, when releasing, then that one builds and nothing is said", async () => {
+    const made = world({
+      files: { ...withAstro, ...installed("/home/me/.nvm/versions/node", ["v22.25.1"]) },
+    });
+    made.shell.seed("node --version", { status: 1, stdout: "" });
+    made.shell.seedEnv({ NVM_DIR: "/home/me/.nvm", PATH: "/usr/bin" });
+
+    await made.release();
+
+    expect(made.shell.env("PATH")).toBe("/home/me/.nvm/versions/node/v22.25.1/bin:/usr/bin");
+    expect(made.output.text).not.toContain("Node.js");
+    expect(made.builds()).not.toEqual([]);
+  });
+
+  it("given a Node whose version cannot be read and none installed, when releasing, then the units build and nothing is said", async () => {
     const made = world({ files: withAstro });
     made.shell.seed("node --version", { status: 1, stdout: "" });
 
     await made.release();
 
-    expect(made.output.text).toContain(
-      "! Could not read the Node.js version: building with the one on PATH",
-    );
+    expect(made.output.text).not.toContain("Node.js");
     expect(made.builds()).not.toEqual([]);
   });
 
-  it("given a range it cannot read, when releasing, then it warns which and the units build", async () => {
+  it("given a range it cannot read, when releasing, then the units build and nothing is said", async () => {
     const made = world({
       files: {
         ...withAstro,
@@ -363,9 +375,7 @@ describe("Feature: the runtime on PATH meets what the units that build ask of it
 
     await made.release();
 
-    expect(made.output.text).toContain(
-      "! astro asks Node.js lts/iron, a range shiplane cannot read: building with v22.23.2",
-    );
+    expect(made.output.text).not.toContain("astro");
     expect(made.builds()).not.toEqual([]);
   });
 });

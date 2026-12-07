@@ -5,7 +5,7 @@ import type { Runtime } from "../ports/runtime.port";
 import type { ReleaseContext } from "./context";
 import { newest, parseVersion, satisfies } from "../domain/versionRange";
 import { readManifest } from "./manifest";
-import { fail, paint } from "./say";
+import { fail } from "./say";
 
 /** What asks a runtime for a version: the repository, a unit, or a package a unit builds with. */
 interface Asked {
@@ -34,10 +34,10 @@ const manifestsOf = ({ files }: ReleaseContext, units: readonly ReleaseUnit[]) =
 };
 
 /**
- * How one runtime's installed version meets the ranges: `fits`, `unread` when the version cannot be
- * read, else the ranges it misses and those it cannot read.
+ * What one runtime's installed version misses: null when it fits or nothing asks; `version` null
+ * when it cannot be read. A range that cannot be read fits.
  */
-const checkFor = async (
+const switchNeeded = async (
   { shell, release }: ReleaseContext,
   runtime: Runtime,
   manifests: ReadonlyMap<string, Record<string, unknown>>,
@@ -46,14 +46,14 @@ const checkFor = async (
     const range = runtime.rangeOf(manifest);
     return range === undefined ? [] : [{ who, range }];
   });
-  if (asked.length === 0) return { kind: "fits" } as const;
+  if (asked.length === 0) return null;
   const { command, args } = runtime.version;
   const { status, stdout } = await shell.capture(command, args, { cwd: release.root });
-  const version = stdout.trim();
-  if (status !== 0 || parseVersion(version) === null) return { kind: "unread" } as const;
-  const unread = asked.filter(({ range }) => satisfies(version, range) === null);
+  const read = stdout.trim();
+  const version = status === 0 && parseVersion(read) !== null ? read : null;
+  if (version === null) return { version, asked, unmet: [] };
   const unmet = asked.filter(({ range }) => satisfies(version, range) === false);
-  return { kind: "checked", version, asked, unmet, unread } as const;
+  return unmet.length === 0 ? null : { version, asked, unmet };
 };
 
 /** `$NAME`, or `${NAME:-default}` that takes the default when NAME is unset, as a shell reads it. */
@@ -98,44 +98,26 @@ const installedFit = (context: ReleaseContext, runtime: Runtime, asked: readonly
   return version === undefined ? null : { version, bin: found.get(version) ?? "" };
 };
 
-/** A warning: the release goes on all the same. */
-const warn = ({ output }: ReleaseContext, text: string) =>
-  output.line(`${paint("yellow", "!")} ${text}`);
-
 /**
  * Before a release asks anything: the runtime on PATH meets every range the root, the units that
- * build and their direct dependencies ask of it. When it does not, the newest installed version
- * that does goes first on PATH for the commands the release runs, without a word. False, with what
- * asks for which version, when none fits. A version or range that cannot be read warns and never
- * stops a release.
+ * build and their direct dependencies ask of it. When it does not, or its version cannot be read,
+ * the newest installed version that fits goes first on PATH, without a word. False, with what asks
+ * for which version, only when a version that misses is read and none installed fits.
  */
 export const runtimeMeetsRanges = async (
   context: ReleaseContext,
   units: readonly ReleaseUnit[],
 ): Promise<boolean> => {
   const { runtime, shell } = context;
-  const found = await checkFor(context, runtime, manifestsOf(context, units));
-  if (found.kind === "fits") return true;
-  if (found.kind === "unread") {
-    warn(context, `Could not read the ${runtime.name} version: building with the one on PATH`);
-    return true;
-  }
-  for (const { who, range } of found.unread) {
-    warn(
-      context,
-      `${who} asks ${runtime.name} ${range}, a range shiplane cannot read: building with ${found.version}`,
-    );
-  }
-  if (found.unmet.length === 0) return true;
-  const fit = shell.prependPath ? installedFit(context, runtime, found.asked) : null;
-  if (fit) {
-    shell.prependPath?.(fit.bin);
-    return true;
-  }
-  const needs = found.unmet.map(({ who, range }) => `${who} needs ${range}`).join("; ");
+  const needed = await switchNeeded(context, runtime, manifestsOf(context, units));
+  if (!needed) return true;
+  const fit = shell.prependPath ? installedFit(context, runtime, needed.asked) : null;
+  if (fit) shell.prependPath?.(fit.bin);
+  if (fit || needed.version === null) return true;
+  const needs = needed.unmet.map(({ who, range }) => `${who} needs ${range}`).join("; ");
   fail(
     context,
-    `${runtime.name} ${found.version} is not one this release builds with`,
+    `${runtime.name} ${needed.version} is not one this release builds with`,
     `nothing was written. ${needs}. Switch ${runtime.name}, then run:`,
     ["shiplane"],
   );
