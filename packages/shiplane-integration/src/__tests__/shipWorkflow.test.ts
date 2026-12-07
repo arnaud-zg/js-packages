@@ -92,12 +92,6 @@ describe("the ship action", () => {
     expect(taken.sort()).toEqual(ADAPTER_SECRETS);
   });
 
-  it("given its job names the environment, when the ship step is read, then it tells shiplane GitHub records the run", () => {
-    const ship = shipping.find(({ name }) => name === "Ship");
-
-    expect(ship?.env).toMatchObject({ SHIPLANE_DEPLOYMENT_RECORDED: "true" });
-  });
-
   it("given it ships, when its steps are read, then only the check and the ship see a secret", () => {
     expect(shipping).toHaveLength(2);
     for (const { env = {} } of shipping) {

@@ -73,14 +73,18 @@ GitHub Deployments records each deploy under its tag, so every machine knows wha
 production run without a local file. npm and EAS know their own state, so their plugins read it
 there instead.
 
-On GitHub Actions, GitHub records each ship itself: the job names its environment, so its deployment
-shows waiting, in progress, then done or failed. From a laptop no workflow runs, so shiplane records
-it instead, in the same environment: in progress, then succeeded or failed, also when you stop it
-with Ctrl-C. An npm record names the release tag, or the commit a test release came from; nothing
-reads it back, so one GitHub refuses only warns. An app still gets shiplane's own record on Actions
-too, beside GitHub's: GitHub's names the branch the run started on, and shiplane needs the tag to
-know what each environment runs. A record a stopped run left in progress for over an hour is marked
-failed by the next ship, so it never blocks one as deploying already.
+shiplane records every ship in GitHub Deployments, from a laptop and from GitHub Actions alike: in
+progress, then succeeded or failed, also when you stop it with Ctrl-C, linked to the Actions run
+when there is one. Each record names the release tag, or the commit a test release came from, under
+its provider's name for the environment, `<provider>/<environment>` (`npm/latest`,
+`fly/production`), so a repository shipping with several platforms shows each on its own row.
+Records written before under the plain name still count when shiplane reads them back. The ship job
+names its environment for its secrets and branch rules, with `deployment: false`, so GitHub adds no
+record of its own beside it.
+
+An npm record is for people: npm says what is live, so a record GitHub refuses only warns. A record
+a stopped run left in progress for over an hour is marked failed by the next ship, so it never
+blocks one as deploying already.
 
 ## A mobile app takes an update unless its native layer changed
 

@@ -50,12 +50,6 @@ const SHIPLANE_REPO = "arnaud-zg/js-packages";
 
 const NPMJS = "https://registry.npmjs.org";
 
-/**
- * Set by the ship action, whose job names its environment: GitHub records that run as a deployment
- * itself, so shiplane adds none for what only people read.
- */
-const DEPLOYMENT_RECORDED = "SHIPLANE_DEPLOYMENT_RECORDED";
-
 const AttestationsSchema = z.object({
   attestations: z.array(
     z.object({
@@ -117,10 +111,10 @@ const checkedOut = (apps: readonly string[]) =>
 const shipJob = (pin: string, needs: CallerNeeds) => [
   "    name: Ship to ${{ inputs.environment }}",
   "    runs-on: ubuntu-26.04",
-  "    # A dry run reads the environment's secrets and records no deployment.",
+  "    # For its secrets and branch rules: shiplane records each deploy, so GitHub records none.",
   "    environment:",
   "      name: ${{ inputs.environment }}",
-  "      deployment: ${{ !inputs.dry-run }}",
+  "      deployment: false",
   "    concurrency:",
   "      group: ship-${{ inputs.environment }}",
   "      cancel-in-progress: false",
@@ -333,7 +327,6 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
         ? `${server}/${repository}/actions/runs/${run}`
         : undefined;
     },
-    recordsThisRun: () => shell.env(DEPLOYMENT_RECORDED) === "true",
     callerWorkflow: async (version, needs) => {
       const tag = `shiplane@${version}`;
       const orMissing = (error: unknown) => {

@@ -252,28 +252,6 @@ describe("Feature: shipping an app from this machine", () => {
     expect(process.listenerCount("SIGINT")).toBe(before);
   });
 
-  it("given a record only people read, inside a CI job that records its own run, when the job runs, then shiplane adds none", async () => {
-    const { context, host, ci } = world();
-    ci.seed({ recordsThisRun: true });
-
-    await runHere(context, job({ record: true }), {
-      ref: "pkg@0.1.0",
-      environment: "latest",
-      readBack: false,
-    });
-
-    expect(host.received).toEqual([]);
-  });
-
-  it("given a record shiplane reads back, inside a CI job that records its own run, when the job runs, then shiplane still records it", async () => {
-    const { context, host, ci } = world();
-    ci.seed({ recordsThisRun: true });
-
-    await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
-
-    expect(host.received).toEqual([{ type: "record", ref: "api@0.1.0", environment: "preview" }]);
-  });
-
   it("given a record only people read, when the host refuses it, then the job still runs and it says the record is not saved", async () => {
     const { context, host, shell, output } = world();
     host.failRecord(new Error("HTTP 422: No ref found"));

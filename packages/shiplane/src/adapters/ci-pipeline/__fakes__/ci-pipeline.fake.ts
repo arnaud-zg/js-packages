@@ -13,8 +13,6 @@ interface PipelineState {
   outcomes: Record<string, boolean>;
   /** The page of the run this process is part of; none unless seeded. */
   runUrl?: string;
-  /** Whether this run is a job that records its own deployment; false unless seeded. */
-  recordsThisRun?: boolean;
 }
 
 export interface Dispatched {
@@ -89,7 +87,6 @@ export class CiPipelineFake implements CiPipelinePort {
   watchLine = (run: PipelineRun) => `fake-ci watch ${run.id}`;
 
   runUrl = () => this.state.runUrl;
-  recordsThisRun = () => this.state.recordsThisRun ?? false;
 
   minutes = () => Promise.resolve(this.state.minutes);
   measuredMinutes = (workflow: string) => Promise.resolve(this.state.measured[workflow] ?? []);
