@@ -400,6 +400,34 @@ describe("opening a release PR", () => {
     expect(pr?.type === "pr" && pr.body.startsWith("## 🎯 What & why")).toBe(true);
   });
 
+  it("given two release PR groups, when the release plans them, then each gets its own plan and every changeset file is as it was", async () => {
+    const world = setUp();
+    const { context, versioning, prompter } = world;
+    // Like changesets, each plan rewrites the shared changeset files and puts them back after.
+    const files = new Map(pendingOf([SEARCH, HISTORY]).map(({ id, text }) => [id, text]));
+    const before = new Map(files);
+    const answer = versioning.plan;
+    versioning.plan = async (added, held, ceiling) => {
+      const originals = new Map(files);
+      files.forEach((_text, id) => files.set(id, "rewritten by a plan"));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      try {
+        return await answer(added, held, ceiling);
+      } finally {
+        originals.forEach((text, id) => files.set(id, text));
+      }
+    };
+    prompter.answer(true);
+
+    const prs = await openReleasePr(
+      context,
+      await prepareRelease(context, new Set(["api", "admin"])),
+    );
+
+    expect(prs).toHaveLength(2);
+    expect(files).toEqual(before);
+  });
+
   it("given two release PRs and the second cannot be pushed, when the release stops, then the person is told the first stays open", async () => {
     const { context, source, output, prompter } = setUp();
     source.failAt("push", 2, new Error("rejected"));

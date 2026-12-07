@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { Shell } from "shiplane/plugin";
 import { RecordingShell } from "shiplane/testing";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -36,6 +37,56 @@ describe("changesets versioning a release", () => {
 
     expect(versionCall(shell)?.env).toBeUndefined();
     expect(shell.calls.some(({ command }) => command === "gh")).toBe(false);
+  });
+});
+
+describe("changesets versioning planning a release", () => {
+  /** A changeset status that writes each call's own release, then exits a moment later. */
+  const statusShell = (): Shell => {
+    let calls = 0;
+    return {
+      env: () => undefined,
+      attach: () => Promise.resolve(0),
+      capture: async (_command, args) => {
+        calls += 1;
+        const name = `call-${String(calls)}`;
+        const output = args.find((arg) => arg.startsWith("--output="))?.slice("--output=".length);
+        const release = { name, type: "patch", oldVersion: "1.0.0", newVersion: "1.0.1" };
+        fs.writeFileSync(
+          output ?? "",
+          JSON.stringify({ changesets: [], releases: [{ ...release, changesets: [] }] }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        return { status: 0, stdout: "", stderr: "" };
+      },
+    };
+  };
+
+  it("given two release PR groups planned at once, when changeset status answers each, then each gets its own plan", async () => {
+    setUp();
+    fs.writeFileSync(
+      path.join(root ?? "", ".changeset/fix.md"),
+      '---\n"kit": patch\n---\n\nFix.\n',
+    );
+    const shared = changesetsVersioning().create({ root: root ?? "", shell: statusShell() });
+
+    const plans = await Promise.all([shared.plan([], []), shared.plan([], [])]);
+
+    expect(plans.map(({ releases }) => releases.map(({ name }) => name))).toEqual([
+      ["call-1"],
+      ["call-2"],
+    ]);
+  });
+
+  it("given changeset status fails, when the release is planned, then the error names the command that failed", async () => {
+    const { shell, port } = setUp();
+    fs.writeFileSync(
+      path.join(root ?? "", ".changeset/fix.md"),
+      '---\n"kit": patch\n---\n\nFix.\n',
+    );
+    shell.seed("pnpm exec changeset status", { status: 1, stderr: "no workspace" });
+
+    await expect(port.plan([], [])).rejects.toThrow(/pnpm exec changeset status .*exited with 1/);
   });
 });
 
