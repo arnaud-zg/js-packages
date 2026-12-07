@@ -256,17 +256,54 @@ describe("following the runs a ship dispatched", () => {
     expect(pipeline().watchLine?.(run)).toBe("gh run watch 42");
   });
 
-  it("given the ship action's job, which records its own deployment, when the core asks, then this run records itself", () => {
+  it("given an Actions run, when the core asks for its page, then it is the run's own", () => {
     const shell = new RecordingShell();
-    shell.seedEnv({ SHIPLANE_DEPLOYMENT_RECORDED: "true" });
+    shell.seedEnv({
+      GITHUB_SERVER_URL: "https://github.com",
+      GITHUB_REPOSITORY: "acme/repo",
+      GITHUB_RUN_ID: "9",
+    });
 
-    expect(gitHubActionsCiPipeline().create({ root: "/repo", shell }).recordsThisRun?.()).toBe(
-      true,
+    expect(gitHubActionsCiPipeline().create({ root: "/repo", shell }).runUrl?.()).toBe(
+      "https://github.com/acme/repo/actions/runs/9",
     );
   });
 
-  it("given this machine or another job, when the core asks, then shiplane records the deploy itself", () => {
-    expect(pipeline().recordsThisRun?.()).toBe(false);
+  it("given a workflow an older shiplane wrote, when it is checked, then GitHub recording the job is the one thing to fix, and the fix keeps the rest", () => {
+    const older = [
+      "jobs:",
+      "  ship:",
+      "    # A dry run reads the environment's secrets and records no deployment.",
+      "    environment:",
+      "      name: ${{ inputs.environment }}",
+      "      deployment: ${{ !inputs.dry-run }}",
+      "    runs-on: ubuntu-26.04",
+      "",
+    ].join("\n");
+
+    const [upgrade, ...rest] = pipeline().outdated?.(older) ?? [];
+
+    expect(rest).toEqual([]);
+    expect(upgrade?.fix(older)).toBe(
+      [
+        "jobs:",
+        "  ship:",
+        "    # For its secrets and rules: shiplane records each deploy, so GitHub records none.",
+        "    environment:",
+        "      name: ${{ inputs.environment }}",
+        "      deployment: false",
+        "    runs-on: ubuntu-26.04",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("given the workflow this shiplane writes, when it is checked, then nothing is outdated", () => {
+    expect(pipeline().outdated?.(CALLER)).toEqual([]);
+  });
+
+  it("given this machine, when the core asks for a run page, then there is none", () => {
+    expect(pipeline().runUrl?.()).toBeUndefined();
   });
 });
 
@@ -466,10 +503,10 @@ jobs:
   ship:
     name: Ship to \${{ inputs.environment }}
     runs-on: ubuntu-26.04
-    # A dry run reads the environment's secrets and records no deployment.
+    # For its secrets and rules: shiplane records each deploy, so GitHub records none.
     environment:
       name: \${{ inputs.environment }}
-      deployment: \${{ !inputs.dry-run }}
+      deployment: false
     concurrency:
       group: ship-\${{ inputs.environment }}
       cancel-in-progress: false

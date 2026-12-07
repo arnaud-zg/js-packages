@@ -108,6 +108,7 @@ const callerOf = ({ version, root, shell, files }: SetupContext, release: Releas
     version,
     needs,
     offers: ci.offers?.bind(ci),
+    outdated: ci.outdated?.bind(ci),
     make: () => make(version, needs),
   };
 };
@@ -216,14 +217,14 @@ const reoffered = (text: string, content: string) => {
   return line ? text.replace(OPTIONS, (_line, indent: string) => `${indent}${line}`) : text;
 };
 
-/** `text` binding its job to the environment on a dry run too, recording no deployment then. */
+/** `text` binding its job to the environment on every run, a dry run too. */
 const unhidden = (text: string) =>
   text.replace(HIDING, (_found, indent: string) =>
     [
-      `${indent}# A dry run reads the environment's secrets and records no deployment.`,
+      `${indent}# For its secrets and rules: shiplane records each deploy, so GitHub records none.`,
       `${indent}environment:`,
       `${indent}  name: \${{ inputs.environment }}`,
-      `${indent}  deployment: \${{ !inputs.dry-run }}`,
+      `${indent}  deployment: false`,
     ].join("\n"),
   );
 
@@ -339,6 +340,14 @@ const problemsOf = (release: Release, caller: Caller, text: string | null): Prob
       said: `${name} passes no ${unread.join(", ")}`,
       ask: `Pass ${file} the variables its builds read?`,
       fix: (current) => withVariables(current, unread),
+    });
+  }
+  // What the pipeline itself knows its older workflows still do.
+  for (const { said, ask, fix } of caller.outdated?.(text) ?? []) {
+    problems.push({
+      said: `${name} ${said}`,
+      ask: `${ask} in ${file}?`,
+      fix: (current) => fix(current),
     });
   }
   return problems;

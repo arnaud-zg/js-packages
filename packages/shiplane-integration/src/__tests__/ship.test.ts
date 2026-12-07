@@ -215,7 +215,7 @@ describe("shipping to an environment, fire and forget", () => {
     ]);
   });
 
-  it("given Fly's rollout fails, when shipped from this machine, then no deploy is recorded and nothing after it runs", async () => {
+  it("given Fly's rollout fails, when shipped from this machine, then its deploy is recorded as failed and nothing after it runs", async () => {
     const { context, host, shell, prompter } = setUp();
     shell.seed("flyctl deploy", { status: 1 });
     prompter.answer("local", "local", true);
@@ -223,7 +223,9 @@ describe("shipping to an environment, fire and forget", () => {
     expect(await shipTo(context, "preview", {})).toBe(false);
 
     expect(shell.calls.map(({ command }) => command)).toEqual(["flyctl"]);
-    expect(host.received).toEqual([]);
+    expect(host.received).toEqual([
+      { type: "record-failure", ref: "api@0.0.3", environment: "preview" },
+    ]);
   });
 
   it("given no terminal and no --via, when shipped, then it says how to choose and fails", async () => {

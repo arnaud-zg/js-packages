@@ -2,7 +2,7 @@ import type { Environment } from "../../../domain/environment";
 import type { IssueRef, LinkedPr } from "../../../domain/issues";
 import type { MergeMethod, MergeMethods, OpenPr } from "../../../domain/releasePr";
 import type { ServiceAdapter } from "../../../ports/adapter.port";
-import type { CodeHostPort, Deploy } from "../../../ports/code-host.port";
+import type { CodeHostPort, Deploy, DeployOutcome } from "../../../ports/code-host.port";
 import { issueName } from "../../../domain/issues";
 
 interface HostState {
@@ -37,7 +37,12 @@ export type HostEvent =
   | { type: "merge"; pr: OpenPr; method: MergeMethod }
   | { type: "close"; pr: OpenPr; comment: string }
   | { type: "release"; tag: string; notes: string; latest: boolean; previous?: string }
-  | { type: "record"; ref: string; environment: Environment }
+  | {
+      type: "record" | "record-failure";
+      ref: string;
+      environment: Environment;
+      logUrl?: string;
+    }
   | { type: "comment"; issue: string; body: string }
   | { type: "upsert-comment"; issue: string; body: string; edited: boolean };
 
@@ -180,10 +185,38 @@ export class CodeHostFake implements CodeHostPort {
     return this;
   }
 
-  recordDeployment = (ref: string, environment: Environment) => {
+  /** Each deploy record opened, by id: in progress until it is finished. */
+  private readonly open = new Map<string, { ref: string; environment: Environment; at: Deploy }>();
+
+  startDeployment = ({ ref, environment }: { ref: string; environment: Environment }) => {
     if (this.recordError) return Promise.reject(this.recordError);
-    this.received.push({ type: "record", ref, environment });
-    this.state.deployments.push({ title: `Deploy ${ref} to ${environment}`, state: "done" });
+    const at: Deploy = { title: `Deploy ${ref} to ${environment}`, state: "running" };
+    this.state.deployments.push(at);
+    const id = `deploy-${this.open.size + 1}`;
+    this.open.set(id, { ref, environment, at });
+    return Promise.resolve(id);
+  };
+
+  /** A success is received as `record`, a failure as `record-failure`; `logUrl` only when given. */
+  finishDeployment = ({
+    id,
+    outcome,
+    logUrl,
+  }: {
+    id: string;
+    outcome: DeployOutcome;
+    logUrl?: string;
+  }) => {
+    const opened = this.open.get(id);
+    if (!opened) return Promise.reject(new Error(`no deploy record ${id}`));
+    const { ref, environment, at } = opened;
+    at.state = outcome === "success" ? "done" : "none";
+    this.received.push({
+      type: outcome === "success" ? "record" : "record-failure",
+      ref,
+      environment,
+      ...(logUrl ? { logUrl } : {}),
+    });
     return Promise.resolve();
   };
 

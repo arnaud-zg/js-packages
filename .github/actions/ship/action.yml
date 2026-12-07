@@ -244,9 +244,6 @@ runs:
         CLOUDFLARE_API_TOKEN: ${{ inputs.CLOUDFLARE_API_TOKEN }}
         CLOUDFLARE_ACCOUNT_ID: ${{ inputs.CLOUDFLARE_ACCOUNT_ID }}
         EXPO_TOKEN: ${{ inputs.EXPO_TOKEN }}
-        # The job names its environment, so GitHub records this run as its deployment: shiplane
-        # records none of its own, or each ship would show twice.
-        SHIPLANE_DEPLOYMENT_RECORDED: "true"
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |

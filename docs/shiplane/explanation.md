@@ -73,8 +73,11 @@ GitHub Deployments records each deploy under its tag, so every machine knows wha
 production run without a local file. npm and EAS know their own state, so their plugins read it
 there instead. shiplane still records each npm publish in GitHub Deployments, under its channel, for
 people: the release tag, or the commit a test release came from. Nothing reads that record back, so
-a GitHub Actions job that records its own run gets no second one, and a record GitHub refuses only
-warns.
+a record GitHub refuses only warns.
+
+shiplane is the one recorder, on a laptop and on a runner alike: each record opens in progress, ends
+as succeeded or failed, and links the Actions run that did it. The ship job names its environment
+for the secrets and rules, with `deployment: false`, so GitHub adds no record of its own beside it.
 
 ## A mobile app takes an update unless its native layer changed
 
@@ -100,7 +103,7 @@ the runner. Same jobs, same unit files: a url changed once reaches both paths.
 Each run goes on a release tag, never on `main`, even when the tag is main's last commit. A runner
 checks out its ref when the job starts, not when it is dispatched: a run queued behind another one
 on `main` would ship whatever was merged in between. Units tagged on the same commit still share one
-run, on the first one's tag, and the Actions run and its GitHub deployment show that tag. Only a job
+run, on the first one's tag, and the Actions run and its deploy record show that tag. Only a job
 that ships `main` on purpose, like an Expo production update, runs on `main`.
 
 That workflow is yours, but its steps are not: `shiplane setup` writes a `ship.yml` that only calls

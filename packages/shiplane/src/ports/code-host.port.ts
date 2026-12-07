@@ -3,6 +3,9 @@ import type { Environment } from "../domain/environment";
 import type { IssueRef, LinkedPr } from "../domain/issues";
 import type { MergeMethod, MergeMethods, OpenPr } from "../domain/releasePr";
 
+/** How a deploy ended. */
+export type DeployOutcome = "success" | "failure";
+
 export interface Deploy {
   /** The run title every deploy records: `Deploy <tag> to <environment>`. */
   title: string;
@@ -41,7 +44,21 @@ export interface CodeHostPort {
   createRelease: (tag: string, notes: string, latest: boolean, previous?: string) => Promise<void>;
   /** Every deploy recorded for a tag, by a workflow or by this machine. */
   deployments: (environments: readonly Environment[]) => Promise<Deploy[]>;
-  recordDeployment: (ref: string, environment: Environment) => Promise<void>;
+  /**
+   * Opens a deploy record of `ref` on an environment, in progress, and returns its id. `logUrl` links
+   * the run doing it, when one does.
+   */
+  startDeployment: (deploy: {
+    ref: string;
+    environment: Environment;
+    logUrl?: string;
+  }) => Promise<string>;
+  /** Closes a deploy record `startDeployment` opened, as it went. */
+  finishDeployment: (deploy: {
+    id: string;
+    outcome: DeployOutcome;
+    logUrl?: string;
+  }) => Promise<void>;
   /** Each pull request's body and the issues it closes, in the order asked, read in one go. */
   pullRequests: (numbers: readonly number[]) => Promise<LinkedPr[]>;
   /** The recent comments of each issue or pull request, in the order asked, read in one go. */

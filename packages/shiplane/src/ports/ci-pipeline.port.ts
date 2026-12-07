@@ -35,6 +35,15 @@ export interface MinutesBlocked {
   fix?: string;
 }
 
+/** One thing an older caller workflow does that a fix brings up to date. */
+export interface WorkflowUpgrade {
+  /** What it does, after the file's name: "records each ship twice". */
+  said: string;
+  /** The fix as a question, before "in <file>?": "Stop GitHub recording the ship job". */
+  ask: string;
+  fix: (content: string) => string;
+}
+
 /** One run of a workflow, as the pipeline names it: what a person can follow until it ends. */
 export interface PipelineRun {
   /** The pipeline's own id for it. */
@@ -79,11 +88,13 @@ export interface CiPipelinePort {
   watch?: (run: PipelineRun) => Promise<boolean>;
   /** The command that follows a run live, as a person would type it. */
   watchLine?: (run: PipelineRun) => string;
+  /** The page of the run this process is part of; undefined off the pipeline, or when unset. */
+  runUrl?: () => string | undefined;
   /**
-   * True when this process runs inside a pipeline job that records its own deployment, so a ship
-   * records none of its own: one deploy, one record. False or unset: the ship records it.
+   * What a caller workflow written by an older shiplane still does that this pipeline's own no longer
+   * does, each said, asked as a short question and fixed on the file's text. None when unset.
    */
-  recordsThisRun?: () => boolean;
+  outdated?: (content: string) => WorkflowUpgrade[];
   /** The command a dry run prints for a dispatch, as a person would type it. */
   dispatchLine?: (workflow: string, ref: string, inputs: Record<string, string>) => string;
   /**

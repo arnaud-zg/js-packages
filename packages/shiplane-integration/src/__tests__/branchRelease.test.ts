@@ -146,18 +146,6 @@ describe("Feature: a branch release for testers", () => {
     });
   });
 
-  it("given a test release on a CI job that records its own run, when it is out, then it is not recorded a second time", async () => {
-    // given
-    const world = setUp();
-    world.ci.seed({ recordsThisRun: true });
-
-    // when
-    await branchRelease(world.context, { onDefault: "release" });
-
-    // then
-    expect(world.host.received).not.toContainEqual(expect.objectContaining({ type: "record" }));
-  });
-
   it("given a package published under another name, when its branch release is out, then testers are told to install that name", async () => {
     // given
     const world = setUp();

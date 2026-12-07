@@ -395,11 +395,26 @@ describe("knowing what GitHub Deployments already shipped", () => {
     expect(graphqlQuery(args)).toContain('deployments(environments: ["preview", "production"]');
   });
 
-  it("given a shipped ref, when its deployment is recorded, then a deployment is created and marked successful", async () => {
+  const statusArgs = (state: string, extra: string[] = []) => [
+    "api",
+    "repos/{owner}/{repo}/deployments/77/statuses",
+    "--method",
+    "POST",
+    "-f",
+    `state=${state}`,
+    ...extra,
+  ];
+
+  it("given a ref starting to ship, when its deployment opens, then it is created and marked in progress, linked to the run", async () => {
     const gh = fakeGh().seed("api repos/{owner}/{repo}/deployments --method", '{"id":77}');
 
-    await hostOn(gh).recordDeployment("api@1.0.0", "production");
+    const id = await hostOn(gh).startDeployment({
+      ref: "api@1.0.0",
+      environment: "production",
+      logUrl: "https://github.com/acme/repo/actions/runs/9",
+    });
 
+    expect(id).toBe("77");
     expect(gh.calls.map(({ args, input }) => ({ args, input }))).toEqual([
       {
         args: ["api", "repos/{owner}/{repo}/deployments", "--method", "POST", "--input", "-"],
@@ -411,17 +426,21 @@ describe("knowing what GitHub Deployments already shipped", () => {
         }),
       },
       {
-        args: [
-          "api",
-          "repos/{owner}/{repo}/deployments/77/statuses",
-          "--method",
-          "POST",
+        args: statusArgs("in_progress", [
           "-f",
-          "state=success",
-        ],
+          "log_url=https://github.com/acme/repo/actions/runs/9",
+        ]),
         input: undefined,
       },
     ]);
+  });
+
+  it("given an open deployment, when it ends, then its outcome is its next status", async () => {
+    const gh = fakeGh();
+
+    await hostOn(gh).finishDeployment({ id: "77", outcome: "failure" });
+
+    expect(gh.args).toEqual([statusArgs("failure")]);
   });
 });
 

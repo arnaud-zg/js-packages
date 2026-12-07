@@ -137,7 +137,10 @@ pnpm shiplane ship my-api                      # add --channel production for pr
 ```
 
 If the unit is greyed out as `deploying already`, a GitHub deployment is still marked in progress.
-Find its run with `gh run list --limit 5` and rerun it from GitHub.
+Find its run with `gh run list --limit 5` and rerun it from GitHub. A deploy from this machine that
+stopped hard, its process killed rather than interrupted, leaves its record in progress too: find
+its id on the repository's Deployments page and mark it failed with
+`gh api repos/{owner}/{repo}/deployments/<id>/statuses -f state=failure`. Ctrl-C closes it itself.
 
 ### A release PR goes out of date
 

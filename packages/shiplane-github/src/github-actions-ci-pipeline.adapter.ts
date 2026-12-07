@@ -6,6 +6,7 @@ import type {
   PipelineRun,
   ServiceAdapter,
   Shell,
+  WorkflowUpgrade,
 } from "shiplane/plugin";
 import { actionsMinutes, billedMinutes, z } from "shiplane/plugin";
 
@@ -49,12 +50,6 @@ const isMissing = (error: unknown) =>
 const SHIPLANE_REPO = "arnaud-zg/js-packages";
 
 const NPMJS = "https://registry.npmjs.org";
-
-/**
- * Set by the ship action when its job names an environment and records a deployment: GitHub then
- * records the run itself, and a second record would only repeat it.
- */
-const DEPLOYMENT_RECORDED = "SHIPLANE_DEPLOYMENT_RECORDED";
 
 const AttestationsSchema = z.object({
   attestations: z.array(
@@ -117,10 +112,10 @@ const checkedOut = (apps: readonly string[]) =>
 const shipJob = (pin: string, needs: CallerNeeds) => [
   "    name: Ship to ${{ inputs.environment }}",
   "    runs-on: ubuntu-26.04",
-  "    # A dry run reads the environment's secrets and records no deployment.",
+  "    # For its secrets and rules: shiplane records each deploy, so GitHub records none.",
   "    environment:",
   "      name: ${{ inputs.environment }}",
-  "      deployment: ${{ !inputs.dry-run }}",
+  "      deployment: false",
   "    concurrency:",
   "      group: ship-${{ inputs.environment }}",
   "      cancel-in-progress: false",
@@ -193,6 +188,27 @@ const offers = (content: string, environment: string) => {
     (item) => item.trim().replace(/^["']|["']$/g, "") === environment,
   );
 };
+
+/** A job GitHub records as a deployment, with the comment an older shiplane wrote above it. */
+const GITHUB_RECORDS =
+  /^([ \t]*)(?:# A dry run reads the environment's secrets and records no deployment\.\n[ \t]*)?(environment:\n(?:\1[ \t]+.*\n)*?\1[ \t]+)deployment:[ \t]*\$\{\{[ \t]*!inputs\.dry-run[ \t]*\}\}/m;
+
+/** What an older shiplane wrote that this one no longer does: GitHub recording each ship too. */
+const outdated = (content: string): WorkflowUpgrade[] =>
+  GITHUB_RECORDS.test(content)
+    ? [
+        {
+          said: "lets GitHub record each ship, so it shows twice beside shiplane's own record",
+          ask: "Stop GitHub recording the ship job",
+          fix: (text) =>
+            text.replace(
+              GITHUB_RECORDS,
+              (_found, indent: string, environment: string) =>
+                `${indent}# For its secrets and rules: shiplane records each deploy, so GitHub records none.\n${indent}${environment}deployment: false`,
+            ),
+        },
+      ]
+    : [];
 
 /** gh names the scope a call lacks, and the command that grants it. */
 const SCOPE_HINT = /needs the "([^"]+)" scope\.[^\n]*?run:\s+(gh auth refresh [^\n]+)/;
@@ -322,7 +338,17 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
     watch: async ({ id }) =>
       (await shell.attach("gh", ["run", "watch", id, "--exit-status"], { cwd: root })) === 0,
     watchLine: ({ id }) => `gh run watch ${id}`,
-    recordsThisRun: () => shell.env(DEPLOYMENT_RECORDED) === "true",
+    // GitHub sets these on every Actions run: together they name its page.
+    runUrl: () => {
+      const [server, repository, run] = [
+        "GITHUB_SERVER_URL",
+        "GITHUB_REPOSITORY",
+        "GITHUB_RUN_ID",
+      ].map((name) => shell.env(name));
+      return server && repository && run
+        ? `${server}/${repository}/actions/runs/${run}`
+        : undefined;
+    },
     callerWorkflow: async (version, needs) => {
       const tag = `shiplane@${version}`;
       const orMissing = (error: unknown) => {
@@ -374,6 +400,7 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
     // A tag holds the workflow of its day: when main's caller passes `ref`, the run starts on main,
     // with today's workflow, and checks out the tag. An older caller still runs on the tag.
     offers,
+    outdated,
     dispatch: async (workflow, ref, inputs, { direct = false } = {}) => {
       const main = direct ? null : await fromMain(workflow, ref);
       const run = main ? { ref: main, inputs: { ...inputs, ref } } : { ref, inputs };
