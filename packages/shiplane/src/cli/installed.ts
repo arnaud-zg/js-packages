@@ -5,7 +5,8 @@ import { PackageJsonSchema } from "../application/manifest";
 
 const CORE = "shiplane";
 
-const manifestAt = (dir: string) => {
+/** The package.json in `dir`, read; null when it has none. */
+export const manifestAt = (dir: string) => {
   const manifest = path.join(dir, "package.json");
   if (!fs.existsSync(manifest)) return null;
   return PackageJsonSchema.safeParse(JSON.parse(fs.readFileSync(manifest, "utf8"))).data ?? null;
