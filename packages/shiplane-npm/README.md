@@ -97,14 +97,19 @@ tag:
   toolkit@1.0.0 → @acme/toolkit on npm (next)  (not tagged yet: release first)
     this machine
       pnpm publish --no-git-checks --access public --tag next
+      then record toolkit@1.0.0 on preview, on GitHub
     this machine
       npm dist-tag add @acme/toolkit@1.0.0 next
+      then record toolkit@1.0.0 on preview, on GitHub
 ```
 
 A ship asks npm first: a version not published yet is published, one already out only has its tag
 moved, so nothing publishes twice. It publishes this checkout, so it stops when main moved past the
 tag; a later environment waits for a version the one before published. `setup` offers this adapter
 for a public package with a `bin`, `exports` or `main`.
+
+Each publish and tag move is recorded on the code host under its environment or test channel, as an
+app's deploy is, so its deployments page shows every publish, from this machine or from CI.
 
 ## 🔑 Tools and sign-ins
 

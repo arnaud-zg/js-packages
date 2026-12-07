@@ -14,6 +14,7 @@ the [Reference](./reference.md).
 - [See every command first](#see-every-command-first)
 - [Promote to production](#promote-to-production)
 - [Widen a production rollout](#widen-a-production-rollout)
+- [Stop a release that is running](#stop-a-release-that-is-running)
 - [Retry a failed release](#retry-a-failed-release)
 
 ## Pick from a long list
@@ -116,6 +117,12 @@ a PR moving its production version, then build after you merge it.
 Run `pnpm shiplane promote` again and pick the mobile app. It shows the rollout, its launches and
 crashes, and suggests the next step: 25%, 50%, everyone, stay, or roll back.
 
+## Stop a release that is running
+
+Press Ctrl-C, then type `stop`. The command running is cut off and its deployment marked failed. A
+Ctrl-C by accident is harmless: answer anything else and the release goes on. See
+[Safety](./reference.md#safety).
+
 ## Retry a failed release
 
 ```sh
@@ -208,10 +215,9 @@ exactly as released:
 
 With nothing for the version on EAS, it asks
 `Did the last attempt to ship 0.6.0 fail before it got this far?` instead. A retry ships the tag's
-commit, never main: through GitHub Actions, the ship workflow runs on the tag; from this machine, it
-runs in a temporary `git worktree` at the tag, with `pnpm install` and your ignored `.env*` files
-copied in, removed afterwards even when the build fails. Picking Retry is the go-ahead: only the
-GitHub Actions or this machine question follows.
+commit, never main, so it runs through GitHub Actions, where the ship workflow checks out the tag:
+this machine ships only its checkout, and main has moved past the tag (`main moved past it` says
+which files). Picking Retry is the go-ahead: no other question follows.
 
 Each platform gets only what it misses, read from EAS:
 `tag ✓, release notes ✓, Android ✓ build 42, iOS ✗ failed → build iOS, then submit`. A platform

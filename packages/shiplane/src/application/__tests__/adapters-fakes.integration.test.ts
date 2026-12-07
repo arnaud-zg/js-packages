@@ -194,18 +194,6 @@ describe("rehearsing a release against a repository history held in memory", () 
     ]);
     expect(await fake.ignoredFiles([])).toEqual([]);
   });
-
-  it("given a worktree added then removed, when the release's activity is read, then both steps are recorded", async () => {
-    const fake = new SourceControlFake();
-
-    await fake.addWorktree("/tmp/w", "v1");
-    await fake.removeWorktree("/tmp/w");
-
-    expect(fake.received).toEqual([
-      { type: "worktree-add", dir: "/tmp/w", ref: "v1" },
-      { type: "worktree-remove", dir: "/tmp/w" },
-    ]);
-  });
 });
 
 describe("rehearsing a release against a code host held in memory", () => {

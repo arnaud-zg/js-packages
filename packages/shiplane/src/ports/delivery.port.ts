@@ -39,11 +39,6 @@ export interface Job {
   /** Runs after `local` whether it failed or not, such as putting a manifest back. */
   cleanup?: Command[];
   /**
-   * A tag this machine ships instead of its checkout: `local` runs in a worktree detached at it,
-   * installed and given the checkout's ignored `.env*` files, then removed.
-   */
-  from?: string;
-  /**
    * What a person still has to do before the release goes out, such as approving a staged upload:
    * shiplane says it instead of telling them it ships on its own.
    */

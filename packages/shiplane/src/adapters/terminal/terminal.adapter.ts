@@ -97,9 +97,19 @@ export const terminalPrompter = (display: Display = NO_MASCOT): Prompter => {
       hold(async () => {
         if (!interactive) return false;
         const prompt = createInterface({ input: process.stdin, output: process.stdout });
-        const answer = await prompt.question(`${styleText("bold", question)} `);
-        prompt.close();
-        return answer.trim() === word;
+        // Ctrl-C while typing answers no, instead of leaving the question waiting.
+        const cancel = new AbortController();
+        prompt.once("SIGINT", () => cancel.abort());
+        try {
+          const answer = await prompt.question(`${styleText("bold", question)} `, {
+            signal: cancel.signal,
+          });
+          return answer.trim() === word;
+        } catch {
+          return false;
+        } finally {
+          prompt.close();
+        }
       }),
     select: (message, choices, initial) =>
       hold(async () =>

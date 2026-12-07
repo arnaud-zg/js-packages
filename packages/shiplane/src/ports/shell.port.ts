@@ -2,6 +2,11 @@ export interface RunOptions {
   cwd?: string;
   env?: Record<string, string>;
   input?: string;
+  /**
+   * Kept from the terminal's Ctrl-C, so a person can be asked first: only `interrupt` stops it. It
+   * reads no keyboard input.
+   */
+  shielded?: boolean;
 }
 
 export interface ShellResult {
@@ -18,6 +23,8 @@ export interface Shell {
   attach: (command: string, args: readonly string[], options?: RunOptions) => Promise<number>;
   /** A variable of this process's environment, such as a token a command needs. */
   env: (name: string) => string | undefined;
+  /** Stops every shielded command still running, as Ctrl-C would have; none when unset. */
+  interrupt?: () => void;
   /** Puts a folder first on this process's PATH, so the commands run after it find a tool there. */
   prependPath?: (dir: string) => void;
 }

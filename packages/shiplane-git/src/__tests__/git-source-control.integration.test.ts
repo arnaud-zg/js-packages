@@ -313,17 +313,4 @@ describe("undoing a release that failed", () => {
 
     expect(fs.existsSync(path.join(root, "scratch.md"))).toBe(true);
   });
-
-  it("given an earlier release checked out beside the repo at its tag, when shiplane is done with it, then the checked-out files were that release's and the folder is gone", async () => {
-    const { dir, root, port } = repository();
-    await port.tag("web@1.0.0", git(["rev-parse", "HEAD"], root), "web 1.0.0");
-    const tree = path.join(dir, "worktree");
-    await port.addWorktree(tree, "web@1.0.0");
-    const checkedOut = fs.readFileSync(path.join(tree, "README.md"), "utf8");
-
-    await port.removeWorktree(tree);
-
-    expect(checkedOut).toBe("# app\n");
-    expect(fs.existsSync(tree)).toBe(false);
-  });
 });

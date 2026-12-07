@@ -255,6 +255,36 @@ describe("following the runs a ship dispatched", () => {
     ]);
     expect(pipeline().watchLine?.(run)).toBe("gh run watch 42");
   });
+
+  it("given an Actions run, when the core asks for its page, then it is the run's own", () => {
+    const shell = new RecordingShell();
+    shell.seedEnv({
+      GITHUB_SERVER_URL: "https://github.com",
+      GITHUB_REPOSITORY: "acme/repo",
+      GITHUB_RUN_ID: "9",
+    });
+
+    expect(gitHubActionsCiPipeline().create({ root: "/repo", shell }).runUrl?.()).toBe(
+      "https://github.com/acme/repo/actions/runs/9",
+    );
+  });
+
+  it("given the ship action's job, which GitHub records as a deployment, when the core asks, then this run records itself", () => {
+    const shell = new RecordingShell();
+    shell.seedEnv({ SHIPLANE_DEPLOYMENT_RECORDED: "true" });
+
+    expect(gitHubActionsCiPipeline().create({ root: "/repo", shell }).recordsThisRun?.()).toBe(
+      true,
+    );
+  });
+
+  it("given this machine, when the core asks, then shiplane records the deploy itself", () => {
+    expect(pipeline().recordsThisRun?.()).toBe(false);
+  });
+
+  it("given this machine, when the core asks for a run page, then there is none", () => {
+    expect(pipeline().runUrl?.()).toBeUndefined();
+  });
 });
 
 describe("checking a ship fits the GitHub Actions minutes budget", () => {

@@ -85,9 +85,9 @@ export const rolloutJob = ({
   local: [easCommand({ cwd: unit.dir, environment, args: [...args, "--non-interactive"] })],
 });
 
-/** What a retry runs from: the tag on CI and in a worktree here, or this checkout. */
+/** Where a retry from the tag runs on CI: the tag itself. This machine ships only its checkout. */
 const fromTagged = ({ input, fromTag }: { input: EasInput; fromTag: boolean }) =>
-  fromTag ? { ci: { ref: input.tag }, from: input.tag } : {};
+  fromTag ? { ci: { ref: input.tag } } : {};
 
 /** A build of the platforms a retry still needs, submitted when done; from the tag when given. */
 const retryBuildJob = ({

@@ -50,6 +50,12 @@ const SHIPLANE_REPO = "arnaud-zg/js-packages";
 
 const NPMJS = "https://registry.npmjs.org";
 
+/**
+ * Set by the ship action, whose job names its environment: GitHub records that run as a deployment
+ * itself, so shiplane adds none for what only people read.
+ */
+const DEPLOYMENT_RECORDED = "SHIPLANE_DEPLOYMENT_RECORDED";
+
 const AttestationsSchema = z.object({
   attestations: z.array(
     z.object({
@@ -316,6 +322,18 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
     watch: async ({ id }) =>
       (await shell.attach("gh", ["run", "watch", id, "--exit-status"], { cwd: root })) === 0,
     watchLine: ({ id }) => `gh run watch ${id}`,
+    // GitHub sets these on every Actions run: together they name its page.
+    runUrl: () => {
+      const [server, repository, run] = [
+        "GITHUB_SERVER_URL",
+        "GITHUB_REPOSITORY",
+        "GITHUB_RUN_ID",
+      ].map((name) => shell.env(name));
+      return server && repository && run
+        ? `${server}/${repository}/actions/runs/${run}`
+        : undefined;
+    },
+    recordsThisRun: () => shell.env(DEPLOYMENT_RECORDED) === "true",
     callerWorkflow: async (version, needs) => {
       const tag = `shiplane@${version}`;
       const orMissing = (error: unknown) => {

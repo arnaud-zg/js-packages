@@ -108,7 +108,8 @@ export const codeHostContract = (name: string, subject: () => Promise<CodeHostSu
       const { port, tag } = await subject();
       const name = await tag();
 
-      await port.recordDeployment(name, "preview");
+      const id = await port.startDeployment({ ref: name, environment: "preview" });
+      await port.finishDeployment({ id, outcome: "success" });
 
       expect(await port.deployments(["preview"])).toContainEqual({
         title: `Deploy ${name} to preview`,

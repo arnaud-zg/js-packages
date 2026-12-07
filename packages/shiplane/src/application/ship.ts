@@ -8,7 +8,7 @@ import type { Decision, Job, ShipKind } from "../ports/delivery.port";
 import type { Shipment } from "./askPath";
 import type { ReleaseContext } from "./context";
 import type { Outcomes, ShipStep } from "./shipSteps";
-import { onlyVersionFiles, shipsFrom, webShip } from "../domain/deploys";
+import { abandonedBefore, onlyVersionFiles, shipsFrom, webShip } from "../domain/deploys";
 import { previousOf, reachesUsers, RELEASE_CHANNEL } from "../domain/environment";
 import { yesAllowed } from "../domain/governance";
 import { choosesPath, forcedPath, routeChoice, shipRuns } from "../domain/shipRoute";
@@ -32,6 +32,7 @@ import {
   environmentLabel,
   flowOf,
   jobInput,
+  readsRecordsBack,
   runHere,
   shippedOf,
   shipPlanOf,
@@ -479,6 +480,21 @@ const sayTriggered = (context: ReleaseContext, going: Ready[], environment: Envi
  * triggered: EAS builds and workflows go on on their own, a Fly deploy from here once rolled out.
  * Where users are asks for its name first. False on a failure.
  */
+/**
+ * Closes the deploy records a stopped run left in progress, so none blocks this ship as deploying
+ * already; each is said. A host that fails to answer does not stop the ship.
+ */
+const closeAbandoned = async ({ services, clock, output }: ReleaseContext) => {
+  const closed = await services.codeHost
+    .closeAbandonedDeployments?.(abandonedBefore(clock.now()))
+    .catch(() => []);
+  for (const { ref, environment } of closed ?? []) {
+    output.line(
+      `  ${paint("yellow", "!")} ${ref} on ${environment}: left in progress by a run that stopped, marked failed`,
+    );
+  }
+};
+
 export const shipTo = async (
   context: ReleaseContext,
   environment: Environment,
@@ -498,6 +514,7 @@ export const shipTo = async (
 ): Promise<boolean> => {
   const { output, prompter, options, services } = context;
   if (!(await mayStart(context, environment))) return false;
+  await closeAbandoned(context);
   const ready = await decideAll(context, environment, scope);
   if (!ready) return false;
   if (ready.length === 0) {
@@ -558,10 +575,7 @@ export const shipTo = async (
   const toDispatch = packages.filter((entry) => paths.get(entry) === "ci");
   const going = ready.filter((entry) => !choosesPath(entry) || paths.has(entry));
   if (going.length === 0) return !stuck;
-  // A job run from its tag's worktree leaves this checkout alone.
-  const runsHere = going.some(
-    (entry) => paths.get(entry) === "local" && entry.jobs.some(({ from }) => !from),
-  );
+  const runsHere = going.some((entry) => paths.get(entry) === "local");
   if (runsHere && !(await services.sourceControl.isClean())) {
     fail(
       context,
@@ -593,7 +607,12 @@ export const shipTo = async (
       ...prepareStep(context, entry, built),
       ...entry.jobs.map((job) => ({
         label: job.label,
-        run: () => runHere(context, job, entry.input),
+        run: () =>
+          runHere(context, job, {
+            ref: entry.input.tag,
+            environment: entry.input.environment,
+            readBack: readsRecordsBack(entry.module),
+          }),
         tags: [entry.input.tag],
         unit: entry.unit.name,
         stage: "ship" as const,

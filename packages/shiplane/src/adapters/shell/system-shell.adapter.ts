@@ -1,5 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import path from "node:path";
+import type { ChildProcess, StdioOptions } from "node:child_process";
 
 import type { RunOptions, Shell } from "../../ports/shell.port";
 import { liveLine } from "../terminal/live-line";
@@ -10,6 +11,31 @@ const MAX_BUFFER = 256 * 1024 * 1024;
 // The tools this CLI drives read their own variables (GH_TOKEN, EXPO_TOKEN, FLY_API_TOKEN).
 
 const environment = (options: RunOptions) => ({ ...process.env, ...options.env });
+
+// A shielded command leads its own process group, out of reach of the terminal's Ctrl-C; Windows
+// has no process groups, so there it is not shielded.
+const CAN_SHIELD = process.platform !== "win32";
+const shielded = new Set<ChildProcess>();
+
+const interruptShielded = (signal: NodeJS.Signals) => {
+  for (const child of shielded) {
+    if (child.pid === undefined) continue;
+    try {
+      process.kill(-child.pid, signal);
+    } catch {
+      // It ended on its own meanwhile.
+    }
+  }
+};
+
+// Whatever ends shiplane, no shielded command outlives it.
+process.once("exit", () => interruptShielded("SIGTERM"));
+
+const stdioOf = (options: RunOptions, shield: boolean): StdioOptions => {
+  if (options.input !== undefined) return ["pipe", "inherit", "inherit"];
+  // A process group the terminal does not foreground is stopped when it reads the keyboard.
+  return shield ? ["ignore", "inherit", "inherit"] : "inherit";
+};
 
 export const systemShell: Shell = {
   capture: (command, args, options = {}) =>
@@ -32,17 +58,27 @@ export const systemShell: Shell = {
     liveLine.hold(
       () =>
         new Promise<number>((resolve) => {
-          const child = spawn(command, [...args], {
+          const shield = options.shielded === true && CAN_SHIELD;
+          const child: ChildProcess = spawn(command, [...args], {
             cwd: options.cwd,
             env: environment(options),
-            stdio: options.input === undefined ? "inherit" : ["pipe", "inherit", "inherit"],
+            stdio: stdioOf(options, shield),
+            detached: shield,
           });
+          if (shield) shielded.add(child);
           if (options.input !== undefined) child.stdin?.end(options.input);
-          child.on("error", () => resolve(127));
-          child.on("close", (code) => resolve(code ?? 1));
+          child.on("error", () => {
+            shielded.delete(child);
+            resolve(127);
+          });
+          child.on("close", (code) => {
+            shielded.delete(child);
+            resolve(code ?? 1);
+          });
         }),
     ),
 
+  interrupt: () => interruptShielded("SIGINT"),
   env: (name) => process.env[name],
   prependPath: (dir) => {
     process.env.PATH = [dir, process.env.PATH].filter(Boolean).join(path.delimiter);

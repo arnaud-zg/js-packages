@@ -132,7 +132,7 @@ export const retryChoice = async ({
   const jobs =
     named.ships === "build"
       ? retryJobs({ input, steps, fromTag: true })
-      : [{ ...updateJob(input, context.root), from: tag }];
+      : [{ ...updateJob(input, context.root), ci: { ref: tag } }];
   const line =
     named.ships === "build"
       ? retryLine({ steps, notes })
@@ -167,6 +167,8 @@ export const retryChoice = async ({
       { value: "cancel", label: "Cancel", jobs: [] },
     ],
     held: "nothing shipped",
+    // This machine ships its checkout: once code changed since the tag, only CI ships the tag.
+    ...(changed.length > 0 ? { notLocal: `main moved past it (${files} changed since)` } : {}),
     kind:
       named.ships === "update"
         ? "update"

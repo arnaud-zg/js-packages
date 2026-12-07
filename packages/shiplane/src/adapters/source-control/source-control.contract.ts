@@ -1,5 +1,3 @@
-import os from "node:os";
-import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { SourceControlPort } from "../../ports/source-control.port";
@@ -12,10 +10,6 @@ export interface SourceControlSubject {
   /** Writes a file the repository does not track yet. */
   change: (file: string, text: string) => Promise<void>;
 }
-
-let worktrees = 0;
-const tmpWorktree = () =>
-  path.join(os.tmpdir(), `shiplane-contract-worktree-${process.pid}-${(worktrees += 1)}`);
 
 /** What every source control does, whatever its provider. */
 export const sourceControlContract = (name: string, subject: () => Promise<SourceControlSubject>) =>
@@ -107,17 +101,5 @@ export const sourceControlContract = (name: string, subject: () => Promise<Sourc
       await change("notes.md", "notes\n");
 
       expect(await port.ignoredFiles([".env*"])).toEqual([".env.local"]);
-    });
-
-    it("given a tag, when a worktree is added at it and removed, then it lists nothing more and the checkout stays on main", async () => {
-      const { port, head } = await subject();
-      await port.tag("app@1.0.0", await head(), "app 1.0.0");
-      const dir = tmpWorktree();
-
-      await port.addWorktree(dir, "app@1.0.0");
-      await port.removeWorktree(dir);
-
-      expect((await port.position()).branch).toBe("main");
-      expect(await port.isClean()).toBe(true);
     });
   });
