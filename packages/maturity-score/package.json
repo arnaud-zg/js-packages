@@ -49,6 +49,7 @@
   },
   "prettier": "@arnaud-zg/configs/prettier",
   "dependencies": {
+    "yaml": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
