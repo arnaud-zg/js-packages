@@ -137,7 +137,8 @@ export const terminalPrompter = (display: Display = NO_MASCOT): Prompter => {
       hold(async () =>
         interactive ? orNull(await text({ message, initialValue: initial })) : null,
       ),
-    secret: (message) => hold(async () => (interactive ? secretPrompt(message) : null)),
+    secret: (message, options) =>
+      hold(async () => (interactive ? secretPrompt(message, undefined, options) : null)),
     waitForKey: (label, ms, keys) =>
       hold(async () => {
         if (interactive) return waitForKey(display, label, ms, keys);
