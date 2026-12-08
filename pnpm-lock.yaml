@@ -130,6 +130,9 @@ importers:
       '@ianvs/prettier-plugin-sort-imports':
         specifier: 'catalog:'
         version: 4.7.1(prettier@3.10.1)
+      '@maturity-score/changesets':
+        specifier: workspace:*
+        version: link:packages/maturity-score-changesets
       '@shiplane/changesets':
         specifier: workspace:*
         version: link:packages/shiplane-changesets
