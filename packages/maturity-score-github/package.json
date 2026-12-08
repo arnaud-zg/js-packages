@@ -1,0 +1,58 @@
+{
+  "name": "@maturity-score/github",
+  "version": "0.0.0",
+  "private": true,
+  "description": "GitHub quests for maturity-score: no serious bug open, and outside people who opened issues or wrote commits.",
+  "keywords": [
+    "maturity-score",
+    "github",
+    "issues",
+    "contributors"
+  ],
+  "homepage": "https://github.com/arnaud-zg/packages/tree/main/packages/maturity-score-github#readme",
+  "bugs": {
+    "url": "https://github.com/arnaud-zg/packages/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arnaud-zg/js-packages.git",
+    "directory": "packages/maturity-score-github"
+  },
+  "license": "MIT",
+  "author": "Arnaud Zheng <arnaud-zg@users.noreply.github.com>",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "clean": "git clean -xdf .cache dist node_modules",
+    "format": "prettier --write . --ignore-path ../../.prettierignore --cache --cache-location .cache/.prettiercache",
+    "lint": "eslint --cache --cache-location .cache/.eslintcache",
+    "test": "vitest run",
+    "test:mutate": "stryker run ../../stryker.config.mjs",
+    "typecheck": "tsc -p tsconfig.typecheck.json"
+  },
+  "prettier": "@arnaud-zg/configs/prettier",
+  "devDependencies": {
+    "@arnaud-zg/configs": "catalog:",
+    "@types/node": "catalog:node",
+    "eslint": "catalog:",
+    "maturity-score": "workspace:*",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "maturity-score": "workspace:*"
+  }
+}

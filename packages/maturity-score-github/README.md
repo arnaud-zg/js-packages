@@ -1,0 +1,22 @@
+# 🐙 @maturity-score/github
+
+**Two [maturity-score](../maturity-score/README.md) quests read from GitHub: Bug free, and Has
+friends.** A package is found by its `pkg: <name>` label and its folders.
+
+```ts
+import { githubIssues, outsidePeople } from "@maturity-score/github";
+
+quests: {
+  "Bug free": githubIssues({ labels: ["bug", "priority: high"], months: 3 }),
+  "Has friends": outsidePeople({ min: 5 }),
+}
+```
+
+| Quest           | Met when                                                                                                   | Options                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `githubIssues`  | no issue carrying every one of `labels` is open, and none was opened in the last `months`                  | `labels`, `months`, `packageLabel`   |
+| `outsidePeople` | `min` people opened a `pkg:` issue or wrote a commit in its folders, not the owner, `maintainers` or a bot | `min`, `maintainers`, `packageLabel` |
+
+Both take `repo` (`owner/name`; default `GITHUB_REPOSITORY`, else the `origin` remote). Set
+`GITHUB_TOKEN` or `GH_TOKEN`: without one GitHub allows 60 requests an hour. Locally:
+`GH_TOKEN=$(gh auth token) pnpm maturity`.
