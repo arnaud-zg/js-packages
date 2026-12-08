@@ -284,7 +284,7 @@ run writes the plan only.
 | Package manager   | pnpm, npm, yarn, from `packageManager` in package.json, else the lockfile                                                    | `unsupported package manager "bun": pnpm, npm or yarn`, or `no package manager: add packageManager to package.json, or a lockfile` |
 | Node version      | the `node-version` input, else `.nvmrc`, `.node-version`, `engines.node`, first found                                        | `no Node version: add .nvmrc or set node-version`                                                                                  |
 | Units             | Names from the config; none means every unit                                                                                 | `unknown units [x]: known [a, b]`                                                                                                  |
-| Environment       | Those of `deployApps.promote`; with packages, also `latest` and any test release channel                                     | `unknown environment "qa": preview, production`                                                                                    |
+| Destination       | Each app platform's destinations, and the plain environments of `deployApps.promote`; with packages, also their channels     | `unknown environment "qa": preview, production`                                                                                    |
 | Prepare           | `prepare` with `{unit}` and `{dir}`, run before each unit                                                                    | `unknown placeholder {app} in prepare`                                                                                             |
 | Deploy tools      | Each picked unit's tools; a missing one runs its Linux install, its folder added to `PATH` and `GITHUB_PATH`                 | `flyctl missing and no install for linux`                                                                                          |
 | Secrets           | Each picked unit's: `FLY_API_TOKEN`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`; the flow's `GH_TOKEN` | `api ships with fly: FLY_API_TOKEN missing in "preview"`                                                                           |
@@ -306,6 +306,18 @@ A channel is the npm tag it publishes under:
 [`tag`](../../packages/shiplane-npm/README.md#-unit-file-keys) publishes under that one instead.
 
 ### What each destination does
+
+Three words name where a ship goes, each for one thing only:
+
+| Word            | Is                                                          | Such as                         |
+| --------------- | ----------------------------------------------------------- | ------------------------------- |
+| **environment** | a stage apps go through, named in `deployApps.promote`      | `preview`, `production`         |
+| **destination** | one platform in one environment: `<provider>/<environment>` | `fly/preview`, `eas/production` |
+| **channel**     | where npm packages publish                                  | `latest`, `nightly`, `beta`     |
+
+A ship goes to a destination or a channel. A destination is also the name of the GitHub Environment
+its run takes, so that one platform's secrets and branch rules apply. A plain environment
+(`production`) still ships every app, for a `ship.yml` written before destinations.
 
 `shiplane ship --channel <name>`, or the same name in `ship.yml`:
 
@@ -336,18 +348,18 @@ request. `snapshot` uses the branch and commit instead of a number, under the br
 `deployApps.onBranch` it also
 [deploys the branch's apps](./how-to-test-versions.md#deploy-a-branch).
 
-With packages, a name that is no environment publishes them: `latest` the released ones, any other
-as `shiplane test-release <name> <units>`. The caller lists the names as choices and allows
+With packages, a channel publishes them: `latest` the released ones, any other as
+`shiplane test-release <name> <units>`. The caller lists the names as choices and allows
 `contents: write` and `id-token: write`. `ref` is then ignored: the run publishes the ref it is on,
-so the environment's branch rule holds. `dry-run: true` shows what would ship and records no
-deployment. Apps ship one run per platform, in `<provider>/<environment>` (`fly/production`): the
-job names that environment, with `deployment: false`, so `doctor --ci` checks only that platform's
-units and secrets, its branch rules apply, and shiplane alone records each deploy, under the same
-name. A plain environment (`production`) still ships every app, for a `ship.yml` written before.
-GitHub fails such a job when the environment has custom deployment protection rules; required
-reviewers and branch rules still apply. A `ship.yml` written before, with
-`deployment: ${{ !inputs.dry-run }}`, also lets GitHub record each run under the plain environment
-name: set `deployment: false` there to keep one record per ship.
+so the channel's branch rule holds. `dry-run: true` shows what would ship and records no deployment.
+Apps ship one run per destination (`fly/production`): the job takes the GitHub Environment of that
+name, with `deployment: false`, so `doctor --ci` checks only that platform's units and secrets, its
+branch rules apply, and shiplane alone records each deploy, under the same destination. A plain
+environment (`production`) still ships every app, for a `ship.yml` written before. GitHub fails such
+a job when the environment has custom deployment protection rules; required reviewers and branch
+rules still apply. A `ship.yml` written before, with `deployment: ${{ !inputs.dry-run }}`, also lets
+GitHub record each run under the plain environment name: set `deployment: false` there to keep one
+record per ship.
 
 `doctor --ci` stops at the first problem and prints this section's link. Source:
 `src/application/doctorCi.ts`, `src/application/shipSteps.ts`.
