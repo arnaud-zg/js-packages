@@ -43,7 +43,7 @@ export const realContext = (cwd: string, now = new Date()): QuestContext => ({
 /** Plays the game of `cwd` with the real world, and writes the save file and outputs. */
 export const playIn = async (cwd: string, options: { now?: Date } = {}): Promise<Board> => {
   const game = await loadGame(cwd);
-  const folder = path.join(cwd, game.folder ?? "maturity");
+  const folder = path.join(cwd, game.folder ?? ".maturity");
   return play(game, {
     context: realContext(cwd, options.now),
     save: saveFile(folder),

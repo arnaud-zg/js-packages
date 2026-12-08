@@ -60,43 +60,32 @@ counts the quests met toward the next level. A quest that throws keeps its last 
 
 ## Run it
 
-### Locally
-
 ```sh
 pnpm build
 GH_TOKEN=$(gh auth token) pnpm maturity   # the token lifts GitHub's limit of 60 requests an hour
 ```
 
-It prints the board and writes `maturity/`: add the folder to `.gitignore`, the action publishes it.
-
-### In GitHub Actions
-
-`.github/actions/maturity` plays a round and publishes `maturity/` to its own branch, so the default
-branch only changes through pull requests. It knows no release tool: add it after any release step,
-or on a schedule.
-
-```yaml
-permissions:
-  contents: write # pushes the maturity branch
-steps:
-  - uses: actions/checkout@v5
-    with: { fetch-depth: 0 } # the release tags Calm API reads
-  - run: pnpm install --frozen-lockfile && pnpm build
-  - uses: ./packages/maturity-score/.github/actions/maturity # from another repo: arnaud-zg/js-packages/packages/maturity-score/.github/actions/maturity@<sha>
-    continue-on-error: true # a failed round never fails the release
-```
-
-| Input     | Default                  | Means                                           |
-| --------- | ------------------------ | ----------------------------------------------- |
-| `branch`  | `maturity`               | where the leaderboard, badges and save file go  |
-| `command` | `pnpm --silent maturity` | how to run `maturity` in your repository        |
-| `token`   | `github.token`           | reads issues and commits, and pushes the branch |
-
-Show a badge from the branch, linked to the leaderboard:
+It prints the board and writes `.maturity/`: one `<id>.svg` badge per subject, `README.md` (the
+leaderboard) and `save.json`. Commit the folder, and show a badge from it:
 
 ```md
-[![maturity](https://raw.githubusercontent.com/<owner>/<repo>/maturity/<id>.svg)](https://github.com/<owner>/<repo>/blob/maturity/README.md)
+[![maturity](https://raw.githubusercontent.com/<owner>/<repo>/main/.maturity/<id>.svg)](https://github.com/<owner>/<repo>/blob/main/.maturity/README.md)
 ```
+
+### On each release
+
+Play the round in the command that versions the release, so the release PR carries it. With shiplane
+and Changesets:
+
+```json
+"scripts": { "changeset:version": "pnpm maturity && changeset version" }
+```
+
+```ts
+versioning: changesetsVersioning({ version: ["pnpm", "-s", "changeset:version"] }),
+```
+
+Only a release PR runs it: a test release never does, and nothing pushes to the default branch.
 
 ## What plugs in
 

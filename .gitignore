@@ -155,5 +155,3 @@ stryker-setup-*.js
 # Vitest typecheck output, written by `vitest run` when typecheck is on
 .vitest/
 
-# The maturity game, published to the maturity branch by the release
-maturity/

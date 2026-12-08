@@ -150,8 +150,9 @@ When a package's [maturity badge](./reference.md#the-maturity-game) reaches 🦅
 
 ## See where each package stands
 
-Every `latest` release refreshes the
-[leaderboard](https://github.com/arnaud-zg/js-packages/blob/maturity/README.md). To play a round
+Every release PR refreshes the
+[leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md):
+`pnpm release` plays a round while it versions, and the PR commits `.maturity/`. To play a round
 now, with what you changed:
 
 ```sh
@@ -159,8 +160,8 @@ pnpm build
 GH_TOKEN=$(gh auth token) pnpm maturity   # the token lifts GitHub's rate limit
 ```
 
-It prints each package's level and next quest, and writes `maturity/` (gitignored). To vouch for a
-package's docs, add its name to `listed([...])` in `maturity.config.ts`.
+It prints each package's level and next quest, and writes `.maturity/`; leave it out of a feature
+PR. To vouch for a package's docs, add its name to `listed([...])` in `maturity.config.ts`.
 
 ## Keep a package findable
 

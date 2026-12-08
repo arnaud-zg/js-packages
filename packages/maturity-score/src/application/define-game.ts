@@ -21,7 +21,7 @@ export interface Game {
   /** Where every subject starts, then each level above it, in order. */
   levels: [StartLevel, ...Level[]];
   outputs?: Output[];
-  /** The folder the save file and outputs go to, from the repository root. Default `maturity`. */
+  /** The folder the save file and outputs go to, from the repository root. Default `.maturity`. */
   folder?: string;
 }
 
