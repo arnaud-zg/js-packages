@@ -1,6 +1,6 @@
 ---
 "shiplane": patch
-"shiplane-npm": patch
+"@shiplane/npm": patch
 ---
 
 A publish npm stops with `EOTP` (the account wants a one-time code) now says nothing was published,
