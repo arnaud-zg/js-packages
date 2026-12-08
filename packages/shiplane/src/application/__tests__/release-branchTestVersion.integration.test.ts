@@ -136,6 +136,24 @@ describe("publishing a test version of a feature branch", () => {
     expect(world.output.text).toContain("    pnpm --filter ./packages/lib build");
   });
 
+  it("given a GitHub Actions runner signed in by npm trusted publishing, when the test version publishes, then nothing is asked, no code is passed and the log keeps every command's output", async () => {
+    const { context, prompter, shell } = branchWorld({ interactive: false });
+    const onRunner = { ...context, options: { ...context.options, ci: true } };
+    const quiet: (boolean | undefined)[] = [];
+    const attach = shell.attach;
+    shell.attach = (command, args, options) => {
+      quiet.push(options?.quiet);
+      return attach(command, args, options);
+    };
+
+    expect(await branchRelease(onRunner, { onDefault: "release" })).toBe(true);
+
+    expect(prompter.asked).toEqual([]);
+    expect(shell.calls.every(({ env }) => env?.NPM_CONFIG_OTP === undefined)).toBe(true);
+    expect(quiet).not.toEqual([]);
+    expect(quiet.every((value) => value !== true)).toBe(true);
+  });
+
   it("given the commands print, when the test version publishes, then none of it shows", async () => {
     const { context, shell, output } = branchWorld();
     shell.seed("echo publish", { stdout: "npm notice Tarball Contents" });
