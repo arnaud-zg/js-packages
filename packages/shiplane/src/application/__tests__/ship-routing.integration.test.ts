@@ -6,7 +6,7 @@ import { decidingModule, jobOn, SHIP_YML, shipWorld } from "./shipWorld";
 // How each unit ships: through the CI pipeline or from this machine, forced, said or asked.
 
 describe("Feature: shipping through the CI pipeline", () => {
-  it("given api tagged with ship.yml on its tag, when shipped through CI with --yes, then ship.yml is dispatched on the tag and the commands to follow it are shown", async () => {
+  it("given api tagged with ship.yml on its tag, when shipped through CI with --yes, then ship.yml is dispatched on the tag to its platform's environment and the commands to follow it are shown", async () => {
     // given
     const { context, ci, output, progress } = shipWorld(["api"], { yes: true });
 
@@ -20,7 +20,7 @@ describe("Feature: shipping through the CI pipeline", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@0.1.0",
-        inputs: { units: "api", environment: "preview" },
+        inputs: { units: "api", environment: "fake/preview" },
       },
     ]);
     expect(progress.events).toContainEqual({
@@ -48,8 +48,28 @@ describe("Feature: shipping through the CI pipeline", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@0.1.0",
-        inputs: { units: "api web", environment: "preview" },
+        inputs: { units: "api web", environment: "fake/preview" },
       },
+    ]);
+  });
+
+  it("given api and a on two platforms tagged on one commit, when shipped through CI, then each platform gets its own run, in its own environment", async () => {
+    // given
+    const deciding = decidingModule((tag) => ({
+      action: "ship",
+      kind: "deploy",
+      jobs: [jobOn(`ship ${tag}`, tag)],
+    }));
+    const { context, ci, source } = shipWorld(["api"], { yes: true, deciding, decided: ["a"] });
+    source.seed({ tags: { "api@0.1.0": "same", "a@0.1.0": "same" } });
+
+    // when
+    await shipTo(context, "preview", { via: "ci" });
+
+    // then
+    expect(ci.received.map(({ ref, inputs }) => [ref, inputs.units, inputs.environment])).toEqual([
+      ["api@0.1.0", "api", "fake/preview"],
+      ["a@0.1.0", "a", "store/preview"],
     ]);
   });
 
@@ -185,6 +205,26 @@ describe("Feature: shipping from this machine", () => {
     ]);
     expect(ci.received).toEqual([]);
     expect(output.lines).not.toContain("    fake-ci runs");
+  });
+
+  it("given a run in one platform's environment, when it ships, then only that platform's apps ship, recorded there", async () => {
+    // given
+    const deciding = decidingModule((tag) => ({
+      action: "ship",
+      kind: "deploy",
+      jobs: [{ ...jobOn(`ship ${tag}`), record: true }],
+    }));
+    const { context, host, output } = shipWorld(["api"], { yes: true, deciding, decided: ["a"] });
+
+    // when
+    const ok = await shipTo(context, "fake/preview", { via: "local" });
+
+    // then
+    expect(ok).toBe(true);
+    expect(host.received).toEqual([
+      { type: "record", ref: "api@0.1.0", environment: "fake/preview" },
+    ]);
+    expect(output.text).not.toContain("a@0.1.0");
   });
 
   it("given uncommitted changes, when shipped from this machine, then it refuses before anything runs", async () => {

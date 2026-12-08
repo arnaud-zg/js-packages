@@ -97,7 +97,39 @@ describe("Feature: checking a runner can ship before it does", () => {
     // then
     expect(ok).toBe(false);
     expect(stoppedWith(output)).toEqual([
-      '✗ unknown environment "qa": preview, production',
+      '✗ unknown environment "qa": preview, production, cloud/preview, cloud/production',
+      `  ${WORKFLOW_DOCS}`,
+    ]);
+  });
+
+  it("given a run in its platform's environment, when doctor --ci runs, then it checks that platform's units and secrets there", async () => {
+    // given
+    const { context, output } = runner();
+
+    // when
+    const ok = await doctorCi(context, { units: [], channel: "cloud/preview" });
+
+    // then
+    expect(ok).toBe(true);
+    expect(output.lines).toEqual([
+      "✓ units  api, web",
+      "✓ environment  cloud/preview",
+      "✓ hostctl  installed",
+      "✓ secrets  CLOUD_API_TOKEN",
+    ]);
+  });
+
+  it("given a platform the config does not use, when doctor --ci runs, then it names the environments that exist", async () => {
+    // given
+    const { context, output } = runner();
+
+    // when
+    const ok = await doctorCi(context, { units: [], channel: "other/preview" });
+
+    // then
+    expect(ok).toBe(false);
+    expect(stoppedWith(output)).toEqual([
+      '✗ unknown environment "other/preview": preview, production, cloud/preview, cloud/production',
       `  ${WORKFLOW_DOCS}`,
     ]);
   });

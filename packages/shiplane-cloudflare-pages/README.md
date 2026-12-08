@@ -84,7 +84,7 @@ build:
       npx --yes wrangler@4.141.0 pages deploy apps/site/dist --project-name=acme-site --branch=preview --commit-hash=29e2296c35bb876f1535439d2260c3052f7c7657 --commit-message=site@1.0.0
       then record site@1.0.0 on cloudflare-pages/preview, on GitHub
     GitHub Actions
-      gh workflow run ship.yml --ref site@1.0.0 -f units=site -f environment=preview
+      gh workflow run ship.yml --ref site@1.0.0 -f units=site -f environment=cloudflare-pages/preview
 ```
 
 The upload is the deploy: it returns in seconds. `setup` offers this adapter for a folder with a

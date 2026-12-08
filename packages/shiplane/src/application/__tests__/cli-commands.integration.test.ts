@@ -354,8 +354,8 @@ describe("Feature: dry-running a ship before anything runs", () => {
 
     expect(await run("ship", "--dry-run")).toBe(0);
 
-    expect(output.text).toContain("-f environment=preview");
-    expect(output.text).not.toContain("-f environment=production");
+    expect(output.text).toContain("-f environment=fake/preview");
+    expect(output.text).not.toContain("-f environment=fake/production");
     expect(fakes.ciPipeline.fake.received).toEqual([]);
   });
 
@@ -364,7 +364,7 @@ describe("Feature: dry-running a ship before anything runs", () => {
 
     expect(await run("promote", "--dry-run")).toBe(0);
 
-    expect(output.text).toContain("-f environment=production");
+    expect(output.text).toContain("-f environment=fake/production");
     expect(fakes.ciPipeline.fake.received).toEqual([]);
   });
 
@@ -376,7 +376,7 @@ describe("Feature: dry-running a ship before anything runs", () => {
     expect(stdout()).toContain(
       "plan is now --dry-run: shiplane ship --dry-run, shiplane promote --dry-run",
     );
-    expect(output.text).toContain("-f environment=preview");
+    expect(output.text).toContain("-f environment=fake/preview");
   });
 
   it("given a person passing --dry-run to status, when it runs, then status reads as usual since only ships have a preview", async () => {

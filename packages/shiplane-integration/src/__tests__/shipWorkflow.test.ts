@@ -140,6 +140,19 @@ describe("the workflow every repository ships from", () => {
     expect(caller.permissions).toMatchObject({ issues: "write", "pull-requests": "write" });
   });
 
+  it("given apps on Fly, Cloudflare Pages and EAS, when setup writes ship.yml, then it offers each platform's environments, so each keeps its own secrets", async () => {
+    const caller = await callerOf([FLY, PAGES, EAS]);
+
+    expect(caller.on.workflow_dispatch.inputs.environment?.options).toEqual([
+      "fly/preview",
+      "fly/production",
+      "cloudflare-pages/preview",
+      "cloudflare-pages/production",
+      "eas/preview",
+      "eas/production",
+    ]);
+  });
+
   it("given a site on GitHub Pages whose build reads variables, when setup writes ship.yml, then it may publish and passes them by name", async () => {
     const site = testUnit("site", {
       module: "web-app",

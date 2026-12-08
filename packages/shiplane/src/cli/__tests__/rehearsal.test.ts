@@ -91,13 +91,13 @@ describe("a release rehearsed on Fakes, through the CLI's entry", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@1.0.0",
-        inputs: { units: "api", environment: "preview" },
+        inputs: { units: "api", environment: "fake/preview" },
       },
       {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "site@1.0.0",
-        inputs: { units: "site", environment: "preview" },
+        inputs: { units: "site", environment: "fake/preview" },
       },
     ]);
   });
@@ -124,7 +124,7 @@ describe("a release rehearsed on Fakes, through the CLI's entry", () => {
     expect(fakes.ciPipeline.fake.watched).toEqual([]);
     expect(
       fakes.ciPipeline.fake.received.map(({ ref, inputs }) => `${ref} ${inputs.environment ?? ""}`),
-    ).toEqual(["api@1.0.0 production", "site@1.0.0 production"]);
+    ).toEqual(["api@1.0.0 fake/production", "site@1.0.0 fake/production"]);
   });
 
   it("given both apps on preview, when promoted through CI with --watch, then both runs are followed in order without asking", async () => {

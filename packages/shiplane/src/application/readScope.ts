@@ -6,7 +6,7 @@ import type { Deploy } from "../ports/code-host.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { changesetApps } from "../domain/changes";
-import { deployRunTitle, recordedEnvironment, recordedNames } from "../domain/deploys";
+import { deployRunTitle, providerEnvironments, recordedNames } from "../domain/deploys";
 import { previousOf } from "../domain/environment";
 import { deployedUsers } from "../domain/scope";
 import { cameWithRelease, firstRelease, tagName } from "../domain/tags";
@@ -47,13 +47,14 @@ export const namedUnits = async ({ release, services }: ReleaseContext) =>
   );
 
 /** Every environment name an app's deploy may be recorded under, each provider's and the plain one. */
-export const recordedPath = (release: Pick<Release, "appFlow" | "modules">) => [
-  ...new Set(
-    release.appFlow.path.flatMap((environment) => [
-      ...release.modules.map(({ provider }) => recordedEnvironment(provider, environment)),
-      environment,
-    ]),
-  ),
+export const recordedPath = ({ appFlow, modules }: Pick<Release, "appFlow" | "modules">) => [
+  ...new Set([
+    ...appFlow.path,
+    ...providerEnvironments(
+      modules.map(({ provider }) => provider),
+      appFlow.path,
+    ),
+  ]),
 ];
 
 /** A tag's deploy on an environment, from every record the host keeps under any of its `names`. */
