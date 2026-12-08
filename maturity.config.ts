@@ -1,6 +1,7 @@
 // How this repository scores its own packages, with maturity-score itself: `pnpm maturity`.
 // The levels and quests are explained in docs/contributing/reference.md#the-maturity-game.
 import { changelog } from "@maturity-score/changesets";
+import { npmDownloads } from "@maturity-score/npm";
 import {
   badgeSvg,
   defineGame,
@@ -38,6 +39,8 @@ export default defineGame({
       hint: "open the move-out issue",
       quests: {
         "Grown up": version({ atLeast: "1.0.0" }),
+        // A family's lead package only: plugins never reach the core's numbers.
+        Popular: npmDownloads({ perMonth: 5000, months: 3 }),
       },
     },
   ],
