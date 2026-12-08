@@ -341,11 +341,11 @@ as `shiplane test-release <name> <units>`. The caller lists the names as choices
 `contents: write` and `id-token: write`. `ref` is then ignored: the run publishes the ref it is on,
 so the environment's branch rule holds. `dry-run: true` shows what would ship and records no
 deployment. The job names the environment, with `deployment: false`, so `doctor --ci` reads the
-secrets kept there and its branch rules apply, while shiplane alone records each deploy, under
-`<provider>/<environment>`. GitHub fails such a job when the environment has custom deployment
-protection rules; required reviewers and branch rules still apply. A `ship.yml` written before, with
-`deployment: ${{ !inputs.dry-run }}`, also lets GitHub record each run under the plain environment
-name: set `deployment: false` there to keep one record per ship.
+secrets kept there and its branch rules apply, while shiplane alone records each deploy, under the
+same environment, its description naming the provider. GitHub fails such a job when the environment
+has custom deployment protection rules; required reviewers and branch rules still apply. A
+`ship.yml` written before, with `deployment: ${{ !inputs.dry-run }}`, also lets GitHub record each
+run under the plain environment name: set `deployment: false` there to keep one record per ship.
 
 `doctor --ci` stops at the first problem and prints this section's link. Source:
 `src/application/doctorCi.ts`, `src/application/shipSteps.ts`.

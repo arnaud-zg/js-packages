@@ -76,11 +76,11 @@ there instead.
 shiplane records every ship in GitHub Deployments, from a laptop and from GitHub Actions alike: in
 progress, then succeeded or failed, also when you stop it with Ctrl-C, linked to the Actions run
 when there is one. Each record names the release tag, or the commit a test release came from, under
-its provider's name for the environment, `<provider>/<environment>` (`npm/latest`,
-`fly/production`), so a repository shipping with several platforms shows each on its own row.
-Records written before under the plain name still count when shiplane reads them back. The ship job
-names its environment for its secrets and branch rules, with `deployment: false`, so GitHub adds no
-record of its own beside it.
+the plain environment name (`production`, `latest`), the one the ship job runs in, and its
+description names the provider that shipped it (`fly`, `npm`): one GitHub environment per stage
+holds the secrets, the branch rules and the history. Records written before under
+`<provider>/<environment>` still count when shiplane reads them back. The ship job names its
+environment with `deployment: false`, so GitHub adds no record of its own beside shiplane's.
 
 An npm record is for people: npm says what is live, so a record GitHub refuses only warns. A record
 a stopped run left in progress for over an hour is marked failed by the next ship, so it never
