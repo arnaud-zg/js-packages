@@ -51,7 +51,3 @@ jobs:
           dry-run: ${{ inputs.dry-run }}
           # shiplane ships itself: its dist is built first, then the install links its command.
           install-command: pnpm install --frozen-lockfile && pnpm build && pnpm install --frozen-lockfile --offline
-      # The maturity game, after each release: packages/maturity-score/README.md#in-github-actions
-      - if: inputs.environment == 'latest' && !inputs.dry-run
-        uses: ./packages/maturity-score
-        continue-on-error: true

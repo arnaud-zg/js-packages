@@ -16,7 +16,7 @@ packages/
   shiplane-integration/     private: tests across several plugins
   maturity-score/           private: the maturity game, src/cli.ts (the `maturity` command)
   maturity-score-<source>/  private: one plugin per source of quests
-maturity/                   gitignored: the leaderboard, badges and save file `pnpm maturity` writes
+.maturity/                  the leaderboard, badges and save file, written on each release PR
 docs/                       this documentation
 ```
 
@@ -52,9 +52,9 @@ source maps map back to the source. `expo-pnpm-catalog` and `agent-context-budge
 ## The maturity game
 
 Every package plays a game of three levels. It stands on the highest level whose quests are all met,
-and its badge shows the next quest. Every `latest` release plays a round and publishes the
-[leaderboard](https://github.com/arnaud-zg/js-packages/blob/maturity/README.md) and the badges to
-the `maturity` branch; `pnpm maturity` plays one locally, in `maturity/`.
+and its badge shows the next quest. Every release PR plays a round and commits the
+[leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md) and the badges
+in `.maturity/`; `pnpm maturity` plays one locally.
 
 ```mermaid
 flowchart LR

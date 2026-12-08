@@ -6,4 +6,4 @@ pnpm-lock.yaml
 **/CHANGELOG.md
 .claude/worktrees
 packages/shiplane/shiplane.schema.json
-maturity
+.maturity
