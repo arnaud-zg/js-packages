@@ -295,24 +295,24 @@ describe("showing a test release on a runner's run page", () => {
 });
 
 describe("Feature: keeping the npm tag a test release publishes under", () => {
-  /** Each publish's tag, and whether it is removed again once published. */
+  /** Each publish's tag. */
   const tagsAsked = (world: ReturnType<typeof branchWorld>) => {
-    const asked: { distTag?: string; dropTag?: boolean }[] = [];
+    const asked: (string | undefined)[] = [];
     const jobs = world.registry.fake.jobs;
     world.registry.fake.jobs = (input) => {
-      asked.push({ distTag: input.distTag, dropTag: input.dropTag });
+      asked.push(input.distTag);
       return jobs(input);
     };
     return asked;
   };
 
-  it("given a snapshot of a feature branch, when it publishes, then its tag is removed again so none is left", async () => {
+  it("given a snapshot of a feature branch, when it publishes, then it goes out under the branch's tag, one write to npm", async () => {
     const world = branchWorld();
     const asked = tagsAsked(world);
 
     await branchRelease(world.context, { onDefault: "release" });
 
-    expect(asked).toEqual([{ distTag: "snapshot", dropTag: true }]);
+    expect(asked).toEqual(["feat-login-page"]);
   });
 
   it.each(["beta", "nightly"])(
@@ -323,7 +323,7 @@ describe("Feature: keeping the npm tag a test release publishes under", () => {
 
       await branchRelease(world.context, { onDefault: "publish", channel });
 
-      expect(asked).toEqual([{ distTag: channel, dropTag: undefined }]);
+      expect(asked).toEqual([channel]);
     },
   );
 });

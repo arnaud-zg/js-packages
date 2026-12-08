@@ -113,7 +113,7 @@ describe("the pull request comment of a branch release", () => {
   const KIT = {
     name: "@acme/kit",
     version: "0.5.2-feat-x.ae08284",
-    tag: "snapshot",
+    tag: "feat-x",
     onNpmjs: true,
   };
   const UI = { ...KIT, name: "@acme/ui", version: "1.2.0-feat-x.ae08284" };
@@ -149,10 +149,13 @@ describe("the pull request comment of a branch release", () => {
     );
   });
 
-  it("given several snapshots, when written, then every install names the exact version, for npm, pnpm and yarn", () => {
+  it("given several snapshots, when written, then every install names the exact version and the branch's tag is offered to follow", () => {
     const body = comment();
 
-    expect(body).not.toContain("@snapshot");
+    expect(body).toContain(
+      "To follow each new snapshot instead, install the tag: `npm i @acme/kit@feat-x`.",
+    );
+
     expect(body).toContain("pnpm add @acme/kit@0.5.2-feat-x.ae08284 @acme/ui@1.2.0-feat-x.ae08284");
     expect(body).toContain("yarn add @acme/kit@0.5.2-feat-x.ae08284 @acme/ui@1.2.0-feat-x.ae08284");
   });

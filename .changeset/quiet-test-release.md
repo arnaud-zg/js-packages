@@ -1,0 +1,10 @@
+---
+"shiplane": minor
+"@shiplane/npm": minor
+---
+
+`shiplane test-release` is quiet and one write per package. A snapshot publishes under its branch's
+npm tag and keeps it until `prune-snapshots` finds it old, so it no longer removes a `snapshot` tag
+after each publish: half the writes that need a one-time code, and no tag left behind when npm is
+slow to show it. The run shows a build line and a publish line; a command's output shows only when
+it fails. The summary gives each package's files and unpacked size, as npm shows them.

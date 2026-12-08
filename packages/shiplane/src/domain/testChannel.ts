@@ -1,4 +1,4 @@
-import { branchTag, branchVersion } from "./branchRelease";
+import { branchSlug, branchTag, branchVersion } from "./branchRelease";
 
 /**
  * Where a test release publishes. `snapshot` is one temporary version per commit; any other word is
@@ -6,8 +6,8 @@ import { branchTag, branchVersion } from "./branchRelease";
  */
 export const channels = {
   /**
-   * `<next>-<branch>.<sha>` with no npm tag, such as `0.6.0-feat-x.ae08284` on `feat-x`: it
-   * publishes under `snapshot` and drops it, so no tag piles up; testers install the exact version.
+   * `<next>-<branch>.<sha>` under the branch's npm tag, such as `0.6.0-feat-x.ae08284` under
+   * `feat-x`: one write to npm, and `shiplane prune-snapshots` removes the tag once it is old.
    * One per commit, temporary: what every branch publishes unless `testRelease` says otherwise.
    */
   snapshot: "snapshot",
@@ -151,7 +151,8 @@ export const testVersion = ({
   isNumbered(channel) ? `${next}-${channel}.${n}` : branchVersion({ current: next, branch, sha });
 
 /**
- * The npm tag a test release publishes under: its channel, `snapshot` included, never the branch, so
- * a branch leaves no tag of its own behind on npm.
+ * The npm tag a test release publishes under: a numbered channel's own, or a snapshot's branch, kept
+ * until `shiplane prune-snapshots` finds it old.
  */
-export const testTag = (channel: Channel) => branchTag(channel);
+export const testTag = (channel: Channel, branch: string) =>
+  branchTag(isNumbered(channel) ? channel : branchSlug(branch));

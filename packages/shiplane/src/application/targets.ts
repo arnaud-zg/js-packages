@@ -11,6 +11,7 @@ import { changesReaching, codeFolders } from "../domain/codeScope";
 import { recordedEnvironment } from "../domain/deploys";
 import { entryOf } from "../domain/environment";
 import { tagName } from "../domain/tags";
+import { CommandFailed } from "../ports/shell.port";
 import { CodeAsked } from "./codeAsked";
 import { optionsFor } from "./config/optionsFor";
 import { paint, reasonOf } from "./say";
@@ -137,13 +138,15 @@ const runCommands = async (context: ReleaseContext, commands: readonly Command[]
     });
   const envOf = ({ env, asksForCode }: Command) =>
     asksForCode && options.otp ? { ...env, [asksForCode.readsFrom]: options.otp } : env;
+  const quiet = options.quiet === true;
   const run = async (step: Command) => {
     let said = "";
-    const reads = step.asksForCode !== undefined || step.alreadyDone !== undefined;
+    const reads = quiet || step.asksForCode !== undefined || step.alreadyDone !== undefined;
     const status = await shell.attach(step.command, [...step.args, ...secretArgs(step)], {
       cwd: path.join(root, step.cwd ?? ""),
       env: envOf(step),
       shielded: true,
+      ...(quiet ? { quiet } : {}),
       ...(reads ? { errors: (text: string) => (said += text) } : {}),
     });
     return { status, said };
@@ -153,7 +156,8 @@ const runCommands = async (context: ReleaseContext, commands: readonly Command[]
       const { status, said } = await run(step);
       if (status === 0 || (step.alreadyDone && said.includes(step.alreadyDone))) break;
       if (!step.asksForCode || !said.includes(step.asksForCode.says)) {
-        throw new Error(`${step.command} exited with ${status}`);
+        const reason = `${step.command} exited with ${status}`;
+        throw quiet ? new CommandFailed(reason, said.trimEnd()) : new Error(reason);
       }
       const asked = new CodeAsked(step.command, options.otp !== undefined);
       if (!prompter.interactive) throw asked;
@@ -166,12 +170,17 @@ const runCommands = async (context: ReleaseContext, commands: readonly Command[]
 };
 
 /** Runs commands whose status does not matter, such as putting a manifest back. */
-const runAnyway = async ({ shell }: ReleaseContext, commands: readonly Command[], root: string) => {
+const runAnyway = async (
+  { shell, options }: ReleaseContext,
+  commands: readonly Command[],
+  root: string,
+) => {
   for (const step of commands) {
     await shell.attach(step.command, [...step.args], {
       cwd: path.join(root, step.cwd ?? ""),
       env: step.env,
       shielded: true,
+      ...(options.quiet ? { quiet: true } : {}),
     });
   }
 };

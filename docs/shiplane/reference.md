@@ -330,7 +330,7 @@ that.
 
 **A test channel.** Takes the next free number, writes it to `package.json`, builds, publishes under
 the channel's tag, puts `package.json` back even when it fails, and comments on the branch's pull
-request. `snapshot` uses the branch and commit instead of a number and drops its tag; with
+request. `snapshot` uses the branch and commit instead of a number, under the branch's tag; with
 `deployApps.onBranch` it also
 [deploys the branch's apps](./how-to-test-versions.md#deploy-a-branch).
 

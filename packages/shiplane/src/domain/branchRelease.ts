@@ -70,14 +70,8 @@ export interface BranchPublished {
 const NPMJS = "https://www.npmjs.com/package";
 const FENCE = "```";
 
-/**
- * The npm tag a snapshot publishes under, removed right after: npm needs one to publish, and a
- * snapshot keeps none, so it is installed by its exact version.
- */
-export const SNAPSHOT_TAG = "snapshot";
-
-/** How the tag reads to a person: `npm tag beta`, or `no npm tag` for a snapshot. */
-export const tagWords = (tag: string) => (tag === SNAPSHOT_TAG ? "no npm tag" : `npm tag ${tag}`);
+/** How the tag reads to a person: `npm tag beta`. */
+export const tagWords = (tag: string) => `npm tag ${tag}`;
 
 /** What to install: the exact version, or the bare name when it is on latest. */
 export const installSpec = ({
@@ -126,11 +120,11 @@ export const comments = {
   compact: "📦 Test version of `{branch}` ({commit}): {install}\n",
 } as const;
 
-/** How to follow a numbered channel by its tag; none for a snapshot, which keeps no tag. */
-const followLine = ({ name, tag }: BranchPublished, channel: string) =>
-  channel === SNAPSHOT_TAG
-    ? []
-    : [`To follow each new ${channel} instead, install the tag: \`npm i ${name}@${tag}\`.`, ""];
+/** How to follow the channel, or a snapshot's branch, by its tag. */
+const followLine = ({ name, tag }: BranchPublished, channel: string) => [
+  `To follow each new ${channel} instead, install the tag: \`npm i ${name}@${tag}\`.`,
+  "",
+];
 
 /** The install table, the pin line, the pnpm and yarn lines, and the pending units left out. */
 const installTable = (

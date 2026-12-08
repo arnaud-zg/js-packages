@@ -132,6 +132,14 @@ const publishedVersions = async (context: DecideContext, input: JobInput<Options
   return Object.keys(times).filter((key) => !NOT_VERSIONS.has(key));
 };
 
+const Dist = z.object({ fileCount: z.number(), unpackedSize: z.number() });
+
+/** What npm shows the version holds; null while npm does not show it yet. */
+const contents = async (context: DecideContext, input: JobInput<Options>) => {
+  const dist = await npmView(context, [`${nameOf(input)}@${input.unit.version}`, "dist"], Dist);
+  return dist ? { files: dist.fileCount, bytes: dist.unpackedSize } : null;
+};
+
 const StagedVersions = z.array(z.object({ version: z.string() }));
 
 /**
@@ -205,9 +213,7 @@ const publishJob = (input: JobInput<Options>): Job => {
     cwd: unit.dir,
   });
   return {
-    label: input.dropTag
-      ? `publish ${name}@${unit.version}, no tag kept`
-      : `publish ${name}@${unit.version} under ${distTag}`,
+    label: `publish ${name}@${unit.version} under ${distTag}`,
     // Built and packed first: the publish itself takes seconds, inside one one-time code.
     before: [
       ...(options.publishAs ? [rename(options.publishAs)] : []),
@@ -225,15 +231,6 @@ const publishJob = (input: JobInput<Options>): Job => {
         alreadyDone: "cannot publish over",
       },
     ],
-    // npm needs a tag to publish under, so an untagged version goes out under one and loses it
-    // after, once npm shows the version.
-    ...(input.dropTag
-      ? {
-          after: [
-            { command: "npm", args: ["dist-tag", "rm", name, distTag], asksForCode: CODE_ASKED },
-          ],
-        }
-      : {}),
     needsBuild: true,
     // Live under its tag once this runs: the code host records it on the channel.
     record: true,
@@ -339,6 +336,8 @@ export const npmPackageRegistry = (
     }),
     // A numbered test release, such as 0.6.0-beta.<n>, takes the next number npm does not hold.
     publishedVersions,
+    // A test release's summary: how many files and how big, as npmjs.com shows them.
+    contents,
     // shiplane prune-snapshots reads every tag and removes the old snapshots' ones.
     tags,
     untagJob,

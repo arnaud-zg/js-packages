@@ -8,6 +8,13 @@ export interface ReleasePage {
   url: string;
 }
 
+/** What a published version holds, as its registry shows it. */
+export interface PublishedContents {
+  files: number;
+  /** Its size unpacked, in bytes. */
+  bytes: number;
+}
+
 /** Publishes a package and points a dist-tag at it: npm today. */
 export interface PackageRegistryPort<Options = Record<string, unknown>> extends Delivery<Options> {
   readonly capability: "package-registry";
@@ -30,6 +37,8 @@ export interface PackageRegistryPort<Options = Record<string, unknown>> extends 
   tags?(context: DecideContext, input: JobInput<Options>): Promise<TaggedVersion[]>;
   /** The job that removes one dist-tag; `otp` is the one-time code a two-factor account asks for. */
   untagJob?(input: JobInput<Options>, tag: string, otp?: string): Job;
+  /** What the version holds once published; null when the registry cannot say yet. */
+  contents?(context: DecideContext, input: JobInput<Options>): Promise<PublishedContents | null>;
   /** The version is out on the environment: published, and its dist-tag points at it. */
   live(context: DecideContext, input: JobInput<Options>): Promise<boolean>;
 }

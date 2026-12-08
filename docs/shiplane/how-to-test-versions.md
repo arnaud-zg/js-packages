@@ -33,7 +33,7 @@ the last release. Two kinds of channel:
 
 | Channel                                    | Version              | npm tag  | Lifetime              |
 | ------------------------------------------ | -------------------- | -------- | --------------------- |
-| `snapshot` (default)                       | `0.6.0-main.329aafb` | none     | one per commit        |
+| `snapshot` (default)                       | `0.6.0-main.329aafb` | branch   | one per commit        |
 | `nightly`, `alpha`, `beta`, `rc`, any word | `0.6.0-beta.<n>`     | the word | `<n>` +1 each publish |
 
 `<n>` is the next number npm never took for that version and channel, from 0: an unpublished version
@@ -41,16 +41,27 @@ keeps its number, as npm refuses it twice. The packages of a changesets `fixed` 
 `<n>`, the highest any of them needs. Nothing is written to git: no tag, no commit; versions are
 written to `package.json` for the publish and put back after, even when it fails. `latest` stays the
 real release's channel: no test release can use it. See
-[every channel and its npm tag](./reference.md#channels-and-npm-tags). A snapshot keeps no npm tag:
-npm needs one to publish, so it goes out under `snapshot` and loses it right after, and no branch
-leaves a tag behind. Testers install it by its exact version, which the install lines give.
+[every channel and its npm tag](./reference.md#channels-and-npm-tags). A snapshot goes out under its
+branch's tag (`feat-x` for `feat/x`), in one write to npm, and keeps it until
+[`prune-snapshots`](#clean-up-old-snapshots) finds it old. The install lines give the exact version;
+`npm i <package>@feat-x` follows the branch's newest snapshot.
+
+The run shows one line per phase and a summary; a command's own output shows only when it fails:
+
+```text
+  ✓ 1/2  build 9 packages      9s
+  ✓ 2/2  publish 9 packages   35s
+✓ Published under npm tag feat-x
+  Package               Version               Install                          Contents
+  shiplane              0.6.0-feat-x.ae08284  npm i shiplane@0.6.0-feat-x…     34 files  1.5 MB
+```
 
 In a terminal, plain `pnpm shiplane` on a feature branch asks first; with two pending packages or
 more, you pick which ones get a test release:
 
 ```text
 ◆  You're on feat/x, not main.
-│  ● Publish a test release    0.6.0-feat-x.ae08284 → no npm tag
+│  ● Publish a test release    0.6.0-feat-x.ae08284 → npm tag feat-x
 │  ○ Switch to main            git switch main && git pull, then the real release
 ```
 
@@ -150,8 +161,8 @@ default branch is read from git (`origin/HEAD`, else `main` or `master`);
 > time the version itself, can be removed at any point: never pin a snapshot in anything that must
 > keep installing. Depend on a released version, or on a numbered channel such as `beta`.
 
-Snapshots used to be tagged with their branch name, and a run that stops partway can leave the
-`snapshot` tag behind. `prune-snapshots` removes those npm tags once their version is old:
+Each snapshot keeps its branch's npm tag, and older runs could leave a `snapshot` tag behind.
+`prune-snapshots` removes those npm tags once their version is old:
 
 ```sh
 pnpm shiplane prune-snapshots --dry-run            # each old snapshot tag, nothing removed

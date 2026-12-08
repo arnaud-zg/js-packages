@@ -43,6 +43,8 @@ export interface ReleaseContext {
     watch?: boolean;
     /** A one-time code from `--otp`, handed to every command that asks for one, such as npm's writes. */
     otp?: string;
+    /** Commands run without showing their output; a failed one shows what it printed. */
+    quiet?: boolean;
   };
 }
 

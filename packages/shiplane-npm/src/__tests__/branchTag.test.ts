@@ -12,7 +12,7 @@ const KIT = testUnit("kit", {
 
 const jobsFor = (
   options: Record<string, unknown>,
-  input: { distTag?: string; dropTag?: boolean } = { distTag: "feat-x" },
+  input: { distTag?: string } = { distTag: "feat-x" },
 ) =>
   npmPackageRegistry()
     .create({ root: "/repo", shell: new RecordingShell() })
@@ -37,18 +37,6 @@ describe("publishing a branch release to npm", () => {
       "npm publish ./.shiplane-stage.tgz --access public --tag feat-x",
     ]);
     expect(jobs[0]?.after).toBeUndefined();
-  });
-
-  it("given a tag to drop, when its jobs are built, then it publishes under the tag and removes it after", () => {
-    const [job] = jobsFor({}, { distTag: "snapshot", dropTag: true });
-    const lines = (commands: { command: string; args: string[] }[] = []) =>
-      commands.map(({ command, args }) => [command, ...args].join(" "));
-
-    expect(job?.label).toBe("publish kit-workspace@0.6.0-feat-x.ae08284, no tag kept");
-    expect(lines(job?.local)).toEqual([
-      "npm publish ./.shiplane-stage.tgz --access public --tag snapshot",
-    ]);
-    expect(lines(job?.after)).toEqual(["npm dist-tag rm kit-workspace snapshot"]);
   });
 
   it("given a release, when its jobs are built, then it packs before anything needs a one-time code", () => {

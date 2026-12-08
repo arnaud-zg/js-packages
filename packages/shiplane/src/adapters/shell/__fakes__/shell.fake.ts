@@ -55,7 +55,9 @@ export class RecordingShell implements Shell {
 
   attach = (command: string, args: readonly string[], options: RunOptions = {}) => {
     if (options.shielded) this.shielded.push([command, ...args].join(" "));
-    const { status, stderr } = this.answer(command, args, options);
+    const { status, stdout, stderr } = this.answer(command, args, options);
+    // Quiet, all it prints is handed over, as the system shell does.
+    if (options.quiet && stdout) options.errors?.(stdout);
     if (stderr) options.errors?.(stderr);
     return Promise.resolve(status);
   };
