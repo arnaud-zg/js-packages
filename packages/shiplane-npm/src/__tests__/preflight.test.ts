@@ -31,6 +31,7 @@ const OIDC = "ACTIONS_ID_TOKEN_REQUEST_URL";
 
 beforeEach(() => {
   vi.stubEnv(OIDC, undefined);
+  vi.stubEnv("GITHUB_ACTIONS", undefined);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -72,6 +73,7 @@ describe("checking sign-ins before a release writes anything", () => {
   });
 
   it("given a runner that mints OIDC tokens, when a release starts, then npm whoami is not asked", async () => {
+    vi.stubEnv("GITHUB_ACTIONS", "true");
     vi.stubEnv(OIDC, "https://token.example");
     const { context, shell, host } = setUp({ yes: true });
     shell.seed("npm whoami", { status: 1 });

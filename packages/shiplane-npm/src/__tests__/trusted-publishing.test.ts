@@ -33,6 +33,7 @@ beforeEach(async () => {
   writeFileSync(path.join(dir, "package.json"), JSON.stringify({ name: "@acme/kit" }));
   asked.length = 0;
   exchange = 201;
+  vi.stubEnv("GITHUB_ACTIONS", "true");
   vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_URL", `${base}/mint?v=1`);
   vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "runner-token");
   vi.stubEnv("GITHUB_REPOSITORY", "acme/kit");
@@ -88,10 +89,22 @@ describe("asking npm whether it trusts the workflow", () => {
     },
   );
 
-  it("given an npm token signs in instead, when npm refuses, then it passes", async () => {
+  it("given an npm token signs in, when npm refuses to trust the workflow, then it still fails: only trusted publishing is supported", async () => {
     exchange = 404;
     writeFileSync(path.join(dir, "npm"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
-    expect((await run(kit())).status).toBe(0);
+    expect((await run(kit())).status).toBe(1);
+  });
+
+  it("given GitHub Actions without OIDC, as with an npm token alone, when checked, then it fails and says to allow id-token: write", async () => {
+    vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_URL", undefined);
+    const requirements = kit();
+
+    expect((await run(requirements)).status).toBe(1);
+    expect(requirements[0]?.help).toContain(
+      "On GitHub Actions, shiplane publishes to npm only with npm trusted publishing: an npm token is not supported.",
+    );
+    expect(requirements[0]?.help).toContain("permissions: id-token: write");
+    expect(requirements[0]?.permissions).toEqual({ "id-token": "write" });
   });
 
   it("given a package of another registry, when checked, then npm is not asked", async () => {
@@ -125,7 +138,8 @@ describe("saying how to make npm trust the workflow", () => {
     );
   });
 
-  it("given no OIDC, as on a laptop, when the requirements are read, then npm alone is needed", () => {
+  it("given a laptop, when the requirements are read, then npm alone is needed", () => {
+    vi.stubEnv("GITHUB_ACTIONS", undefined);
     vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_URL", undefined);
     expect(needs().map(({ label }) => label)).toEqual(["npm"]);
   });

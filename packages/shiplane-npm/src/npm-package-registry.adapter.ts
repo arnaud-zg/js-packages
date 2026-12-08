@@ -22,7 +22,7 @@ import {
 } from "shiplane/plugin";
 
 import { PNPM_TOOL } from "./pnpm-tool";
-import { trustRequirement } from "./trusted-publishing";
+import { onGitHubActions, trustRequirement } from "./trusted-publishing";
 
 const NpmOptions = z.object({
   publishAs: z
@@ -131,12 +131,12 @@ const untagJob = (input: JobInput<Options>, tag: string, otp?: string): Job => (
 });
 
 /**
- * Signed in, or on a runner that publishes with an OIDC token: npm mints that one at the publish, so
- * `npm whoami` fails there whatever the rights.
+ * Signed in, or on GitHub Actions, where npm trusted publishing mints a token at the publish, so
+ * `npm whoami` fails there whatever the rights: the trust check stands in for it.
  */
 const signInCheck = () => ({
   command: "npm",
-  args: [process.env.ACTIONS_ID_TOKEN_REQUEST_URL ? "--version" : "whoami"],
+  args: [onGitHubActions() ? "--version" : "whoami"],
 });
 
 /** When npm took each version, plus `created` and `modified`: unpublished versions stay listed. */
