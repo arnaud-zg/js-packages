@@ -1,5 +1,6 @@
 // How this repository scores its own packages, with maturity-score itself: `pnpm maturity`.
 // The levels and quests are explained in docs/contributing/reference.md#the-maturity-game.
+import { changelog } from "@maturity-score/changesets";
 import {
   badgeSvg,
   defineGame,
@@ -25,6 +26,8 @@ export default defineGame({
       icon: "🐣",
       hint: "release 1.0.0",
       quests: {
+        // Out for 3 months, 3 releases or more in the last 3, none starting `Breaking:`.
+        "Calm API": changelog({ outFor: 3, months: 3, minReleases: 3 }),
         // The READMEs the maintainer vouches for: every export documented, the first example works.
         "Well explained": listed([]),
       },

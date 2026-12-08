@@ -30,6 +30,7 @@
     "@commitlint/config-conventional": "catalog:",
     "@eslint/js": "catalog:",
     "@ianvs/prettier-plugin-sort-imports": "catalog:",
+    "@maturity-score/changesets": "workspace:*",
     "@shiplane/changesets": "workspace:*",
     "@shiplane/git": "workspace:*",
     "@shiplane/github": "workspace:*",
