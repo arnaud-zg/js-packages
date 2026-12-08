@@ -269,19 +269,6 @@ describe("following the runs a ship dispatched", () => {
     );
   });
 
-  it("given the ship action's job, which GitHub records as a deployment, when the core asks, then this run records itself", () => {
-    const shell = new RecordingShell();
-    shell.seedEnv({ SHIPLANE_DEPLOYMENT_RECORDED: "true" });
-
-    expect(gitHubActionsCiPipeline().create({ root: "/repo", shell }).recordsThisRun?.()).toBe(
-      true,
-    );
-  });
-
-  it("given this machine, when the core asks, then shiplane records the deploy itself", () => {
-    expect(pipeline().recordsThisRun?.()).toBe(false);
-  });
-
   it("given this machine, when the core asks for a run page, then there is none", () => {
     expect(pipeline().runUrl?.()).toBeUndefined();
   });
@@ -483,10 +470,10 @@ jobs:
   ship:
     name: Ship to \${{ inputs.environment }}
     runs-on: ubuntu-26.04
-    # A dry run reads the environment's secrets and records no deployment.
+    # For its secrets and branch rules: shiplane records each deploy, so GitHub records none.
     environment:
       name: \${{ inputs.environment }}
-      deployment: \${{ !inputs.dry-run }}
+      deployment: false
     concurrency:
       group: ship-\${{ inputs.environment }}
       cancel-in-progress: false
