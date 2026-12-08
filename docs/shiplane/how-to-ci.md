@@ -93,8 +93,8 @@ on:
       environment:
         description: "Where to ship the ref this runs on"
         type: choice
-        options: [preview, production]
-        default: preview
+        options: [fly/preview, fly/production, eas/preview, eas/production]
+        default: fly/preview
 
 permissions:
   contents: read
@@ -143,16 +143,18 @@ jobs:
 
 With no adapter that reads a secret, it passes none.
 
-1. **Create one GitHub Environment per choice** (Settings › Environments): `preview`, `production`;
-   for npm packages, `snapshot`, `nightly`, `alpha`, `beta`, `rc` and `latest` too. On npmjs.com,
-   trust `ship.yml` for each package (Settings › Trusted publishing): no npm secret, and no one-time
-   code. It is the only npm sign-in GitHub Actions supports: a job without `id-token: write`, or
-   with an npm token alone, stops at `shiplane doctor --ci`, before anything is published:
+1. **Create one GitHub Environment per choice** (Settings › Environments): one per platform and
+   stage, such as `fly/preview`, `fly/production`, `eas/preview`, `eas/production`; for npm
+   packages, `snapshot`, `nightly`, `alpha`, `beta`, `rc` and `latest` too. On npmjs.com, trust
+   `ship.yml` for each package (Settings › Trusted publishing): no npm secret, and no one-time code.
+   It is the only npm sign-in GitHub Actions supports: a job without `id-token: write`, or with an
+   npm token alone, stops at `shiplane doctor --ci`, before anything is published:
    [the command, and the error without it](../../packages/shiplane-npm/README.md#-npm-does-not-trust-the-workflow).
-2. **Add each adapter's secret to it**, by the name in
-   [the sign-ins table](./how-to-hosts.md#set-up-the-sign-ins): `FLY_API_TOKEN`,
-   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`. Setup passes the ones your
-   adapters read; after adding an adapter, `pnpm shiplane doctor` offers to add its secret there.
+2. **Add each platform's secrets to its own environments**, by the name in
+   [the sign-ins table](./how-to-hosts.md#set-up-the-sign-ins): `FLY_API_TOKEN` in `fly/…`,
+   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in `cloudflare-pages/…`, `EXPO_TOKEN` in
+   `eas/…`. Each platform's run sees only its own. Setup passes the ones your adapters read; after
+   adding an adapter, `pnpm shiplane doctor` offers to add its secret there.
 3. **Ship:** `pnpm shiplane ship --via ci`, or Run workflow in the Actions tab.
 
 A unit that fails never stops the next one. The run page lists what ships before, and how each unit
