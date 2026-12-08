@@ -18,7 +18,7 @@ import type {
   Requirement,
   VersionContribution,
 } from "../ports/delivery.port";
-import type { ReleasePage } from "../ports/package-registry.port";
+import type { PublishedContents, ReleasePage } from "../ports/package-registry.port";
 import type { PlatformEnvPort } from "../ports/platform-env.port";
 import type { SourceControlPort } from "../ports/source-control.port";
 import type { VersioningPort } from "../ports/versioning.port";
@@ -112,6 +112,11 @@ export interface ReleaseModule {
   readonly page?: (context: DecideContext, input: AppInput) => ReleasePage | undefined;
   /** Every version its registry ever took, for a numbered test release; absent when it cannot say. */
   readonly publishedVersions?: (context: DecideContext, input: AppInput) => Promise<string[]>;
+  /** What the published version holds, for a test release's summary; null when it cannot say. */
+  readonly contents?: (
+    context: DecideContext,
+    input: AppInput,
+  ) => Promise<PublishedContents | null>;
   /** Every dist-tag its registry holds, for `shiplane prune-snapshots`; absent when it cannot say. */
   readonly tags?: (context: DecideContext, input: AppInput) => Promise<TaggedVersion[]>;
   /** The job that removes one dist-tag, `otp` passed to the registry; absent when it cannot. */

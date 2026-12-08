@@ -4,7 +4,9 @@ import type { BranchPublished } from "../domain/branchRelease";
 import type { OpenPr } from "../domain/releasePr";
 import type { Channel } from "../domain/testChannel";
 import type { ReleaseUnit } from "../domain/unit";
+import type { Job } from "../ports/delivery.port";
 import type { Files } from "../ports/files.port";
+import type { PublishedContents } from "../ports/package-registry.port";
 import type { ReleaseContext } from "./context";
 import type { PackageJson } from "./manifest";
 import type { Outcome } from "./shipSteps";
@@ -15,11 +17,11 @@ import {
   installLine,
   installSpec,
   repositoryOfPr,
-  SNAPSHOT_TAG,
   tagWords,
 } from "../domain/branchRelease";
 import { moves } from "../domain/changes";
 import { isNumbered, nextNumber, sharedNumbers, testTag, testVersion } from "../domain/testChannel";
+import { plural, size } from "../domain/words";
 import { buildingIfNeeded } from "./buildIfNeeded";
 import { readManifest } from "./manifest";
 import { MANIFEST } from "./readScope";
@@ -121,7 +123,7 @@ export const planBranch = async (
   }));
   return {
     channel,
-    tag: testTag(channel),
+    tag: testTag(channel, here.branch),
     publish,
     others: changed.filter(({ unit }) => !isRegistry(context, unit)).map(({ unit }) => unit.name),
   };
@@ -142,10 +144,18 @@ const versionStep = ({ files }: ReleaseContext, publish: readonly Candidate[]): 
   run: () => Promise.resolve(publish.forEach((candidate) => writeVersion(files, candidate))),
 });
 
-/** One package as the branch release publishes it: its name on the registry and its steps. */
+/**
+ * One package as the branch release publishes it: its name on the registry, then its steps by
+ * phase. Every package's `prepare` runs before any `publish`, so the writes that need a one-time
+ * code go back to back; `cleanup` runs once all are through.
+ */
 interface Publishing {
   published: BranchPublished;
-  steps: Step[];
+  /** What the registry shows the published version holds; null when it cannot say. */
+  contents: () => Promise<PublishedContents | null>;
+  prepare: Step[];
+  publish: Step[];
+  cleanup: Step[];
 }
 
 const NPM_REGISTRY = /^https?:\/\/registry\.npmjs\.(org|com)\/?$/;
@@ -178,68 +188,148 @@ const publishingOf = (
     defaultBranch: here.defaultBranch,
   });
   if (!target) return [];
-  const input = {
-    ...target.input,
-    distTag: tag,
-    ...(tag === SNAPSHOT_TAG ? { dropTag: true } : {}),
-  };
+  const input = { ...target.input, distTag: tag };
   const name = target.module.publishedName?.(decideContext(context), input) ?? unit.packageName;
   const onNpmjs = publishesToNpmjs(readManifest({ files: context.files, dir: unit.dir }));
   const { jobs } = shipPlanOf(context, target.module, input);
   const tagged = `${name}@${candidate.version}`;
   // What publishes is built from this commit, never a dist left from before.
-  const prepare = buildingIfNeeded(context, { unit, tag: tagged, jobs });
-  const steps = [
-    ...(prepare ? [prepare] : []),
-    ...jobs.map((job) => ({
-      label: job.label,
-      // No release tag names a test version: its record names the commit, on the channel.
-      run: () =>
-        runHere(context, job, {
-          ref: here.head,
-          environment: channel,
-          provider: target.module.provider,
-          readBack: readsRecordsBack(target.module),
-        }),
-    })),
+  const build = buildingIfNeeded(context, { unit, tag: tagged, jobs });
+  // No release tag names a test version: its record names the commit, on the channel.
+  const record = {
+    ref: here.head,
+    environment: channel,
+    provider: target.module.provider,
+    readBack: readsRecordsBack(target.module),
+  };
+  const phase = (label: string, job: Job): Step => ({
+    label,
+    run: () => runHere(context, job, record),
+  });
+  return [
+    {
+      published: { name, version: candidate.version, tag, onNpmjs },
+      contents: async () =>
+        (await target.module.contents?.(decideContext(context), input).catch(() => null)) ?? null,
+      prepare: [
+        ...(build ? [build] : []),
+        ...jobs.flatMap(({ before }) =>
+          before?.length ? [phase(`pack ${tagged}`, { label: tagged, local: before })] : [],
+        ),
+      ],
+      publish: jobs.map((job) => phase(job.label, { ...job, before: [], cleanup: [] })),
+      cleanup: jobs.flatMap(({ cleanup }) =>
+        cleanup?.length ? [phase(`clean ${tagged}`, { label: tagged, local: [], cleanup })] : [],
+      ),
+    },
   ];
-  return [{ published: { name, version: candidate.version, tag, onNpmjs }, steps }];
 };
 
-/** The package's steps, each noting in `outcomes` how far the package got. */
-const recorded = (
-  { published: { name }, steps }: Publishing,
-  outcomes: Map<string, Outcome>,
-): Step[] =>
-  steps.map((step, index) => ({
-    ...step,
-    run: async () => {
-      // Failed until its last step is through.
-      outcomes.set(name, "failed");
+/**
+ * A step that notes how far its package got: failed when it fails, or from the start of a publish
+ * step, until the package's last publish step is through.
+ */
+const noting = (
+  step: Step,
+  {
+    name,
+    outcomes,
+    publishing,
+    last,
+  }: { name: string; outcomes: Map<string, Outcome>; publishing: boolean; last: boolean },
+): Step => ({
+  ...step,
+  run: async () => {
+    if (publishing) outcomes.set(name, "failed");
+    try {
       await step.run();
-      if (index === steps.length - 1) outcomes.set(name, "success");
-    },
-  }));
+    } catch (error) {
+      outcomes.set(name, "failed");
+      throw error;
+    }
+    if (last) outcomes.set(name, "success");
+  },
+});
+
+/** After a failure: which packages npm has now, and which it does not. */
+const sayWhereItStopped = (
+  { output }: ReleaseContext,
+  publishing: readonly Publishing[],
+  outcomes: ReadonlyMap<string, Outcome>,
+) => {
+  const names = publishing.map(({ published }) => published.name);
+  const on = names.filter((name) => outcomes.get(name) === "success");
+  const off = names.filter((name) => outcomes.get(name) !== "success");
+  output.line(`  ${paint("bold", "On npm:")} ${on.length > 0 ? on.join(", ") : "nothing yet"}`);
+  output.line(`  ${paint("bold", "Not published:")} ${off.join(", ")}`);
+};
 
 /**
- * Writes the branch versions, publishes each package, then always puts every package.json back as
- * it was: nothing is committed, tagged or versioned. False when a step failed.
+ * Steps run as one, shown as one line; a failure is named after the step that failed in it.
+ */
+const together = (label: string, steps: readonly Step[]): Step => {
+  let current = label;
+  return {
+    get label() {
+      return current;
+    },
+    run: async () => {
+      for (const step of steps) {
+        current = step.label;
+        await step.run();
+      }
+      current = label;
+    },
+  };
+};
+
+/**
+ * Writes the branch versions of every package, prepares them all (build, pack), publishes them back
+ * to back, then always cleans up and puts every package.json back as it was: nothing is
+ * committed, tagged or versioned. Shown as two lines, build then publish. False when a step failed.
  */
 const publishAll = async (
   context: ReleaseContext,
-  { plan, publishing }: { plan: BranchPlan; publishing: readonly Publishing[] },
+  {
+    plan,
+    publishing,
+    failed,
+  }: { plan: BranchPlan; publishing: readonly Publishing[]; failed?: (error: unknown) => void },
 ) => {
   const originals = plan.publish
     .map(manifestFile)
     .map((file) => ({ file, text: context.files.read(file) }));
   const outcomes = new Map<string, Outcome>();
+  const each = (pick: (entry: Publishing) => Step[], publishes: boolean) =>
+    publishing.flatMap((entry) =>
+      pick(entry).map((step, index, all) =>
+        noting(step, {
+          name: entry.published.name,
+          outcomes,
+          publishing: publishes,
+          last: publishes && index === all.length - 1,
+        }),
+      ),
+    );
+  const count = plural(publishing.length, "package");
   const steps = [
-    versionStep(context, plan.publish),
-    ...publishing.flatMap((entry) => recorded(entry, outcomes)),
+    together(`build ${count}`, [
+      versionStep(context, plan.publish),
+      ...each(({ prepare }) => prepare, false),
+    ]),
+    together(
+      `publish ${count}`,
+      each(({ publish }) => publish, true),
+    ),
   ];
   try {
-    return await runSteps(context, steps);
+    const done = await runSteps(context, steps, failed);
+    if (!done) sayWhereItStopped(context, publishing, outcomes);
+    return done;
   } finally {
+    for (const step of publishing.flatMap(({ cleanup }) => cleanup)) {
+      await step.run().catch(() => undefined);
+    }
     originals.forEach(({ file, text }) => text !== null && context.files.write(file, text));
     writeTestResult(
       context,
@@ -296,15 +386,29 @@ export const printPlan = (context: ReleaseContext, plan: BranchPlan) => {
   return true;
 };
 
-const printPublished = ({ output, progress }: ReleaseContext, published: BranchPublished[]) => {
+/** `34 files  1.5 MB`, or nothing when the registry could not say. */
+const contentsCell = (contents: PublishedContents | null) =>
+  contents ? `${plural(contents.files, "file")}  ${size(contents.bytes)}` : "";
+
+const printPublished = (
+  { output, progress }: ReleaseContext,
+  published: { entry: BranchPublished; contents: PublishedContents | null }[],
+) => {
   const [first] = published;
-  progress.say(
-    "happy",
-    `${paint("green", "✓")} Published${first?.tag === SNAPSHOT_TAG ? ", no npm tag" : ` under npm tag ${first?.tag ?? ""}`}`,
-  );
+  progress.say("happy", `${paint("green", "✓")} Published under npm tag ${first?.entry.tag ?? ""}`);
   const [header = "", ...rows] = padded([
-    ["Package", "Version", "Install"],
-    ...published.map((entry) => [entry.name, entry.version, installLine(entry)]),
+    [
+      "Package",
+      "Version",
+      "Install",
+      ...(published.some(({ contents }) => contents) ? ["Contents"] : []),
+    ],
+    ...published.map(({ entry, contents }) => [
+      entry.name,
+      entry.version,
+      installLine(entry),
+      contentsCell(contents),
+    ]),
   ]);
   output.line(paint("dim", `  ${header}`));
   rows.forEach((row) => output.line(`  ${row}`));
@@ -331,15 +435,17 @@ const commentOn = async (
   },
 ) => {
   if (!pr) return;
-  const body = branchComment({
-    sha: here.head,
-    branch: here.branch,
-    repository: repositoryOfPr(pr.url),
-    published,
-    others,
-    channel,
-    ...(release.testComment === undefined ? {} : { template: release.testComment }),
-  });
+  const body = (previous: string | null) =>
+    branchComment({
+      previous,
+      sha: here.head,
+      branch: here.branch,
+      repository: repositoryOfPr(pr.url),
+      published,
+      others,
+      channel,
+      ...(release.testComment === undefined ? {} : { template: release.testComment }),
+    });
   await services.codeHost
     .upsertComment({ on: pr, marker: BRANCH_COMMENT_MARKER, body })
     .then(() => output.line(paint("dim", `  The install lines are on #${pr.number} too.`)))
@@ -357,8 +463,15 @@ export interface BranchRun {
   plan: BranchPlan;
 }
 
-/** Publishes the test version, prints its install lines and keeps them on the pull request, if any. */
-export const publishBranch = async (context: ReleaseContext, run: BranchRun) => {
+/**
+ * Publishes the test version, prints its install lines and keeps them on the pull request, if any.
+ * A failed publish hands its error to `failed`.
+ */
+export const publishBranch = async (
+  context: ReleaseContext,
+  run: BranchRun,
+  failed?: (error: unknown) => void,
+) => {
   planOnRunPage(context, run.plan, { dryRun: false });
   // An expired npm token fails the publish as a 404: check the sign-in before writing a version.
   const signedIn = await signIn(context, {
@@ -369,17 +482,27 @@ export const publishBranch = async (context: ReleaseContext, run: BranchRun) => 
     again: "run shiplane again",
   });
   if (!signedIn) return false;
+  // Each command's output shows only when it fails; a runner's log keeps all of it.
+  const quiet = { ...context, options: { ...context.options, quiet: !context.options.ci } };
   const publishing = run.plan.publish.flatMap((candidate) =>
-    publishingOf(context, {
+    publishingOf(quiet, {
       candidate,
       here: run.here,
       tag: run.plan.tag,
       channel: run.plan.channel,
     }),
   );
-  if (!(await publishAll(context, { plan: run.plan, publishing }))) return false;
+  if (!(await publishAll(quiet, { plan: run.plan, publishing, failed }))) return false;
   const published = publishing.map((entry) => entry.published);
-  printPublished(context, published);
+  printPublished(
+    context,
+    await Promise.all(
+      publishing.map(async (entry) => ({
+        entry: entry.published,
+        contents: await entry.contents(),
+      })),
+    ),
+  );
   await commentOn(context, {
     pr: run.pr,
     here: run.here,

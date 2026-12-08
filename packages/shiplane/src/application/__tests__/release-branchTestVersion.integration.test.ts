@@ -20,7 +20,7 @@ const PR = { number: 42, url: "https://host.test/acme/repo/pull/42", head: HEAD 
 const publishLine = (name: string, version: string) => `echo publish ${name} ${version}`;
 
 describe("publishing a test version of a feature branch", () => {
-  it("given a branch that changed an npm package and a web app, when shiplane runs with --yes, then the package publishes at its branch version under no npm tag and the web app waits", async () => {
+  it("given a branch that changed an npm package and a web app, when shiplane runs with --yes, then the package publishes at its branch version under the branch's npm tag and the web app waits", async () => {
     const { context, shell, distTags, output, progress } = branchWorld();
 
     const done = await branchRelease(context, { onDefault: "release" });
@@ -32,11 +32,11 @@ describe("publishing a test version of a feature branch", () => {
     expect(shell.calls[0]?.cwd).toBe("/repo");
     expect(distTags).toEqual([TAG]);
     expect(progress.events.filter(({ kind }) => kind === "during").map(({ text }) => text)).toEqual(
-      [`set lib ${LIB_VERSION}`, `publish @acme/lib@${LIB_VERSION} under latest (fake)`],
+      ["build 1 package", "publish 1 package"],
     );
     expect(output.lines).toEqual([
       "  – web  test release not available yet: npm packages only",
-      "✓ Published, no npm tag",
+      "✓ Published under npm tag feat-login-page",
       "  Package    Version                        Install",
       `  @acme/lib  ${LIB_VERSION}  npm i @acme/lib@${LIB_VERSION}`,
     ]);
@@ -73,6 +73,106 @@ describe("publishing a test version of a feature branch", () => {
     expect(output.text).not.toContain("✓ Published");
   });
 
+  it("given the publish command fails, when the test version stops, then it names the package and shows only what that command printed", async () => {
+    const { context, shell, output } = branchWorld();
+    shell.seed("echo publish", {
+      status: 1,
+      stdout: "npm notice 📦 @acme/lib\n",
+      stderr: "E403 forbidden",
+    });
+
+    await branchRelease(context, { onDefault: "release" });
+
+    expect(output.text).toContain(`publish @acme/lib@${LIB_VERSION} under latest (fake) failed`);
+    expect(output.text).toContain("│ npm notice 📦 @acme/lib");
+    expect(output.text).toContain("│ E403 forbidden");
+  });
+
+  it("given npm refuses the publish, when the test version stops, then it says what that means, what to run, what npm has, and how to run it again", async () => {
+    const world = branchWorld();
+    const jobs = world.registry.fake.jobs;
+    world.registry.fake.jobs = (input) =>
+      jobs(input).map((job) => ({
+        ...job,
+        local: job.local.map((command) => ({
+          ...command,
+          explains: [
+            {
+              says: "E403",
+              why: "npm refused to publish @acme/lib.",
+              run: "npm owner ls @acme/lib",
+            },
+          ],
+        })),
+      }));
+    world.shell.seed("echo publish", { status: 1, stderr: "npm error code E403\n" });
+
+    await branchRelease(world.context, { onDefault: "release" });
+
+    expect(world.output.lines.slice(-6)).toEqual([
+      "  Why: npm refused to publish @acme/lib.",
+      "    npm owner ls @acme/lib",
+      "  On npm: nothing yet",
+      "  Not published: @acme/lib",
+      "  Then: run it again; on the same commit, what already went out is skipped:",
+      "    shiplane test-release snapshot",
+    ]);
+  });
+
+  it("given a build that fails, when the test version stops, then it names the command that shows the whole error", async () => {
+    const world = branchWorld();
+    world.context.release.prepare = "pnpm --filter ./{dir} build";
+    world.shell.seed("sh -c pnpm --filter ./packages/lib build", {
+      status: 1,
+      stdout: "src/index.ts: type error\n",
+    });
+
+    await branchRelease(world.context, { onDefault: "release" });
+
+    expect(world.output.text).toContain("│ src/index.ts: type error");
+    expect(world.output.text).toContain(
+      "Why: The build failed: fix the error it printed, or run the build yourself to see all of it.",
+    );
+    expect(world.output.text).toContain("    pnpm --filter ./packages/lib build");
+  });
+
+  it("given a GitHub Actions runner signed in by npm trusted publishing, when the test version publishes, then nothing is asked, no code is passed and the log keeps every command's output", async () => {
+    const { context, prompter, shell } = branchWorld({ interactive: false });
+    const onRunner = { ...context, options: { ...context.options, ci: true } };
+    const quiet: (boolean | undefined)[] = [];
+    const attach = shell.attach;
+    shell.attach = (command, args, options) => {
+      quiet.push(options?.quiet);
+      return attach(command, args, options);
+    };
+
+    expect(await branchRelease(onRunner, { onDefault: "release" })).toBe(true);
+
+    expect(prompter.asked).toEqual([]);
+    expect(shell.calls.every(({ env }) => env?.NPM_CONFIG_OTP === undefined)).toBe(true);
+    expect(quiet).not.toEqual([]);
+    expect(quiet.every((value) => value !== true)).toBe(true);
+  });
+
+  it("given the commands print, when the test version publishes, then none of it shows", async () => {
+    const { context, shell, output } = branchWorld();
+    shell.seed("echo publish", { stdout: "npm notice Tarball Contents" });
+
+    await branchRelease(context, { onDefault: "release" });
+
+    expect(output.text).not.toContain("Tarball Contents");
+  });
+
+  it("given the registry says what the version holds, when the test version publishes, then the summary shows its files and size", async () => {
+    const { context, registry, output } = branchWorld();
+    registry.fake.seed({ contents: { "@acme/lib": { files: 34, bytes: 1_500_000 } } });
+
+    await branchRelease(context, { onDefault: "release" });
+
+    expect(output.text).toContain("Contents");
+    expect(output.text).toContain("34 files  1.5 MB");
+  });
+
   it("given a package whose manifest is gone, when the test version publishes, then no manifest is written for it", async () => {
     const { context, files, shell } = branchWorld({ files: {} });
 
@@ -103,7 +203,7 @@ describe("publishing a test version of a feature branch", () => {
       "publish @acme/ui-kit 0.5.0-feat-login-page.abc1234",
     ]);
     expect(output.lines).toEqual([
-      "✓ Published, no npm tag",
+      "✓ Published under npm tag feat-login-page",
       "  Package       Version                        Install",
       `  @acme/lib     ${LIB_VERSION}  npm i @acme/lib@${LIB_VERSION}`,
       `  @acme/ui-kit  0.5.0-feat-login-page.abc1234  npm i @acme/ui-kit@0.5.0-feat-login-page.abc1234`,
@@ -121,6 +221,23 @@ describe("publishing a test version of a feature branch", () => {
 });
 
 describe("telling reviewers how to install a test version", () => {
+  it("given the pull request's comment from an earlier commit, when the test version publishes, then that comment is edited and keeps the earlier build, folded", async () => {
+    const { context, host } = branchWorld();
+    const earlier = `${BRANCH_COMMENT_MARKER}\nOld table\n<!-- shiplane:build 0ld5ha0000 @acme/lib@1.0.0-${TAG}.0ld5ha0 -->\n`;
+    host.seed({ openPrs: [{ branch: BRANCH, pr: PR }], comments: { "acme/repo#42": [earlier] } });
+
+    await branchRelease(context, { onDefault: "release" });
+
+    const [event] = host.received;
+    expect(event).toMatchObject({ type: "upsert-comment", edited: true });
+    const body = event?.type === "upsert-comment" ? event.body : "";
+    expect(body).not.toContain("Old table");
+    expect(body).toContain("Earlier test versions (1)");
+    expect(body).toContain(
+      `| [\`0ld5ha0\`](https://host.test/acme/repo/commit/0ld5ha0000) | \`1.0.0-${TAG}.0ld5ha0\` | @acme/lib |`,
+    );
+  });
+
   it("given the branch has a pull request, when the test version publishes, then its comment links the commit and the npm pages and names what was left out", async () => {
     const { context, host, output } = branchWorld();
     host.seed({ openPrs: [{ branch: BRANCH, pr: PR }] });
@@ -153,7 +270,11 @@ describe("telling reviewers how to install a test version", () => {
 
     expect(world.host.received).toEqual([
       expect.objectContaining({
-        body: `${BRANCH_COMMENT_MARKER}\nTry \`npm i @acme/lib@${LIB_VERSION}\` from ${BRANCH}`,
+        body: expect.stringMatching(
+          new RegExp(
+            `^${BRANCH_COMMENT_MARKER}\nTry \`npm i @acme/lib@${LIB_VERSION}\` from ${BRANCH}\n<!-- shiplane:build `,
+          ),
+        ) as unknown,
       }),
     ]);
   });
@@ -316,7 +437,7 @@ describe("publishing a test version of what main will release next", () => {
     return world;
   };
 
-  it("given main with a pending minor change to the package, when the person runs test-release there, then the version the next release takes publishes under no npm tag", async () => {
+  it("given main with a pending minor change to the package, when the person runs test-release there, then the version the next release takes publishes under the main tag", async () => {
     const { context, shell, output } = onMain([{ name: "@acme/lib", newVersion: "1.3.0" }]);
 
     const done = await branchRelease(context, { onDefault: "publish" });
@@ -325,7 +446,7 @@ describe("publishing a test version of what main will release next", () => {
     expect(shell.calls.map(({ args }) => args.join(" "))).toEqual([
       "publish @acme/lib 1.3.0-main.abc1234",
     ]);
-    expect(output.lines[0]).toBe("✓ Published, no npm tag");
+    expect(output.lines[0]).toBe("✓ Published under npm tag main");
   });
 
   it("given main with nothing pending for its units, when the person runs test-release there, then nothing publishes and it says to add a changeset", async () => {
@@ -369,7 +490,7 @@ describe("choosing between a test release and the real one on a feature branch",
       {
         value: "publish",
         label: "Publish a test release",
-        hint: `${LIB_VERSION} → no npm tag`,
+        hint: `${LIB_VERSION} → npm tag feat-login-page`,
       },
       {
         value: "switch",
@@ -393,7 +514,7 @@ describe("choosing between a test release and the real one on a feature branch",
 
     await branchRelease(context, { onDefault: "release" });
 
-    expect(prompter.choices[QUESTION]?.[0]?.hint).toBe(`2 packages → no npm tag`);
+    expect(prompter.choices[QUESTION]?.[0]?.hint).toBe(`2 packages → npm tag feat-login-page`);
   });
 
   it("given the person cancels the question, when shiplane stops, then nothing runs", async () => {

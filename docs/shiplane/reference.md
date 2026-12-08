@@ -108,7 +108,7 @@ export default defineRelease({
 | `units`           | Folders to look in. Default: the pnpm workspace, then `package.json` workspaces                                                                                                                                                                                                                                                                         |
 | `tag`             | Tag format: `"package"` (`{name}@{version}`, default), `"plugin"` (`{name}--v{version}`, for Claude Code, Gemini CLI and Codex), `"single"` (`v{version}`), `"module"` (`{name}/v{version}`, Go modules), or your own. A format without `{name}` takes one unit                                                                                         |
 | `display`         | `{ verbose, mascot }` defaults for the flags; `mascot` may be your own ([Mascot](./reference-output.md#mascot))                                                                                                                                                                                                                                         |
-| `testComment`     | The test version's PR comment: `comments.table` (default), `comments.compact`, or your own text with `{branch}` `{commit}` `{table}` `{install}` ([how-to](./how-to-test-versions.md#publish-a-test-version))                                                                                                                                           |
+| `testComment`     | The test version's PR comment: `comments.table` (default), `comments.compact`, or your own text with `{branch}` `{commit}` `{table}` `{install}` `{history}` ([how-to](./how-to-test-versions.md#publish-a-test-version))                                                                                                                               |
 | `testRelease`     | Which channel each branch's test release takes: `testReleases.nightly`, `.prerelease`, `.gitflow`, or `{ branch: channel }` with `*` patterns; unlisted branches publish a snapshot ([how-to](./how-to-test-versions.md#give-each-branch-a-channel))                                                                                                    |
 | `via`             | `"ci"` (the flow's CI pipeline) or `"local"` (this machine): how an app ships when both ways can, so a ship stops asking. `--via` wins for one run; a way that cannot ship takes the other                                                                                                                                                              |
 | `watch`           | `true` follows every CI run a ship starts until it ends, `false` never does (it prints the command instead); unset, each ship asks, and `--yes` accepts. `--watch`/`--no-watch` win for one run. [Every case](./how-to-ci.md#watch-the-run-until-it-ends)                                                                                               |
@@ -250,10 +250,17 @@ Each takes an optional `name`, for two modules of one kind:
 - **Ctrl-C asks first.** While a deploy or publish runs from this machine, Ctrl-C does not reach the
   command: shiplane asks `Stop the release? … Type stop to stop:`. Only `stop` ends it, cutting the
   command off and marking its deployment failed; anything else, or another Ctrl-C, says
-  `Still shipping.` and the command goes on. These commands read no keyboard input, so one that
-  asks, such as npm for a one-time code, fails with its own error instead. With no terminal (CI, a
-  pipe) or on SIGTERM, it stops at once. A run killed outright leaves its deployment in progress;
-  the next ship marks it failed after an hour.
+  `Still shipping.` and the command goes on. These commands read no keyboard input, so one that asks
+  fails with its own error instead. With no terminal (CI, a pipe) or on SIGTERM, it stops at once.
+- **One one-time code per test release.** Every package is built and packed first, needing no code;
+  then they publish back to back, a few seconds each, inside one code's 30 seconds, each straight
+  under its npm tag. shiplane tries without a code: a token that skips 2FA never sees a question.
+  When npm answers `EOTP`, a terminal asks `npm one-time code (Enter: stop)` once and runs the same
+  command again; the code is kept for the rest of the run. As it is typed, each digit turns to `*`
+  once the next one lands, and all of them once Enter is pressed. Without a terminal, or on Enter,
+  nothing more is published and shiplane names the same command with `--otp <code>`, which hands the
+  code to every npm write in `NPM_CONFIG_OTP`. A rerun counts a version npm already holds as
+  published. On GitHub Actions no code is asked: npm trusted publishing signs each publish in.
 - **A forced version says why.** Any version but the computed one takes a line for the release
   notes, and a version versioning cannot land on stops the run before anything is written.
 
@@ -324,7 +331,7 @@ that.
 
 **A test channel.** Takes the next free number, writes it to `package.json`, builds, publishes under
 the channel's tag, puts `package.json` back even when it fails, and comments on the branch's pull
-request. `snapshot` uses the branch and commit instead of a number and drops its tag; with
+request. `snapshot` uses the branch and commit instead of a number, under the branch's tag; with
 `deployApps.onBranch` it also
 [deploys the branch's apps](./how-to-test-versions.md#deploy-a-branch).
 

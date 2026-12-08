@@ -10,7 +10,7 @@ import type {
   JobInput,
   Requirement,
 } from "../../../ports/delivery.port";
-import type { PackageRegistryPort } from "../../../ports/package-registry.port";
+import type { PackageRegistryPort, PublishedContents } from "../../../ports/package-registry.port";
 
 const PackageSettings = z.object({
   tag: z.string().default("latest").describe("The dist-tag a release moves"),
@@ -32,21 +32,27 @@ export class PackageRegistryFake implements PackageRegistryPort {
   private needs: Requirement[] = [];
   /** Each package's dist-tags, by package name. */
   private tagged = new Map<string, TaggedVersion[]>();
+  /** What each published package holds, by package name. */
+  private held = new Map<string, PublishedContents>();
   readonly received: Asked[] = [];
 
   seed({
     published = [],
     requirements = [],
     tags = {},
+    contents = {},
   }: {
     published?: string[];
     requirements?: Requirement[];
     /** Each package's dist-tags, by package name. */
     tags?: Record<string, TaggedVersion[]>;
+    /** What each package holds once published, by package name. */
+    contents?: Record<string, PublishedContents>;
   }) {
     this.published = new Set(published);
     this.needs = requirements;
     this.tagged = new Map(Object.entries(tags));
+    this.held = new Map(Object.entries(contents));
     return this;
   }
 
@@ -58,7 +64,13 @@ export class PackageRegistryFake implements PackageRegistryPort {
     return [
       {
         label: `publish ${unit.packageName}@${unit.version} under ${PackageSettings.parse(options).tag} (fake)`,
-        local: [{ command: "echo", args: ["publish", unit.packageName, unit.version] }],
+        local: [
+          {
+            command: "echo",
+            args: ["publish", unit.packageName, unit.version],
+            asksForCode: { says: "EOTP", readsFrom: "NPM_CONFIG_OTP" },
+          },
+        ],
         needsBuild: true,
       },
     ];
@@ -83,6 +95,9 @@ export class PackageRegistryFake implements PackageRegistryPort {
         return entry.slice(0, at) === unit.packageName ? [entry.slice(at + 1)] : [];
       }),
     );
+
+  contents = (_context: DecideContext, { unit }: JobInput<Record<string, unknown>>) =>
+    Promise.resolve(this.held.get(unit.packageName) ?? null);
 
   tags = (_context: DecideContext, { unit }: JobInput<Record<string, unknown>>) =>
     Promise.resolve(this.tagged.get(unit.packageName) ?? []);

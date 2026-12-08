@@ -2,7 +2,12 @@ import type { Environment } from "../../../domain/environment";
 import type { IssueRef, LinkedPr } from "../../../domain/issues";
 import type { MergeMethod, MergeMethods, OpenPr } from "../../../domain/releasePr";
 import type { ServiceAdapter } from "../../../ports/adapter.port";
-import type { CodeHostPort, Deploy, DeployOutcome } from "../../../ports/code-host.port";
+import type {
+  CodeHostPort,
+  CommentBody,
+  Deploy,
+  DeployOutcome,
+} from "../../../ports/code-host.port";
 import { issueName } from "../../../domain/issues";
 
 interface HostState {
@@ -268,11 +273,21 @@ export class CodeHostFake implements CodeHostPort {
   prForBranch = (branch: string) =>
     Promise.resolve(this.state.openPrs.find((open) => open.branch === branch)?.pr ?? null);
 
-  upsertComment = ({ on, marker, body }: { on: OpenPr; marker: string; body: string }) => {
+  upsertComment = ({
+    on,
+    marker,
+    body: write,
+  }: {
+    on: OpenPr;
+    marker: string;
+    body: CommentBody;
+  }) => {
     if (this.commentError) return Promise.reject(this.commentError);
     const issue = issueName(issueOf(on));
     const bodies = this.state.comments[issue] ?? [];
-    const edited = bodies.some((text) => text.includes(marker));
+    const previous = bodies.find((text) => text.includes(marker)) ?? null;
+    const edited = previous !== null;
+    const body = typeof write === "function" ? write(previous) : write;
     this.received.push({ type: "upsert-comment", issue, body, edited });
     this.state.comments[issue] = edited
       ? bodies.map((text) => (text.includes(marker) ? body : text))

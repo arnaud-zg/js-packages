@@ -86,7 +86,7 @@ The environment is also the GitHub Environment, so each run shows under **Deploy
 
 | Environment                      | Branch | npm gets                                                                           |
 | -------------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `snapshot`                       | any    | `0.6.0-<branch>.<sha>`, no tag kept                                                |
+| `snapshot`                       | any    | `0.6.0-<branch>.<sha>` under the branch's tag                                      |
 | `nightly`, `alpha`, `beta`, `rc` | `main` | `0.6.0-<channel>.<n>` under that tag                                               |
 | `latest`                         | `main` | the merged release PR's versions under `latest`, staged: approve each on npmjs.com |
 
@@ -121,8 +121,7 @@ done
 ```
 
 No environment: one entry serves every channel. `--allow-publish` is for test releases,
-`--allow-stage-publish` for `latest`. For `snapshot`, also allow `npm dist-tag` on npmjs.com
-(Settings › Trusted publishing), to drop its tag. `FAILED`, or a run stopping with
+`--allow-stage-publish` for `latest`. `FAILED`, or a run stopping with
 `Not signed in: npm trust for …` or `ENEEDAUTH`:
 [npm does not trust the workflow](../../packages/shiplane-npm/README.md#-npm-does-not-trust-the-workflow).
 

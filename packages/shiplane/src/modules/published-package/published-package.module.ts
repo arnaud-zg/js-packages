@@ -24,6 +24,8 @@ export const publishedPackage = ({
     }
     return registry.publishedVersions(context, input);
   },
+  contents: async (context, input) =>
+    (await context.open(packageRegistry).contents?.(context, input)) ?? null,
   tags: async (context, input) =>
     (await context.open(packageRegistry).tags?.(context, input)) ?? [],
   untagJob: (context, input, tag, otp) =>

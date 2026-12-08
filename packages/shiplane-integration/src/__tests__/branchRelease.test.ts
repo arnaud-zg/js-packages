@@ -51,7 +51,7 @@ const API_CHANGE = "apps/api/src/server.ts";
 
 const KIT_MANIFEST = '{\n  "name": "@acme/kit",\n  "version": "0.5.2"\n}\n';
 const PR = { number: 42, url: "https://host.test/acme/repo/pull/42" };
-const PUBLISH = ["publish", "--no-git-checks", "--access", "public", "--tag", "snapshot"];
+const PUBLISH = ["publish", "./.shiplane-stage.tgz", "--access", "public", "--tag", "feat-x"];
 const MARKER = "<!-- shiplane:branch-release -->";
 
 const setUp = ({ yes = true, interactive = true, pr = true } = {}) => {
@@ -82,13 +82,15 @@ const setUp = ({ yes = true, interactive = true, pr = true } = {}) => {
   return { ...world, files, published };
 };
 
+/** The branch release's comments as a reader sees them: without the hidden line each build leaves. */
 const branchComments = async (world: ReturnType<typeof setUp>) =>
   (await world.host.comments([{ repository: "acme/repo", number: PR.number }]))
     .flat()
-    .filter((body) => body.includes(MARKER));
+    .filter((body) => body.includes(MARKER))
+    .map((body) => body.replace(/<!-- shiplane:build [^\n]* -->\n/g, ""));
 
 describe("Feature: a branch release for testers", () => {
-  it("given a branch with an open pull request and --yes, when shiplane runs, then its npm package is published, its temporary npm tag removed, and git keeps no trace", async () => {
+  it("given a branch with an open pull request and --yes, when shiplane runs, then its npm package is published under the branch's tag, in one write, and git keeps no trace", async () => {
     // given
     const world = setUp();
     const before = world.files.all;
@@ -99,17 +101,12 @@ describe("Feature: a branch release for testers", () => {
     // then
     expect(done).toBe(true);
     expect(world.shell.calls).toContainEqual({
-      command: "pnpm",
+      command: "npm",
       args: PUBLISH,
       cwd: "/repo/packages/kit",
       env: undefined,
     });
-    expect(world.shell.calls).toContainEqual(
-      expect.objectContaining({
-        command: "npm",
-        args: ["dist-tag", "rm", "@acme/kit", "snapshot"],
-      }),
-    );
+    expect(world.shell.calls.filter(({ args }) => args[0] === "dist-tag")).toEqual([]);
     expect(world.published).toEqual([expect.stringContaining('"version": "0.6.0-feat-x.ae08284"')]);
     expect(world.files.all).toEqual(before);
     expect(world.versioning.applied).toEqual([]);
@@ -218,7 +215,7 @@ describe("Feature: a branch release for testers", () => {
       {
         value: "publish",
         label: "Publish a test release",
-        hint: "0.6.0-feat-x.ae08284 → no npm tag",
+        hint: "0.6.0-feat-x.ae08284 → npm tag feat-x",
       },
       {
         value: "switch",
@@ -285,7 +282,7 @@ describe("Feature: a branch release for testers", () => {
 
     // then
     expect(await branchComments(world)).toEqual([
-      `${MARKER}\nTry it: \`npm i @acme/kit@0.6.0-feat-x.ae08284\``,
+      `${MARKER}\nTry it: \`npm i @acme/kit@0.6.0-feat-x.ae08284\`\n`,
     ]);
   });
 
@@ -326,7 +323,7 @@ describe("Feature: a branch release for testers", () => {
   it("given npm refuses the publish, when the branch release fails, then package.json is put back and no comment is posted", async () => {
     // given
     const world = setUp();
-    world.shell.seed("pnpm publish", { status: 1 });
+    world.shell.seed("npm publish", { status: 1 });
     const before = world.files.all;
 
     // when
@@ -419,7 +416,9 @@ describe("Feature: a branch release for testers", () => {
     // then
     expect(done).toBe(true);
     expect(world.prompter.asked).toEqual([]);
-    expect(world.shell.calls).toContainEqual(expect.objectContaining({ args: PUBLISH }));
+    expect(world.shell.calls).toContainEqual(
+      expect.objectContaining({ args: [...PUBLISH.slice(0, -1), "main"] }),
+    );
     expect(world.published).toEqual([expect.stringContaining('"version": "0.6.0-main.c0ffee1"')]);
     expect(world.output.text).toContain("api  test release not available yet");
     expect(world.output.text).toContain(

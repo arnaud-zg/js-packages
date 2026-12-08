@@ -356,7 +356,8 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
       const [method, endpoint] = found
         ? ["PATCH", `repos/{owner}/{repo}/issues/comments/${found.id}`]
         : ["POST", `repos/{owner}/{repo}/issues/${on.number}/comments`];
-      await must(["api", "-X", method, endpoint, "-f", `body=${body}`]);
+      const text = typeof body === "function" ? body(found?.body ?? null) : body;
+      await must(["api", "-X", method, endpoint, "-f", `body=${text}`]);
     },
     comment: async ({ repository, number }, body) => {
       const wait = lastPost + POST_GAP_MS - Date.now();

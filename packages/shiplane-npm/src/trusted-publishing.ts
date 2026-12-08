@@ -5,12 +5,11 @@ const DOCS =
   "https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-npm/README.md#-npm-does-not-trust-the-workflow";
 
 /**
- * Asks npm for the package's publish token, as `npm publish` does, and drops it: exits 1 only when
- * npm refuses it and no npm token signs in instead. npm's own publish says `ENEEDAUTH` and no more.
- * Passes when npm cannot say, or when the package publishes to another registry.
+ * Asks npm for the package's publish token, as `npm publish` does, and drops it: exits 1 when npm
+ * refuses it, an npm token or not. npm's own publish says `ENEEDAUTH` and no more. Passes when npm
+ * cannot say, or when the package publishes to another registry.
  */
 const SCRIPT = `
-const { spawnSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
 const [, name, registry] = process.argv;
 const elsewhere = () => {
@@ -40,9 +39,7 @@ const post = async () => {
 const main = async () => {
   if (elsewhere()) return;
   const status = await post().catch(() => 0);
-  if (![400, 401, 403, 404].includes(status)) return;
-  if (spawnSync("npm", ["whoami"]).status === 0) return;
-  process.exitCode = 1;
+  if ([400, 401, 403, 404].includes(status)) process.exitCode = 1;
 };
 main();
 `;
@@ -54,22 +51,41 @@ const thisRun = () => {
   return { file, repository };
 };
 
+/** On GitHub Actions, npm trusted publishing is the only way in: an npm token is not supported. */
+export const onGitHubActions = () => process.env.GITHUB_ACTIONS === "true";
+
+const NO_TOKEN =
+  "On GitHub Actions, shiplane publishes to npm only with npm trusted publishing: an npm token is not supported.";
+
 /**
- * On a GitHub Actions runner that mints OIDC tokens: whether npm trusts this workflow to publish
- * the package. None anywhere else.
+ * On GitHub Actions: the job mints OIDC tokens, and npm trusts this workflow to publish the
+ * package. None anywhere else.
  */
 export const trustRequirement = (
   { name, dir }: { name: string; dir: string },
   registry = NPMJS,
 ): Requirement[] => {
   const { file, repository } = thisRun();
-  if (!process.env.ACTIONS_ID_TOKEN_REQUEST_URL || !repository) return [];
+  if (!onGitHubActions()) return [];
+  if (!process.env.ACTIONS_ID_TOKEN_REQUEST_URL || !repository) {
+    return [
+      {
+        label: "npm trusted publishing",
+        check: {
+          command: "node",
+          args: ["-e", "process.exitCode = process.env.ACTIONS_ID_TOKEN_REQUEST_URL ? 0 : 1"],
+        },
+        help: `${NO_TOKEN} Give the job \`permissions: id-token: write\`, then make npm trust the workflow: ${DOCS}`,
+        permissions: { "id-token": "write" },
+      },
+    ];
+  }
   return [
     {
       label: `npm trust for ${name}`,
       check: { command: "node", args: ["-e", SCRIPT, name, registry], cwd: dir },
       help:
-        `npm does not let ${file} of ${repository} publish these packages. On your own machine, ` +
+        `${NO_TOKEN} npm does not let ${file} of ${repository} publish these packages. On your own machine, ` +
         `signed in to npm with 2FA, run each line below, then run the workflow again. ` +
         `Already set up? Compare with npm trust list <package>: ${DOCS}`,
       fix: {

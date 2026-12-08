@@ -107,6 +107,127 @@ describe("Feature: choosing where a test release publishes from", () => {
   });
 });
 
+describe("Feature: a test release npm wants a one-time code for", () => {
+  const EOTP = { status: 1, stderr: "npm error code EOTP" };
+  const CODE = "npm one-time code (Enter: stop)";
+  const RERUN = "shiplane test-release beta --otp <code>";
+  const publishes = (shell: { calls: { args: string[]; env?: Record<string, string> }[] }) =>
+    shell.calls.filter(({ args }) => args[0] === "publish");
+
+  it("given a terminal, when npm wants a code, then the code typed retries the same publish", async () => {
+    const { context, prompter, shell } = world();
+    shell.seedOnce("echo publish", EOTP);
+    prompter.answer("local", "123456");
+
+    expect(await branchRelease(context, beta)).toBe(true);
+
+    expect(prompter.asked).toEqual([ASK, CODE]);
+    expect(publishes(shell).map(({ env }) => env)).toEqual([
+      undefined,
+      { NPM_CONFIG_OTP: "123456" },
+    ]);
+  });
+
+  it("given a terminal, when npm wants a code and Enter is pressed, then it fails and names --otp", async () => {
+    const { context, prompter, shell, output } = world();
+    shell.seed("echo publish", EOTP);
+    prompter.answer("local", "");
+
+    expect(await branchRelease(context, beta)).toBe(false);
+
+    expect(output.text).toContain("echo wants a one-time code, so nothing was published");
+    expect(output.text).toContain(RERUN);
+    expect(output.text).not.toContain("--via ci");
+  });
+
+  it("given nobody to ask, when npm wants a code, then it fails and names --otp", async () => {
+    const { context, prompter, shell, output } = world({ interactive: false });
+    shell.seed("echo publish", EOTP);
+
+    expect(await branchRelease(context, beta)).toBe(false);
+
+    expect(prompter.asked).toEqual([]);
+    expect(output.text).toContain(RERUN);
+  });
+
+  it("given --otp, when it publishes, then npm reads the code from NPM_CONFIG_OTP", async () => {
+    const { context, shell } = world({ interactive: false });
+    const withCode = { ...context, options: { ...context.options, otp: "123456" } };
+
+    expect(await branchRelease(withCode, beta)).toBe(true);
+
+    expect(publishes(shell).map(({ env }) => env)).toEqual([{ NPM_CONFIG_OTP: "123456" }]);
+  });
+
+  it("given an expired --otp and nobody to ask, when npm refuses it, then it names --otp again", async () => {
+    const { context, shell, output } = world({ interactive: false });
+    shell.seed("echo publish", EOTP);
+    const withCode = { ...context, options: { ...context.options, otp: "000000" } };
+
+    expect(await branchRelease(withCode, beta)).toBe(false);
+
+    expect(output.text).toContain("echo refused the --otp code, so nothing was published");
+    expect(output.text).toContain(RERUN);
+  });
+
+  it("given another failure, when the publish fails, then --otp is not named", async () => {
+    const { context, shell, output } = world({ interactive: false });
+    shell.seed("echo publish", { status: 1, stderr: "npm error code E403" });
+
+    expect(await branchRelease(context, beta)).toBe(false);
+
+    expect(output.text).not.toContain("--otp");
+  });
+});
+
+describe("Feature: one one-time code for a whole test release", () => {
+  const phased = () => {
+    const made = branchWorld({
+      units: [lib, kit],
+      pending: [
+        { name: "@acme/lib", newVersion: "1.3.0" },
+        { name: "@acme/ui-kit", newVersion: "0.5.0" },
+      ],
+      files: {
+        "packages/lib/package.json": LIB_MANIFEST,
+        "packages/kit/package.json": manifest({ name: "@acme/ui-kit", version: "0.4.0" }),
+      },
+    });
+    const jobs = made.registry.fake.jobs;
+    made.registry.fake.jobs = (input) =>
+      jobs(input).map((job) => ({
+        ...job,
+        before: [{ command: "echo", args: ["pack", input.unit.packageName] }],
+        local: job.local.map((step) => ({ ...step, alreadyDone: "cannot publish over" })),
+      }));
+    const lines = () => made.shell.calls.map(({ args }) => args.slice(0, 2).join(" "));
+    return { ...made, lines };
+  };
+
+  it("given two packages, when they publish, then both are packed before either publishes", async () => {
+    const { context, lines } = phased();
+
+    expect(await branchRelease(context, beta)).toBe(true);
+
+    expect(lines()).toEqual([
+      "pack @acme/lib",
+      "pack @acme/ui-kit",
+      "publish @acme/lib",
+      "publish @acme/ui-kit",
+    ]);
+  });
+
+  it("given a version npm already holds, when a rerun publishes it again, then it counts as done", async () => {
+    const { context, shell } = phased();
+    shell.seed("echo publish @acme/lib", {
+      status: 1,
+      stderr: "npm error You cannot publish over the previously published versions",
+    });
+
+    expect(await branchRelease(context, beta)).toBe(true);
+  });
+});
+
 describe("Feature: naming the packages a test release publishes", () => {
   const two = () =>
     branchWorld({

@@ -32,7 +32,7 @@ export type {
   MinutesBlocked,
   PipelineRun,
 } from "./ports/ci-pipeline.port";
-export type { CodeHostPort, DeployOutcome } from "./ports/code-host.port";
+export type { CodeHostPort, CommentBody, DeployOutcome } from "./ports/code-host.port";
 export type { SourceControlPort } from "./ports/source-control.port";
 export type { VersioningPort } from "./ports/versioning.port";
 export type { MobileDistributionPort } from "./ports/mobile-distribution.port";

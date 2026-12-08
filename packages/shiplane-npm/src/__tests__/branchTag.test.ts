@@ -12,7 +12,7 @@ const KIT = testUnit("kit", {
 
 const jobsFor = (
   options: Record<string, unknown>,
-  input: { distTag?: string; dropTag?: boolean } = { distTag: "feat-x" },
+  input: { distTag?: string } = { distTag: "feat-x" },
 ) =>
   npmPackageRegistry()
     .create({ root: "/repo", shell: new RecordingShell() })
@@ -33,31 +33,37 @@ describe("publishing a branch release to npm", () => {
 
     expect(jobs).toHaveLength(1);
     expect(jobs[0]?.label).toBe("publish kit-workspace@0.6.0-feat-x.ae08284 under feat-x");
-    expect(jobs[0]?.local.at(-1)?.args).toEqual([
-      "publish",
-      "--no-git-checks",
-      "--access",
-      "public",
-      "--tag",
-      "feat-x",
+    expect(jobs[0]?.local.map(({ command, args }) => [command, ...args].join(" "))).toEqual([
+      "npm publish ./.shiplane-stage.tgz --access public --tag feat-x",
     ]);
   });
 
-  it("given a tag to drop, when its jobs are built, then it publishes under the tag and removes it after", () => {
-    const [job] = jobsFor({}, { distTag: "snapshot", dropTag: true });
+  it.each([
+    ["Two-factor authentication or granular access token", "npm login"],
+    ["npm error code E403", "npm owner ls kit-workspace"],
+    ["npm error code E404", "npm whoami"],
+  ])("given npm prints %s, when the publish fails, then it names %s", (printed, fix) => {
+    const [job] = jobsFor({});
+    const explains = job?.local[0]?.explains ?? [];
 
-    expect(job?.label).toBe("publish kit-workspace@0.6.0-feat-x.ae08284, no tag kept");
-    expect(job?.local.map(({ command, args }) => [command, ...args].join(" "))).toEqual([
-      "pnpm publish --no-git-checks --access public --tag snapshot",
-      "npm dist-tag rm kit-workspace snapshot",
+    expect(explains.find(({ says }) => printed.includes(says))?.run).toBe(fix);
+  });
+
+  it("given a release, when its jobs are built, then it packs before anything needs a one-time code", () => {
+    const [job] = jobsFor({});
+
+    expect(job?.before?.map(({ args }) => args.join(" "))).toEqual([
+      "run --if-present prepublishOnly",
+      "pack --out .shiplane-stage.tgz",
     ]);
+    expect(job?.local[0]?.asksForCode).toEqual({ says: "EOTP", readsFrom: "NPM_CONFIG_OTP" });
   });
 
   it("given a package published under another name, when a branch release is built, then it is renamed for the publish and back after", () => {
     const [job] = jobsFor({ publishAs: "@acme/kit" });
 
-    expect(job?.local[0]?.args).toEqual(["pkg", "set", "name=@acme/kit"]);
-    expect(job?.cleanup?.[0]?.args).toEqual(["pkg", "set", "name=kit-workspace"]);
+    expect(job?.before?.[0]?.args).toEqual(["pkg", "set", "name=@acme/kit"]);
+    expect(job?.cleanup?.at(-1)?.args).toEqual(["pkg", "set", "name=kit-workspace"]);
   });
 });
 

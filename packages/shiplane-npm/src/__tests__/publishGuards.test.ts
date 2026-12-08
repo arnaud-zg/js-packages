@@ -33,7 +33,7 @@ const setUp = (staged = false) => {
   world.source.seed({ tags: { "kit@0.2.0": "head-1" } });
   const ran = () => world.shell.calls.map(({ command, args }) => [command, ...args].join(" "));
   const publishes = () =>
-    ran().some((line) => line.startsWith("pnpm publish") || line.includes("stage publish"));
+    ran().some((line) => line.startsWith("npm publish") || line.includes("stage publish"));
   return { ...world, ran, publishes };
 };
 

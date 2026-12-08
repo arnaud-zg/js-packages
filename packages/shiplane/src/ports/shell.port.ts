@@ -7,6 +7,10 @@ export interface RunOptions {
    * reads no keyboard input.
    */
   shielded?: boolean;
+  /** Handed what it writes to stderr, which still shows; its stderr is then not a terminal. */
+  heard?: (text: string) => void;
+  /** Its output stays off the terminal: `heard` is handed all of it, stdout too. */
+  quiet?: boolean;
 }
 
 export interface ShellResult {
@@ -29,13 +33,22 @@ export interface Shell {
   prependPath?: (dir: string) => void;
 }
 
+/** What a failure means, and the command that fixes it or shows more. */
+export interface FailureHint {
+  why: string;
+  run?: string;
+}
+
 /** A command that exited non-zero, carrying all it printed so a failure can show why. */
 export class CommandFailed extends Error {
   readonly output: string;
+  /** What it means and what to run, when the command's own words say. */
+  readonly hint: FailureHint | undefined;
 
-  constructor(message: string, output: string) {
+  constructor(message: string, output: string, hint?: FailureHint) {
     super(message);
     this.name = "CommandFailed";
     this.output = output;
+    this.hint = hint;
   }
 }

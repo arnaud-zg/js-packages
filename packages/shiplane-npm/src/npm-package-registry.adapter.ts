@@ -2,6 +2,7 @@ import type {
   DecideContext,
   Decision,
   DeliveryAdapter,
+  Explanation,
   Job,
   JobInput,
   PackageRegistryPort,
@@ -21,7 +22,7 @@ import {
 } from "shiplane/plugin";
 
 import { PNPM_TOOL } from "./pnpm-tool";
-import { trustRequirement } from "./trusted-publishing";
+import { onGitHubActions, trustRequirement } from "./trusted-publishing";
 
 const NpmOptions = z.object({
   publishAs: z
@@ -45,8 +46,29 @@ export interface NpmPackageRegistryOptions {
 const STAGING_NPM = ["--yes", "npm@^11.15.0", "stage"];
 const TARBALL = ".shiplane-stage.tgz";
 const PUBLISH_SCRIPT = "prepublishOnly";
+// npm's writes read a one-time code from NPM_CONFIG_OTP, and say EOTP when they want one.
+const CODE_ASKED = { says: "EOTP", readsFrom: "NPM_CONFIG_OTP" };
 
 type Options = Resolved<z.output<typeof NpmOptions>>;
+
+/** What npm's refusals mean for a publish of `name`, most specific first, and what to run. */
+const publishRefusals = (name: string): Explanation[] => [
+  {
+    says: "Two-factor authentication or granular access token",
+    why: "npm wants two-factor for this publish, and this sign-in cannot give it. Sign in again, in the browser:",
+    run: "npm login",
+  },
+  {
+    says: "E403",
+    why: `npm refused to publish ${name}: this account is not one of its owners, or another package holds the name. Its owners:`,
+    run: `npm owner ls ${name}`,
+  },
+  {
+    says: "E404",
+    why: `npm answered not found: the scope of ${name} is not one this account can publish to, or the sign-in expired. Who npm sees:`,
+    run: "npm whoami",
+  },
+];
 
 const ManifestSchema = z.object({
   private: z.boolean().optional(),
@@ -109,12 +131,12 @@ const untagJob = (input: JobInput<Options>, tag: string, otp?: string): Job => (
 });
 
 /**
- * Signed in, or on a runner that publishes with an OIDC token: npm mints that one at the publish, so
- * `npm whoami` fails there whatever the rights.
+ * Signed in, or on GitHub Actions, where npm trusted publishing mints a token at the publish, so
+ * `npm whoami` fails there whatever the rights: the trust check stands in for it.
  */
 const signInCheck = () => ({
   command: "npm",
-  args: [process.env.ACTIONS_ID_TOKEN_REQUEST_URL ? "--version" : "whoami"],
+  args: [onGitHubActions() ? "--version" : "whoami"],
 });
 
 /** When npm took each version, plus `created` and `modified`: unpublished versions stay listed. */
@@ -128,6 +150,14 @@ const NOT_VERSIONS = new Set(["created", "modified"]);
 const publishedVersions = async (context: DecideContext, input: JobInput<Options>) => {
   const times = (await npmView(context, [nameOf(input), "time"], Times)) ?? {};
   return Object.keys(times).filter((key) => !NOT_VERSIONS.has(key));
+};
+
+const Dist = z.object({ fileCount: z.number(), unpackedSize: z.number() });
+
+/** What npm shows the version holds; null while npm does not show it yet. */
+const contents = async (context: DecideContext, input: JobInput<Options>) => {
+  const dist = await npmView(context, [`${nameOf(input)}@${input.unit.version}`, "dist"], Dist);
+  return dist ? { files: dist.fileCount, bytes: dist.unpackedSize } : null;
 };
 
 const StagedVersions = z.array(z.object({ version: z.string() }));
@@ -202,25 +232,33 @@ const publishJob = (input: JobInput<Options>): Job => {
     args: ["pkg", "set", `name=${to}`],
     cwd: unit.dir,
   });
-  // npm needs a tag to publish under, so an untagged version goes out under one and loses it after.
-  const untag = { command: "npm", args: ["dist-tag", "rm", name, distTag] };
   return {
-    label: input.dropTag
-      ? `publish ${name}@${unit.version}, no tag kept`
-      : `publish ${name}@${unit.version} under ${distTag}`,
-    local: [
+    label: `publish ${name}@${unit.version} under ${distTag}`,
+    // Built and packed first: the publish itself takes seconds, inside one one-time code.
+    before: [
       ...(options.publishAs ? [rename(options.publishAs)] : []),
+      // pnpm publish runs this script; pnpm pack and a tarball's publish do not.
+      { command: "pnpm", args: ["run", "--if-present", PUBLISH_SCRIPT], cwd: unit.dir },
+      { command: "pnpm", args: ["pack", "--out", TARBALL], cwd: unit.dir },
+    ],
+    local: [
       {
-        command: "pnpm",
-        args: ["publish", "--no-git-checks", "--access", options.access, "--tag", distTag],
+        command: "npm",
+        args: ["publish", `./${TARBALL}`, "--access", options.access, "--tag", distTag],
         cwd: unit.dir,
+        asksForCode: CODE_ASKED,
+        // A rerun of the same version: npm already holds it.
+        alreadyDone: "cannot publish over",
+        explains: publishRefusals(name),
       },
-      ...(input.dropTag ? [untag] : []),
     ],
     needsBuild: true,
     // Live under its tag once this runs: the code host records it on the channel.
     record: true,
-    ...(options.publishAs ? { cleanup: [rename(unit.packageName)] } : {}),
+    cleanup: [
+      { command: "rm", args: ["-f", TARBALL], cwd: unit.dir },
+      ...(options.publishAs ? [rename(unit.packageName)] : []),
+    ],
   };
 };
 
@@ -230,6 +268,7 @@ const moveTagJob = (input: JobInput<Options>): Job => ({
     {
       command: "npm",
       args: ["dist-tag", "add", `${nameOf(input)}@${input.unit.version}`, input.options.tag],
+      asksForCode: CODE_ASKED,
     },
   ],
   record: true,
@@ -318,6 +357,8 @@ export const npmPackageRegistry = (
     }),
     // A numbered test release, such as 0.6.0-beta.<n>, takes the next number npm does not hold.
     publishedVersions,
+    // A test release's summary: how many files and how big, as npmjs.com shows them.
+    contents,
     // shiplane prune-snapshots reads every tag and removes the old snapshots' ones.
     tags,
     untagJob,
