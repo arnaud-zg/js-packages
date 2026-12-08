@@ -85,6 +85,7 @@ Once a package is stable (`1.0.0`) and has outgrown this repo, it moves to a ded
 | [`vite-workspace-resolver`](./packages/vite-workspace-resolver/README.md) | Resolve workspace packages' **exports-map subpaths** and deep `src/` imports in **Vite/Vitest**, without per-package aliases       | `npm install --save-dev vite-workspace-resolver` |
 | [`agent-context-budget`](./packages/agent-context-budget/README.md)       | Score **CLAUDE.md**, **AGENTS.md** and the docs they reference against **token budgets**, and show which sections to cut           | `npm install --save-dev agent-context-budget`    |
 | [`shiplane`](./packages/shiplane/README.md)                               | Detect what changed, **version** it and **deploy** each app through plugins; `npx shiplane setup` sets it up in one command        | `npm install --save-dev shiplane`                |
+| [`maturity-score`](./packages/maturity-score/README.md)                   | Give each package a **maturity level**, a **badge** and its next quest, so you know when it is ready to leave the monorepo         | private, not on npm yet                          |
 
 More packages will land here over time. ⭐ Star or watch the repo to hear about them.
 
@@ -100,6 +101,8 @@ More packages will land here over time. ⭐ Star or watch the repo to hear about
   [`agent-context-budget`](./packages/agent-context-budget/README.md)
 - **"Releasing several apps from one repo is a pile of scripts."** →
   [`shiplane`](./packages/shiplane/README.md)
+- **"Which package is stable enough to move to its own repo?"** →
+  [`maturity-score`](./packages/maturity-score/README.md)
 
 ## 📚 Documentation
 

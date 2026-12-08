@@ -1,0 +1,38 @@
+[🏠 Home](../../README.md) · [📚 Docs](../README.md) · `maturity-score`:
+[🚀 Tutorial](./tutorial.md) · [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · **💡
+Explanation**
+
+# 💡 Explanation: `maturity-score`
+
+## Why a game
+
+A score of 73/100 says nothing about what to do next. A level and its next quest do:
+`🥚 Egg ▰▰▱ 2/3 · next: Calm API` names the one thing still open. Each quest is a yes or no with one
+line of evidence a person acts on, such as `1 more release (2 in 3 months)`. How this repository
+plays it: [the maturity game](../contributing/reference.md#the-maturity-game).
+
+## Why ports and adapters
+
+```mermaid
+flowchart LR
+  S["subjects"] --> P["play"]
+  Q["quests"] --> P
+  P --> O["outputs"]
+```
+
+The core decides levels; it knows no npm, no GitHub and no Changesets. Each of those is a quest
+plugin, so a repository that scores services instead of packages swaps the subject source and keeps
+the rest. A quest gets `now`, `cwd`, `env`, `fetch` and `run` from the core, never from the world,
+so a test hands it fakes.
+
+## Why a failed check keeps its last answer
+
+A rate limit or a network error says nothing about a package. Letting it drop a level would make the
+badge flicker on every outage, so the round keeps the last answer and marks it ⚠️.
+
+## Why the release PR carries the round
+
+A round changes the badges and the save file, so it needs a commit. Playing it while the release is
+versioned puts that commit in the release PR: it is reviewed with the versions, it runs only for a
+real release, and nothing else ever pushes to the default branch. The round reads the tags the
+releases before it cut, so it shows where each package stood when this release was prepared.
