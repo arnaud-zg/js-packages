@@ -482,7 +482,7 @@ jobs:
         with:
           ref: \${{ contains(fromJSON('["preview", "production"]'), inputs.environment) && inputs.ref || '' }}
           fetch-depth: 0
-      - uses: arnaud-zg/js-packages/.github/actions/ship@${COMMIT} # shiplane@0.6.0
+      - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@${COMMIT} # shiplane@0.6.0
         with:
           units: \${{ inputs.units }}
           environment: \${{ inputs.environment }}

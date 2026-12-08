@@ -26,7 +26,7 @@ const OWN = [
   "jobs:",
   "  ship:",
   "    steps:",
-  "      - uses: acme/shiplane/.github/actions/ship@sha-0.6.0 # shiplane@0.6.0",
+  "      - uses: acme/shiplane/packages/shiplane/.github/actions/ship@sha-0.6.0 # shiplane@0.6.0",
   "        with:",
   "          environment: preview",
   "          SENTRY_TOKEN: ${{ secrets.SENTRY_TOKEN }} # ours",
@@ -162,10 +162,10 @@ describe("Feature: doctor checks ship.yml passes the secrets the adapters need",
   });
 
   it("given ship.yml pinned to an older shiplane and missing a secret, when doctor runs with --yes, then both are fixed", async () => {
-    const old = OWN.replace("@sha-0.6.0 # shiplane@0.6.0", "@sha-0.5.2 # shiplane@0.5.2").replace(
-      "          SENTRY_TOKEN: ${{ secrets.SENTRY_TOKEN }} # ours\n",
-      "",
-    );
+    const old = OWN.replace(
+      "packages/shiplane/.github/actions/ship@sha-0.6.0 # shiplane@0.6.0",
+      ".github/actions/ship@sha-0.5.2 # shiplane@0.5.2",
+    ).replace("          SENTRY_TOKEN: ${{ secrets.SENTRY_TOKEN }} # ours\n", "");
     const { context, output, files } = given({ files: { [SHIP_YML]: old } });
 
     expect(await doctor(context, { yes: true })).toBe(true);
