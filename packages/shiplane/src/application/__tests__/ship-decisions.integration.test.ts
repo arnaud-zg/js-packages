@@ -65,6 +65,20 @@ describe("Feature: skipping apps the deploy records say need nothing", () => {
     );
   });
 
+  it("given api's deploy done on preview, recorded under its provider's name, when shipping to preview, then api is already there", async () => {
+    // given
+    const { context, host, ci, output } = shipWorld(["api"], { yes: true });
+    host.seed({ deployments: [{ title: "Deploy api@0.1.0 to fake/preview", state: "done" }] });
+
+    // when
+    const ok = await shipTo(context, "preview", { via: "ci" });
+
+    // then
+    expect(ok).toBe(true);
+    expect(output.lines).toContain("  · api@0.1.0  already there");
+    expect(ci.received).toEqual([]);
+  });
+
   it("given api's deploy running on preview, when shipping to preview, then api is shown deploying already", async () => {
     // given
     const { context, host, output } = shipWorld(["api"], { yes: true });

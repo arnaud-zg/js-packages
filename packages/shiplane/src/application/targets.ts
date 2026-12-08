@@ -8,6 +8,7 @@ import type { Command, DecideContext, Job } from "../ports/delivery.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { changesReaching, codeFolders } from "../domain/codeScope";
+import { recordedEnvironment } from "../domain/deploys";
 import { entryOf } from "../domain/environment";
 import { tagName } from "../domain/tags";
 import { optionsFor } from "./config/optionsFor";
@@ -200,12 +201,18 @@ export interface DeployRecord {
   /** The release tag, or the commit a test release published. */
   ref: string;
   environment: Environment;
+  /** The provider that ships it, whose name the record's environment starts with; none: plain. */
+  provider?: string;
   /**
    * False when the unit's own platform says what is live, such as a registry: the record is then
    * only for people to read. True when unset: the record is how shiplane knows what runs there.
    */
   readBack?: boolean;
 }
+
+/** The environment a record is kept under: its provider's own, so each platform has its row. */
+export const recordedAs = ({ provider, environment }: DeployRecord) =>
+  provider ? recordedEnvironment(provider, environment) : environment;
 
 /** Whether shiplane reads a module's deploy records back: not when its platform says what is live. */
 export const readsRecordsBack = (module: Pick<ReleaseModule, "live">) => module.live === undefined;
@@ -233,19 +240,15 @@ const onRecord = async <T>(
 /**
  * Runs a job's commands here in order, from this checkout. A job that asks for it is
  * recorded as a deploy: in progress first, then succeeded or failed (Ctrl-C included), linked to the
- * CI run doing it; inside a CI job that records its own run, only records shiplane reads back are
- * made. Throws on the first failed command.
+ * CI run doing it. Throws on the first failed command.
  */
 export const runHere = async (context: ReleaseContext, job: Job, record: DeployRecord) => {
   const { codeHost, ciPipeline } = context.services;
   const logUrl = ciPipeline.runUrl?.();
   const linked = logUrl ? { logUrl } : {};
-  // Inside a CI job that records its own run, a record only people read would show it twice.
-  const records =
-    job.record === true && !(record.readBack === false && ciPipeline.recordsThisRun?.());
-  const id = records
+  const id = job.record
     ? await onRecord(context, record, () =>
-        codeHost.startDeployment({ ref: record.ref, environment: record.environment, ...linked }),
+        codeHost.startDeployment({ ref: record.ref, environment: recordedAs(record), ...linked }),
       )
     : undefined;
   let finishing: Promise<void> | undefined;

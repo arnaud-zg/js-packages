@@ -3,9 +3,10 @@ import type { Environment } from "../domain/environment";
 import type { ScopeInfo } from "../domain/scope";
 import type { ReleaseUnit } from "../domain/unit";
 import type { Deploy } from "../ports/code-host.port";
+import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { changesetApps } from "../domain/changes";
-import { deployRunTitle } from "../domain/deploys";
+import { deployRunTitle, recordedEnvironment, recordedNames } from "../domain/deploys";
 import { previousOf } from "../domain/environment";
 import { deployedUsers } from "../domain/scope";
 import { cameWithRelease, firstRelease, tagName } from "../domain/tags";
@@ -45,11 +46,24 @@ export const namedUnits = async ({ release, services }: ReleaseContext) =>
     ),
   );
 
-/** A tag's deploy on an environment, from every record the host keeps. */
-export const deployedOn = (history: readonly Deploy[], tag: string, environment: Environment) => {
-  const states = history
-    .filter(({ title }) => title === deployRunTitle(tag, environment))
-    .map(({ state }) => state);
+/** Every environment name an app's deploy may be recorded under, each provider's and the plain one. */
+export const recordedPath = (release: Pick<Release, "appFlow" | "modules">) => [
+  ...new Set(
+    release.appFlow.path.flatMap((environment) => [
+      ...release.modules.map(({ provider }) => recordedEnvironment(provider, environment)),
+      environment,
+    ]),
+  ),
+];
+
+/** A tag's deploy on an environment, from every record the host keeps under any of its `names`. */
+export const deployedOn = (
+  history: readonly Deploy[],
+  tag: string,
+  names: readonly Environment[],
+) => {
+  const titles = new Set(names.map((name) => deployRunTitle(tag, name)));
+  const states = history.filter(({ title }) => titles.has(title)).map(({ state }) => state);
   if (states.includes("done")) return "done";
   return states.includes("running") ? "running" : "none";
 };
@@ -68,7 +82,7 @@ export const readScope = async (
   const refs = unitRefs(release.units);
   const named = pending.map(({ text }) => changesetApps(text, refs));
   const [deployed, tags, dependencies] = await Promise.all([
-    services.codeHost.deployments(release.appFlow.path).catch(() => []),
+    services.codeHost.deployments(recordedPath(release)).catch(() => []),
     services.sourceControl.tags(),
     services.versioning.dependencies(),
   ]);
@@ -89,7 +103,11 @@ export const readScope = async (
       const tagged = (await services.sourceControl.tagCommit(tag)) !== null;
       // A module that reads its platform (a registry) says what runs; else deploy records do.
       const live = async (on: Environment) => {
-        if (!target?.live || !tagged) return deployedOn(deployed, tag, on) === "done";
+        if (!target?.live || !tagged) {
+          return (
+            deployedOn(deployed, tag, target ? recordedNames(target.provider, on) : [on]) === "done"
+          );
+        }
         const at = await checkout(context);
         const input = jobInput(context, target, unit, { tag, environment: on, ...at });
         return target.live(decideContext(context), input).catch(() => false);
