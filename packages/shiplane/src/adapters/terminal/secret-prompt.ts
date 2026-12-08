@@ -12,6 +12,8 @@ export const masked = (value: string, typing: boolean) => {
 
 const ERASE_BELOW = "\u001B[J";
 const up = (count: number) => (count > 0 ? `\u001B[${count}A` : "");
+/** Moves the cursor to that column, counted from 1. */
+const column = (at: number) => `\u001B[${at}G`;
 
 interface Key {
   name?: string;
@@ -35,19 +37,26 @@ export const secretPrompt = (
 ) =>
   new Promise<string | null>((resolve) => {
     let value = "";
-    let drawn = 0;
-    const show = (lines: string[]) => {
-      output.write(`${up(drawn)}\r${ERASE_BELOW}${lines.join("\n")}\n`);
-      drawn = lines.length;
+    /** How far below the first line the cursor is. */
+    let row = 0;
+    /** Draws the lines, then puts the cursor on the given one, at that column, or below them all. */
+    const show = (lines: string[], cursor?: { line: number; at: number }) => {
+      const back = cursor ? `${up(lines.length - cursor.line)}${column(cursor.at)}` : "";
+      output.write(`${up(row)}\r${ERASE_BELOW}${lines.join("\n")}\n${back}`);
+      row = cursor ? cursor.line : lines.length;
     };
     const bar = styleText("gray", S_BAR);
+    // The cursor waits just after the code, as in a text field: `│  ` is 3 columns wide.
     const draw = () =>
-      show([
-        bar,
-        `${styleText("cyan", S_STEP_ACTIVE)}  ${message}`,
-        `${styleText("cyan", S_BAR)}  ${masked(value, true)}`,
-        styleText("cyan", S_BAR_END),
-      ]);
+      show(
+        [
+          bar,
+          `${styleText("cyan", S_STEP_ACTIVE)}  ${message}`,
+          `${styleText("cyan", S_BAR)}  ${masked(value, true)}`,
+          styleText("cyan", S_BAR_END),
+        ],
+        { line: 2, at: 4 + [...value].length },
+      );
     const finish = (answered: boolean) => {
       input.off("keypress", onKey);
       input.setRawMode(false);

@@ -14,6 +14,8 @@ const ask = () => {
   const answer = secretPrompt("npm one-time code", { input: input as never, output });
   return {
     answer,
+    /** The raw text of the last redraw. */
+    last: () => writes.at(-1) ?? "",
     /** What the code line shows on the last redraw. */
     shown: () =>
       plain(writes.at(-1) ?? "")
@@ -36,6 +38,14 @@ describe("Feature: typing a one-time code out of sight", () => {
     expect(shown()).toBe("*8");
     await type("9");
     expect(shown()).toBe("**9");
+  });
+
+  it("given digits typed, when each lands, then the cursor waits just after them, on the code's line", async () => {
+    const { type, last } = ask();
+
+    await type("38");
+
+    expect(last().endsWith("\n\u001B[2A\u001B[6G")).toBe(true);
   });
 
   it("given a code typed, when Enter is pressed, then every digit shows as * and the code is the answer", async () => {
