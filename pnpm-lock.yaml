@@ -311,6 +311,10 @@ importers:
         version: 5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.2.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
 
   packages/maturity-score:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
