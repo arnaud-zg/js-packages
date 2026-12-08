@@ -7,4 +7,5 @@ export type { SubjectSource } from "./ports/subject-source.port";
 export type { Board, BoardRow, Output, OutputContext } from "./ports/output.port";
 export type { Subject } from "./domain/subject";
 export type { LevelRule, QuestResult, Standing } from "./domain/game";
+export { compareVersions } from "./adapters/quests/version.quest";
 export { monthsBefore, monthStart } from "./domain/months";
