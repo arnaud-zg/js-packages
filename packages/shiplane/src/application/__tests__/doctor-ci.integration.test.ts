@@ -102,6 +102,38 @@ describe("Feature: checking a runner can ship before it does", () => {
     ]);
   });
 
+  it("given a run in its platform's environment, when doctor --ci runs, then it checks that platform's units and secrets there", async () => {
+    // given
+    const { context, output } = runner();
+
+    // when
+    const ok = await doctorCi(context, { units: [], channel: "cloud/preview" });
+
+    // then
+    expect(ok).toBe(true);
+    expect(output.lines).toEqual([
+      "✓ units  api, web",
+      "✓ environment  cloud/preview",
+      "✓ hostctl  installed",
+      "✓ secrets  CLOUD_API_TOKEN",
+    ]);
+  });
+
+  it("given a platform the config does not use, when doctor --ci runs, then it names the environments that exist", async () => {
+    // given
+    const { context, output } = runner();
+
+    // when
+    const ok = await doctorCi(context, { units: [], channel: "other/preview" });
+
+    // then
+    expect(ok).toBe(false);
+    expect(stoppedWith(output)).toEqual([
+      '✗ unknown environment "other/preview": preview, production, cloud/preview, cloud/production',
+      `  ${WORKFLOW_DOCS}`,
+    ]);
+  });
+
   it("given a secret the picked unit needs and the run lacks, when doctor --ci runs, then it names the unit, its host, the secret and the environment", async () => {
     // given
     const { context, shell, output } = runner();
