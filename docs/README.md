@@ -21,22 +21,27 @@ in the first table, then pick the page that matches what you need right now.
 | [`vite-workspace-resolver`](./vite-workspace-resolver/tutorial.md) | Vite, Vitest       | [Tutorial](./vite-workspace-resolver/tutorial.md) | [How-to](./vite-workspace-resolver/how-to.md) | [Reference](./vite-workspace-resolver/reference.md) | [Explanation](./vite-workspace-resolver/explanation.md) |
 | [`agent-context-budget`](./agent-context-budget/tutorial.md)       | AI coding agents   | [Tutorial](./agent-context-budget/tutorial.md)    | [How-to](./agent-context-budget/how-to.md)    | [Reference](./agent-context-budget/reference.md)    | [Explanation](./agent-context-budget/explanation.md)    |
 | [`shiplane`](./shiplane/tutorial.md)                               | Releases, CI       | [Tutorial](./shiplane/tutorial.md)                | [How-to](./shiplane/how-to.md)                | [Reference](./shiplane/reference.md)                | [Explanation](./shiplane/explanation.md)                |
+| [`maturity-score`](./maturity-score/tutorial.md)                   | Package maturity   | [Tutorial](./maturity-score/tutorial.md)          | [How-to](./maturity-score/how-to.md)          | [Reference](./maturity-score/reference.md)          | [Explanation](./maturity-score/explanation.md)          |
 
 ## 🤔 Which package do I need?
 
-| You're hitting                                                                           | Install                   | What it does                                                                                  |
-| ---------------------------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------- |
-| Expo Go crashing on a native-only import (Nitro module, TurboModule, custom Expo module) | `expo-native-guard`       | Swaps in a visible fallback component instead of crashing                                     |
-| Expo SDK dependency versions drifting out of sync across a pnpm catalog                  | `expo-pnpm-catalog`       | Runs `expo-doctor` / `expo install --fix` against resolved catalog versions, syncs drift back |
-| Vitest failing to resolve another workspace package's subpath export or `src/` file      | `vite-workspace-resolver` | Vite plugin that resolves workspace exports maps and deep `src/` imports                      |
-| CLAUDE.md or AGENTS.md growing past what an agent session should load                    | `agent-context-budget`    | Scores context files against token budgets, shows which sections to cut                       |
-| Releasing several apps from one repo is a pile of scripts                                | `shiplane`                | Versions, tags and ships each app through plugins (npm, Fly.io, EAS, Cloudflare Pages)        |
+| You're hitting                                                                           | Install                    | What it does                                                                                   |
+| ---------------------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------- |
+| Expo Go crashing on a native-only import (Nitro module, TurboModule, custom Expo module) | `expo-native-guard`        | Swaps in a visible fallback component instead of crashing                                      |
+| Expo SDK dependency versions drifting out of sync across a pnpm catalog                  | `expo-pnpm-catalog`        | Runs `expo-doctor` / `expo install --fix` against resolved catalog versions, syncs drift back  |
+| Vitest failing to resolve another workspace package's subpath export or `src/` file      | `vite-workspace-resolver`  | Vite plugin that resolves workspace exports maps and deep `src/` imports                       |
+| CLAUDE.md or AGENTS.md growing past what an agent session should load                    | `agent-context-budget`     | Scores context files against token budgets, shows which sections to cut                        |
+| Releasing several apps from one repo is a pile of scripts                                | `shiplane`                 | Versions, tags and ships each app through plugins (npm, Fly.io, EAS, Cloudflare Pages)         |
+| Not knowing when a package is stable enough to leave a monorepo                          | `maturity-score` (private) | Gives each package a level, a badge and its next quest, from plugins (Changesets, npm, GitHub) |
 
 Each is a dependency of your project, not of the others: installing one never pulls in another.
 
 shiplane plugins (`@shiplane/git`, `github`, `changesets`, `fly`, `cloudflare-pages`,
 `github-pages`, `eas`, `npm`): each README has its install, options and an example;
 [shiplane § Plugins](./shiplane/plugins.md) lists them all.
+
+maturity-score plugins (`@maturity-score/changesets`, `npm`, `github`): each README has its options;
+[maturity-score § Reference](./maturity-score/reference.md#quest-plugins) lists them all.
 
 ## 🤝 Contributing to this repo
 
