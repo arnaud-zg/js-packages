@@ -29,11 +29,13 @@ export interface SecretTerminal {
 
 /**
  * Asks for a secret such as a one-time code, each character shown as `*` once the next one is
- * typed, all of them once answered. Resolves with what was typed, or null when cancelled.
+ * typed, all of them once answered. Enter waits for something typed, unless `optional`. Resolves
+ * with what was typed, or null when cancelled.
  */
 export const secretPrompt = (
   message: string,
   { input, output }: SecretTerminal = { input: process.stdin, output: process.stdout },
+  { optional = false }: { optional?: boolean } = {},
 ) =>
   new Promise<string | null>((resolve) => {
     let value = "";
@@ -74,7 +76,8 @@ export const secretPrompt = (
     };
     const onKey = (text: string | undefined, { name = "", ctrl = false, meta = false }: Key) => {
       if (name === "escape" || (ctrl && name === "c")) return finish(false);
-      if (name === "return" || name === "enter") return finish(true);
+      if (name === "return" || name === "enter")
+        return optional || value ? finish(true) : undefined;
       if (name === "backspace") value = [...value].slice(0, -1).join("");
       else if (!ctrl && !meta && text && text >= " ") value += text;
       else return;

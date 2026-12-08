@@ -50,8 +50,11 @@ export interface Prompter {
     initial: Value[],
   ) => Promise<Value[] | null>;
   text: (message: string, initial?: string) => Promise<string | null>;
-  /** As `text`, for a secret such as a one-time code: what is typed shows as `*`. */
-  secret: (message: string) => Promise<string | null>;
+  /**
+   * As `text`, for a secret such as a one-time code: what is typed shows as `*`. Enter does nothing
+   * until something is typed, unless `optional`; null when cancelled (Ctrl-C).
+   */
+  secret: (message: string, options?: { optional?: boolean }) => Promise<string | null>;
   /** Shows `label` as waiting for up to `ms`; resolves with a key from `keys`, or null on timeout. */
   waitForKey: (label: string, ms: number, keys: readonly string[]) => Promise<string | null>;
 }

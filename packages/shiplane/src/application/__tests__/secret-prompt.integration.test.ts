@@ -7,11 +7,11 @@ import { secretPrompt } from "../../adapters/terminal/secret-prompt";
 const plain = (text: string) => text.replace(/\u001B\[[0-9;?]*[A-Za-z]/g, "");
 
 /** A one-time code asked on a terminal, answered key by key. */
-const ask = () => {
+const ask = (options: { optional?: boolean } = {}) => {
   const writes: string[] = [];
   const input = Object.assign(new PassThrough(), { setRawMode: () => input });
   const output = { write: (text: string) => Boolean(writes.push(text)) };
-  const answer = secretPrompt("npm one-time code", { input: input as never, output });
+  const answer = secretPrompt("npm one-time code", { input: input as never, output }, options);
   return {
     answer,
     /** The raw text of the last redraw. */
@@ -65,6 +65,26 @@ describe("Feature: typing a one-time code out of sight", () => {
     await type("9\r");
 
     await expect(answer).resolves.toBe("39");
+  });
+
+  it("given nothing typed, when Enter is pressed, then it keeps waiting for the code", async () => {
+    const { answer, type } = ask();
+    let settled = false;
+    void answer.then(() => (settled = true));
+
+    await type("\r");
+    expect(settled).toBe(false);
+    await type("123456\r");
+
+    await expect(answer).resolves.toBe("123456");
+  });
+
+  it("given an optional secret, when Enter is pressed with nothing typed, then the answer is empty", async () => {
+    const { answer, type } = ask({ optional: true });
+
+    await type("\r");
+
+    await expect(answer).resolves.toBe("");
   });
 
   it("given the question, when Ctrl-C is pressed, then there is no code", async () => {

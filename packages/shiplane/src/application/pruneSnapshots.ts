@@ -63,6 +63,7 @@ const firstCode = async ({ prompter }: ReleaseContext, otp: string | undefined) 
   if (otp !== undefined || !prompter.interactive) return otp;
   const typed = await prompter.secret(
     "npm one-time code, if your account asks for one (Enter: none)",
+    { optional: true },
   );
   return typed?.trim() || undefined;
 };
@@ -89,9 +90,7 @@ const removeAll = async (context: ReleaseContext, stale: readonly Stale[], otp?:
         break;
       } catch (error) {
         const fresh = context.prompter.interactive
-          ? await context.prompter.secret(
-              `${job.label} failed: a fresh npm one-time code to retry (Enter: stop)`,
-            )
+          ? await context.prompter.secret(`${job.label} failed: a fresh npm one-time code to retry`)
           : null;
         if (!fresh?.trim()) {
           fail(

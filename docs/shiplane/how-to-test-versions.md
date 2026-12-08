@@ -57,10 +57,10 @@ The run shows one line per phase and a summary; a command's own output shows onl
 ```
 
 With 2FA on your npm account, it asks for one code, once, before the first publish. Each digit shows
-as `*` once the next one is typed; Enter with no code stops, and names the command to run again:
+as `*` once the next one is typed. Ctrl-C cancels, and names the command to run again:
 
 ```text
-◆  npm one-time code (Enter: stop)
+◆  npm one-time code
 │  *****4
 └
 ```
