@@ -38,6 +38,9 @@
     },
     "./package.json": "./package.json"
   },
+  "bin": {
+    "maturity": "./dist/cli.js"
+  },
   "files": [
     "dist",
     "LICENSE"

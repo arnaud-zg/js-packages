@@ -6,6 +6,7 @@ export default defineLibraryConfig({
     index: "src/index.ts",
     plugin: "src/plugin.ts",
     testing: "src/testing/public.ts",
+    cli: "src/cli.ts",
   },
   // The testing kit runs inside its importer's vitest.
   deps: { neverBundle: ["vitest"] },
