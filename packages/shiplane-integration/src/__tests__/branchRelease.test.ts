@@ -51,7 +51,7 @@ const API_CHANGE = "apps/api/src/server.ts";
 
 const KIT_MANIFEST = '{\n  "name": "@acme/kit",\n  "version": "0.5.2"\n}\n';
 const PR = { number: 42, url: "https://host.test/acme/repo/pull/42" };
-const PUBLISH = ["publish", "--no-git-checks", "--access", "public", "--tag", "snapshot"];
+const PUBLISH = ["publish", "./.shiplane-stage.tgz", "--access", "public", "--tag", "snapshot"];
 const MARKER = "<!-- shiplane:branch-release -->";
 
 const setUp = ({ yes = true, interactive = true, pr = true } = {}) => {
@@ -99,7 +99,7 @@ describe("Feature: a branch release for testers", () => {
     // then
     expect(done).toBe(true);
     expect(world.shell.calls).toContainEqual({
-      command: "pnpm",
+      command: "npm",
       args: PUBLISH,
       cwd: "/repo/packages/kit",
       env: undefined,
@@ -326,7 +326,7 @@ describe("Feature: a branch release for testers", () => {
   it("given npm refuses the publish, when the branch release fails, then package.json is put back and no comment is posted", async () => {
     // given
     const world = setUp();
-    world.shell.seed("pnpm publish", { status: 1 });
+    world.shell.seed("npm publish", { status: 1 });
     const before = world.files.all;
 
     // when
