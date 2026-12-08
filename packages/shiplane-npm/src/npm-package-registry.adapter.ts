@@ -204,30 +204,43 @@ const publishJob = (input: JobInput<Options>): Job => {
     args: ["pkg", "set", `name=${to}`],
     cwd: unit.dir,
   });
-  // npm needs a tag to publish under, so an untagged version goes out under one and loses it after.
-  const untag = {
-    command: "npm",
-    args: ["dist-tag", "rm", name, distTag],
-    asksForCode: CODE_ASKED,
-  };
   return {
     label: input.dropTag
       ? `publish ${name}@${unit.version}, no tag kept`
       : `publish ${name}@${unit.version} under ${distTag}`,
-    local: [
+    // Built and packed first: the publish itself takes seconds, inside one one-time code.
+    before: [
       ...(options.publishAs ? [rename(options.publishAs)] : []),
+      // pnpm publish runs this script; pnpm pack and a tarball's publish do not.
+      { command: "pnpm", args: ["run", "--if-present", PUBLISH_SCRIPT], cwd: unit.dir },
+      { command: "pnpm", args: ["pack", "--out", TARBALL], cwd: unit.dir },
+    ],
+    local: [
       {
-        command: "pnpm",
-        args: ["publish", "--no-git-checks", "--access", options.access, "--tag", distTag],
+        command: "npm",
+        args: ["publish", `./${TARBALL}`, "--access", options.access, "--tag", distTag],
         cwd: unit.dir,
         asksForCode: CODE_ASKED,
+        // A rerun of the same version: npm already holds it.
+        alreadyDone: "cannot publish over",
       },
-      ...(input.dropTag ? [untag] : []),
     ],
+    // npm needs a tag to publish under, so an untagged version goes out under one and loses it
+    // after, once npm shows the version.
+    ...(input.dropTag
+      ? {
+          after: [
+            { command: "npm", args: ["dist-tag", "rm", name, distTag], asksForCode: CODE_ASKED },
+          ],
+        }
+      : {}),
     needsBuild: true,
     // Live under its tag once this runs: the code host records it on the channel.
     record: true,
-    ...(options.publishAs ? { cleanup: [rename(unit.packageName)] } : {}),
+    cleanup: [
+      { command: "rm", args: ["-f", TARBALL], cwd: unit.dir },
+      ...(options.publishAs ? [rename(unit.packageName)] : []),
+    ],
   };
 };
 

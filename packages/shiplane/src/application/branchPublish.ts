@@ -4,6 +4,7 @@ import type { BranchPublished } from "../domain/branchRelease";
 import type { OpenPr } from "../domain/releasePr";
 import type { Channel } from "../domain/testChannel";
 import type { ReleaseUnit } from "../domain/unit";
+import type { Job } from "../ports/delivery.port";
 import type { Files } from "../ports/files.port";
 import type { ReleaseContext } from "./context";
 import type { PackageJson } from "./manifest";
@@ -142,10 +143,17 @@ const versionStep = ({ files }: ReleaseContext, publish: readonly Candidate[]): 
   run: () => Promise.resolve(publish.forEach((candidate) => writeVersion(files, candidate))),
 });
 
-/** One package as the branch release publishes it: its name on the registry and its steps. */
+/**
+ * One package as the branch release publishes it: its name on the registry, then its steps by
+ * phase. Every package's `prepare` runs before any `publish`, so the writes that need a one-time
+ * code go back to back; `tidy` and `cleanup` run once all are through.
+ */
 interface Publishing {
   published: BranchPublished;
-  steps: Step[];
+  prepare: Step[];
+  publish: Step[];
+  tidy: Step[];
+  cleanup: Step[];
 }
 
 const NPM_REGISTRY = /^https?:\/\/registry\.npmjs\.(org|com)\/?$/;
@@ -188,42 +196,68 @@ const publishingOf = (
   const { jobs } = shipPlanOf(context, target.module, input);
   const tagged = `${name}@${candidate.version}`;
   // What publishes is built from this commit, never a dist left from before.
-  const prepare = buildingIfNeeded(context, { unit, tag: tagged, jobs });
-  const steps = [
-    ...(prepare ? [prepare] : []),
-    ...jobs.map((job) => ({
-      label: job.label,
-      // No release tag names a test version: its record names the commit, on the channel.
-      run: () =>
-        runHere(context, job, {
-          ref: here.head,
-          environment: channel,
-          provider: target.module.provider,
-          readBack: readsRecordsBack(target.module),
-        }),
-    })),
+  const build = buildingIfNeeded(context, { unit, tag: tagged, jobs });
+  // No release tag names a test version: its record names the commit, on the channel.
+  const record = {
+    ref: here.head,
+    environment: channel,
+    provider: target.module.provider,
+    readBack: readsRecordsBack(target.module),
+  };
+  const phase = (label: string, job: Job): Step => ({
+    label,
+    run: () => runHere(context, job, record),
+  });
+  return [
+    {
+      published: { name, version: candidate.version, tag, onNpmjs },
+      prepare: [
+        ...(build ? [build] : []),
+        ...jobs.flatMap(({ before }) =>
+          before?.length ? [phase(`pack ${tagged}`, { label: tagged, local: before })] : [],
+        ),
+      ],
+      publish: jobs.map((job) => phase(job.label, { ...job, before: [], after: [], cleanup: [] })),
+      tidy: jobs.flatMap(({ label, after }) =>
+        after?.length ? [phase(`tidy ${tagged}`, { label, local: [], after })] : [],
+      ),
+      cleanup: jobs.flatMap(({ cleanup }) =>
+        cleanup?.length ? [phase(`clean ${tagged}`, { label: tagged, local: [], cleanup })] : [],
+      ),
+    },
   ];
-  return [{ published: { name, version: candidate.version, tag, onNpmjs }, steps }];
 };
 
-/** The package's steps, each noting in `outcomes` how far the package got. */
-const recorded = (
-  { published: { name }, steps }: Publishing,
-  outcomes: Map<string, Outcome>,
-): Step[] =>
-  steps.map((step, index) => ({
-    ...step,
-    run: async () => {
-      // Failed until its last step is through.
-      outcomes.set(name, "failed");
+/**
+ * A step that notes how far its package got: failed when it fails, or from the start of a publish
+ * step, until the package's last publish step is through.
+ */
+const noting = (
+  step: Step,
+  {
+    name,
+    outcomes,
+    publishing,
+    last,
+  }: { name: string; outcomes: Map<string, Outcome>; publishing: boolean; last: boolean },
+): Step => ({
+  ...step,
+  run: async () => {
+    if (publishing) outcomes.set(name, "failed");
+    try {
       await step.run();
-      if (index === steps.length - 1) outcomes.set(name, "success");
-    },
-  }));
+    } catch (error) {
+      outcomes.set(name, "failed");
+      throw error;
+    }
+    if (last) outcomes.set(name, "success");
+  },
+});
 
 /**
- * Writes the branch versions, publishes each package, then always puts every package.json back as
- * it was: nothing is committed, tagged or versioned. False when a step failed.
+ * Writes the branch versions of every package, prepares them all (build, pack), publishes them back
+ * to back, tidies, then always cleans up and puts every package.json back as it was: nothing is
+ * committed, tagged or versioned. False when a step failed.
  */
 const publishAll = async (
   context: ReleaseContext,
@@ -237,13 +271,30 @@ const publishAll = async (
     .map(manifestFile)
     .map((file) => ({ file, text: context.files.read(file) }));
   const outcomes = new Map<string, Outcome>();
+  const each = (pick: (entry: Publishing) => Step[], publishes: boolean) =>
+    publishing.flatMap((entry) =>
+      pick(entry).map((step, index, all) =>
+        noting(step, {
+          name: entry.published.name,
+          outcomes,
+          publishing: publishes,
+          last: publishes && index === all.length - 1,
+        }),
+      ),
+    );
   const steps = [
     versionStep(context, plan.publish),
-    ...publishing.flatMap((entry) => recorded(entry, outcomes)),
+    ...each(({ prepare }) => prepare, false),
+    ...each(({ publish }) => publish, true),
+    // A tag left behind fails nothing: tidying only says so.
+    ...publishing.flatMap(({ tidy }) => tidy),
   ];
   try {
     return await runSteps(context, steps, failed);
   } finally {
+    for (const step of publishing.flatMap(({ cleanup }) => cleanup)) {
+      await step.run().catch(() => undefined);
+    }
     originals.forEach(({ file, text }) => text !== null && context.files.write(file, text));
     writeTestResult(
       context,

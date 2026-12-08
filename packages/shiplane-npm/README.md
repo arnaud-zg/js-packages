@@ -2,13 +2,13 @@
 
 Publishes a package to npm: fills
 [shiplane](https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md)'s **package
-registry** port with `pnpm publish` and `npm dist-tag`.
+registry** port with `pnpm pack`, `npm publish` and `npm dist-tag`.
 
 ```mermaid
 flowchart LR
     CFG["shiplane.config.ts"] --> MOD["publishedPackage"]
     MOD --> NPM["npmPackageRegistry()"]
-    NPM --> PUB["preview: pnpm publish under next"]
+    NPM --> PUB["preview: npm publish under next"]
     PUB --> TAG["production: move latest to it"]
 ```
 
@@ -96,7 +96,9 @@ tag:
 
   toolkit@1.0.0 → @acme/toolkit on npm (next)  (not tagged yet: release first)
     this machine
-      pnpm publish --no-git-checks --access public --tag next
+      pnpm run --if-present prepublishOnly
+      pnpm pack --out .shiplane-stage.tgz
+      npm publish ./.shiplane-stage.tgz --access public --tag next
       then record toolkit@1.0.0 on npm/preview, on GitHub
     this machine
       npm dist-tag add @acme/toolkit@1.0.0 next

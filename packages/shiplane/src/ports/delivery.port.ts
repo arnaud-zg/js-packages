@@ -24,14 +24,26 @@ export interface Command {
    * holds `says`, such as npm's `EOTP`, fails the run naming `--otp`.
    */
   asksForCode?: { says: string; readsFrom: string };
+  /** What its errors say when its work is already done, such as npm's `cannot publish over`: it counts as done. */
+  alreadyDone?: string;
 }
 
 /** What shipping one tag to one environment takes. Built, never run, by an adapter. */
 export interface Job {
   /** What a person reads: "deploy api@0.4.2 to acme-api (Fly)". */
   label: string;
+  /**
+   * What needs no sign-in, run before `local`: a test release runs every package's first, so the
+   * writes that need a one-time code go back to back, such as packing before publishing.
+   */
+  before?: Command[];
   /** The commands this machine runs, in order. */
   local: Command[];
+  /**
+   * Run once `local` is through, tried again a few times: a failure is said, never fails the run,
+   * such as removing a tag the registry does not show yet.
+   */
+  after?: Command[];
   /** The ref the CI pipeline's ship workflow runs these commands from; absent when only here can. */
   ci?: { ref: string };
   /**

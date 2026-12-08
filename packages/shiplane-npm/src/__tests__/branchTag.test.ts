@@ -33,31 +33,39 @@ describe("publishing a branch release to npm", () => {
 
     expect(jobs).toHaveLength(1);
     expect(jobs[0]?.label).toBe("publish kit-workspace@0.6.0-feat-x.ae08284 under feat-x");
-    expect(jobs[0]?.local.at(-1)?.args).toEqual([
-      "publish",
-      "--no-git-checks",
-      "--access",
-      "public",
-      "--tag",
-      "feat-x",
+    expect(jobs[0]?.local.map(({ command, args }) => [command, ...args].join(" "))).toEqual([
+      "npm publish ./.shiplane-stage.tgz --access public --tag feat-x",
     ]);
+    expect(jobs[0]?.after).toBeUndefined();
   });
 
   it("given a tag to drop, when its jobs are built, then it publishes under the tag and removes it after", () => {
     const [job] = jobsFor({}, { distTag: "snapshot", dropTag: true });
+    const lines = (commands: { command: string; args: string[] }[] = []) =>
+      commands.map(({ command, args }) => [command, ...args].join(" "));
 
     expect(job?.label).toBe("publish kit-workspace@0.6.0-feat-x.ae08284, no tag kept");
-    expect(job?.local.map(({ command, args }) => [command, ...args].join(" "))).toEqual([
-      "pnpm publish --no-git-checks --access public --tag snapshot",
-      "npm dist-tag rm kit-workspace snapshot",
+    expect(lines(job?.local)).toEqual([
+      "npm publish ./.shiplane-stage.tgz --access public --tag snapshot",
     ]);
+    expect(lines(job?.after)).toEqual(["npm dist-tag rm kit-workspace snapshot"]);
+  });
+
+  it("given a release, when its jobs are built, then it packs before anything needs a one-time code", () => {
+    const [job] = jobsFor({});
+
+    expect(job?.before?.map(({ args }) => args.join(" "))).toEqual([
+      "run --if-present prepublishOnly",
+      "pack --out .shiplane-stage.tgz",
+    ]);
+    expect(job?.local[0]?.asksForCode).toEqual({ says: "EOTP", readsFrom: "NPM_CONFIG_OTP" });
   });
 
   it("given a package published under another name, when a branch release is built, then it is renamed for the publish and back after", () => {
     const [job] = jobsFor({ publishAs: "@acme/kit" });
 
-    expect(job?.local[0]?.args).toEqual(["pkg", "set", "name=@acme/kit"]);
-    expect(job?.cleanup?.[0]?.args).toEqual(["pkg", "set", "name=kit-workspace"]);
+    expect(job?.before?.[0]?.args).toEqual(["pkg", "set", "name=@acme/kit"]);
+    expect(job?.cleanup?.at(-1)?.args).toEqual(["pkg", "set", "name=kit-workspace"]);
   });
 });
 

@@ -252,10 +252,14 @@ Each takes an optional `name`, for two modules of one kind:
   command off and marking its deployment failed; anything else, or another Ctrl-C, says
   `Still shipping.` and the command goes on. These commands read no keyboard input, so one that asks
   fails with its own error instead. With no terminal (CI, a pipe) or on SIGTERM, it stops at once.
-- **A one-time code goes in `--otp`.** When npm stops a publish here with `EOTP` (your account wants
-  a one-time code), nothing was published, and shiplane names the same command with `--otp <code>`.
-  `--otp` hands the code to every npm write of the run in `NPM_CONFIG_OTP`; a code lasts about 30
-  seconds, so type a fresh one as you run it.
+- **One one-time code per test release.** Every package is built and packed first, needing no code;
+  then they publish back to back, a few seconds each, inside one code's 30 seconds; the temporary
+  tags come off last, tried again while npm catches up, and a tag left behind fails nothing.
+  shiplane tries without a code: a token that skips 2FA never sees a question. When npm answers
+  `EOTP`, a terminal asks `npm one-time code (Enter: stop)` once and runs the same command again;
+  the code is kept for the rest of the run. Without a terminal, or on Enter, nothing more is
+  published and shiplane names the same command with `--otp <code>`, which hands the code to every
+  npm write in `NPM_CONFIG_OTP`. A rerun counts a version npm already holds as published.
 - **A forced version says why.** Any version but the computed one takes a line for the release
   notes, and a version versioning cannot land on stops the run before anything is written.
 

@@ -3,9 +3,14 @@
 "@shiplane/npm": patch
 ---
 
-A publish npm stops with `EOTP` (the account wants a one-time code) now says nothing was published,
-instead of only `pnpm exited with 1`, and names the same command with `--otp <code>`. Releases and
-test releases take `--otp`, handed to every npm write in `NPM_CONFIG_OTP`. A `Command` can set
-`asksForCode` (`says`, the word its errors carry; `readsFrom`, the variable it reads a code from),
-and `Shell.attach` takes an `errors` option that reads what a command writes to stderr while it
-still shows.
+A test release needs one npm one-time code, not one per package: every package is built and packed
+first, then they publish back to back, and the temporary tags come off last, tried again while npm
+catches up. When npm answers `EOTP`, a terminal asks for the code once and runs the same command
+again; without one, the run says nothing more was published and names the same command with
+`--otp <code>`. Releases and test releases take `--otp`, handed to every npm write in
+`NPM_CONFIG_OTP`. A rerun counts a version npm already holds as published.
+
+For plugins: a `Job` can split into `before` (no sign-in needed), `local` and `after` (tried again,
+never fails the run); a `Command` can set `asksForCode` (`says`, `readsFrom`) and `alreadyDone`; and
+`Shell.attach` takes an `errors` option that reads what a command writes to stderr while it still
+shows.

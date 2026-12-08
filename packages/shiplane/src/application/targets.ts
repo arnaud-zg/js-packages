@@ -119,8 +119,15 @@ export const commandLine = ({ command, args, env, secrets }: Command) =>
     ...(secrets ?? []).flatMap(({ flag, name }) => [flag, `${name}=$${name}`]),
   ].join(" ");
 
-/** Runs a job's commands in a checkout in order. Throws on the first failure. */
-const runIn = async ({ shell, output, options }: ReleaseContext, job: Job, root: string) => {
+/** How long a registry may take to show what was just written, tried after each wait in turn. */
+const AFTER_WAITS = [5_000, 15_000];
+
+/**
+ * Runs commands in a checkout in order; throws on the first failure. One that asks for a one-time
+ * code gets `--otp`'s; refused in a terminal, a fresh one is asked and the same command runs again.
+ */
+const runCommands = async (context: ReleaseContext, commands: readonly Command[], root: string) => {
+  const { shell, output, options, prompter } = context;
   const secretArgs = (step: Command) =>
     (step.secrets ?? []).flatMap(({ flag, name }) => {
       const value = shell.env(name);
@@ -128,29 +135,74 @@ const runIn = async ({ shell, output, options }: ReleaseContext, job: Job, root:
       output.line(`  ! ${name} is not set: ${flag} left out`);
       return [];
     });
-  let said = "";
   const envOf = ({ env, asksForCode }: Command) =>
     asksForCode && options.otp ? { ...env, [asksForCode.readsFrom]: options.otp } : env;
-  const run = (step: Command) =>
-    shell.attach(step.command, [...step.args, ...secretArgs(step)], {
+  const run = async (step: Command) => {
+    let said = "";
+    const reads = step.asksForCode !== undefined || step.alreadyDone !== undefined;
+    const status = await shell.attach(step.command, [...step.args, ...secretArgs(step)], {
       cwd: path.join(root, step.cwd ?? ""),
       env: envOf(step),
       shielded: true,
-      ...(step.asksForCode === undefined ? {} : { errors: (text: string) => (said += text) }),
+      ...(reads ? { errors: (text: string) => (said += text) } : {}),
     });
-  try {
-    for (const step of job.local) {
-      said = "";
-      const status = await run(step);
-      if (status === 0) continue;
-      if (step.asksForCode && said.includes(step.asksForCode.says)) {
-        throw new CodeAsked(step.command, options.otp !== undefined);
+    return { status, said };
+  };
+  for (const step of commands) {
+    for (;;) {
+      const { status, said } = await run(step);
+      if (status === 0 || (step.alreadyDone && said.includes(step.alreadyDone))) break;
+      if (!step.asksForCode || !said.includes(step.asksForCode.says)) {
+        throw new Error(`${step.command} exited with ${status}`);
       }
-      throw new Error(`${step.command} exited with ${status}`);
+      const asked = new CodeAsked(step.command, options.otp !== undefined);
+      if (!prompter.interactive) throw asked;
+      const code = (await prompter.text("npm one-time code (Enter: stop)"))?.trim();
+      if (!code) throw asked;
+      // Kept for the rest of the run: the next writes take it while it lasts.
+      options.otp = code;
     }
-  } finally {
-    for (const step of job.cleanup ?? []) await run(step);
   }
+};
+
+/** Runs commands whose status does not matter, such as putting a manifest back. */
+const runAnyway = async ({ shell }: ReleaseContext, commands: readonly Command[], root: string) => {
+  for (const step of commands) {
+    await shell.attach(step.command, [...step.args], {
+      cwd: path.join(root, step.cwd ?? ""),
+      env: step.env,
+      shielded: true,
+    });
+  }
+};
+
+/** Runs `after`, waiting between tries for the registry to catch up; a last failure is only said. */
+const runAfter = async (context: ReleaseContext, job: Job, root: string) => {
+  const commands = job.after ?? [];
+  if (commands.length === 0) return;
+  for (const wait of [0, ...AFTER_WAITS]) {
+    if (wait > 0) await context.clock.sleep(wait);
+    try {
+      await runCommands(context, commands, root);
+      return;
+    } catch (error) {
+      if (wait === AFTER_WAITS.at(-1)) {
+        context.output.line(
+          `  ${paint("yellow", "!")} ${job.label}: ${reasonOf(error)}, left as it is: ${commands.map(commandLine).join("; ")}`,
+        );
+      }
+    }
+  }
+};
+
+/** Runs a job's phases in a checkout: before, local, cleanup, then after. Throws on the first failure. */
+const runIn = async (context: ReleaseContext, job: Job, root: string) => {
+  try {
+    await runCommands(context, [...(job.before ?? []), ...job.local], root);
+  } finally {
+    await runAnyway(context, job.cleanup ?? [], root);
+  }
+  await runAfter(context, job, root);
 };
 
 const SIGNALS = ["SIGINT", "SIGTERM"] as const;
