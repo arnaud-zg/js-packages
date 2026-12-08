@@ -243,8 +243,8 @@ describe("the pull request comment of a branch release", () => {
         "",
         "| Commit | Version | Packages |",
         "| --- | --- | --- |",
-        "| [`bb11c22`](https://host.test/acme/repo/commit/bb11c22d00e3) | `0.5.2-feat-x.bb11c22` | 1 |",
-        "| [`ae08284`](https://host.test/acme/repo/commit/ae08284f00d1) | `0.5.2-feat-x.ae08284`, `1.2.0-feat-x.ae08284` | 2 |",
+        "| [`bb11c22`](https://host.test/acme/repo/commit/bb11c22d00e3) | `0.5.2-feat-x.bb11c22` | @acme/kit |",
+        "| [`ae08284`](https://host.test/acme/repo/commit/ae08284f00d1) | `0.5.2-feat-x.ae08284`, `1.2.0-feat-x.ae08284` | @acme/kit, @acme/ui |",
         "</details>",
       ].join("\n"),
     );

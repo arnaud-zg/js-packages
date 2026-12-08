@@ -175,10 +175,10 @@ its notes), `{install}` (one `npm i` line for every package) and `{history}` (th
 folded). A hidden marker goes on top, so the same comment is edited whatever the text.
 
 Each build of another commit keeps the ones before it: `comments.table` folds them under **Earlier
-test versions**, one row per commit with its version and package count, newest first. npm keeps
-every version, so each one stays installable. The 30 newest are kept, so the comment stays small.
-The third build of `feat/login`, as `comments.table` writes it (a hidden line per build follows,
-which the next run reads):
+test versions**, one row per commit with its version and packages, newest first. npm keeps every
+version, so each one stays installable. The 30 newest are kept, so the comment stays small. The
+third build of `feat/login`, as `comments.table` writes it (a hidden line per build follows, which
+the next run reads):
 
 ```md
 ### 📦 Published on npm for testing
@@ -197,10 +197,10 @@ To follow each new snapshot instead, install the tag: `npm i @acme/kit@feat-logi
 
 <details><summary>Earlier test versions (2)</summary>
 
-| Commit    | Version                                                | Packages |
-| --------- | ------------------------------------------------------ | -------- |
-| `b2c3d4e` | `0.6.0-feat-login.b2c3d4e`, `1.3.0-feat-login.b2c3d4e` | 2        |
-| `a1b2c3d` | `0.6.0-feat-login.a1b2c3d`, `1.3.0-feat-login.a1b2c3d` | 2        |
+| Commit    | Version                                                | Packages            |
+| --------- | ------------------------------------------------------ | ------------------- |
+| `b2c3d4e` | `0.6.0-feat-login.b2c3d4e`, `1.3.0-feat-login.b2c3d4e` | @acme/kit, @acme/ui |
+| `a1b2c3d` | `0.6.0-feat-login.a1b2c3d`, `1.3.0-feat-login.a1b2c3d` | @acme/kit, @acme/ui |
 
 </details>
 ```

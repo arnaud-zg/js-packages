@@ -188,7 +188,7 @@ const historyTable = (earlier: readonly Build[], repository: string | null) => {
   if (earlier.length === 0) return "";
   const rows = earlier.map(({ sha, versions }) => {
     const shown = [...new Set(versions.map(({ version }) => version))];
-    return `| ${commitLink(sha, repository)} | ${shown.map((version) => `\`${version}\``).join(", ")} | ${versions.length} |`;
+    return `| ${commitLink(sha, repository)} | ${shown.map((version) => `\`${version}\``).join(", ")} | ${versions.map(({ name }) => name).join(", ")} |`;
   });
   return [
     `<details><summary>Earlier test versions (${earlier.length})</summary>`,

@@ -234,7 +234,7 @@ describe("telling reviewers how to install a test version", () => {
     expect(body).not.toContain("Old table");
     expect(body).toContain("Earlier test versions (1)");
     expect(body).toContain(
-      `| [\`0ld5ha0\`](https://host.test/acme/repo/commit/0ld5ha0000) | \`1.0.0-${TAG}.0ld5ha0\` | 1 |`,
+      `| [\`0ld5ha0\`](https://host.test/acme/repo/commit/0ld5ha0000) | \`1.0.0-${TAG}.0ld5ha0\` | @acme/lib |`,
     );
   });
 
