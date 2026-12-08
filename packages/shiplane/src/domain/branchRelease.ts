@@ -198,6 +198,7 @@ const historyTable = (earlier: readonly Build[], repository: string | null) => {
     ...rows,
     "</details>",
     "",
+    "",
   ].join("\n");
 };
 

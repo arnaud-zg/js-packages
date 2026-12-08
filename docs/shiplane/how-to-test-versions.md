@@ -56,6 +56,15 @@ The run shows one line per phase and a summary; a command's own output shows onl
   shiplane              0.6.0-feat-x.ae08284  npm i shiplane@0.6.0-feat-x…     34 files  1.5 MB
 ```
 
+With 2FA on your npm account, it asks for one code, once, before the first publish. Each digit shows
+as `*` once the next one is typed; Enter with no code stops, and names the command to run again:
+
+```text
+◆  npm one-time code (Enter: stop)
+│  *****4
+└
+```
+
 When a command fails, the run says what npm said, what it means, what npm already has, and what to
 run:
 
@@ -168,6 +177,33 @@ folded). A hidden marker goes on top, so the same comment is edited whatever the
 Each build of another commit keeps the ones before it: `comments.table` folds them under **Earlier
 test versions**, one row per commit with its version and package count, newest first. npm keeps
 every version, so each one stays installable. The 30 newest are kept, so the comment stays small.
+The third build of `feat/login`, as `comments.table` writes it (a hidden line per build follows,
+which the next run reads):
+
+```md
+### 📦 Published on npm for testing
+
+Built from [`c3d4e5f`](https://github.com/acme/kit/commit/c3d4e5f6a7b8) on `feat/login`. These are
+test versions on the `snapshot` channel, not a release; pending changesets are untouched.
+
+| Package   | Version                  | Install                                    |
+| --------- | ------------------------ | ------------------------------------------ |
+| @acme/kit | 0.6.0-feat-login.c3d4e5f | `npm i @acme/kit@0.6.0-feat-login.c3d4e5f` |
+| @acme/ui  | 1.3.0-feat-login.c3d4e5f | `npm i @acme/ui@1.3.0-feat-login.c3d4e5f`  |
+
+To follow each new snapshot instead, install the tag: `npm i @acme/kit@feat-login`.
+
+<details><summary>pnpm / yarn</summary> …</details>
+
+<details><summary>Earlier test versions (2)</summary>
+
+| Commit    | Version                                                | Packages |
+| --------- | ------------------------------------------------------ | -------- |
+| `b2c3d4e` | `0.6.0-feat-login.b2c3d4e`, `1.3.0-feat-login.b2c3d4e` | 2        |
+| `a1b2c3d` | `0.6.0-feat-login.a1b2c3d`, `1.3.0-feat-login.a1b2c3d` | 2        |
+
+</details>
+```
 
 It refuses uncommitted changes. With no pending changeset it says to add one (`pnpm changeset`). The
 default branch is read from git (`origin/HEAD`, else `main` or `master`);

@@ -253,13 +253,14 @@ Each takes an optional `name`, for two modules of one kind:
   `Still shipping.` and the command goes on. These commands read no keyboard input, so one that asks
   fails with its own error instead. With no terminal (CI, a pipe) or on SIGTERM, it stops at once.
 - **One one-time code per test release.** Every package is built and packed first, needing no code;
-  then they publish back to back, a few seconds each, inside one code's 30 seconds; the temporary
-  tags come off last, tried again while npm catches up, and a tag left behind fails nothing.
-  shiplane tries without a code: a token that skips 2FA never sees a question. When npm answers
-  `EOTP`, a terminal asks `npm one-time code (Enter: stop)` once and runs the same command again;
-  the code is kept for the rest of the run. Without a terminal, or on Enter, nothing more is
-  published and shiplane names the same command with `--otp <code>`, which hands the code to every
-  npm write in `NPM_CONFIG_OTP`. A rerun counts a version npm already holds as published.
+  then they publish back to back, a few seconds each, inside one code's 30 seconds, each straight
+  under its npm tag. shiplane tries without a code: a token that skips 2FA never sees a question.
+  When npm answers `EOTP`, a terminal asks `npm one-time code (Enter: stop)` once and runs the same
+  command again; the code is kept for the rest of the run. As it is typed, each digit turns to `*`
+  once the next one lands, and all of them once Enter is pressed. Without a terminal, or on Enter,
+  nothing more is published and shiplane names the same command with `--otp <code>`, which hands the
+  code to every npm write in `NPM_CONFIG_OTP`. A rerun counts a version npm already holds as
+  published. On GitHub Actions no code is asked: npm trusted publishing signs each publish in.
 - **A forced version says why.** Any version but the computed one takes a line for the release
   notes, and a version versioning cannot land on stops the run before anything is written.
 
