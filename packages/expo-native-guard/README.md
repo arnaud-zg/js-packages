@@ -1,6 +1,6 @@
 # 🛡️ expo-native-guard
 
-[![expo-native-guard maturity](https://raw.githubusercontent.com/arnaud-zg/js-packages/maturity/expo-native-guard.svg)](https://github.com/arnaud-zg/js-packages/blob/maturity/README.md)
+[![expo-native-guard maturity](https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/expo-native-guard.svg)](https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md)
 
 Expo Go only bundles Expo's own native modules, so any package with its own native binding (Nitro
 modules like `react-native-vision-camera`, TurboModules like `react-native-onesignal`, a custom Expo

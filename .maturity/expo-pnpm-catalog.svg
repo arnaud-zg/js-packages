@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="90" height="20" role="img" aria-label="🥚 Egg: ▰▱▱ 1/3 · next: Calm API">
+<title>🥚 Egg: ▰▱▱ 1/3 · next: Calm API</title>
+<rect width="26" height="20" rx="3" fill="#555"/>
+<rect x="26" width="64" height="20" rx="3" fill="#e8590c"/>
+<rect x="26" width="4" height="20" fill="#e8590c"/>
+<g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
+<text x="6" y="14">🥚</text>
+<text x="32" y="14">Egg ▰▱▱</text>
+</g>
+</svg>
