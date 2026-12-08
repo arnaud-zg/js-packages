@@ -188,7 +188,14 @@ const publishPackages = async (
   const published = await publishBranch(context, { here, pr, plan: picked }, (error) => {
     failure = error;
   });
-  if (failure instanceof CodeAsked) sayWithCode(context, `shiplane test-release ${plan.channel}`);
+  const again = `shiplane test-release ${plan.channel}`;
+  if (failure instanceof CodeAsked) sayWithCode(context, again);
+  else if (failure !== undefined) {
+    context.output.line(
+      `  ${paint("bold", "Then:")} run it again; on the same commit, what npm already has is skipped:`,
+    );
+    context.output.line(`    ${paint("cyan", again)}`);
+  }
   return published;
 };
 

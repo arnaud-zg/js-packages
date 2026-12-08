@@ -3,6 +3,7 @@ export * from "./index";
 
 export type {
   Command,
+  Explanation,
   DecideContext,
   Decision,
   Health,

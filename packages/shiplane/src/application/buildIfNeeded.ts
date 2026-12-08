@@ -126,7 +126,8 @@ const runBuild = async (
     args,
     cwd,
     failure,
-  }: { command: string; args: string[]; cwd: string; failure: string },
+    rerun,
+  }: { command: string; args: string[]; cwd: string; failure: string; rerun: string },
 ) => {
   let said = "";
   const quiet = options.quiet === true;
@@ -135,8 +136,10 @@ const runBuild = async (
     ...(quiet ? { quiet, errors: (text: string) => (said += text) } : {}),
   });
   if (status === 0) return;
-  const reason = `${failure} exited with ${status}`;
-  throw quiet ? new CommandFailed(reason, said.trimEnd()) : new Error(reason);
+  throw new CommandFailed(`${failure} exited with ${status}`, quiet ? said.trimEnd() : "", {
+    why: "The build failed: fix the error it printed, or run the build yourself to see all of it.",
+    run: rerun,
+  });
 };
 
 const inTerminal =
@@ -147,6 +150,7 @@ const inTerminal =
       args,
       cwd: path.join(context.release.root, dir),
       failure: `${shown} in ${dir}`,
+      rerun: dir === "." ? shown : `(cd ${dir} && ${shown})`,
     });
 
 interface Building {
@@ -205,7 +209,13 @@ const preparing = (context: ReleaseContext, unit: { name: string; dir: string },
   return {
     label: `prepare ${tag}: ${line}`,
     run: () =>
-      runBuild(context, { command: "sh", args: ["-c", line], cwd: release.root, failure: line }),
+      runBuild(context, {
+        command: "sh",
+        args: ["-c", line],
+        cwd: release.root,
+        failure: line,
+        rerun: line,
+      }),
   };
 };
 

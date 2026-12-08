@@ -141,7 +141,11 @@ const runCommands = async (context: ReleaseContext, commands: readonly Command[]
   const quiet = options.quiet === true;
   const run = async (step: Command) => {
     let said = "";
-    const reads = quiet || step.asksForCode !== undefined || step.alreadyDone !== undefined;
+    const reads =
+      quiet ||
+      step.asksForCode !== undefined ||
+      step.alreadyDone !== undefined ||
+      step.explains !== undefined;
     const status = await shell.attach(step.command, [...step.args, ...secretArgs(step)], {
       cwd: path.join(root, step.cwd ?? ""),
       env: envOf(step),
@@ -156,8 +160,12 @@ const runCommands = async (context: ReleaseContext, commands: readonly Command[]
       const { status, said } = await run(step);
       if (status === 0 || (step.alreadyDone && said.includes(step.alreadyDone))) break;
       if (!step.asksForCode || !said.includes(step.asksForCode.says)) {
-        const reason = `${step.command} exited with ${status}`;
-        throw quiet ? new CommandFailed(reason, said.trimEnd()) : new Error(reason);
+        const hint = step.explains?.find(({ says }) => said.includes(says));
+        throw new CommandFailed(
+          `${step.command} exited with ${status}`,
+          quiet ? said.trimEnd() : "",
+          hint,
+        );
       }
       const asked = new CodeAsked(step.command, options.otp !== undefined);
       if (!prompter.interactive) throw asked;

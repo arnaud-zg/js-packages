@@ -2,6 +2,7 @@ import type {
   DecideContext,
   Decision,
   DeliveryAdapter,
+  Explanation,
   Job,
   JobInput,
   PackageRegistryPort,
@@ -49,6 +50,27 @@ const PUBLISH_SCRIPT = "prepublishOnly";
 const CODE_ASKED = { says: "EOTP", readsFrom: "NPM_CONFIG_OTP" };
 
 type Options = Resolved<z.output<typeof NpmOptions>>;
+
+/** What npm's refusals mean for a publish of `name`, most specific first, and what to run. */
+const publishRefusals = (name: string): Explanation[] => [
+  {
+    says: "Two-factor authentication or granular access token",
+    why: "npm wants two-factor for this publish, and this sign-in cannot give it. Sign in again, in the browser:",
+    run: "npm login",
+  },
+  {
+    says: "E403",
+    why: `npm refused to publish ${name}: this account is not one of its owners, or another package holds the name. Its owners:`,
+    run: `npm owner ls ${name}`,
+  },
+  {
+    says: "E404",
+    why: `npm answered not found: the scope of ${name} is not one this account can publish to, or the sign-in expired. Who npm sees:`,
+    run: "npm whoami",
+  },
+  { says: "ENEEDAUTH", why: "npm has no sign-in on this machine:", run: "npm login" },
+  { says: "E401", why: "npm's sign-in on this machine expired:", run: "npm login" },
+];
 
 const ManifestSchema = z.object({
   private: z.boolean().optional(),
@@ -229,6 +251,7 @@ const publishJob = (input: JobInput<Options>): Job => {
         asksForCode: CODE_ASKED,
         // A rerun of the same version: npm already holds it.
         alreadyDone: "cannot publish over",
+        explains: publishRefusals(name),
       },
     ],
     needsBuild: true,

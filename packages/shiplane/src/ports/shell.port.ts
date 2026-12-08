@@ -33,13 +33,22 @@ export interface Shell {
   prependPath?: (dir: string) => void;
 }
 
+/** What a failure means, and the command that fixes it or shows more. */
+export interface FailureHint {
+  why: string;
+  run?: string;
+}
+
 /** A command that exited non-zero, carrying all it printed so a failure can show why. */
 export class CommandFailed extends Error {
   readonly output: string;
+  /** What it means and what to run, when the command's own words say. */
+  readonly hint: FailureHint | undefined;
 
-  constructor(message: string, output: string) {
+  constructor(message: string, output: string, hint?: FailureHint) {
     super(message);
     this.name = "CommandFailed";
     this.output = output;
+    this.hint = hint;
   }
 }

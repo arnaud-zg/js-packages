@@ -26,6 +26,18 @@ export interface Command {
   asksForCode?: { says: string; readsFrom: string };
   /** What its errors say when its work is already done, such as npm's `cannot publish over`: it counts as done. */
   alreadyDone?: string;
+  /**
+   * What a failure means, found by what it printed: the first entry whose `says` it printed is said,
+   * with `run`, the command that fixes it or shows more.
+   */
+  explains?: Explanation[];
+}
+
+/** What a failure means when the command printed `says`, and what to run about it. */
+export interface Explanation {
+  says: string;
+  why: string;
+  run?: string;
 }
 
 /** What shipping one tag to one environment takes. Built, never run, by an adapter. */

@@ -255,6 +255,19 @@ const noting = (
   },
 });
 
+/** After a failure: which packages npm has now, and which it does not. */
+const sayWhereItStopped = (
+  { output }: ReleaseContext,
+  publishing: readonly Publishing[],
+  outcomes: ReadonlyMap<string, Outcome>,
+) => {
+  const names = publishing.map(({ published }) => published.name);
+  const on = names.filter((name) => outcomes.get(name) === "success");
+  const off = names.filter((name) => outcomes.get(name) !== "success");
+  output.line(`  ${paint("bold", "On npm:")} ${on.length > 0 ? on.join(", ") : "nothing yet"}`);
+  output.line(`  ${paint("bold", "Not published:")} ${off.join(", ")}`);
+};
+
 /**
  * Steps run as one, shown as one line; a failure is named after the step that failed in it.
  */
@@ -315,7 +328,9 @@ const publishAll = async (
     ]),
   ];
   try {
-    return await runSteps(context, steps, failed);
+    const done = await runSteps(context, steps, failed);
+    if (!done) sayWhereItStopped(context, publishing, outcomes);
+    return done;
   } finally {
     for (const step of publishing.flatMap(({ cleanup }) => cleanup)) {
       await step.run().catch(() => undefined);

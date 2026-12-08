@@ -88,6 +88,54 @@ describe("publishing a test version of a feature branch", () => {
     expect(output.text).toContain("│ E403 forbidden");
   });
 
+  it("given npm refuses the publish, when the test version stops, then it says what that means, what to run, what npm has, and how to run it again", async () => {
+    const world = branchWorld();
+    const jobs = world.registry.fake.jobs;
+    world.registry.fake.jobs = (input) =>
+      jobs(input).map((job) => ({
+        ...job,
+        local: job.local.map((command) => ({
+          ...command,
+          explains: [
+            {
+              says: "E403",
+              why: "npm refused to publish @acme/lib.",
+              run: "npm owner ls @acme/lib",
+            },
+          ],
+        })),
+      }));
+    world.shell.seed("echo publish", { status: 1, stderr: "npm error code E403\n" });
+
+    await branchRelease(world.context, { onDefault: "release" });
+
+    expect(world.output.lines.slice(-6)).toEqual([
+      "  Why: npm refused to publish @acme/lib.",
+      "    npm owner ls @acme/lib",
+      "  On npm: nothing yet",
+      "  Not published: @acme/lib",
+      "  Then: run it again; on the same commit, what npm already has is skipped:",
+      "    shiplane test-release snapshot",
+    ]);
+  });
+
+  it("given a build that fails, when the test version stops, then it names the command that shows the whole error", async () => {
+    const world = branchWorld();
+    world.context.release.prepare = "pnpm --filter ./{dir} build";
+    world.shell.seed("sh -c pnpm --filter ./packages/lib build", {
+      status: 1,
+      stdout: "src/index.ts: type error\n",
+    });
+
+    await branchRelease(world.context, { onDefault: "release" });
+
+    expect(world.output.text).toContain("│ src/index.ts: type error");
+    expect(world.output.text).toContain(
+      "Why: The build failed: fix the error it printed, or run the build yourself to see all of it.",
+    );
+    expect(world.output.text).toContain("    pnpm --filter ./packages/lib build");
+  });
+
   it("given the commands print, when the test version publishes, then none of it shows", async () => {
     const { context, shell, output } = branchWorld();
     shell.seed("echo publish", { stdout: "npm notice Tarball Contents" });

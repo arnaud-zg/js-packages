@@ -56,6 +56,20 @@ The run shows one line per phase and a summary; a command's own output shows onl
   shiplane              0.6.0-feat-x.ae08284  npm i shiplane@0.6.0-feat-x…     34 files  1.5 MB
 ```
 
+When a command fails, the run says what npm said, what it means, what npm already has, and what to
+run:
+
+```text
+✗ publish @acme/kit@0.6.0-feat-x.ae08284 under feat-x failed: npm exited with 1, …
+    │ npm error code E403
+  Why: npm refused to publish @acme/kit: this account is not one of its owners, … Its owners:
+    npm owner ls @acme/kit
+  On npm: @acme/core
+  Not published: @acme/kit
+  Then: run it again; on the same commit, what npm already has is skipped:
+    shiplane test-release snapshot
+```
+
 In a terminal, plain `pnpm shiplane` on a feature branch asks first; with two pending packages or
 more, you pick which ones get a test release:
 
