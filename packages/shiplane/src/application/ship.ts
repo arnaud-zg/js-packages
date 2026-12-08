@@ -21,9 +21,9 @@ import { choosesPath, forcedPath, routeChoice, shipRuns } from "../domain/shipRo
 import { askPaths, ciLabel, pathLabel } from "./askPath";
 import { buildingIfNeeded } from "./buildIfNeeded";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
+import { atDestination } from "./destinations";
 import { runFollowUps } from "./followUps";
 import { mapLimit } from "./mapLimit";
-import { onPlatform } from "./platformEnvironments";
 import { publishRoute } from "./publishRoute";
 import { pullRequestFirst } from "./pullRequestFirst";
 import { deployedOn, recordedPath } from "./readScope";
@@ -530,8 +530,8 @@ export const shipTo = async (
     built?: ReadonlySet<string>;
   },
 ): Promise<boolean> => {
-  // A run in one platform's environment ships that platform's apps, to the environment it names.
-  const platform = onPlatform(context.release, environment);
+  // A run at a destination ships that platform's apps, to the environment it names.
+  const platform = atDestination(context.release, environment);
   if (platform) {
     const units = platform.units.filter((name) => scope === undefined || scope.has(name));
     return shipTo(context, platform.environment, { scope: new Set(units), via, envChecked, built });

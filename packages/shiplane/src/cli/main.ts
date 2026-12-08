@@ -10,6 +10,7 @@ import { nodeFiles } from "../adapters/files/node-files.adapter";
 import { addUnit, removeUnit } from "../application/addUnit";
 import { branchRelease } from "../application/branchRelease";
 import { writeConfigSchema } from "../application/configSchemaFile";
+import { atDestination } from "../application/destinations";
 import { docsFor } from "../application/docsFor";
 import { doctor } from "../application/doctor";
 import { doctorCi } from "../application/doctorCi";
@@ -19,7 +20,6 @@ import { newAdapter } from "../application/newAdapter";
 import { openReleasePr } from "../application/openReleasePr";
 import { pickScope } from "../application/pickScope";
 import { planShips } from "../application/planShips";
-import { onPlatform } from "../application/platformEnvironments";
 import { prepareRelease } from "../application/prepareRelease";
 import { promote } from "../application/promote";
 import { pruneSnapshots } from "../application/pruneSnapshots";
@@ -195,7 +195,10 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
     // Where it ships says what: an environment apps, live the released packages, a channel test ones.
     ship: (context) => {
       if (values.channel === RELEASE_CHANNEL) return shipPackages(context, units);
-      if (flowOf(context).path.includes(environment) || onPlatform(context.release, environment)) {
+      if (
+        flowOf(context).path.includes(environment) ||
+        atDestination(context.release, environment)
+      ) {
         const scope = units.length > 0 ? { scope: new Set(units) } : {};
         return shipTo(context, environment, { via, ...scope });
       }

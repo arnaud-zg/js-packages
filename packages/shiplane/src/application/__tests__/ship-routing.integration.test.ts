@@ -6,7 +6,7 @@ import { decidingModule, jobOn, SHIP_YML, shipWorld } from "./shipWorld";
 // How each unit ships: through the CI pipeline or from this machine, forced, said or asked.
 
 describe("Feature: shipping through the CI pipeline", () => {
-  it("given api tagged with ship.yml on its tag, when shipped through CI with --yes, then ship.yml is dispatched on the tag to its platform's environment and the commands to follow it are shown", async () => {
+  it("given api tagged with ship.yml on its tag, when shipped through CI with --yes, then ship.yml is dispatched on the tag to its destination and the commands to follow it are shown", async () => {
     // given
     const { context, ci, output, progress } = shipWorld(["api"], { yes: true });
 
@@ -53,7 +53,7 @@ describe("Feature: shipping through the CI pipeline", () => {
     ]);
   });
 
-  it("given api and a on two platforms tagged on one commit, when shipped through CI, then each platform gets its own run, in its own environment", async () => {
+  it("given api and a on two platforms tagged on one commit, when shipped through CI, then each platform gets its own run, at its own destination", async () => {
     // given
     const deciding = decidingModule((tag) => ({
       action: "ship",
@@ -207,7 +207,7 @@ describe("Feature: shipping from this machine", () => {
     expect(output.lines).not.toContain("    fake-ci runs");
   });
 
-  it("given a run in one platform's environment, when it ships, then only that platform's apps ship, recorded there", async () => {
+  it("given a run at one destination, when it ships, then only that platform's apps ship, recorded there", async () => {
     // given
     const deciding = decidingModule((tag) => ({
       action: "ship",

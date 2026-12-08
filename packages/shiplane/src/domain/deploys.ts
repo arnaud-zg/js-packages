@@ -14,21 +14,19 @@ const ABANDONED_AFTER_MS = 60 * 60 * 1000;
 export const abandonedBefore = (now: Date) => new Date(now.getTime() - ABANDONED_AFTER_MS);
 
 /**
- * The environment a deploy is recorded under: `<provider>/<environment>`, the provider's own, so
- * each platform shows on its own row.
+ * A destination: one platform in one environment, `<provider>/<environment>`. A deploy
+ * is recorded under it, so each platform shows on its own row.
  */
-export const recordedEnvironment = (provider: string, environment: Environment) =>
+export const destinationOf = (provider: string, environment: Environment) =>
   `${provider}/${environment}`;
 
-/** Each provider's own name for each environment, provider by provider. */
-export const providerEnvironments = (providers: readonly string[], path: readonly Environment[]) =>
-  providers.flatMap((provider) =>
-    path.map((environment) => recordedEnvironment(provider, environment)),
-  );
+/** Every destination of these providers in these environments, provider by provider. */
+export const destinationsOf = (providers: readonly string[], path: readonly Environment[]) =>
+  providers.flatMap((provider) => path.map((environment) => destinationOf(provider, environment)));
 
-/** Every name a provider's deploys to an environment were recorded under: its own, then the plain one. */
+/** Every name a provider's deploys to an environment were recorded under: its destination, then the plain environment. */
 export const recordedNames = (provider: string, environment: Environment): Environment[] => [
-  recordedEnvironment(provider, environment),
+  destinationOf(provider, environment),
   environment,
 ];
 

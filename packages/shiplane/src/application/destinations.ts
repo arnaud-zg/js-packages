@@ -1,5 +1,5 @@
 import type { Release } from "./config/loadRelease";
-import { providerEnvironments } from "../domain/deploys";
+import { destinationsOf } from "../domain/deploys";
 import { deploysApps } from "./chooseEnvironments";
 
 type Apps = Pick<Release, "modules" | "units" | "appFlow">;
@@ -10,15 +10,15 @@ const appModules = ({ modules, units }: Apps) =>
     (module) => deploysApps(module) && units.some((unit) => unit.module === module.name),
   );
 
-/** Each platform's own environment, platform by platform: where a run keeps that platform's secrets. */
-export const platformEnvironments = (release: Apps) =>
-  providerEnvironments(
+/** The release's destinations, platform by platform: where a run keeps that platform's secrets. */
+export const destinations = (release: Apps) =>
+  destinationsOf(
     [...new Set(appModules(release).map(({ provider }) => provider))],
     release.appFlow.path,
   );
 
-/** The environment and apps a `<provider>/<environment>` run ships; null for any other name. */
-export const onPlatform = (release: Apps, name: string) => {
+/** The environment and apps a run at a destination ships; null for any name that is no destination. */
+export const atDestination = (release: Apps, name: string) => {
   const [provider, environment = ""] = name.split("/");
   const modules = appModules(release).filter((module) => module.provider === provider);
   if (modules.length === 0 || !release.appFlow.path.includes(environment)) return null;

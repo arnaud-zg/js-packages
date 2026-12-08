@@ -8,7 +8,7 @@ import type { Command, DecideContext, Job } from "../ports/delivery.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { changesReaching, codeFolders } from "../domain/codeScope";
-import { recordedEnvironment } from "../domain/deploys";
+import { destinationOf } from "../domain/deploys";
 import { entryOf } from "../domain/environment";
 import { tagName } from "../domain/tags";
 import { CommandFailed } from "../ports/shell.port";
@@ -268,7 +268,7 @@ export interface DeployRecord {
 
 /** The environment a record is kept under: its provider's own, so each platform has its row. */
 export const recordedAs = ({ provider, environment }: DeployRecord) =>
-  provider ? recordedEnvironment(provider, environment) : environment;
+  provider ? destinationOf(provider, environment) : environment;
 
 /** Whether shiplane reads a module's deploy records back: not when its platform says what is live. */
 export const readsRecordsBack = (module: Pick<ReleaseModule, "live">) => module.live === undefined;
@@ -331,7 +331,7 @@ export const runHere = async (context: ReleaseContext, job: Job, record: DeployR
   await finish("success");
 };
 
-/** Dispatches the ship workflow on a ref for its units, in their platform's environment, and returns at once. */
+/** Dispatches the ship workflow on a ref for its units, at their destination, and returns at once. */
 export const dispatchShip = async (
   { services }: ReleaseContext,
   { ref, units, provider }: { ref: string; units: readonly string[]; provider: string },
@@ -339,7 +339,7 @@ export const dispatchShip = async (
 ) =>
   services.ciPipeline.dispatch(services.ciPipeline.shipWorkflow, ref, {
     units: units.join(" "),
-    environment: recordedEnvironment(provider, environment),
+    environment: destinationOf(provider, environment),
   });
 
 /** Which changed files can reach what a unit ships. */
