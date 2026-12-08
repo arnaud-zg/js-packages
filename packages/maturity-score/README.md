@@ -71,9 +71,9 @@ It prints the board and writes `maturity/`: add the folder to `.gitignore`, the 
 
 ### In GitHub Actions
 
-`action.yml` plays a round and publishes `maturity/` to its own branch, so the default branch only
-changes through pull requests. It knows no release tool: add it after any release step, or on a
-schedule.
+`.github/actions/maturity` plays a round and publishes `maturity/` to its own branch, so the default
+branch only changes through pull requests. It knows no release tool: add it after any release step,
+or on a schedule.
 
 ```yaml
 permissions:
@@ -82,7 +82,7 @@ steps:
   - uses: actions/checkout@v5
     with: { fetch-depth: 0 } # the release tags Calm API reads
   - run: pnpm install --frozen-lockfile && pnpm build
-  - uses: ./packages/maturity-score # from another repo: arnaud-zg/js-packages/packages/maturity-score@<sha>
+  - uses: ./packages/maturity-score/.github/actions/maturity # from another repo: arnaud-zg/js-packages/packages/maturity-score/.github/actions/maturity@<sha>
     continue-on-error: true # a failed round never fails the release
 ```
 

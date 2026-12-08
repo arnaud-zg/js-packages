@@ -1,6 +1,6 @@
 # Plays one round of the maturity game and publishes the leaderboard, badges and save file to a
 # branch of their own: the default branch never changes. Needs the repository checked out with its
-# tags (`fetch-depth: 0`), and maturity-score installed and built. How: README.md#in-github-actions
+# tags (`fetch-depth: 0`), and maturity-score installed and built. How: packages/maturity-score/README.md#in-github-actions
 name: Maturity game
 description: Plays one round of the maturity game and publishes its badges and leaderboard to a branch.
 inputs:
