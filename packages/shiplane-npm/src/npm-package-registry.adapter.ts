@@ -45,6 +45,8 @@ export interface NpmPackageRegistryOptions {
 const STAGING_NPM = ["--yes", "npm@^11.15.0", "stage"];
 const TARBALL = ".shiplane-stage.tgz";
 const PUBLISH_SCRIPT = "prepublishOnly";
+// What npm says when the account wants a one-time code for a write.
+const CODE_ASKED = "EOTP";
 
 type Options = Resolved<z.output<typeof NpmOptions>>;
 
@@ -203,7 +205,11 @@ const publishJob = (input: JobInput<Options>): Job => {
     cwd: unit.dir,
   });
   // npm needs a tag to publish under, so an untagged version goes out under one and loses it after.
-  const untag = { command: "npm", args: ["dist-tag", "rm", name, distTag] };
+  const untag = {
+    command: "npm",
+    args: ["dist-tag", "rm", name, distTag],
+    asksForCode: CODE_ASKED,
+  };
   return {
     label: input.dropTag
       ? `publish ${name}@${unit.version}, no tag kept`
@@ -214,6 +220,7 @@ const publishJob = (input: JobInput<Options>): Job => {
         command: "pnpm",
         args: ["publish", "--no-git-checks", "--access", options.access, "--tag", distTag],
         cwd: unit.dir,
+        asksForCode: CODE_ASKED,
       },
       ...(input.dropTag ? [untag] : []),
     ],
@@ -230,6 +237,7 @@ const moveTagJob = (input: JobInput<Options>): Job => ({
     {
       command: "npm",
       args: ["dist-tag", "add", `${nameOf(input)}@${input.unit.version}`, input.options.tag],
+      asksForCode: CODE_ASKED,
     },
   ],
   record: true,

@@ -1,6 +1,7 @@
 import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
 import { plural } from "../domain/words";
+import { CodeAsked } from "./codeAsked";
 import { readStatus } from "./readStatus";
 import { fail, listed, paint, reasonOf } from "./say";
 
@@ -34,6 +35,9 @@ const runInOrder = async (context: ReleaseContext, steps: readonly ShipStep[]) =
       await context.progress.during(label, "working", run, { index, total: steps.length });
     } catch (error) {
       fail(context, `${label} failed`, `${reasonOf(error)}, nothing after it ran.`);
+      // A runner signs in to npm without a code.
+      if (error instanceof CodeAsked)
+        context.output.line(`    ${paint("cyan", "shiplane --via ci")}`);
       offerAgain(context, tags);
       return false;
     }

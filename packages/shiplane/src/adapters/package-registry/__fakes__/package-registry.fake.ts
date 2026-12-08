@@ -58,7 +58,13 @@ export class PackageRegistryFake implements PackageRegistryPort {
     return [
       {
         label: `publish ${unit.packageName}@${unit.version} under ${PackageSettings.parse(options).tag} (fake)`,
-        local: [{ command: "echo", args: ["publish", unit.packageName, unit.version] }],
+        local: [
+          {
+            command: "echo",
+            args: ["publish", unit.packageName, unit.version],
+            asksForCode: "EOTP",
+          },
+        ],
         needsBuild: true,
       },
     ];

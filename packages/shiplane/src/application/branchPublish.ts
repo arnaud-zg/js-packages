@@ -227,7 +227,11 @@ const recorded = (
  */
 const publishAll = async (
   context: ReleaseContext,
-  { plan, publishing }: { plan: BranchPlan; publishing: readonly Publishing[] },
+  {
+    plan,
+    publishing,
+    failed,
+  }: { plan: BranchPlan; publishing: readonly Publishing[]; failed?: (error: unknown) => void },
 ) => {
   const originals = plan.publish
     .map(manifestFile)
@@ -238,7 +242,7 @@ const publishAll = async (
     ...publishing.flatMap((entry) => recorded(entry, outcomes)),
   ];
   try {
-    return await runSteps(context, steps);
+    return await runSteps(context, steps, failed);
   } finally {
     originals.forEach(({ file, text }) => text !== null && context.files.write(file, text));
     writeTestResult(
@@ -357,8 +361,15 @@ export interface BranchRun {
   plan: BranchPlan;
 }
 
-/** Publishes the test version, prints its install lines and keeps them on the pull request, if any. */
-export const publishBranch = async (context: ReleaseContext, run: BranchRun) => {
+/**
+ * Publishes the test version, prints its install lines and keeps them on the pull request, if any.
+ * A failed publish hands its error to `failed`.
+ */
+export const publishBranch = async (
+  context: ReleaseContext,
+  run: BranchRun,
+  failed?: (error: unknown) => void,
+) => {
   planOnRunPage(context, run.plan, { dryRun: false });
   // An expired npm token fails the publish as a 404: check the sign-in before writing a version.
   const signedIn = await signIn(context, {
@@ -377,7 +388,7 @@ export const publishBranch = async (context: ReleaseContext, run: BranchRun) => 
       channel: run.plan.channel,
     }),
   );
-  if (!(await publishAll(context, { plan: run.plan, publishing }))) return false;
+  if (!(await publishAll(context, { plan: run.plan, publishing, failed }))) return false;
   const published = publishing.map((entry) => entry.published);
   printPublished(context, published);
   await commentOn(context, {

@@ -19,6 +19,11 @@ export interface Command {
   env?: Record<string, string>;
   /** Variables passed as `<flag> NAME=value` when set; a plan shows only `NAME=$NAME`. */
   secrets?: { flag: string; name: string }[];
+  /**
+   * What its errors say when the account wants a one-time code, such as npm's `EOTP`: the run then
+   * offers the CI pipeline, which signs in without one.
+   */
+  asksForCode?: string;
 }
 
 /** What shipping one tag to one environment takes. Built, never run, by an adapter. */

@@ -7,6 +7,8 @@ export interface RunOptions {
    * reads no keyboard input.
    */
   shielded?: boolean;
+  /** Also handed what it writes to stderr, which still shows; its stderr is then not a terminal. */
+  errors?: (text: string) => void;
 }
 
 export interface ShellResult {

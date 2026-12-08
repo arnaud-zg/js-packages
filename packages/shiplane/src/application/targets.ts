@@ -11,6 +11,7 @@ import { changesReaching, codeFolders } from "../domain/codeScope";
 import { recordedEnvironment } from "../domain/deploys";
 import { entryOf } from "../domain/environment";
 import { tagName } from "../domain/tags";
+import { CodeAsked } from "./codeAsked";
 import { optionsFor } from "./config/optionsFor";
 import { paint, reasonOf } from "./say";
 
@@ -127,16 +128,21 @@ const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) 
       output.line(`  ! ${name} is not set: ${flag} left out`);
       return [];
     });
+  let said = "";
   const run = (step: Command) =>
     shell.attach(step.command, [...step.args, ...secretArgs(step)], {
       cwd: path.join(root, step.cwd ?? ""),
       env: step.env,
       shielded: true,
+      ...(step.asksForCode === undefined ? {} : { errors: (text: string) => (said += text) }),
     });
   try {
     for (const step of job.local) {
+      said = "";
       const status = await run(step);
-      if (status !== 0) throw new Error(`${step.command} exited with ${status}`);
+      if (status === 0) continue;
+      if (step.asksForCode && said.includes(step.asksForCode)) throw new CodeAsked(step.command);
+      throw new Error(`${step.command} exited with ${status}`);
     }
   } finally {
     for (const step of job.cleanup ?? []) await run(step);

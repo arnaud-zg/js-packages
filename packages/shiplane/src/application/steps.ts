@@ -73,9 +73,13 @@ const cancel = async (context: ReleaseContext, ran: readonly Step[]) => {
 
 /**
  * Runs steps in order, each shown with its place in the run. At the first failure it says why,
- * with the command's own output, and undoes the steps that ran.
+ * with the command's own output, hands the error to `failed` and undoes the steps that ran.
  */
-export const runSteps = async (context: ReleaseContext, steps: readonly Step[]) => {
+export const runSteps = async (
+  context: ReleaseContext,
+  steps: readonly Step[],
+  failed?: (error: unknown) => void,
+) => {
   for (const [index, step] of steps.entries()) {
     try {
       await context.progress.during(step.label, "working", step.run, {
@@ -85,6 +89,7 @@ export const runSteps = async (context: ReleaseContext, steps: readonly Step[]) 
     } catch (error) {
       fail(context, `${step.label} failed`, `${reasonOf(error)}, the steps after it did not run.`);
       printOutput(context, error);
+      failed?.(error);
       await cancel(context, steps.slice(0, index));
       return false;
     }

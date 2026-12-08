@@ -250,10 +250,14 @@ Each takes an optional `name`, for two modules of one kind:
 - **Ctrl-C asks first.** While a deploy or publish runs from this machine, Ctrl-C does not reach the
   command: shiplane asks `Stop the release? … Type stop to stop:`. Only `stop` ends it, cutting the
   command off and marking its deployment failed; anything else, or another Ctrl-C, says
-  `Still shipping.` and the command goes on. These commands read no keyboard input, so one that
-  asks, such as npm for a one-time code, fails with its own error instead. With no terminal (CI, a
-  pipe) or on SIGTERM, it stops at once. A run killed outright leaves its deployment in progress;
-  the next ship marks it failed after an hour.
+  `Still shipping.` and the command goes on. These commands read no keyboard input, so one that asks
+  fails with its own error instead. With no terminal (CI, a pipe) or on SIGTERM, it stops at once.
+- **A one-time code hands off to CI.** When npm stops a publish here with `EOTP` (your account wants
+  a one-time code), nothing was published. A test release asks
+  `Publish from GitHub Actions instead?` (yes by default; `--yes` takes it) and starts the ship
+  workflow, which signs in without a code. Answered no, without a terminal, or on a release, it
+  names `--via ci`; when CI cannot publish, it names `NPM_CONFIG_OTP=<code>` instead. A run killed
+  outright leaves its deployment in progress; the next ship marks it failed after an hour.
 - **A forced version says why.** Any version but the computed one takes a line for the release
   notes, and a version versioning cannot land on stops the run before anything is written.
 

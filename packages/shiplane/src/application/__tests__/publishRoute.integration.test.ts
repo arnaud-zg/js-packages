@@ -107,6 +107,73 @@ describe("Feature: choosing where a test release publishes from", () => {
   });
 });
 
+describe("Feature: a test release npm wants a one-time code for", () => {
+  const EOTP = { status: 1, stderr: "npm error code EOTP" };
+  const HAND_OFF = "Publish from Fake CI instead?";
+
+  it("given this machine picked, when npm wants a code, then a yes publishes from CI instead", async () => {
+    const { context, prompter, ci, shell } = world();
+    shell.seed("echo publish", EOTP);
+    prompter.answer("local", true);
+
+    expect(await branchRelease(context, beta)).toBe(true);
+
+    expect(prompter.asked).toEqual([ASK, HAND_OFF]);
+    expect(ci.received).toEqual([
+      {
+        type: "dispatch",
+        workflow: "ship.yml",
+        ref: BRANCH,
+        inputs: { units: "lib", environment: "beta" },
+      },
+    ]);
+  });
+
+  it("given a no to CI, when npm wants a code, then it fails and names the command that needs none", async () => {
+    const { context, prompter, ci, shell, output } = world();
+    shell.seed("echo publish", EOTP);
+    prompter.answer("local", false);
+
+    expect(await branchRelease(context, beta)).toBe(false);
+
+    expect(ci.received).toEqual([]);
+    expect(output.text).toContain("echo wants a one-time code, so nothing was published");
+    expect(output.text).toContain("shiplane test-release beta --via ci");
+  });
+
+  it("given nobody to ask, when npm wants a code, then it fails without asking", async () => {
+    const { context, prompter, ci, shell, output } = world({ interactive: false });
+    shell.seed("echo publish", EOTP);
+
+    expect(await branchRelease(context, beta)).toBe(false);
+
+    expect(prompter.asked).toEqual([]);
+    expect(ci.received).toEqual([]);
+    expect(output.text).toContain("shiplane test-release beta --via ci");
+  });
+
+  it("given CI cannot publish, when npm wants a code, then it says how to give npm one", async () => {
+    const { context, ci, shell, output } = world({ interactive: false, offers: "preview" });
+    shell.seed("echo publish", EOTP);
+
+    expect(await branchRelease(context, beta)).toBe(false);
+
+    expect(ci.received).toEqual([]);
+    expect(output.text).toContain("NPM_CONFIG_OTP=<code> shiplane test-release beta");
+  });
+
+  it("given another failure, when the publish fails, then CI is not offered", async () => {
+    const { context, prompter, ci, shell } = world();
+    shell.seed("echo publish", { status: 1, stderr: "npm error code E403" });
+    prompter.answer("local");
+
+    expect(await branchRelease(context, beta)).toBe(false);
+
+    expect(prompter.asked).toEqual([ASK]);
+    expect(ci.received).toEqual([]);
+  });
+});
+
 describe("Feature: naming the packages a test release publishes", () => {
   const two = () =>
     branchWorld({

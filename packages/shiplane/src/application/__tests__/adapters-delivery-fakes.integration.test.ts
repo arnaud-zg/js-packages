@@ -179,7 +179,13 @@ describe("rehearsing a delivery in memory while a custom adapter is written", ()
       jobs: [
         {
           label: "publish @acme/app@1.1.0 under next (fake)",
-          local: [{ command: "echo", args: ["publish", "@acme/app", "1.1.0"] }],
+          local: [
+            {
+              command: "echo",
+              args: ["publish", "@acme/app", "1.1.0"],
+              asksForCode: "EOTP",
+            },
+          ],
           needsBuild: true,
         },
       ],
