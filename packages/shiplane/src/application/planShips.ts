@@ -62,7 +62,10 @@ export const planShips = async (context: ReleaseContext, environment: Environmen
         );
       if (job.ci) {
         const pipeline = services.ciPipeline;
-        const inputs = { units: unit.name, environment };
+        const inputs = {
+          units: unit.name,
+          environment: recordedEnvironment(module.provider, environment),
+        };
         output.line(`    ${paint("dim", ciLabel(pipeline))}`);
         output.line(
           `      ${pipeline.dispatchLine?.(pipeline.shipWorkflow, job.ci.ref, inputs) ?? `dispatch ${pipeline.shipWorkflow} on ${job.ci.ref} with units=${unit.name}, environment=${environment}`}`,

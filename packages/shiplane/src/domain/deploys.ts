@@ -20,6 +20,12 @@ export const abandonedBefore = (now: Date) => new Date(now.getTime() - ABANDONED
 export const recordedEnvironment = (provider: string, environment: Environment) =>
   `${provider}/${environment}`;
 
+/** Each provider's own name for each environment, provider by provider. */
+export const providerEnvironments = (providers: readonly string[], path: readonly Environment[]) =>
+  providers.flatMap((provider) =>
+    path.map((environment) => recordedEnvironment(provider, environment)),
+  );
+
 /** Every name a provider's deploys to an environment were recorded under: its own, then the plain one. */
 export const recordedNames = (provider: string, environment: Environment): Environment[] => [
   recordedEnvironment(provider, environment),

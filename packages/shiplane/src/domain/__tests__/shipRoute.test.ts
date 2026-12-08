@@ -60,30 +60,42 @@ describe("the ship workflow's runs", () => {
   it("given two tags on one commit, when grouped, then one run ships both from the first tag", () => {
     expect(
       shipRuns([
-        { unit: "api", ref: "api@1.0.0", commit: "abc" },
-        { unit: "web", ref: "web@2.0.0", commit: "abc" },
+        { unit: "api", ref: "api@1.0.0", commit: "abc", provider: "some-host" },
+        { unit: "web", ref: "web@2.0.0", commit: "abc", provider: "some-host" },
       ]),
-    ).toEqual([{ ref: "api@1.0.0", units: ["api", "web"] }]);
+    ).toEqual([{ ref: "api@1.0.0", units: ["api", "web"], provider: "some-host" }]);
   });
 
   it("given tags on two commits, when grouped, then each commit gets its own run", () => {
     expect(
       shipRuns([
-        { unit: "api", ref: "api@1.0.0", commit: "abc" },
-        { unit: "web", ref: "web@2.0.0", commit: "def" },
+        { unit: "api", ref: "api@1.0.0", commit: "abc", provider: "some-host" },
+        { unit: "web", ref: "web@2.0.0", commit: "def", provider: "some-host" },
       ]),
     ).toEqual([
-      { ref: "api@1.0.0", units: ["api"] },
-      { ref: "web@2.0.0", units: ["web"] },
+      { ref: "api@1.0.0", units: ["api"], provider: "some-host" },
+      { ref: "web@2.0.0", units: ["web"], provider: "some-host" },
     ]);
   });
 
   it("given a unit with two jobs on main, when grouped, then main runs once and names it once", () => {
     expect(
       shipRuns([
-        { unit: "app", ref: "main", commit: null },
-        { unit: "app", ref: "main", commit: null },
+        { unit: "app", ref: "main", commit: null, provider: "some-host" },
+        { unit: "app", ref: "main", commit: null, provider: "some-host" },
       ]),
-    ).toEqual([{ ref: "main", units: ["app"] }]);
+    ).toEqual([{ ref: "main", units: ["app"], provider: "some-host" }]);
+  });
+
+  it("given two tags on one commit with two platforms, when grouped, then each platform gets its own run", () => {
+    expect(
+      shipRuns([
+        { unit: "api", ref: "api@1.0.0", commit: "abc", provider: "some-host" },
+        { unit: "web", ref: "web@2.0.0", commit: "abc", provider: "other-host" },
+      ]),
+    ).toEqual([
+      { ref: "api@1.0.0", units: ["api"], provider: "some-host" },
+      { ref: "web@2.0.0", units: ["web"], provider: "other-host" },
+    ]);
   });
 });

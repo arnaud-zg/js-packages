@@ -340,10 +340,12 @@ With packages, a name that is no environment publishes them: `latest` the releas
 as `shiplane test-release <name> <units>`. The caller lists the names as choices and allows
 `contents: write` and `id-token: write`. `ref` is then ignored: the run publishes the ref it is on,
 so the environment's branch rule holds. `dry-run: true` shows what would ship and records no
-deployment. The job names the environment, with `deployment: false`, so `doctor --ci` reads the
-secrets kept there and its branch rules apply, while shiplane alone records each deploy, under
-`<provider>/<environment>`. GitHub fails such a job when the environment has custom deployment
-protection rules; required reviewers and branch rules still apply. A `ship.yml` written before, with
+deployment. Apps ship one run per platform, in `<provider>/<environment>` (`fly/production`): the
+job names that environment, with `deployment: false`, so `doctor --ci` checks only that platform's
+units and secrets, its branch rules apply, and shiplane alone records each deploy, under the same
+name. A plain environment (`production`) still ships every app, for a `ship.yml` written before.
+GitHub fails such a job when the environment has custom deployment protection rules; required
+reviewers and branch rules still apply. A `ship.yml` written before, with
 `deployment: ${{ !inputs.dry-run }}`, also lets GitHub record each run under the plain environment
 name: set `deployment: false` there to keep one record per ship.
 
@@ -363,7 +365,7 @@ when that provenance comes from `arnaud-zg/js-packages`. Otherwise:
 
 A tag holds the `ship.yml` of the day it was cut. So that a ship, or its retry, runs today's
 workflow, `shiplane ship --via ci` starts the run on the default branch and passes the tag as `ref`:
-`gh workflow run ship.yml --ref main -f units=api -f environment=preview -f ref=api@1.2.0`. It
+`gh workflow run ship.yml --ref main -f units=api -f environment=fly/preview -f ref=api@1.2.0`. It
 checks out `ref`, so what deploys is the tag's code, never main's.
 
 Its `environment` input lists where the repository ships: apps' environments, then packages'

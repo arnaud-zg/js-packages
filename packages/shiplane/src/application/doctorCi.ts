@@ -6,6 +6,7 @@ import type { Release } from "./config/loadRelease";
 import type { SetupContext } from "./setupContext";
 import { RELEASE_CHANNEL } from "../domain/environment";
 import { channelProblem } from "../domain/testChannel";
+import { onPlatform, platformEnvironments } from "./platformEnvironments";
 import { checkStatus, requirementsOf, signInsOf } from "./requirements";
 import { paint } from "./say";
 import { commandLine, flowOf } from "./targets";
@@ -117,18 +118,21 @@ export const doctorCi = async (
     .filter((unit) => isPackage(release, unit.module))
     .map(({ name }) => name);
   const { path } = flowOf({ release });
+  const platform = onPlatform(release, channel);
   // Anything but an environment publishes packages: live, or a test release's channel.
   const publishes =
     packages.length > 0 &&
     (channel === RELEASE_CHANNEL || (!path.includes(channel) && channelProblem(channel) === null));
   const named = unitsSchema(known).safeParse(
-    units.length > 0 ? units : publishes ? packages : known,
+    units.length > 0 ? units : publishes ? packages : (platform?.units ?? known),
   );
   if (!named.success) return stop(problemOf(named.error));
   const apps = publishes ? named.data.filter((name) => !packages.includes(name)) : [];
   if (apps.length > 0) return stop(`${channel} publishes packages only: not ${apps.join(", ")}`);
   passed("units", named.data.join(", "));
-  const environment = environmentSchema(path).safeParse(channel);
+  const environment = environmentSchema([...path, ...platformEnvironments(release)]).safeParse(
+    channel,
+  );
   if (!publishes && !environment.success) return stop(problemOf(environment.error));
   passed("environment", channel);
   const picked = new Set(named.data);

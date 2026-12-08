@@ -23,6 +23,7 @@ import { buildingIfNeeded } from "./buildIfNeeded";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
 import { runFollowUps } from "./followUps";
 import { mapLimit } from "./mapLimit";
+import { onPlatform } from "./platformEnvironments";
 import { publishRoute } from "./publishRoute";
 import { pullRequestFirst } from "./pullRequestFirst";
 import { deployedOn, recordedPath } from "./readScope";
@@ -323,15 +324,24 @@ const shipmentOf =
 
 /** Each job the workflow ships, in order, with the commit its ref tags: the default branch moves, so it has none. */
 const workflowJobs = async ({ services }: ReleaseContext, entries: readonly Ready[]) => {
-  const refs = entries.flatMap(({ unit, jobs, input }) =>
+  const refs = entries.flatMap(({ unit, jobs, input, module }) =>
     jobs.flatMap(({ ci }) =>
-      ci ? [{ unit: unit.name, ref: ci.ref, moves: ci.ref === input.defaultBranch }] : [],
+      ci
+        ? [
+            {
+              unit: unit.name,
+              ref: ci.ref,
+              moves: ci.ref === input.defaultBranch,
+              provider: module.provider,
+            },
+          ]
+        : [],
     ),
   );
   const jobs: WorkflowJob[] = [];
-  for (const { unit, ref, moves } of refs) {
+  for (const { unit, ref, moves, provider } of refs) {
     const commit = moves ? null : await services.sourceControl.tagCommit(ref);
-    jobs.push({ unit, ref, commit });
+    jobs.push({ unit, ref, commit, provider });
   }
   return jobs;
 };
@@ -520,6 +530,12 @@ export const shipTo = async (
     built?: ReadonlySet<string>;
   },
 ): Promise<boolean> => {
+  // A run in one platform's environment ships that platform's apps, to the environment it names.
+  const platform = onPlatform(context.release, environment);
+  if (platform) {
+    const units = platform.units.filter((name) => scope === undefined || scope.has(name));
+    return shipTo(context, platform.environment, { scope: new Set(units), via, envChecked, built });
+  }
   const { output, prompter, options, services } = context;
   if (!(await mayStart(context, environment))) return false;
   await closeAbandoned(context);

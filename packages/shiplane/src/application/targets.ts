@@ -331,15 +331,15 @@ export const runHere = async (context: ReleaseContext, job: Job, record: DeployR
   await finish("success");
 };
 
-/** Dispatches the ship workflow on a ref for its units and returns at once: the runner ships them. */
+/** Dispatches the ship workflow on a ref for its units, in their platform's environment, and returns at once. */
 export const dispatchShip = async (
   { services }: ReleaseContext,
-  { ref, units }: { ref: string; units: readonly string[] },
+  { ref, units, provider }: { ref: string; units: readonly string[]; provider: string },
   environment: Environment,
 ) =>
   services.ciPipeline.dispatch(services.ciPipeline.shipWorkflow, ref, {
     units: units.join(" "),
-    environment,
+    environment: recordedEnvironment(provider, environment),
   });
 
 /** Which changed files can reach what a unit ships. */

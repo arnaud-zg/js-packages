@@ -410,17 +410,21 @@ describe("Feature: aiming an app at an environment", () => {
     expect(versionFiles(context)).toEqual(new Set(["apps/api/app.json"]));
   });
 
-  it("given apps to ship through CI, when the release dispatches them on a ref, then the ship workflow runs once with every app and the environment", async () => {
+  it("given apps of one platform to ship through CI, when the release dispatches them on a ref, then the ship workflow runs once with every app, in the platform's environment", async () => {
     const { context, ci } = world();
 
-    await dispatchShip(context, { ref: "main", units: ["api", "web"] }, "production");
+    await dispatchShip(
+      context,
+      { ref: "main", units: ["api", "web"], provider: "some-host" },
+      "production",
+    );
 
     expect(ci.received).toEqual([
       {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "main",
-        inputs: { units: "api web", environment: "production" },
+        inputs: { units: "api web", environment: "some-host/production" },
       },
     ]);
   });
