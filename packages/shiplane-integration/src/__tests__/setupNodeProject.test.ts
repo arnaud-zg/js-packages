@@ -21,7 +21,12 @@ const action = read<{
   runs: { using: string; steps: Step[] };
 }>("actions/setup-node-project/action.yml");
 
-const ship = read<typeof action>("actions/ship/action.yml");
+const ship = parse(
+  readFileSync(
+    new URL("../../../shiplane/.github/actions/ship/action.yml", import.meta.url),
+    "utf8",
+  ),
+) as typeof action;
 
 const FIRST = "Detect the package manager and Node version";
 const LAST = "Install";

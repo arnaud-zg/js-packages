@@ -1,9 +1,9 @@
-# .github/actions/ship/action.yml
+# packages/shiplane/.github/actions/ship/action.yml
 #
 # Ships a release with shiplane, in one step of your own job, after its checkout. The job names the
 # GitHub Environment and the permissions; `shiplane setup` writes the workflow:
 #
-#   - uses: arnaud-zg/js-packages/.github/actions/ship@<sha> # shiplane@x.y.z
+#   - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<sha> # shiplane@x.y.z
 #     with: { units: "${{ inputs.units }}", environment: "${{ inputs.environment }}" }
 #
 # It sets the project up like setup-node-project, then runs `shiplane doctor --ci` (fails before

@@ -75,7 +75,7 @@ const secretsOf = (caller: Caller) =>
 const byName = (names: readonly string[]) =>
   Object.fromEntries(names.map((name) => [name, `\${{ secrets.${name} }}`]));
 
-const ACTION = new URL("../../../../.github/actions/ship/action.yml", import.meta.url);
+const ACTION = new URL("../../../shiplane/.github/actions/ship/action.yml", import.meta.url);
 const action = parse(readFileSync(ACTION, "utf8")) as {
   inputs: Record<string, unknown>;
   runs: { using: string; steps: (Step & { run?: string; shell?: string })[] };
