@@ -1,6 +1,6 @@
 # 🚢 shiplane
 
-[![shiplane maturity](https://raw.githubusercontent.com/arnaud-zg/js-packages/maturity/shiplane.svg)](https://github.com/arnaud-zg/js-packages/blob/maturity/README.md)
+[![shiplane maturity](https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/shiplane.svg)](https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md)
 
 Releasing a monorepo by hand means remembering what changed, in which order to ship it, and what
 each environment runs. shiplane does it in one command, for your API, your site, your mobile app and

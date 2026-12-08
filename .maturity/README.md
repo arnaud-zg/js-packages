@@ -1,0 +1,82 @@
+# 🏆 Maturity leaderboard
+
+Played on 2026-12-08 by `pnpm maturity`. Edit `maturity.config.ts`, not this file.
+
+🥚 Egg → 🐣 Hatchling (release 1.0.0) → 🦅 Ready to fly (open the move-out issue)
+
+| Subject | Level | XP | Next quest |
+| ------- | ----- | -- | ---------- |
+| expo-native-guard | 🥚 Egg | ▰▰▱ 2/3 | Well explained: your call: list it in maturity.config.ts |
+| agent-context-budget | 🥚 Egg | ▰▱▱ 1/3 | Calm API: out for 3 months on 2027-01-31 |
+| expo-pnpm-catalog | 🥚 Egg | ▰▱▱ 1/3 | Calm API: 1 more release (2 in 3 months) |
+| maturity-score | 🥚 Egg | ▰▱▱ 1/3 | Calm API: first release |
+| shiplane | 🥚 Egg | ▰▱▱ 1/3 | Calm API: out for 3 months on 2027-02-01 |
+| vite-workspace-resolver | 🥚 Egg | ▰▱▱ 1/3 | Calm API: out for 3 months on 2027-01-30 |
+
+## Quests
+
+<details><summary>expo-native-guard</summary>
+
+- ✅ 🐣 **Calm API**: 4 releases in 3 months, none breaking
+- ✅ 🐣 **Bug free**: no serious bug in 3 months
+- ⬜ 🐣 **Well explained**: your call: list it in maturity.config.ts
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.2.0)
+- ⬜ 🦅 **Popular**: 542 · 98 · 1,914 a month, needs 5,000 each
+- ⬜ 🦅 **Has friends**: 0 of 5 outside people
+
+</details>
+
+<details><summary>agent-context-budget</summary>
+
+- ⬜ 🐣 **Calm API**: out for 3 months on 2027-01-31
+- ✅ 🐣 **Bug free**: no serious bug in 3 months
+- ⬜ 🐣 **Well explained**: your call: list it in maturity.config.ts
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.1.3)
+- ⬜ 🦅 **Popular**: 0 · 291 · 1,477 a month, needs 5,000 each
+- ⬜ 🦅 **Has friends**: 0 of 5 outside people
+
+</details>
+
+<details><summary>expo-pnpm-catalog</summary>
+
+- ⬜ 🐣 **Calm API**: 1 more release (2 in 3 months)
+- ✅ 🐣 **Bug free**: no serious bug in 3 months
+- ⬜ 🐣 **Well explained**: your call: list it in maturity.config.ts
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.1.3)
+- ⬜ 🦅 **Popular**: 542 · 87 · 1,198 a month, needs 5,000 each
+- ⬜ 🦅 **Has friends**: 0 of 5 outside people
+
+</details>
+
+<details><summary>maturity-score</summary>
+
+- ⬜ 🐣 **Calm API**: first release
+- ✅ 🐣 **Bug free**: no serious bug in 3 months
+- ⬜ 🐣 **Well explained**: your call: list it in maturity.config.ts
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.0.0)
+- ⬜ 🦅 **Popular**: 0 · 0 · 254 a month, needs 5,000 each
+- ⬜ 🦅 **Has friends**: 0 of 5 outside people
+
+</details>
+
+<details><summary>shiplane</summary>
+
+- ⬜ 🐣 **Calm API**: out for 3 months on 2027-02-01
+- ✅ 🐣 **Bug free**: no serious bug in 3 months
+- ⬜ 🐣 **Well explained**: your call: list it in maturity.config.ts
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.5.2)
+- ⬜ 🦅 **Popular**: 0 · 281 · 8,698 a month, needs 5,000 each
+- ⬜ 🦅 **Has friends**: 0 of 5 outside people
+
+</details>
+
+<details><summary>vite-workspace-resolver</summary>
+
+- ⬜ 🐣 **Calm API**: out for 3 months on 2027-01-30
+- ✅ 🐣 **Bug free**: no serious bug in 3 months
+- ⬜ 🐣 **Well explained**: your call: list it in maturity.config.ts
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.1.2)
+- ⬜ 🦅 **Popular**: 0 · 286 · 1,292 a month, needs 5,000 each
+- ⬜ 🦅 **Has friends**: 0 of 5 outside people
+
+</details>
