@@ -126,7 +126,7 @@ const shipJob = (pin: string, needs: CallerNeeds) => [
   "        with:",
   `          ref: ${checkedOut(needs.apps)}`,
   "          fetch-depth: 0",
-  `      - uses: ${SHIPLANE_REPO}/.github/actions/ship@${pin}`,
+  `      - uses: ${SHIPLANE_REPO}/packages/shiplane/.github/actions/ship@${pin}`,
   "        with:",
   "          units: ${{ inputs.units }}",
   "          environment: ${{ inputs.environment }}",

@@ -367,9 +367,12 @@ record per ship.
 ### `ship.yml`
 
 `shiplane setup` writes `.github/workflows/ship.yml` when it is missing, never over one there: a
-manual run (`units`, `environment`, `ref`) using the `.github/actions/ship` action, pinned to the
-commit of the installed shiplane's tag (`uses: …/actions/ship@<sha> # shiplane@x.y.z`). A test
-version (`x.y.z-<branch>.<short sha>`) has no tag: it pins the commit its short sha names, or says
+manual run (`units`, `environment`, `ref`) using shiplane's ship action, pinned to the commit of the
+installed shiplane's tag:
+`uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<sha> # shiplane@x.y.z`. A
+`ship.yml` pinned at `arnaud-zg/js-packages/.github/actions/ship@<sha>`, as setup wrote before
+shiplane 0.6, still runs that commit; `shiplane doctor` rewrites it to the new path. A test version
+(`x.y.z-<branch>.<short sha>`) has no tag: it pins the commit its short sha names, or says
 `no commit <short sha> for shiplane@x.y.z-…: pin ship.yml by hand` when GitHub does not know it. A
 pre-release with no tag (`x.y.z-nightly.n`, `x.y.z-rc.n`) pins the commit its npm provenance names,
 when that provenance comes from `arnaud-zg/js-packages`. Otherwise:

@@ -109,7 +109,7 @@ jobs:
       deployment: false # shiplane records each deploy; GitHub records none
     steps:
       - uses: actions/checkout@v5 # at the tag, with its history
-      - uses: arnaud-zg/js-packages/.github/actions/ship@<commit> # shiplane@<version>
+      - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<commit> # shiplane@<version>
         with:
           units: ${{ inputs.units }}
           environment: ${{ inputs.environment }}
@@ -132,7 +132,7 @@ permissions:
 jobs:
   ship:
     steps:
-      - uses: arnaud-zg/js-packages/.github/actions/ship@<commit> # shiplane@<version>
+      - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<commit> # shiplane@<version>
         with:
           # units, environment and dry-run as above
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

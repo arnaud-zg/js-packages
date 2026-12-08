@@ -19,7 +19,7 @@ const REPO = {
   "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
 };
 
-/** A ship.yml written by hand around shiplane's workflow, pinned to 0.5.2. */
+/** A ship.yml written by hand around shiplane's workflow, pinned to 0.5.2 at the action's old path. */
 const OWN_PINNED = [
   "# Ours: ships on a manual run.",
   "name: Ship it",
@@ -141,7 +141,7 @@ describe("Feature: doctor checks the workflow a repository ships from", () => {
     expect(files.read(SHIP_YML)).toBe("name: Mine\n");
   });
 
-  it("given ship.yml pinned to an older shiplane, when the person agrees to re-pin, then only its uses line changes", async () => {
+  it("given ship.yml pinned to an older shiplane at the action's old path, when the person agrees to re-pin, then only its uses line changes, to the new path", async () => {
     const { context, output, prompter, files } = given({ files: { [SHIP_YML]: OWN_PINNED } });
     prompter.answer(true);
 
@@ -151,7 +151,10 @@ describe("Feature: doctor checks the workflow a repository ships from", () => {
     expect(prompter.asked).toEqual([`Re-pin ${SHIP_YML} to shiplane@0.6.0?`]);
     expect(prompter.initials[`Re-pin ${SHIP_YML} to shiplane@0.6.0?`]).toBe(true);
     expect(files.read(SHIP_YML)).toBe(
-      OWN_PINNED.replace("@sha-0.5.2 # shiplane@0.5.2", "@sha-0.6.0 # shiplane@0.6.0"),
+      OWN_PINNED.replace(
+        "acme/shiplane/.github/actions/ship@sha-0.5.2 # shiplane@0.5.2",
+        "acme/shiplane/packages/shiplane/.github/actions/ship@sha-0.6.0 # shiplane@0.6.0",
+      ),
     );
     expect(output.lines).toContain(`│  ~ ${SHIP_YML}`);
   });
@@ -355,21 +358,24 @@ describe("Feature: doctor on a release that publishes packages", () => {
     expect(prompter.asked).toEqual([]);
   });
 
-  it("given ship.yml uses the action in its own repository, when doctor runs, then it asks no pin and no replacement", async () => {
-    const { context, output, prompter } = publishing(
-      [
-        "name: Ship",
-        "        options: [snapshot, nightly, alpha, beta, rc, latest]",
-        "      - uses: ./.github/actions/ship",
-        "",
-      ].join("\n"),
-    );
+  it.each(["./.github/actions/ship", "./packages/shiplane/.github/actions/ship"])(
+    "given ship.yml uses the action in its own repository at %s, when doctor runs, then it asks no pin and no replacement",
+    async (local) => {
+      const { context, output, prompter } = publishing(
+        [
+          "name: Ship",
+          "        options: [snapshot, nightly, alpha, beta, rc, latest]",
+          `      - uses: ${local}`,
+          "",
+        ].join("\n"),
+      );
 
-    await doctor(context);
+      await doctor(context);
 
-    expect(output.text).not.toMatch(/ship.yml (pins|does not)/);
-    expect(prompter.asked).toEqual([]);
-  });
+      expect(output.text).not.toMatch(/ship.yml (pins|does not)/);
+      expect(prompter.asked).toEqual([]);
+    },
+  );
 });
 
 describe("Feature: doctor on a ship.yml using the ship action", () => {
