@@ -210,8 +210,13 @@ describe("shipping to an environment, fire and forget", () => {
       },
     ]);
     expect(host.received).toEqual([
-      { type: "record", ref: "api@0.0.3", environment: "fly/preview" },
-      { type: "record", ref: "admin@0.1.3", environment: "cloudflare-pages/preview" },
+      { type: "record", ref: "api@0.0.3", environment: "preview", description: "fly" },
+      {
+        type: "record",
+        ref: "admin@0.1.3",
+        environment: "preview",
+        description: "cloudflare-pages",
+      },
     ]);
   });
 
@@ -224,7 +229,7 @@ describe("shipping to an environment, fire and forget", () => {
 
     expect(shell.calls.map(({ command }) => command)).toEqual(["flyctl"]);
     expect(host.received).toEqual([
-      { type: "record-failure", ref: "api@0.0.3", environment: "fly/preview" },
+      { type: "record-failure", ref: "api@0.0.3", environment: "preview", description: "fly" },
     ]);
   });
 
@@ -358,7 +363,12 @@ describe("shipping to an environment, fire and forget", () => {
       },
     ]);
     expect(host.received).toEqual([
-      { type: "record", ref: "admin@0.1.3", environment: "cloudflare-pages/preview" },
+      {
+        type: "record",
+        ref: "admin@0.1.3",
+        environment: "preview",
+        description: "cloudflare-pages",
+      },
     ]);
     expect(shell.calls.map(({ command }) => command)).toEqual(["pnpm", "npx"]);
     expect(prompter.asked).toContain(
@@ -400,7 +410,12 @@ describe("shipping to an environment, fire and forget", () => {
       },
     ]);
     expect(host.received).toEqual([
-      { type: "record", ref: "admin@0.1.3", environment: "cloudflare-pages/preview" },
+      {
+        type: "record",
+        ref: "admin@0.1.3",
+        environment: "preview",
+        description: "cloudflare-pages",
+      },
     ]);
     expect(output.text).toContain("admin@0.1.3  predates ship.yml: ships from this machine");
   });
@@ -543,7 +558,7 @@ describe("declining preview", () => {
 
     expect(prompter.asked).toContain('Type "production" to start:');
     expect(host.received).toEqual([
-      { type: "record", ref: "api@0.0.3", environment: "fly/production" },
+      { type: "record", ref: "api@0.0.3", environment: "production", description: "fly" },
     ]);
   });
 

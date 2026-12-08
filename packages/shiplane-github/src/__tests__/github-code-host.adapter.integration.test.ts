@@ -411,6 +411,7 @@ describe("knowing what GitHub Deployments already shipped", () => {
     const id = await hostOn(gh).startDeployment({
       ref: "api@1.0.0",
       environment: "production",
+      description: "fly",
       logUrl: "https://github.com/acme/repo/actions/runs/9",
     });
 
@@ -421,6 +422,7 @@ describe("knowing what GitHub Deployments already shipped", () => {
         input: JSON.stringify({
           ref: "api@1.0.0",
           environment: "production",
+          description: "fly",
           task: "shiplane",
           auto_merge: false,
           required_contexts: [],

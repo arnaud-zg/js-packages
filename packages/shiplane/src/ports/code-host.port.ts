@@ -48,12 +48,13 @@ export interface CodeHostPort {
   /** Every deploy recorded for a tag, by a workflow or by this machine. */
   deployments: (environments: readonly Environment[]) => Promise<Deploy[]>;
   /**
-   * Opens a deploy record of `ref` on an environment, in progress, and returns its id. `logUrl` links
-   * the run doing it, when one does.
+   * Opens a deploy record of `ref` on an environment, in progress, and returns its id. `description`
+   * names what shipped it; `logUrl` links the run doing it, when one does.
    */
   startDeployment: (deploy: {
     ref: string;
     environment: Environment;
+    description?: string;
     logUrl?: string;
   }) => Promise<string>;
   /**

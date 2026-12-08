@@ -46,6 +46,7 @@ export type HostEvent =
       type: "record" | "record-failure";
       ref: string;
       environment: Environment;
+      description?: string;
       logUrl?: string;
     }
   | { type: "comment"; issue: string; body: string }
@@ -191,14 +192,25 @@ export class CodeHostFake implements CodeHostPort {
   }
 
   /** Each deploy record opened, by id: in progress until it is finished. */
-  private readonly open = new Map<string, { ref: string; environment: Environment; at: Deploy }>();
+  private readonly open = new Map<
+    string,
+    { ref: string; environment: Environment; description?: string; at: Deploy }
+  >();
 
-  startDeployment = ({ ref, environment }: { ref: string; environment: Environment }) => {
+  startDeployment = ({
+    ref,
+    environment,
+    description,
+  }: {
+    ref: string;
+    environment: Environment;
+    description?: string;
+  }) => {
     if (this.recordError) return Promise.reject(this.recordError);
     const at: Deploy = { title: `Deploy ${ref} to ${environment}`, state: "running" };
     this.state.deployments.push(at);
     const id = `deploy-${this.open.size + 1}`;
-    this.open.set(id, { ref, environment, at });
+    this.open.set(id, { ref, environment, description, at });
     return Promise.resolve(id);
   };
 
@@ -220,7 +232,7 @@ export class CodeHostFake implements CodeHostPort {
     return Promise.resolve(closed);
   };
 
-  /** A success is received as `record`, a failure as `record-failure`; `logUrl` only when given. */
+  /** A success is received as `record`, a failure as `record-failure`; `description`, `logUrl` when given. */
   finishDeployment = ({
     id,
     outcome,
@@ -232,12 +244,13 @@ export class CodeHostFake implements CodeHostPort {
   }) => {
     const opened = this.open.get(id);
     if (!opened) return Promise.reject(new Error(`no deploy record ${id}`));
-    const { ref, environment, at } = opened;
+    const { ref, environment, description, at } = opened;
     at.state = outcome === "success" ? "done" : "none";
     this.received.push({
       type: outcome === "success" ? "record" : "record-failure",
       ref,
       environment,
+      ...(description ? { description } : {}),
       ...(logUrl ? { logUrl } : {}),
     });
     return Promise.resolve();
