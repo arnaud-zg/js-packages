@@ -133,6 +133,9 @@ importers:
       '@maturity-score/changesets':
         specifier: workspace:*
         version: link:packages/maturity-score-changesets
+      '@maturity-score/github':
+        specifier: workspace:*
+        version: link:packages/maturity-score-github
       '@maturity-score/npm':
         specifier: workspace:*
         version: link:packages/maturity-score-npm

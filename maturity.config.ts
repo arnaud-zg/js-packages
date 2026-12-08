@@ -1,6 +1,7 @@
 // How this repository scores its own packages, with maturity-score itself: `pnpm maturity`.
 // The levels and quests are explained in docs/contributing/reference.md#the-maturity-game.
 import { changelog } from "@maturity-score/changesets";
+import { githubIssues, outsidePeople } from "@maturity-score/github";
 import { npmDownloads } from "@maturity-score/npm";
 import {
   badgeSvg,
@@ -29,6 +30,8 @@ export default defineGame({
       quests: {
         // Out for 3 months, 3 releases or more in the last 3, none starting `Breaking:`.
         "Calm API": changelog({ outFor: 3, months: 3, minReleases: 3 }),
+        // No issue labelled bug and priority: high open, and none opened in 3 months.
+        "Bug free": githubIssues({ labels: ["bug", "priority: high"], months: 3 }),
         // The READMEs the maintainer vouches for: every export documented, the first example works.
         "Well explained": listed([]),
       },
@@ -41,6 +44,8 @@ export default defineGame({
         "Grown up": version({ atLeast: "1.0.0" }),
         // A family's lead package only: plugins never reach the core's numbers.
         Popular: npmDownloads({ perMonth: 5000, months: 3 }),
+        // Issue authors and commit authors, never the owner or a bot.
+        "Has friends": outsidePeople({ min: 5 }),
       },
     },
   ],
