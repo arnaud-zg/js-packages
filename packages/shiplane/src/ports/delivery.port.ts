@@ -5,7 +5,7 @@ import type { ReleaseUnit } from "../domain/unit";
 import type { Adapter } from "./adapter.port";
 import type { CiPipelinePort } from "./ci-pipeline.port";
 import type { CodeHostPort } from "./code-host.port";
-import type { Shell } from "./shell.port";
+import type { FailureHint, Shell } from "./shell.port";
 import type { SourceControlPort } from "./source-control.port";
 import type { Choice } from "./terminal.port";
 import type { ToolSource } from "./tool-releases.port";
@@ -34,10 +34,8 @@ export interface Command {
 }
 
 /** What a failure means when the command printed `says`, and what to run about it. */
-export interface Explanation {
+export interface Explanation extends FailureHint {
   says: string;
-  why: string;
-  run?: string;
 }
 
 /** What shipping one tag to one environment takes. Built, never run, by an adapter. */
@@ -51,11 +49,6 @@ export interface Job {
   before?: Command[];
   /** The commands this machine runs, in order. */
   local: Command[];
-  /**
-   * Run once `local` is through, tried again a few times: a failure is said, never fails the run,
-   * such as removing a tag the registry does not show yet.
-   */
-  after?: Command[];
   /** The ref the CI pipeline's ship workflow runs these commands from; absent when only here can. */
   ci?: { ref: string };
   /**

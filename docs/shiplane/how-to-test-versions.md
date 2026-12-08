@@ -66,7 +66,7 @@ run:
     npm owner ls @acme/kit
   On npm: @acme/core
   Not published: @acme/kit
-  Then: run it again; on the same commit, what npm already has is skipped:
+  Then: run it again; on the same commit, what already went out is skipped:
     shiplane test-release snapshot
 ```
 

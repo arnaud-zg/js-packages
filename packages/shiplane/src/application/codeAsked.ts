@@ -9,9 +9,3 @@ export class CodeAsked extends Error {
     this.name = "CodeAsked";
   }
 }
-
-/** What to run instead: the same command with a fresh code, which lasts about 30 seconds. */
-export const withCode = (command: string) => [
-  "Run it again with a fresh code from your authenticator app (it lasts about 30 seconds):",
-  `${command} --otp <code>`,
-];

@@ -33,7 +33,7 @@ process.once("exit", () => interruptShielded("SIGTERM"));
 
 const stdioOf = (options: RunOptions, shield: boolean): StdioOptions => {
   const stdout = options.quiet ? "pipe" : "inherit";
-  const stderr = options.errors || options.quiet ? "pipe" : "inherit";
+  const stderr = options.heard || options.quiet ? "pipe" : "inherit";
   if (options.input !== undefined) return ["pipe", stdout, stderr];
   // A process group the terminal does not foreground is stopped when it reads the keyboard.
   return [shield ? "ignore" : "inherit", stdout, stderr];
@@ -70,10 +70,10 @@ export const systemShell: Shell = {
         if (shield) shielded.add(child);
         if (options.input !== undefined) child.stdin?.end(options.input);
         // Shown as it comes, unless quiet, and read for what it says.
-        child.stdout?.on("data", (chunk: Buffer) => options.errors?.(chunk.toString()));
+        child.stdout?.on("data", (chunk: Buffer) => options.heard?.(chunk.toString()));
         child.stderr?.on("data", (chunk: Buffer) => {
           if (!options.quiet) process.stderr.write(chunk);
-          options.errors?.(chunk.toString());
+          options.heard?.(chunk.toString());
         });
         child.on("error", () => {
           shielded.delete(child);

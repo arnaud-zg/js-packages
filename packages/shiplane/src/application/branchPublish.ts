@@ -147,7 +147,7 @@ const versionStep = ({ files }: ReleaseContext, publish: readonly Candidate[]): 
 /**
  * One package as the branch release publishes it: its name on the registry, then its steps by
  * phase. Every package's `prepare` runs before any `publish`, so the writes that need a one-time
- * code go back to back; `tidy` and `cleanup` run once all are through.
+ * code go back to back; `cleanup` runs once all are through.
  */
 interface Publishing {
   published: BranchPublished;
@@ -155,7 +155,6 @@ interface Publishing {
   contents: () => Promise<PublishedContents | null>;
   prepare: Step[];
   publish: Step[];
-  tidy: Step[];
   cleanup: Step[];
 }
 
@@ -218,10 +217,7 @@ const publishingOf = (
           before?.length ? [phase(`pack ${tagged}`, { label: tagged, local: before })] : [],
         ),
       ],
-      publish: jobs.map((job) => phase(job.label, { ...job, before: [], after: [], cleanup: [] })),
-      tidy: jobs.flatMap(({ label, after }) =>
-        after?.length ? [phase(`tidy ${tagged}`, { label, local: [], after })] : [],
-      ),
+      publish: jobs.map((job) => phase(job.label, { ...job, before: [], cleanup: [] })),
       cleanup: jobs.flatMap(({ cleanup }) =>
         cleanup?.length ? [phase(`clean ${tagged}`, { label: tagged, local: [], cleanup })] : [],
       ),
@@ -289,7 +285,7 @@ const together = (label: string, steps: readonly Step[]): Step => {
 
 /**
  * Writes the branch versions of every package, prepares them all (build, pack), publishes them back
- * to back, tidies, then always cleans up and puts every package.json back as it was: nothing is
+ * to back, then always cleans up and puts every package.json back as it was: nothing is
  * committed, tagged or versioned. Shown as two lines, build then publish. False when a step failed.
  */
 const publishAll = async (
@@ -321,11 +317,10 @@ const publishAll = async (
       versionStep(context, plan.publish),
       ...each(({ prepare }) => prepare, false),
     ]),
-    together(`publish ${count}`, [
-      ...each(({ publish }) => publish, true),
-      // A tag left behind fails nothing: tidying only says so.
-      ...publishing.flatMap(({ tidy }) => tidy),
-    ]),
+    together(
+      `publish ${count}`,
+      each(({ publish }) => publish, true),
+    ),
   ];
   try {
     const done = await runSteps(context, steps, failed);

@@ -198,14 +198,13 @@ describe("Feature: one one-time code for a whole test release", () => {
       jobs(input).map((job) => ({
         ...job,
         before: [{ command: "echo", args: ["pack", input.unit.packageName] }],
-        after: [{ command: "echo", args: ["untag", input.unit.packageName] }],
         local: job.local.map((step) => ({ ...step, alreadyDone: "cannot publish over" })),
       }));
     const lines = () => made.shell.calls.map(({ args }) => args.slice(0, 2).join(" "));
     return { ...made, lines };
   };
 
-  it("given two packages, when they publish, then both are packed before either publishes, and tidied last", async () => {
+  it("given two packages, when they publish, then both are packed before either publishes", async () => {
     const { context, lines } = phased();
 
     expect(await branchRelease(context, beta)).toBe(true);
@@ -215,8 +214,6 @@ describe("Feature: one one-time code for a whole test release", () => {
       "pack @acme/ui-kit",
       "publish @acme/lib",
       "publish @acme/ui-kit",
-      "untag @acme/lib",
-      "untag @acme/ui-kit",
     ]);
   });
 
@@ -228,16 +225,6 @@ describe("Feature: one one-time code for a whole test release", () => {
     });
 
     expect(await branchRelease(context, beta)).toBe(true);
-  });
-
-  it("given a tag npm cannot remove yet, when it is tidied, then it is tried again and the release still succeeds", async () => {
-    const { context, shell, output } = phased();
-    shell.seed("echo untag @acme/lib", { status: 1 });
-
-    expect(await branchRelease(context, beta)).toBe(true);
-
-    expect(shell.calls.filter(({ args }) => args.join(" ") === "untag @acme/lib")).toHaveLength(3);
-    expect(output.text).toContain("left as it is: echo untag @acme/lib");
   });
 });
 

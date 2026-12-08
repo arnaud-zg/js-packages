@@ -114,7 +114,7 @@ describe("publishing a test version of a feature branch", () => {
       "    npm owner ls @acme/lib",
       "  On npm: nothing yet",
       "  Not published: @acme/lib",
-      "  Then: run it again; on the same commit, what npm already has is skipped:",
+      "  Then: run it again; on the same commit, what already went out is skipped:",
       "    shiplane test-release snapshot",
     ]);
   });

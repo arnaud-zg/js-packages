@@ -68,8 +68,6 @@ const publishRefusals = (name: string): Explanation[] => [
     why: `npm answered not found: the scope of ${name} is not one this account can publish to, or the sign-in expired. Who npm sees:`,
     run: "npm whoami",
   },
-  { says: "ENEEDAUTH", why: "npm has no sign-in on this machine:", run: "npm login" },
-  { says: "E401", why: "npm's sign-in on this machine expired:", run: "npm login" },
 ];
 
 const ManifestSchema = z.object({

@@ -36,15 +36,12 @@ describe("publishing a branch release to npm", () => {
     expect(jobs[0]?.local.map(({ command, args }) => [command, ...args].join(" "))).toEqual([
       "npm publish ./.shiplane-stage.tgz --access public --tag feat-x",
     ]);
-    expect(jobs[0]?.after).toBeUndefined();
   });
 
   it.each([
     ["Two-factor authentication or granular access token", "npm login"],
     ["npm error code E403", "npm owner ls kit-workspace"],
     ["npm error code E404", "npm whoami"],
-    ["npm error code ENEEDAUTH", "npm login"],
-    ["npm error code E401", "npm login"],
   ])("given npm prints %s, when the publish fails, then it names %s", (printed, fix) => {
     const [job] = jobsFor({});
     const explains = job?.local[0]?.explains ?? [];

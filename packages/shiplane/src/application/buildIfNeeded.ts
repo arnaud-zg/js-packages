@@ -133,7 +133,7 @@ const runBuild = async (
   const quiet = options.quiet === true;
   const status = await shell.attach(command, args, {
     cwd,
-    ...(quiet ? { quiet, errors: (text: string) => (said += text) } : {}),
+    ...(quiet ? { quiet, heard: (text: string) => (said += text) } : {}),
   });
   if (status === 0) return;
   throw new CommandFailed(`${failure} exited with ${status}`, quiet ? said.trimEnd() : "", {

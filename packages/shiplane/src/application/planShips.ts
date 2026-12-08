@@ -53,7 +53,7 @@ export const planShips = async (context: ReleaseContext, environment: Environmen
       if (index === 0 && build) {
         output.line(`      ${build.shown}  ${paint("dim", `(in ${unit.dir}, if needed)`)}`);
       }
-      [...(job.before ?? []), ...job.local, ...(job.after ?? [])].forEach((command) =>
+      [...(job.before ?? []), ...job.local].forEach((command) =>
         output.line(`      ${commandLine(command)}`),
       );
       if (job.record)

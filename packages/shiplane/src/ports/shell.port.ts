@@ -7,9 +7,9 @@ export interface RunOptions {
    * reads no keyboard input.
    */
   shielded?: boolean;
-  /** Also handed what it writes to stderr, which still shows; its stderr is then not a terminal. */
-  errors?: (text: string) => void;
-  /** Its output stays off the terminal: `errors` is handed all of it, stdout too. */
+  /** Handed what it writes to stderr, which still shows; its stderr is then not a terminal. */
+  heard?: (text: string) => void;
+  /** Its output stays off the terminal: `heard` is handed all of it, stdout too. */
   quiet?: boolean;
 }
 

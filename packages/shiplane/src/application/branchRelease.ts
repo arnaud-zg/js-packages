@@ -8,12 +8,11 @@ import { branchChoice, tagWords } from "../domain/branchRelease";
 import { channelFor, channelProblem, isNumbered } from "../domain/testChannel";
 import { plural } from "../domain/words";
 import { planBranch, printPlan, publishBranch } from "./branchPublish";
-import { CodeAsked } from "./codeAsked";
 import { appsOnBranch, deployOnBranch } from "./deployOnBranch";
 import { publishRoute } from "./publishRoute";
 import { releaseToEntry } from "./releaseToEntry";
 import { fail, paint, reasonOf } from "./say";
-import { sayWithCode } from "./shipSteps";
+import { sayRerun } from "./shipSteps";
 import { pullDefault, runSteps } from "./steps";
 import { isRegistry } from "./targets";
 import { watchRuns } from "./watchRuns";
@@ -188,14 +187,7 @@ const publishPackages = async (
   const published = await publishBranch(context, { here, pr, plan: picked }, (error) => {
     failure = error;
   });
-  const again = `shiplane test-release ${plan.channel}`;
-  if (failure instanceof CodeAsked) sayWithCode(context, again);
-  else if (failure !== undefined) {
-    context.output.line(
-      `  ${paint("bold", "Then:")} run it again; on the same commit, what npm already has is skipped:`,
-    );
-    context.output.line(`    ${paint("cyan", again)}`);
-  }
+  if (failure !== undefined) sayRerun(context, `shiplane test-release ${plan.channel}`, failure);
   return published;
 };
 

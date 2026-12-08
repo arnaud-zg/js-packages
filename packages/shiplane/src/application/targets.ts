@@ -120,9 +120,6 @@ export const commandLine = ({ command, args, env, secrets }: Command) =>
     ...(secrets ?? []).flatMap(({ flag, name }) => [flag, `${name}=$${name}`]),
   ].join(" ");
 
-/** How long a registry may take to show what was just written, tried after each wait in turn. */
-const AFTER_WAITS = [5_000, 15_000];
-
 /**
  * Runs commands in a checkout in order; throws on the first failure. One that asks for a one-time
  * code gets `--otp`'s; refused in a terminal, a fresh one is asked and the same command runs again.
@@ -151,7 +148,7 @@ const runCommands = async (context: ReleaseContext, commands: readonly Command[]
       env: envOf(step),
       shielded: true,
       ...(quiet ? { quiet } : {}),
-      ...(reads ? { errors: (text: string) => (said += text) } : {}),
+      ...(reads ? { heard: (text: string) => (said += text) } : {}),
     });
     return { status, said };
   };
@@ -193,33 +190,13 @@ const runAnyway = async (
   }
 };
 
-/** Runs `after`, waiting between tries for the registry to catch up; a last failure is only said. */
-const runAfter = async (context: ReleaseContext, job: Job, root: string) => {
-  const commands = job.after ?? [];
-  if (commands.length === 0) return;
-  for (const wait of [0, ...AFTER_WAITS]) {
-    if (wait > 0) await context.clock.sleep(wait);
-    try {
-      await runCommands(context, commands, root);
-      return;
-    } catch (error) {
-      if (wait === AFTER_WAITS.at(-1)) {
-        context.output.line(
-          `  ${paint("yellow", "!")} ${job.label}: ${reasonOf(error)}, left as it is: ${commands.map(commandLine).join("; ")}`,
-        );
-      }
-    }
-  }
-};
-
-/** Runs a job's phases in a checkout: before, local, cleanup, then after. Throws on the first failure. */
+/** Runs a job's phases in a checkout: before, local, then cleanup. Throws on the first failure. */
 const runIn = async (context: ReleaseContext, job: Job, root: string) => {
   try {
     await runCommands(context, [...(job.before ?? []), ...job.local], root);
   } finally {
     await runAnyway(context, job.cleanup ?? [], root);
   }
-  await runAfter(context, job, root);
 };
 
 const SIGNALS = ["SIGINT", "SIGTERM"] as const;
