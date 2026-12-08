@@ -66,7 +66,7 @@ describe("shipping to an environment, fire and forget", () => {
     expect(progress.events.map(({ text }) => text)).toContain("ship api from api@0.0.3 (ship.yml)");
   });
 
-  it("given api on Fly and admin on Cloudflare Pages tagged on the same commit, when shipped through Fake CI, then each platform ships in its own run, in its own environment", async () => {
+  it("given api on Fly and admin on Cloudflare Pages tagged on the same commit, when shipped through Fake CI, then each platform ships in its own run, at its own destination", async () => {
     const { context, ci, source, prompter } = setUp();
     source.seed({ tags: { "api@0.0.3": "c0ffee1", "admin@0.1.3": "c0ffee1" } });
     prompter.answer("ci", "ci", true);

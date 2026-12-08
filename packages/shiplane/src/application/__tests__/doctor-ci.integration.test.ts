@@ -102,7 +102,7 @@ describe("Feature: checking a runner can ship before it does", () => {
     ]);
   });
 
-  it("given a run in its platform's environment, when doctor --ci runs, then it checks that platform's units and secrets there", async () => {
+  it("given a run at its destination, when doctor --ci runs, then it checks that platform's units and secrets there", async () => {
     // given
     const { context, output } = runner();
 

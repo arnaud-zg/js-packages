@@ -42,7 +42,7 @@ export const routeChoice = ({
 export interface WorkflowJob {
   unit: string;
   ref: string;
-  /** The platform it deploys with: each runs in its own environment. */
+  /** The platform it deploys with: each runs at its own destination. */
   provider: string;
   /** Null for a ref shipped as it moves, such as main. */
   commit: string | null;

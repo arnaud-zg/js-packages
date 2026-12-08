@@ -107,7 +107,7 @@ const permissionsOf = ({ features, permissions = {} }: CallerNeeds) => {
 const checkedOut = (apps: readonly string[]) =>
   `\${{ contains(fromJSON('[${apps.map((name) => JSON.stringify(name)).join(", ")}]'), inputs.environment) && inputs.ref || '' }}`;
 
-/** The job: its own environment and permissions, and one step that ships, given secrets by name. */
+/** The job: its GitHub Environment and permissions, and one step that ships, given secrets by name. */
 const shipJob = (pin: string, needs: CallerNeeds) => [
   "    name: Ship to ${{ inputs.environment }}",
   "    runs-on: ubuntu-26.04",

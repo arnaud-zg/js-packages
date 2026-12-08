@@ -6,7 +6,7 @@ import type { Deploy } from "../ports/code-host.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { changesetApps } from "../domain/changes";
-import { deployRunTitle, providerEnvironments, recordedNames } from "../domain/deploys";
+import { deployRunTitle, destinationsOf, recordedNames } from "../domain/deploys";
 import { previousOf } from "../domain/environment";
 import { deployedUsers } from "../domain/scope";
 import { cameWithRelease, firstRelease, tagName } from "../domain/tags";
@@ -50,7 +50,7 @@ export const namedUnits = async ({ release, services }: ReleaseContext) =>
 export const recordedPath = ({ appFlow, modules }: Pick<Release, "appFlow" | "modules">) => [
   ...new Set([
     ...appFlow.path,
-    ...providerEnvironments(
+    ...destinationsOf(
       modules.map(({ provider }) => provider),
       appFlow.path,
     ),
