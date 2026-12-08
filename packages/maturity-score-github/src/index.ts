@@ -1,1 +1,2 @@
-export type { GitHubOptions } from "./github";
+export { githubIssues } from "./github-issues.quest";
+export { outsidePeople } from "./outside-people.quest";
