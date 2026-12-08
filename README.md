@@ -54,6 +54,12 @@
 <td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td>
 <td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/shiplane.svg" alt="shiplane maturity"></a></td>
 </tr>
+<tr>
+<td><a href="./packages/maturity-score/README.md"><code>maturity-score</code></a></td>
+<td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="maturity-score is not on npm yet"></td>
+<td>–</td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/maturity-score.svg" alt="maturity-score maturity"></a></td>
+</tr>
 </table>
 
 </div>

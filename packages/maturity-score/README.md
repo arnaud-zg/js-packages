@@ -1,5 +1,7 @@
 # 🏆 maturity-score
 
+[![maturity-score maturity](https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/maturity-score.svg)](https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md)
+
 **The maturity game: each package, family or service climbs levels by meeting quests, and a badge
 shows its level and its next quest.** You choose the levels and the quests; a quest is a plugin, so
 the core knows no npm and no GitHub.
