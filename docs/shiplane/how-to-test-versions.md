@@ -162,8 +162,12 @@ export default defineRelease({
 | `"Try it: {install}"` | `` Try it: `npm i shiplane@0.6.0-feat-x.a1b2c3d` ``                                          |
 
 Your own text takes `{branch}`, `{commit}` (linked), `{channel}`, `{table}` (the install table with
-its notes) and `{install}` (one `npm i` line for every package). A hidden marker goes on top, so the
-same comment is edited whatever the text.
+its notes), `{install}` (one `npm i` line for every package) and `{history}` (the earlier builds,
+folded). A hidden marker goes on top, so the same comment is edited whatever the text.
+
+Each build of another commit keeps the ones before it: `comments.table` folds them under **Earlier
+test versions**, one row per commit with its version and package count, newest first. npm keeps
+every version, so each one stays installable. The 30 newest are kept, so the comment stays small.
 
 It refuses uncommitted changes. With no pending changeset it says to add one (`pnpm changeset`). The
 default branch is read from git (`origin/HEAD`, else `main` or `master`);

@@ -221,6 +221,23 @@ describe("publishing a test version of a feature branch", () => {
 });
 
 describe("telling reviewers how to install a test version", () => {
+  it("given the pull request's comment from an earlier commit, when the test version publishes, then that comment is edited and keeps the earlier build, folded", async () => {
+    const { context, host } = branchWorld();
+    const earlier = `${BRANCH_COMMENT_MARKER}\nOld table\n<!-- shiplane:build 0ld5ha0000 @acme/lib@1.0.0-${TAG}.0ld5ha0 -->\n`;
+    host.seed({ openPrs: [{ branch: BRANCH, pr: PR }], comments: { "acme/repo#42": [earlier] } });
+
+    await branchRelease(context, { onDefault: "release" });
+
+    const [event] = host.received;
+    expect(event).toMatchObject({ type: "upsert-comment", edited: true });
+    const body = event?.type === "upsert-comment" ? event.body : "";
+    expect(body).not.toContain("Old table");
+    expect(body).toContain("Earlier test versions (1)");
+    expect(body).toContain(
+      `| [\`0ld5ha0\`](https://host.test/acme/repo/commit/0ld5ha0000) | \`1.0.0-${TAG}.0ld5ha0\` | 1 |`,
+    );
+  });
+
   it("given the branch has a pull request, when the test version publishes, then its comment links the commit and the npm pages and names what was left out", async () => {
     const { context, host, output } = branchWorld();
     host.seed({ openPrs: [{ branch: BRANCH, pr: PR }] });
@@ -253,7 +270,11 @@ describe("telling reviewers how to install a test version", () => {
 
     expect(world.host.received).toEqual([
       expect.objectContaining({
-        body: `${BRANCH_COMMENT_MARKER}\nTry \`npm i @acme/lib@${LIB_VERSION}\` from ${BRANCH}`,
+        body: expect.stringMatching(
+          new RegExp(
+            `^${BRANCH_COMMENT_MARKER}\nTry \`npm i @acme/lib@${LIB_VERSION}\` from ${BRANCH}\n<!-- shiplane:build `,
+          ),
+        ) as unknown,
       }),
     ]);
   });

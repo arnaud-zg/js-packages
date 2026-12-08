@@ -82,10 +82,12 @@ const setUp = ({ yes = true, interactive = true, pr = true } = {}) => {
   return { ...world, files, published };
 };
 
+/** The branch release's comments as a reader sees them: without the hidden line each build leaves. */
 const branchComments = async (world: ReturnType<typeof setUp>) =>
   (await world.host.comments([{ repository: "acme/repo", number: PR.number }]))
     .flat()
-    .filter((body) => body.includes(MARKER));
+    .filter((body) => body.includes(MARKER))
+    .map((body) => body.replace(/<!-- shiplane:build [^\n]* -->\n/g, ""));
 
 describe("Feature: a branch release for testers", () => {
   it("given a branch with an open pull request and --yes, when shiplane runs, then its npm package is published under the branch's tag, in one write, and git keeps no trace", async () => {
@@ -280,7 +282,7 @@ describe("Feature: a branch release for testers", () => {
 
     // then
     expect(await branchComments(world)).toEqual([
-      `${MARKER}\nTry it: \`npm i @acme/kit@0.6.0-feat-x.ae08284\``,
+      `${MARKER}\nTry it: \`npm i @acme/kit@0.6.0-feat-x.ae08284\`\n`,
     ]);
   });
 

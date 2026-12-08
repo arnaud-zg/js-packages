@@ -12,6 +12,9 @@ export interface Deploy {
   state: DeployState;
 }
 
+/** A comment's text, or what writes it from the one it replaces (null when there is none). */
+export type CommentBody = string | ((previous: string | null) => string);
+
 /** Where pull requests, comments, release notes and deploy records live. */
 export interface CodeHostPort {
   /** What a person calls this host, such as `GitHub`; `the code host` when unset. */
@@ -74,6 +77,9 @@ export interface CodeHostPort {
   comment: (on: IssueRef, body: string) => Promise<void>;
   /** The open pull request whose head is this branch, or null when it has none. */
   prForBranch: (branch: string) => Promise<OpenPr | null>;
-  /** Edits the pull request's comment holding `marker`, or posts `body` when none does. */
-  upsertComment: (comment: { on: OpenPr; marker: string; body: string }) => Promise<void>;
+  /**
+   * Edits the pull request's comment holding `marker`, or posts `body` when none does. A function
+   * body is given that comment's text, or null, to write what it keeps of it.
+   */
+  upsertComment: (comment: { on: OpenPr; marker: string; body: CommentBody }) => Promise<void>;
 }

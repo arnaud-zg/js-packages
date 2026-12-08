@@ -1224,7 +1224,7 @@
       }
     },
     "testComment": {
-      "description": "The pull request comment of a test version: a preset's name, or a template with {branch}, {commit}, {table} and {install}.",
+      "description": "The pull request comment of a test version: a preset's name, or a template with {branch}, {commit}, {table}, {install} and {history}.",
       "anyOf": [
         {
           "enum": [

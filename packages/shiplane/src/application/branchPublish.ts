@@ -435,15 +435,17 @@ const commentOn = async (
   },
 ) => {
   if (!pr) return;
-  const body = branchComment({
-    sha: here.head,
-    branch: here.branch,
-    repository: repositoryOfPr(pr.url),
-    published,
-    others,
-    channel,
-    ...(release.testComment === undefined ? {} : { template: release.testComment }),
-  });
+  const body = (previous: string | null) =>
+    branchComment({
+      previous,
+      sha: here.head,
+      branch: here.branch,
+      repository: repositoryOfPr(pr.url),
+      published,
+      others,
+      channel,
+      ...(release.testComment === undefined ? {} : { template: release.testComment }),
+    });
   await services.codeHost
     .upsertComment({ on: pr, marker: BRANCH_COMMENT_MARKER, body })
     .then(() => output.line(paint("dim", `  The install lines are on #${pr.number} too.`)))
