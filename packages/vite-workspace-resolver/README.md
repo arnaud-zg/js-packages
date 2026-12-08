@@ -1,5 +1,7 @@
 # 🧭 vite-workspace-resolver
 
+[![vite-workspace-resolver maturity](https://raw.githubusercontent.com/arnaud-zg/js-packages/maturity/vite-workspace-resolver.svg)](https://github.com/arnaud-zg/js-packages/blob/maturity/README.md)
+
 Vite's test resolver won't follow a workspace package's `exports` map for non-`"."` subpaths, and
 can't reach into a package's `src/` for files that aren't exported at all.
 `workspaceExports(rootDir)` scans every workspace package once and resolves both cases as a Vite
