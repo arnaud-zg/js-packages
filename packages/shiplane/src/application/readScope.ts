@@ -6,7 +6,7 @@ import type { Deploy } from "../ports/code-host.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { changesetApps } from "../domain/changes";
-import { deployRunTitle, recordedEnvironment, recordedNames } from "../domain/deploys";
+import { deployRunTitle, recordedNames } from "../domain/deploys";
 import { previousOf } from "../domain/environment";
 import { deployedUsers } from "../domain/scope";
 import { cameWithRelease, firstRelease, tagName } from "../domain/tags";
@@ -46,12 +46,12 @@ export const namedUnits = async ({ release, services }: ReleaseContext) =>
     ),
   );
 
-/** Every environment name an app's deploy may be recorded under, each provider's and the plain one. */
+/** Every environment name an app's deploy may be recorded under, the plain one and each provider's. */
 export const recordedPath = (release: Pick<Release, "appFlow" | "modules">) => [
   ...new Set(
     release.appFlow.path.flatMap((environment) => [
-      ...release.modules.map(({ provider }) => recordedEnvironment(provider, environment)),
       environment,
+      ...release.modules.flatMap(({ provider }) => recordedNames(provider, environment)),
     ]),
   ),
 ];

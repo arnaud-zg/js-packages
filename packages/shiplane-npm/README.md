@@ -99,10 +99,10 @@ tag:
       pnpm run --if-present prepublishOnly
       pnpm pack --out .shiplane-stage.tgz
       npm publish ./.shiplane-stage.tgz --access public --tag next
-      then record toolkit@1.0.0 on npm/preview, on GitHub
+      then record toolkit@1.0.0 on preview (npm), on GitHub
     this machine
       npm dist-tag add @acme/toolkit@1.0.0 next
-      then record toolkit@1.0.0 on npm/preview, on GitHub
+      then record toolkit@1.0.0 on preview (npm), on GitHub
 ```
 
 A ship asks npm first: a version not published yet is published, one already out only has its tag
@@ -110,9 +110,9 @@ moved, so nothing publishes twice. It publishes this checkout, so it stops when 
 tag; a later environment waits for a version the one before published. `setup` offers this adapter
 for a public package with a `bin`, `exports` or `main`.
 
-Each publish and tag move is recorded on the code host under `npm/<environment or channel>`, as an
-app's deploy is under its own provider's name, so the deployments page shows every publish, from
-this machine or from CI.
+Each publish and tag move is recorded on the code host under its environment or channel, described
+as `npm`, as an app's deploy is under its environment with its provider's name, so the deployments
+page shows every publish, from this machine or from CI.
 
 ## 🔑 Tools and sign-ins
 

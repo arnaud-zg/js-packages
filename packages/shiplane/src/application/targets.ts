@@ -8,7 +8,6 @@ import type { Command, DecideContext, Job } from "../ports/delivery.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { changesReaching, codeFolders } from "../domain/codeScope";
-import { recordedEnvironment } from "../domain/deploys";
 import { entryOf } from "../domain/environment";
 import { tagName } from "../domain/tags";
 import { CommandFailed } from "../ports/shell.port";
@@ -257,7 +256,7 @@ export interface DeployRecord {
   /** The release tag, or the commit a test release published. */
   ref: string;
   environment: Environment;
-  /** The provider that ships it, whose name the record's environment starts with; none: plain. */
+  /** The provider that ships it, named in the record's description. */
   provider?: string;
   /**
    * False when the unit's own platform says what is live, such as a registry: the record is then
@@ -265,10 +264,6 @@ export interface DeployRecord {
    */
   readBack?: boolean;
 }
-
-/** The environment a record is kept under: its provider's own, so each platform has its row. */
-export const recordedAs = ({ provider, environment }: DeployRecord) =>
-  provider ? recordedEnvironment(provider, environment) : environment;
 
 /** Whether shiplane reads a module's deploy records back: not when its platform says what is live. */
 export const readsRecordsBack = (module: Pick<ReleaseModule, "live">) => module.live === undefined;
@@ -304,7 +299,12 @@ export const runHere = async (context: ReleaseContext, job: Job, record: DeployR
   const linked = logUrl ? { logUrl } : {};
   const id = job.record
     ? await onRecord(context, record, () =>
-        codeHost.startDeployment({ ref: record.ref, environment: recordedAs(record), ...linked }),
+        codeHost.startDeployment({
+          ref: record.ref,
+          environment: record.environment,
+          ...(record.provider ? { description: record.provider } : {}),
+          ...linked,
+        }),
       )
     : undefined;
   let finishing: Promise<void> | undefined;

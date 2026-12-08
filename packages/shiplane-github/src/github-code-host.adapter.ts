@@ -255,7 +255,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
           : [],
       );
     },
-    startDeployment: async ({ ref, environment, logUrl }) => {
+    startDeployment: async ({ ref, environment, description, logUrl }) => {
       const created = z.object({ id: z.number() }).parse(
         JSON.parse(
           await must(
@@ -263,6 +263,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
             JSON.stringify({
               ref,
               environment,
+              ...(description ? { description } : {}),
               task: SHIPLANE_TASK,
               auto_merge: false,
               required_contexts: [],

@@ -14,16 +14,12 @@ const ABANDONED_AFTER_MS = 60 * 60 * 1000;
 export const abandonedBefore = (now: Date) => new Date(now.getTime() - ABANDONED_AFTER_MS);
 
 /**
- * The environment a deploy is recorded under: `<provider>/<environment>`, the provider's own, so
- * each platform shows on its own row.
+ * Every name a provider's deploys to an environment were recorded under: the plain one, then
+ * `<provider>/<environment>`, which records written before kept.
  */
-export const recordedEnvironment = (provider: string, environment: Environment) =>
-  `${provider}/${environment}`;
-
-/** Every name a provider's deploys to an environment were recorded under: its own, then the plain one. */
 export const recordedNames = (provider: string, environment: Environment): Environment[] => [
-  recordedEnvironment(provider, environment),
   environment,
+  `${provider}/${environment}`,
 ];
 
 // INACTIVE: a later deploy to the same environment superseded a successful one.

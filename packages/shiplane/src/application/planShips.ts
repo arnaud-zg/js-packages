@@ -1,7 +1,6 @@
 import type { Environment } from "../domain/environment";
 import type { Shipped } from "../modules/module";
 import type { ReleaseContext } from "./context";
-import { recordedEnvironment } from "../domain/deploys";
 import { prepareLine } from "../domain/prepare";
 import { ciLabel } from "./askPath";
 import { neededBuild } from "./buildIfNeeded";
@@ -58,7 +57,7 @@ export const planShips = async (context: ReleaseContext, environment: Environmen
       );
       if (job.record)
         output.line(
-          `      ${paint("dim", `then record ${tag} on ${recordedEnvironment(module.provider, environment)}, on ${hostLabel(context)}`)}`,
+          `      ${paint("dim", `then record ${tag} on ${environment} (${module.provider}), on ${hostLabel(context)}`)}`,
         );
       if (job.ci) {
         const pipeline = services.ciPipeline;

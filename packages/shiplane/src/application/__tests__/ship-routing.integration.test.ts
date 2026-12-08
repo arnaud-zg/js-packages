@@ -181,7 +181,7 @@ describe("Feature: shipping from this machine", () => {
       { command: "echo", args: ["deploy", "acme-api", "api@0.1.0"], cwd: "/repo" },
     ]);
     expect(host.received).toEqual([
-      { type: "record", ref: "api@0.1.0", environment: "fake/preview" },
+      { type: "record", ref: "api@0.1.0", environment: "preview", description: "fake" },
     ]);
     expect(ci.received).toEqual([]);
     expect(output.lines).not.toContain("    fake-ci runs");
