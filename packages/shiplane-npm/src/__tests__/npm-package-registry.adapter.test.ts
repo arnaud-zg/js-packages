@@ -103,7 +103,7 @@ describe("publishing a package to npm under next, then latest", () => {
 
     expect(await shipTo(context, "preview", {})).toBe(true);
 
-    expect(prompter.asked).toContain("npm one-time code (Enter: stop)");
+    expect(prompter.asked).toContain("npm one-time code");
     const publishes = shell.calls.filter(({ args }) => args[0] === "publish");
     expect(publishes.map(({ env }) => env)).toEqual([undefined, { NPM_CONFIG_OTP: "123456" }]);
   });

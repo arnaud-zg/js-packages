@@ -109,7 +109,7 @@ describe("Feature: choosing where a test release publishes from", () => {
 
 describe("Feature: a test release npm wants a one-time code for", () => {
   const EOTP = { status: 1, stderr: "npm error code EOTP" };
-  const CODE = "npm one-time code (Enter: stop)";
+  const CODE = "npm one-time code";
   const RERUN = "shiplane test-release beta --otp <code>";
   const publishes = (shell: { calls: { args: string[]; env?: Record<string, string> }[] }) =>
     shell.calls.filter(({ args }) => args[0] === "publish");
@@ -128,10 +128,10 @@ describe("Feature: a test release npm wants a one-time code for", () => {
     ]);
   });
 
-  it("given a terminal, when npm wants a code and Enter is pressed, then it fails and names --otp", async () => {
+  it("given a terminal, when npm wants a code and the question is cancelled with Ctrl-C, then it fails and names --otp", async () => {
     const { context, prompter, shell, output } = world();
     shell.seed("echo publish", EOTP);
-    prompter.answer("local", "");
+    prompter.answer("local", null);
 
     expect(await branchRelease(context, beta)).toBe(false);
 
