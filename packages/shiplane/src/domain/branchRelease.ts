@@ -7,6 +7,8 @@ const LEADING_ZERO_NUMBER = /^0\d+$/;
 
 /** The marker a branch release's pull request comment opens with, to find it again. */
 export const BRANCH_COMMENT_MARKER = "<!-- shiplane:branch-release -->";
+/** Earlier builds the comment keeps: past that, the oldest go, so it stays under GitHub's size limit. */
+const MAX_EARLIER = 30;
 
 /** A branch name as a version and a tag take it: `feat/X_y` reads `feat-x-y`. */
 export const branchSlug = (branch: string) =>
@@ -70,14 +72,8 @@ export interface BranchPublished {
 const NPMJS = "https://www.npmjs.com/package";
 const FENCE = "```";
 
-/**
- * The npm tag a snapshot publishes under, removed right after: npm needs one to publish, and a
- * snapshot keeps none, so it is installed by its exact version.
- */
-export const SNAPSHOT_TAG = "snapshot";
-
-/** How the tag reads to a person: `npm tag beta`, or `no npm tag` for a snapshot. */
-export const tagWords = (tag: string) => (tag === SNAPSHOT_TAG ? "no npm tag" : `npm tag ${tag}`);
+/** How the tag reads to a person: `npm tag beta`. */
+export const tagWords = (tag: string) => `npm tag ${tag}`;
 
 /** What to install: the exact version, or the bare name when it is on latest. */
 export const installSpec = ({
@@ -120,17 +116,17 @@ export const comments = {
     "",
     "{table}",
     "",
-    "<sub>Updated by shiplane on each run, same comment.</sub>",
+    "{history}<sub>Updated by shiplane on each run, same comment.</sub>",
     "",
   ].join("\n"),
   compact: "📦 Test version of `{branch}` ({commit}): {install}\n",
 } as const;
 
-/** How to follow a numbered channel by its tag; none for a snapshot, which keeps no tag. */
-const followLine = ({ name, tag }: BranchPublished, channel: string) =>
-  channel === SNAPSHOT_TAG
-    ? []
-    : [`To follow each new ${channel} instead, install the tag: \`npm i ${name}@${tag}\`.`, ""];
+/** How to follow the channel, or a snapshot's branch, by its tag. */
+const followLine = ({ name, tag }: BranchPublished, channel: string) => [
+  `To follow each new ${channel} instead, install the tag: \`npm i ${name}@${tag}\`.`,
+  "",
+];
 
 /** The install table, the pin line, the pnpm and yarn lines, and the pending units left out. */
 const installTable = (
@@ -157,12 +153,61 @@ const installTable = (
   ].join("\n");
 };
 
-const PLACEHOLDER = /\{(branch|commit|table|install|channel)\}/g;
+/** One test build a pull request comment remembers: its commit and what it published. */
+export interface Build {
+  sha: string;
+  versions: { name: string; version: string }[];
+}
+
+// Hidden in the comment, one per build, newest first: `<!-- shiplane:build <sha> <name>@<version>… -->`.
+const BUILD_LINE = /^<!-- shiplane:build (\S+) ([^\n]*?) -->$/gm;
+
+const buildLine = ({ sha, versions }: Build) =>
+  `<!-- shiplane:build ${sha} ${versions.map(({ name, version }) => `${name}@${version}`).join(" ")} -->`;
+
+/** The builds an earlier comment remembers, newest first; none when it is not one of shiplane's. */
+export const buildsIn = (body: string | null): Build[] =>
+  [...(body ?? "").matchAll(BUILD_LINE)].map(([, sha = "", specs = ""]) => ({
+    sha,
+    versions: specs
+      .split(" ")
+      .filter(Boolean)
+      .map((spec) => {
+        const at = spec.lastIndexOf("@");
+        return { name: spec.slice(0, at), version: spec.slice(at + 1) };
+      }),
+  }));
+
+const commitLink = (sha: string, repository: string | null) => {
+  const short = `\`${sha.slice(0, SHORT_SHA)}\``;
+  return repository ? `[${short}](${repository}/commit/${sha})` : short;
+};
+
+/** Earlier builds, folded: one short row each, the version testers pin, as npm keeps every one. */
+const historyTable = (earlier: readonly Build[], repository: string | null) => {
+  if (earlier.length === 0) return "";
+  const rows = earlier.map(({ sha, versions }) => {
+    const shown = [...new Set(versions.map(({ version }) => version))];
+    return `| ${commitLink(sha, repository)} | ${shown.map((version) => `\`${version}\``).join(", ")} | ${versions.map(({ name }) => name).join(", ")} |`;
+  });
+  return [
+    `<details><summary>Earlier test versions (${earlier.length})</summary>`,
+    "",
+    "| Commit | Version | Packages |",
+    "| --- | --- | --- |",
+    ...rows,
+    "</details>",
+    "",
+    "",
+  ].join("\n");
+};
+
+const PLACEHOLDER = /\{(branch|commit|table|install|channel|history)\}/g;
 
 /**
  * The comment a test version keeps on its pull request, one per pull request: the template with
- * `{branch}`, `{commit}`, `{table}`, `{install}` and `{channel}` filled in, always under the marker that finds
- * it again.
+ * `{branch}`, `{commit}`, `{table}`, `{install}`, `{channel}` and `{history}` filled in, always under
+ * the marker that finds it again, then a hidden line per build so the next run keeps the earlier ones.
  */
 export const branchComment = ({
   sha,
@@ -172,6 +217,7 @@ export const branchComment = ({
   others,
   channel = "snapshot",
   template = comments.table,
+  previous = null,
 }: {
   sha: string;
   branch: string;
@@ -184,15 +230,22 @@ export const branchComment = ({
   channel?: string;
   /** A preset from `comments`, or text of your own. */
   template?: string;
+  /** The comment this one replaces, whose builds it keeps. */
+  previous?: string | null;
 }) => {
-  const short = `\`${sha.slice(0, SHORT_SHA)}\``;
+  const versions = published.map(({ name, version }) => ({ name, version }));
+  const earlier = buildsIn(previous)
+    .filter((build) => build.sha !== sha)
+    .slice(0, MAX_EARLIER);
   const values: Record<string, string> = {
     branch,
-    commit: repository ? `[${short}](${repository}/commit/${sha})` : short,
+    commit: commitLink(sha, repository),
+    history: historyTable(earlier, repository),
     table: installTable(published, others, channel),
     channel,
     install: `\`npm i ${published.map(installSpec).join(" ")}\``,
   };
   const body = template.replace(PLACEHOLDER, (_, key: string) => values[key] ?? "");
-  return `${BRANCH_COMMENT_MARKER}\n${body}`;
+  const builds = [{ sha, versions }, ...earlier].map(buildLine).join("\n");
+  return `${BRANCH_COMMENT_MARKER}\n${body}${body.endsWith("\n") ? "" : "\n"}${builds}\n`;
 };

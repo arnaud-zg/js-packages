@@ -5,6 +5,7 @@ import type { Job } from "../ports/delivery.port";
 import type { ReleaseContext } from "./context";
 import type { PackageJson } from "./manifest";
 import { prepareLine } from "../domain/prepare";
+import { CommandFailed } from "../ports/shell.port";
 import { buildCommandOf } from "./buildCommand";
 import { readManifest } from "./manifest";
 import { paint } from "./say";
@@ -117,12 +118,40 @@ type RunBuild = (
   dir: string,
 ) => Promise<void>;
 
+/** Runs a build; quiet, its output shows only when it fails. */
+const runBuild = async (
+  { shell, options }: ReleaseContext,
+  {
+    command,
+    args,
+    cwd,
+    failure,
+    rerun,
+  }: { command: string; args: string[]; cwd: string; failure: string; rerun: string },
+) => {
+  let said = "";
+  const quiet = options.quiet === true;
+  const status = await shell.attach(command, args, {
+    cwd,
+    ...(quiet ? { quiet, heard: (text: string) => (said += text) } : {}),
+  });
+  if (status === 0) return;
+  throw new CommandFailed(`${failure} exited with ${status}`, quiet ? said.trimEnd() : "", {
+    why: "The build failed: fix the error it printed, or run the build yourself to see all of it.",
+    run: rerun,
+  });
+};
+
 const inTerminal =
-  ({ shell, release }: ReleaseContext): RunBuild =>
-  async ({ command, args, shown }, dir) => {
-    const status = await shell.attach(command, args, { cwd: path.join(release.root, dir) });
-    if (status !== 0) throw new Error(`${shown} in ${dir} exited with ${status}`);
-  };
+  (context: ReleaseContext): RunBuild =>
+  ({ command, args, shown }, dir) =>
+    runBuild(context, {
+      command,
+      args,
+      cwd: path.join(context.release.root, dir),
+      failure: `${shown} in ${dir}`,
+      rerun: dir === "." ? shown : `(cd ${dir} && ${shown})`,
+    });
 
 interface Building {
   folder: Folder;
@@ -173,19 +202,20 @@ export const neededBuild = (context: ReleaseContext, unit: ReleaseUnit, jobs: re
  * The unit's `prepare` from the config, as a step run from the root before the unit ships or
  * publishes from this machine; null when the config has none.
  */
-const preparing = (
-  { release, shell }: ReleaseContext,
-  unit: { name: string; dir: string },
-  tag: string,
-) => {
+const preparing = (context: ReleaseContext, unit: { name: string; dir: string }, tag: string) => {
+  const { release } = context;
   if (release.prepare === undefined) return null;
   const line = prepareLine(release.prepare, unit);
   return {
     label: `prepare ${tag}: ${line}`,
-    run: async () => {
-      const status = await shell.attach("sh", ["-c", line], { cwd: release.root });
-      if (status !== 0) throw new Error(`${line} exited with ${status}`);
-    },
+    run: () =>
+      runBuild(context, {
+        command: "sh",
+        args: ["-c", line],
+        cwd: release.root,
+        failure: line,
+        rerun: line,
+      }),
   };
 };
 

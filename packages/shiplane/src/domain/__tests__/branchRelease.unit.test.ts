@@ -7,6 +7,7 @@ import {
   branchSlug,
   branchTag,
   branchVersion,
+  buildsIn,
   comments,
   installSpec,
   repositoryOfPr,
@@ -113,10 +114,12 @@ describe("the pull request comment of a branch release", () => {
   const KIT = {
     name: "@acme/kit",
     version: "0.5.2-feat-x.ae08284",
-    tag: "snapshot",
+    tag: "feat-x",
     onNpmjs: true,
   };
   const UI = { ...KIT, name: "@acme/ui", version: "1.2.0-feat-x.ae08284" };
+  /** The comment as a reader sees it: without the hidden line each build leaves. */
+  const shown = (body: string) => body.replace(/<!-- shiplane:build [^\n]* -->\n/g, "");
   const comment = (overrides: Partial<Parameters<typeof branchComment>[0]> = {}) =>
     branchComment({
       sha: "ae08284f00d1",
@@ -149,10 +152,13 @@ describe("the pull request comment of a branch release", () => {
     );
   });
 
-  it("given several snapshots, when written, then every install names the exact version, for npm, pnpm and yarn", () => {
+  it("given several snapshots, when written, then every install names the exact version and the branch's tag is offered to follow", () => {
     const body = comment();
 
-    expect(body).not.toContain("@snapshot");
+    expect(body).toContain(
+      "To follow each new snapshot instead, install the tag: `npm i @acme/kit@feat-x`.",
+    );
+
     expect(body).toContain("pnpm add @acme/kit@0.5.2-feat-x.ae08284 @acme/ui@1.2.0-feat-x.ae08284");
     expect(body).toContain("yarn add @acme/kit@0.5.2-feat-x.ae08284 @acme/ui@1.2.0-feat-x.ae08284");
   });
@@ -182,7 +188,7 @@ describe("the pull request comment of a branch release", () => {
   });
 
   it("given the comment, when written, then it ends by saying each run edits it", () => {
-    expect(comment().trimEnd().split("\n").at(-1)).toBe(
+    expect(shown(comment()).trimEnd().split("\n").at(-1)).toBe(
       "<sub>Updated by shiplane on each run, same comment.</sub>",
     );
   });
@@ -192,15 +198,78 @@ describe("the pull request comment of a branch release", () => {
   });
 
   it("given the compact preset, when written, then it is one line under the marker", () => {
-    expect(comment({ template: comments.compact, published: [KIT] })).toBe(
+    expect(shown(comment({ template: comments.compact, published: [KIT] }))).toBe(
       `${BRANCH_COMMENT_MARKER}\n📦 Test version of \`feat/x\` ([\`ae08284\`](https://host.test/acme/repo/commit/ae08284f00d1)): \`npm i @acme/kit@0.5.2-feat-x.ae08284\`\n`,
     );
   });
 
   it("given text of its own, when written, then its placeholders are filled and the marker is still on top", () => {
-    expect(comment({ template: "Try it: {install}" })).toBe(
-      `${BRANCH_COMMENT_MARKER}\nTry it: \`npm i @acme/kit@0.5.2-feat-x.ae08284 @acme/ui@1.2.0-feat-x.ae08284\``,
+    expect(shown(comment({ template: "Try it: {install}" }))).toBe(
+      `${BRANCH_COMMENT_MARKER}\nTry it: \`npm i @acme/kit@0.5.2-feat-x.ae08284 @acme/ui@1.2.0-feat-x.ae08284\`\n`,
     );
+  });
+
+  it("given a first build, when written, then it remembers that build and shows no earlier ones", () => {
+    const body = comment();
+
+    expect(buildsIn(body)).toEqual([
+      {
+        sha: "ae08284f00d1",
+        versions: [
+          { name: "@acme/kit", version: "0.5.2-feat-x.ae08284" },
+          { name: "@acme/ui", version: "1.2.0-feat-x.ae08284" },
+        ],
+      },
+    ]);
+    expect(body).not.toContain("Earlier test versions");
+  });
+
+  it("given an earlier build's comment, when a new commit is written, then the earlier one shows folded, one short row, newest first", () => {
+    const first = comment();
+    const second = comment({
+      previous: first,
+      sha: "bb11c22d00e3",
+      published: [{ ...KIT, version: "0.5.2-feat-x.bb11c22" }],
+    });
+    const third = comment({
+      previous: second,
+      sha: "cc22d33e00f4",
+      published: [{ ...KIT, version: "0.5.2-feat-x.cc22d33" }],
+    });
+
+    expect(third).toContain(
+      [
+        "<details><summary>Earlier test versions (2)</summary>",
+        "",
+        "| Commit | Version | Packages |",
+        "| --- | --- | --- |",
+        "| [`bb11c22`](https://host.test/acme/repo/commit/bb11c22d00e3) | `0.5.2-feat-x.bb11c22` | @acme/kit |",
+        "| [`ae08284`](https://host.test/acme/repo/commit/ae08284f00d1) | `0.5.2-feat-x.ae08284`, `1.2.0-feat-x.ae08284` | @acme/kit, @acme/ui |",
+        "</details>",
+      ].join("\n"),
+    );
+    expect(buildsIn(third).map(({ sha }) => sha)).toEqual([
+      "cc22d33e00f4",
+      "bb11c22d00e3",
+      "ae08284f00d1",
+    ]);
+  });
+
+  it("given the same commit published again, when written, then it is not listed as an earlier build", () => {
+    expect(comment({ previous: comment() })).not.toContain("Earlier test versions");
+  });
+
+  it("given many earlier builds, when written, then only the 30 newest are kept, so the comment stays small", () => {
+    let body: string | null = null;
+    for (let at = 0; at < 35; at += 1)
+      body = comment({ previous: body, sha: `${at}`.padStart(12, "a") });
+
+    expect(buildsIn(body)).toHaveLength(31);
+    expect(body).toContain("Earlier test versions (30)");
+  });
+
+  it("given a comment someone else wrote, when written, then it keeps nothing of it", () => {
+    expect(buildsIn(comment({ previous: "Looks good to me" }))).toHaveLength(1);
   });
 });
 

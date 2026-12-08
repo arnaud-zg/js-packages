@@ -44,9 +44,9 @@ describe("publishing a package to npm by default", () => {
 
     expect(await shipTo(context, "preview", {})).toBe(true);
 
-    expect(shell.calls.at(-1)).toMatchObject({
-      command: "pnpm",
-      args: ["publish", "--no-git-checks", "--access", "public", "--tag", "latest"],
+    expect(shell.calls.find(({ args }) => args[0] === "publish")).toMatchObject({
+      command: "npm",
+      args: ["publish", "./.shiplane-stage.tgz", "--access", "public", "--tag", "latest"],
     });
   });
 
@@ -75,7 +75,10 @@ describe("publishing a package to npm under next, then latest", () => {
 
     expect(shell.calls.slice(1).map(({ command, args }) => [command, ...args].join(" "))).toEqual([
       "npm pkg set name=@acme/context-budget",
-      "pnpm publish --no-git-checks --access public --tag next",
+      "pnpm run --if-present prepublishOnly",
+      "pnpm pack --out .shiplane-stage.tgz",
+      "npm publish ./.shiplane-stage.tgz --access public --tag next",
+      "rm -f .shiplane-stage.tgz",
       "npm pkg set name=@acme/context-budget",
     ]);
     expect(prompter.asked).not.toContain("How should context-budget@0.2.0 ship to preview?");
@@ -84,12 +87,37 @@ describe("publishing a package to npm under next, then latest", () => {
   it("given the publish fails, when it ships, then the package name is put back anyway", async () => {
     const { context, shell, prompter } = setUp();
     shell.seed("npm view @acme/context-budget@0.2.0 version", notOnRegistry);
-    shell.seed("pnpm publish", { status: 1 });
+    shell.seed("npm publish", { status: 1 });
     prompter.answer(true);
 
     expect(await shipTo(context, "preview", {})).toBe(false);
 
     expect(shell.calls.at(-1)?.args).toEqual(["pkg", "set", "name=@acme/context-budget"]);
+  });
+
+  it("given npm wants a one-time code, when it ships, then a code typed in the terminal retries the publish", async () => {
+    const { context, shell, prompter } = setUp();
+    shell.seed("npm view @acme/context-budget@0.2.0 version", notOnRegistry);
+    shell.seedOnce("npm publish", { status: 1, stderr: "npm error code EOTP" });
+    prompter.answer(true, "123456");
+
+    expect(await shipTo(context, "preview", {})).toBe(true);
+
+    expect(prompter.asked).toContain("npm one-time code (Enter: stop)");
+    const publishes = shell.calls.filter(({ args }) => args[0] === "publish");
+    expect(publishes.map(({ env }) => env)).toEqual([undefined, { NPM_CONFIG_OTP: "123456" }]);
+  });
+
+  it("given npm wants a one-time code and no code is typed, when it ships, then it says nothing was published and names --otp", async () => {
+    const { context, shell, prompter, output } = setUp();
+    shell.seed("npm view @acme/context-budget@0.2.0 version", notOnRegistry);
+    shell.seed("npm publish", { status: 1, stderr: "npm error code EOTP" });
+    prompter.answer(true, "");
+
+    expect(await shipTo(context, "preview", {})).toBe(false);
+
+    expect(output.text).toContain("npm wants a one-time code, so nothing was published");
+    expect(output.text).toContain("shiplane --otp <code>");
   });
 
   it("given the version is published and next points at it, when it ships to preview, then nothing runs", async () => {

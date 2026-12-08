@@ -57,7 +57,8 @@ const HELP = `${paint("bold", "shiplane")}: detect what changed, version it, tri
                                   (on a branch: a test release, asked first)
   shiplane test-release [channel] [unit...]
                                   publish what the changesets release for testers, npm packages only:
-                                  a snapshot (0.6.0-main.329aafb) or a numbered channel (0.6.0-beta.2)
+                                  a snapshot (0.6.0-main.329aafb) or a numbered channel (0.6.0-beta.2);
+                                  --otp <code> when your npm account asks for one
   shiplane prune-snapshots        remove the npm tags of snapshots published 30 days ago or more:
                                   --older-than <days> (7 or more), --otp <code>, --dry-run, --yes
   shiplane promote                the next environment, from what the one before runs
@@ -323,6 +324,7 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
     {
       yes: values.yes,
       ...(values.watch === undefined ? {} : { watch: values.watch }),
+      ...(values.otp === undefined ? {} : { otp: values.otp }),
       display: { verbose: values.verbose, mascot: values.mascot },
     },
     io,

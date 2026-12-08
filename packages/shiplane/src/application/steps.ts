@@ -39,6 +39,13 @@ const printOutput = ({ output }: ReleaseContext, error: unknown) => {
   shown.forEach((line) => output.line(paint("dim", `    │ ${line}`)));
 };
 
+/** What the failure means and what to run, when the command's own words say. */
+const printHint = ({ output }: ReleaseContext, error: unknown) => {
+  if (!(error instanceof CommandFailed) || !error.hint) return;
+  output.line(`  ${paint("bold", "Why:")} ${error.hint.why}`);
+  if (error.hint.run) output.line(`    ${paint("cyan", error.hint.run)}`);
+};
+
 /** Takes back the steps that ran, newest first; one that cannot be undone never stops the rest. */
 const cancel = async (context: ReleaseContext, ran: readonly Step[]) => {
   const undos = ran.flatMap(({ undo }) => (undo ? [undo] : [])).reverse();
@@ -73,9 +80,13 @@ const cancel = async (context: ReleaseContext, ran: readonly Step[]) => {
 
 /**
  * Runs steps in order, each shown with its place in the run. At the first failure it says why,
- * with the command's own output, and undoes the steps that ran.
+ * with the command's own output, hands the error to `failed` and undoes the steps that ran.
  */
-export const runSteps = async (context: ReleaseContext, steps: readonly Step[]) => {
+export const runSteps = async (
+  context: ReleaseContext,
+  steps: readonly Step[],
+  failed?: (error: unknown) => void,
+) => {
   for (const [index, step] of steps.entries()) {
     try {
       await context.progress.during(step.label, "working", step.run, {
@@ -85,6 +96,8 @@ export const runSteps = async (context: ReleaseContext, steps: readonly Step[]) 
     } catch (error) {
       fail(context, `${step.label} failed`, `${reasonOf(error)}, the steps after it did not run.`);
       printOutput(context, error);
+      printHint(context, error);
+      failed?.(error);
       await cancel(context, steps.slice(0, index));
       return false;
     }

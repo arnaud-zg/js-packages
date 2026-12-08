@@ -33,7 +33,7 @@ the last release. Two kinds of channel:
 
 | Channel                                    | Version              | npm tag  | Lifetime              |
 | ------------------------------------------ | -------------------- | -------- | --------------------- |
-| `snapshot` (default)                       | `0.6.0-main.329aafb` | none     | one per commit        |
+| `snapshot` (default)                       | `0.6.0-main.329aafb` | branch   | one per commit        |
 | `nightly`, `alpha`, `beta`, `rc`, any word | `0.6.0-beta.<n>`     | the word | `<n>` +1 each publish |
 
 `<n>` is the next number npm never took for that version and channel, from 0: an unpublished version
@@ -41,16 +41,50 @@ keeps its number, as npm refuses it twice. The packages of a changesets `fixed` 
 `<n>`, the highest any of them needs. Nothing is written to git: no tag, no commit; versions are
 written to `package.json` for the publish and put back after, even when it fails. `latest` stays the
 real release's channel: no test release can use it. See
-[every channel and its npm tag](./reference.md#channels-and-npm-tags). A snapshot keeps no npm tag:
-npm needs one to publish, so it goes out under `snapshot` and loses it right after, and no branch
-leaves a tag behind. Testers install it by its exact version, which the install lines give.
+[every channel and its npm tag](./reference.md#channels-and-npm-tags). A snapshot goes out under its
+branch's tag (`feat-x` for `feat/x`), in one write to npm, and keeps it until
+[`prune-snapshots`](#clean-up-old-snapshots) finds it old. The install lines give the exact version;
+`npm i <package>@feat-x` follows the branch's newest snapshot.
+
+The run shows one line per phase and a summary; a command's own output shows only when it fails:
+
+```text
+  ✓ 1/2  build 9 packages      9s
+  ✓ 2/2  publish 9 packages   35s
+✓ Published under npm tag feat-x
+  Package               Version               Install                          Contents
+  shiplane              0.6.0-feat-x.ae08284  npm i shiplane@0.6.0-feat-x…     34 files  1.5 MB
+```
+
+With 2FA on your npm account, it asks for one code, once, before the first publish. Each digit shows
+as `*` once the next one is typed; Enter with no code stops, and names the command to run again:
+
+```text
+◆  npm one-time code (Enter: stop)
+│  *****4
+└
+```
+
+When a command fails, the run says what npm said, what it means, what npm already has, and what to
+run:
+
+```text
+✗ publish @acme/kit@0.6.0-feat-x.ae08284 under feat-x failed: npm exited with 1, …
+    │ npm error code E403
+  Why: npm refused to publish @acme/kit: this account is not one of its owners, … Its owners:
+    npm owner ls @acme/kit
+  On npm: @acme/core
+  Not published: @acme/kit
+  Then: run it again; on the same commit, what already went out is skipped:
+    shiplane test-release snapshot
+```
 
 In a terminal, plain `pnpm shiplane` on a feature branch asks first; with two pending packages or
 more, you pick which ones get a test release:
 
 ```text
 ◆  You're on feat/x, not main.
-│  ● Publish a test release    0.6.0-feat-x.ae08284 → no npm tag
+│  ● Publish a test release    0.6.0-feat-x.ae08284 → npm tag feat-x
 │  ○ Switch to main            git switch main && git pull, then the real release
 ```
 
@@ -137,8 +171,39 @@ export default defineRelease({
 | `"Try it: {install}"` | `` Try it: `npm i shiplane@0.6.0-feat-x.a1b2c3d` ``                                          |
 
 Your own text takes `{branch}`, `{commit}` (linked), `{channel}`, `{table}` (the install table with
-its notes) and `{install}` (one `npm i` line for every package). A hidden marker goes on top, so the
-same comment is edited whatever the text.
+its notes), `{install}` (one `npm i` line for every package) and `{history}` (the earlier builds,
+folded). A hidden marker goes on top, so the same comment is edited whatever the text.
+
+Each build of another commit keeps the ones before it: `comments.table` folds them under **Earlier
+test versions**, one row per commit with its version and packages, newest first. npm keeps every
+version, so each one stays installable. The 30 newest are kept, so the comment stays small. The
+third build of `feat/login`, as `comments.table` writes it (a hidden line per build follows, which
+the next run reads):
+
+```md
+### 📦 Published on npm for testing
+
+Built from [`c3d4e5f`](https://github.com/acme/kit/commit/c3d4e5f6a7b8) on `feat/login`. These are
+test versions on the `snapshot` channel, not a release; pending changesets are untouched.
+
+| Package   | Version                  | Install                                    |
+| --------- | ------------------------ | ------------------------------------------ |
+| @acme/kit | 0.6.0-feat-login.c3d4e5f | `npm i @acme/kit@0.6.0-feat-login.c3d4e5f` |
+| @acme/ui  | 1.3.0-feat-login.c3d4e5f | `npm i @acme/ui@1.3.0-feat-login.c3d4e5f`  |
+
+To follow each new snapshot instead, install the tag: `npm i @acme/kit@feat-login`.
+
+<details><summary>pnpm / yarn</summary> …</details>
+
+<details><summary>Earlier test versions (2)</summary>
+
+| Commit    | Version                                                | Packages            |
+| --------- | ------------------------------------------------------ | ------------------- |
+| `b2c3d4e` | `0.6.0-feat-login.b2c3d4e`, `1.3.0-feat-login.b2c3d4e` | @acme/kit, @acme/ui |
+| `a1b2c3d` | `0.6.0-feat-login.a1b2c3d`, `1.3.0-feat-login.a1b2c3d` | @acme/kit, @acme/ui |
+
+</details>
+```
 
 It refuses uncommitted changes. With no pending changeset it says to add one (`pnpm changeset`). The
 default branch is read from git (`origin/HEAD`, else `main` or `master`);
@@ -150,8 +215,8 @@ default branch is read from git (`origin/HEAD`, else `main` or `master`);
 > time the version itself, can be removed at any point: never pin a snapshot in anything that must
 > keep installing. Depend on a released version, or on a numbered channel such as `beta`.
 
-Snapshots used to be tagged with their branch name, and a run that stops partway can leave the
-`snapshot` tag behind. `prune-snapshots` removes those npm tags once their version is old:
+Each snapshot keeps its branch's npm tag, and older runs could leave a `snapshot` tag behind.
+`prune-snapshots` removes those npm tags once their version is old:
 
 ```sh
 pnpm shiplane prune-snapshots --dry-run            # each old snapshot tag, nothing removed

@@ -5,7 +5,7 @@ import type { ReleaseUnit } from "../domain/unit";
 import type { Adapter } from "./adapter.port";
 import type { CiPipelinePort } from "./ci-pipeline.port";
 import type { CodeHostPort } from "./code-host.port";
-import type { Shell } from "./shell.port";
+import type { FailureHint, Shell } from "./shell.port";
 import type { SourceControlPort } from "./source-control.port";
 import type { Choice } from "./terminal.port";
 import type { ToolSource } from "./tool-releases.port";
@@ -19,12 +19,34 @@ export interface Command {
   env?: Record<string, string>;
   /** Variables passed as `<flag> NAME=value` when set; a plan shows only `NAME=$NAME`. */
   secrets?: { flag: string; name: string }[];
+  /**
+   * How it takes a one-time code: `--otp` is passed in the variable `readsFrom`, and an error that
+   * holds `says`, such as npm's `EOTP`, fails the run naming `--otp`.
+   */
+  asksForCode?: { says: string; readsFrom: string };
+  /** What its errors say when its work is already done, such as npm's `cannot publish over`: it counts as done. */
+  alreadyDone?: string;
+  /**
+   * What a failure means, found by what it printed: the first entry whose `says` it printed is said,
+   * with `run`, the command that fixes it or shows more.
+   */
+  explains?: Explanation[];
+}
+
+/** What a failure means when the command printed `says`, and what to run about it. */
+export interface Explanation extends FailureHint {
+  says: string;
 }
 
 /** What shipping one tag to one environment takes. Built, never run, by an adapter. */
 export interface Job {
   /** What a person reads: "deploy api@0.4.2 to acme-api (Fly)". */
   label: string;
+  /**
+   * What needs no sign-in, run before `local`: a test release runs every package's first, so the
+   * writes that need a one-time code go back to back, such as packing before publishing.
+   */
+  before?: Command[];
   /** The commands this machine runs, in order. */
   local: Command[];
   /** The ref the CI pipeline's ship workflow runs these commands from; absent when only here can. */
@@ -64,11 +86,6 @@ export interface JobInput<Options> {
    * environment's, and moves no other tag.
    */
   distTag?: string;
-  /**
-   * Remove `distTag` again once published, so no tag is left on the registry: testers install the
-   * exact version. npm cannot publish without a tag, or it would take `latest`.
-   */
-  dropTag?: boolean;
 }
 
 /** What a module's per-app stages may read and run. */

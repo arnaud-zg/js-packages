@@ -32,9 +32,11 @@ const interruptShielded = (signal: NodeJS.Signals) => {
 process.once("exit", () => interruptShielded("SIGTERM"));
 
 const stdioOf = (options: RunOptions, shield: boolean): StdioOptions => {
-  if (options.input !== undefined) return ["pipe", "inherit", "inherit"];
+  const stdout = options.quiet ? "pipe" : "inherit";
+  const stderr = options.heard || options.quiet ? "pipe" : "inherit";
+  if (options.input !== undefined) return ["pipe", stdout, stderr];
   // A process group the terminal does not foreground is stopped when it reads the keyboard.
-  return shield ? ["ignore", "inherit", "inherit"] : "inherit";
+  return [shield ? "ignore" : "inherit", stdout, stderr];
 };
 
 export const systemShell: Shell = {
@@ -53,30 +55,37 @@ export const systemShell: Shell = {
       );
       if (options.input !== undefined) child.stdin?.end(options.input);
     }),
-  // A child writing to the terminal owns it: the live line steps aside meanwhile.
-  attach: (command, args, options = {}) =>
-    liveLine.hold(
-      () =>
-        new Promise<number>((resolve) => {
-          const shield = options.shielded === true && CAN_SHIELD;
-          const child: ChildProcess = spawn(command, [...args], {
-            cwd: options.cwd,
-            env: environment(options),
-            stdio: stdioOf(options, shield),
-            detached: shield,
-          });
-          if (shield) shielded.add(child);
-          if (options.input !== undefined) child.stdin?.end(options.input);
-          child.on("error", () => {
-            shielded.delete(child);
-            resolve(127);
-          });
-          child.on("close", (code) => {
-            shielded.delete(child);
-            resolve(code ?? 1);
-          });
-        }),
-    ),
+  // A child writing to the terminal owns it: the live line steps aside meanwhile. A quiet one
+  // writes nothing there, so the live line keeps going.
+  attach: (command, args, options = {}) => {
+    const run = () =>
+      new Promise<number>((resolve) => {
+        const shield = options.shielded === true && CAN_SHIELD;
+        const child: ChildProcess = spawn(command, [...args], {
+          cwd: options.cwd,
+          env: environment(options),
+          stdio: stdioOf(options, shield),
+          detached: shield,
+        });
+        if (shield) shielded.add(child);
+        if (options.input !== undefined) child.stdin?.end(options.input);
+        // Shown as it comes, unless quiet, and read for what it says.
+        child.stdout?.on("data", (chunk: Buffer) => options.heard?.(chunk.toString()));
+        child.stderr?.on("data", (chunk: Buffer) => {
+          if (!options.quiet) process.stderr.write(chunk);
+          options.heard?.(chunk.toString());
+        });
+        child.on("error", () => {
+          shielded.delete(child);
+          resolve(127);
+        });
+        child.on("close", (code) => {
+          shielded.delete(child);
+          resolve(code ?? 1);
+        });
+      });
+    return options.quiet ? run() : liveLine.hold(run);
+  },
 
   interrupt: () => interruptShielded("SIGINT"),
   env: (name) => process.env[name],

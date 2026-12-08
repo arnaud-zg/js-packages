@@ -1,6 +1,7 @@
 import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
 import { plural } from "../domain/words";
+import { CodeAsked } from "./codeAsked";
 import { readStatus } from "./readStatus";
 import { fail, listed, paint, reasonOf } from "./say";
 
@@ -24,6 +25,18 @@ export type Outcome = "success" | "failed" | "skipped";
 export type Outcomes = Map<string, Record<Stage, Outcome>>;
 
 /** A failed ship left its tag unshipped: the next run's first question offers it again. */
+/**
+ * How to run it again after `error`: `command`, with a fresh `--otp` when a one-time code stopped
+ * it. What already went out is skipped on a rerun.
+ */
+export const sayRerun = ({ output }: ReleaseContext, command: string, error: unknown) => {
+  const code = error instanceof CodeAsked;
+  output.line(
+    `  ${paint("bold", "Then:")} ${code ? "run it again with a fresh code from your authenticator app (it lasts about 30 seconds):" : "run it again; on the same commit, what already went out is skipped:"}`,
+  );
+  output.line(`    ${paint("cyan", code ? `${command} --otp <code>` : command)}`);
+};
+
 const offerAgain = ({ output }: ReleaseContext, tags: string[]) =>
   output.line(`    ${paint("dim", `Run shiplane again: it offers ${listed(tags)} again`)}`);
 
@@ -34,6 +47,7 @@ const runInOrder = async (context: ReleaseContext, steps: readonly ShipStep[]) =
       await context.progress.during(label, "working", run, { index, total: steps.length });
     } catch (error) {
       fail(context, `${label} failed`, `${reasonOf(error)}, nothing after it ran.`);
+      if (error instanceof CodeAsked) sayRerun(context, "shiplane", error);
       offerAgain(context, tags);
       return false;
     }

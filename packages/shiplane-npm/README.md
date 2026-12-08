@@ -2,13 +2,13 @@
 
 Publishes a package to npm: fills
 [shiplane](https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md)'s **package
-registry** port with `pnpm publish` and `npm dist-tag`.
+registry** port with `pnpm pack`, `npm publish` and `npm dist-tag`.
 
 ```mermaid
 flowchart LR
     CFG["shiplane.config.ts"] --> MOD["publishedPackage"]
     MOD --> NPM["npmPackageRegistry()"]
-    NPM --> PUB["preview: pnpm publish under next"]
+    NPM --> PUB["preview: npm publish under next"]
     PUB --> TAG["production: move latest to it"]
 ```
 
@@ -96,7 +96,9 @@ tag:
 
   toolkit@1.0.0 → @acme/toolkit on npm (next)  (not tagged yet: release first)
     this machine
-      pnpm publish --no-git-checks --access public --tag next
+      pnpm run --if-present prepublishOnly
+      pnpm pack --out .shiplane-stage.tgz
+      npm publish ./.shiplane-stage.tgz --access public --tag next
       then record toolkit@1.0.0 on npm/preview, on GitHub
     this machine
       npm dist-tag add @acme/toolkit@1.0.0 next
@@ -114,9 +116,9 @@ this machine or from CI.
 
 ## 🔑 Tools and sign-ins
 
-| Tool  | Checked with | Fixed with  | In CI                                                                                                                                     |
-| ----- | ------------ | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm` | `npm whoami` | `npm login` | GitHub Actions OIDC: no secret, `npm whoami` is skipped, [npm is asked whether it trusts the workflow](#-npm-does-not-trust-the-workflow) |
+| Tool  | Checked with | Fixed with  | In CI                                                                                                                                                                |
+| ----- | ------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm` | `npm whoami` | `npm login` | GitHub Actions: npm trusted publishing only, no npm token; `npm whoami` is skipped, [npm is asked whether it trusts the workflow](#-npm-does-not-trust-the-workflow) |
 
 Source: `requirements` in `src/npm-package-registry.adapter.ts`. `pnpm shiplane doctor` runs each
 check and offers the fix.
@@ -137,9 +139,10 @@ repository, and no environment, or the one the run uses. Remove a wrong entry wi
 `npx -y npm@^11.21.0 trust revoke <package> --id=<id>`, then add it again. A package must be on npm
 before npm can trust a workflow for it: publish it once from your machine.
 
-The check runs on a runner with `id-token: write`, before anything is written. An npm token that
-signs in passes it, and so does another registry. It cannot see whether publishing is allowed: when
-the publish still fails, check the entry allows it.
+The check runs on GitHub Actions, before anything is written. There, npm trusted publishing is the
+only supported sign-in: a job without `id-token: write`, or with only an npm token, stops and says
+so. A package of another registry passes it. It cannot see whether publishing is allowed: when the
+publish still fails, check the entry allows it.
 
 ## 📚 Docs
 

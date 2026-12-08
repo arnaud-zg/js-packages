@@ -83,4 +83,40 @@ describe("one comment per pull request, kept up to date", () => {
       `body=${MARKER}\nnew`,
     ]);
   });
+
+  it("given a comment holding the marker and a body written from it, when upserted, then it is given that comment and the edit is what it wrote", async () => {
+    const { shell, calls } = replying(
+      ok(`{"id":9,"body":${JSON.stringify(`${MARKER}\nold`)}}\n`),
+      ok(),
+    );
+    const given: (string | null)[] = [];
+
+    await githubHost("/repo", shell).upsertComment({
+      on: PR,
+      marker: MARKER,
+      body: (previous) => {
+        given.push(previous);
+        return `${MARKER}\nnew, after ${previous?.split("\n")[1] ?? "none"}`;
+      },
+    });
+
+    expect(given).toEqual([`${MARKER}\nold`]);
+    expect(calls[1]?.at(-1)).toBe(`body=${MARKER}\nnew, after old`);
+  });
+
+  it("given no comment holding the marker and a body written from it, when upserted, then it is given none", async () => {
+    const { shell } = replying(ok(`{"id":7,"body":"hello"}\n`), ok());
+    const given: (string | null)[] = [];
+
+    await githubHost("/repo", shell).upsertComment({
+      on: PR,
+      marker: MARKER,
+      body: (previous) => {
+        given.push(previous);
+        return MARKER;
+      },
+    });
+
+    expect(given).toEqual([null]);
+  });
 });

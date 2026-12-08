@@ -198,7 +198,7 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
       },
       testComment: {
         description:
-          "The pull request comment of a test version: a preset's name, or a template with {branch}, {commit}, {table} and {install}.",
+          "The pull request comment of a test version: a preset's name, or a template with {branch}, {commit}, {table}, {install} and {history}.",
         anyOf: [{ enum: Object.keys(comments) }, { type: "string" }],
       },
       testRelease: {

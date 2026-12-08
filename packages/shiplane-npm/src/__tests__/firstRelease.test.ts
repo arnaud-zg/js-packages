@@ -61,9 +61,9 @@ describe("the first release of a new package", () => {
     expect(source.received).toContainEqual(
       expect.objectContaining({ type: "tag", name: "vite-workspace-resolver@0.1.0", sha: "f1" }),
     );
-    expect(shell.calls.at(-1)).toMatchObject({
-      command: "pnpm",
-      args: ["publish", "--no-git-checks", "--access", "public", "--tag", "latest"],
+    expect(shell.calls.find(({ args }) => args[0] === "publish")).toMatchObject({
+      command: "npm",
+      args: ["publish", "./.shiplane-stage.tgz", "--access", "public", "--tag", "latest"],
     });
   });
 

@@ -127,13 +127,13 @@ describe("the numbers of packages released together", () => {
 describe("a test release's version and npm tag", () => {
   const at = { next: "0.6.0", branch: "main", sha: "329aafb00e1", n: 3 };
 
-  it("given a snapshot, when versioned, then it is <next>-<branch>.<short sha> under the one snapshot tag", () => {
+  it("given a snapshot, when versioned, then it is <next>-<branch>.<short sha> under the branch's tag", () => {
     expect(testVersion({ ...at, channel: "snapshot" })).toBe("0.6.0-main.329aafb");
-    expect(testTag("snapshot")).toBe("snapshot");
+    expect(testTag("snapshot", "feat/X_y")).toBe("feat-x-y");
   });
 
   it("given a numbered channel, when versioned, then it is <next>-<channel>.<n> under the channel's tag", () => {
     expect(testVersion({ ...at, channel: "beta" })).toBe("0.6.0-beta.3");
-    expect(testTag("beta")).toBe("beta");
+    expect(testTag("beta", "feat/x")).toBe("beta");
   });
 });

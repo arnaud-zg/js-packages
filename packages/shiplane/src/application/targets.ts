@@ -11,6 +11,8 @@ import { changesReaching, codeFolders } from "../domain/codeScope";
 import { recordedEnvironment } from "../domain/deploys";
 import { entryOf } from "../domain/environment";
 import { tagName } from "../domain/tags";
+import { CommandFailed } from "../ports/shell.port";
+import { CodeAsked } from "./codeAsked";
 import { optionsFor } from "./config/optionsFor";
 import { paint, reasonOf } from "./say";
 
@@ -118,8 +120,12 @@ export const commandLine = ({ command, args, env, secrets }: Command) =>
     ...(secrets ?? []).flatMap(({ flag, name }) => [flag, `${name}=$${name}`]),
   ].join(" ");
 
-/** Runs a job's commands in a checkout in order. Throws on the first failure. */
-const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) => {
+/**
+ * Runs commands in a checkout in order; throws on the first failure. One that asks for a one-time
+ * code gets `--otp`'s; refused in a terminal, a fresh one is asked and the same command runs again.
+ */
+const runCommands = async (context: ReleaseContext, commands: readonly Command[], root: string) => {
+  const { shell, output, options, prompter } = context;
   const secretArgs = (step: Command) =>
     (step.secrets ?? []).flatMap(({ flag, name }) => {
       const value = shell.env(name);
@@ -127,19 +133,69 @@ const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) 
       output.line(`  ! ${name} is not set: ${flag} left out`);
       return [];
     });
-  const run = (step: Command) =>
-    shell.attach(step.command, [...step.args, ...secretArgs(step)], {
+  const envOf = ({ env, asksForCode }: Command) =>
+    asksForCode && options.otp ? { ...env, [asksForCode.readsFrom]: options.otp } : env;
+  const quiet = options.quiet === true;
+  const run = async (step: Command) => {
+    let said = "";
+    const reads =
+      quiet ||
+      step.asksForCode !== undefined ||
+      step.alreadyDone !== undefined ||
+      step.explains !== undefined;
+    const status = await shell.attach(step.command, [...step.args, ...secretArgs(step)], {
+      cwd: path.join(root, step.cwd ?? ""),
+      env: envOf(step),
+      shielded: true,
+      ...(quiet ? { quiet } : {}),
+      ...(reads ? { heard: (text: string) => (said += text) } : {}),
+    });
+    return { status, said };
+  };
+  for (const step of commands) {
+    for (;;) {
+      const { status, said } = await run(step);
+      if (status === 0 || (step.alreadyDone && said.includes(step.alreadyDone))) break;
+      if (!step.asksForCode || !said.includes(step.asksForCode.says)) {
+        const hint = step.explains?.find(({ says }) => said.includes(says));
+        throw new CommandFailed(
+          `${step.command} exited with ${status}`,
+          quiet ? said.trimEnd() : "",
+          hint,
+        );
+      }
+      const asked = new CodeAsked(step.command, options.otp !== undefined);
+      if (!prompter.interactive) throw asked;
+      const code = (await prompter.secret("npm one-time code (Enter: stop)"))?.trim();
+      if (!code) throw asked;
+      // Kept for the rest of the run: the next writes take it while it lasts.
+      options.otp = code;
+    }
+  }
+};
+
+/** Runs commands whose status does not matter, such as putting a manifest back. */
+const runAnyway = async (
+  { shell, options }: ReleaseContext,
+  commands: readonly Command[],
+  root: string,
+) => {
+  for (const step of commands) {
+    await shell.attach(step.command, [...step.args], {
       cwd: path.join(root, step.cwd ?? ""),
       env: step.env,
       shielded: true,
+      ...(options.quiet ? { quiet: true } : {}),
     });
+  }
+};
+
+/** Runs a job's phases in a checkout: before, local, then cleanup. Throws on the first failure. */
+const runIn = async (context: ReleaseContext, job: Job, root: string) => {
   try {
-    for (const step of job.local) {
-      const status = await run(step);
-      if (status !== 0) throw new Error(`${step.command} exited with ${status}`);
-    }
+    await runCommands(context, [...(job.before ?? []), ...job.local], root);
   } finally {
-    for (const step of job.cleanup ?? []) await run(step);
+    await runAnyway(context, job.cleanup ?? [], root);
   }
 };
 

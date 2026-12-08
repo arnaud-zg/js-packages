@@ -12,6 +12,7 @@ import { appsOnBranch, deployOnBranch } from "./deployOnBranch";
 import { publishRoute } from "./publishRoute";
 import { releaseToEntry } from "./releaseToEntry";
 import { fail, paint, reasonOf } from "./say";
+import { sayRerun } from "./shipSteps";
 import { pullDefault, runSteps } from "./steps";
 import { isRegistry } from "./targets";
 import { watchRuns } from "./watchRuns";
@@ -182,7 +183,12 @@ const publishPackages = async (
   }
   if (route === "refused") return false;
   if (route === "ci") return dispatchTest(context, { here, plan: picked });
-  return publishBranch(context, { here, pr, plan: picked });
+  let failure: unknown;
+  const published = await publishBranch(context, { here, pr, plan: picked }, (error) => {
+    failure = error;
+  });
+  if (failure !== undefined) sayRerun(context, `shiplane test-release ${plan.channel}`, failure);
+  return published;
 };
 
 /** Plans the test version, then publishes its packages and deploys its apps, or only shows them. */
