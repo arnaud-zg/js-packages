@@ -32,7 +32,8 @@ pnpm changeset --minor shiplane -m "What users can now do."   # feat
 pnpm changeset --patch @shiplane/fly -m "What now works."     # fix, perf, …
 ```
 
-A breaking change (`!`) is `--minor` below `1.0.0`. Before merging,
+A breaking change (`!`) is `--minor` below `1.0.0`, and its message starts with `Breaking:`, so the
+[maturity game](./reference.md#the-maturity-game) sees it. Before merging,
 `pnpm changeset status --verbose` lists the version each package gets. See
 [Choose how versions are bumped](../shiplane/how-to-versions.md#choose-how-versions-are-bumped).
 
@@ -127,9 +128,9 @@ No environment: one entry serves every channel. `--allow-publish` is for test re
 
 ## Make a package stable
 
-When its [maturity score](./reference.md#package-lifecycle) reaches 5:
+When its [maturity badge](./reference.md#the-maturity-game) reaches 🐣 Hatchling:
 
-1. Open an issue with the numbers, and decide there.
+1. Open an issue with its row of the leaderboard, and decide there.
 2. Add the changeset and release it:
 
 ```sh
@@ -138,15 +139,28 @@ pnpm changeset --major <pkg> -m "Stable: breaking changes are now major versions
 
 ## Move a mature package to its own repo
 
-When a package is on `1.0.0` or later and its [maturity score](./reference.md#package-lifecycle)
-reaches 7:
+When a package's [maturity badge](./reference.md#the-maturity-game) reaches 🦅 Ready to fly:
 
-1. Open an issue with the numbers, and decide there.
+1. Open an issue with its row of the leaderboard, and decide there.
 2. Create the new repo, keeping the package's git history and npm name.
 3. Update `homepage` and `repository` in its `package.json`, publish from the new repo, and transfer
    its open issues.
 4. Here, remove the package, leave a link to the new home in the root README and
    `packages/<dir>/README.md`, and run `pnpm sync-issues`.
+
+## See where each package stands
+
+Every `latest` release refreshes the
+[leaderboard](https://github.com/arnaud-zg/js-packages/blob/maturity/README.md). To play a round
+now, with what you changed:
+
+```sh
+pnpm build
+GH_TOKEN=$(gh auth token) pnpm maturity   # the token lifts GitHub's rate limit
+```
+
+It prints each package's level and next quest, and writes `maturity/` (gitignored). To vouch for a
+package's docs, add its name to `listed([...])` in `maturity.config.ts`.
 
 ## Keep a package findable
 
