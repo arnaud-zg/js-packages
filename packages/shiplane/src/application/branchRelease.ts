@@ -7,13 +7,13 @@ import type { ReleaseContext } from "./context";
 import { branchChoice, tagWords } from "../domain/branchRelease";
 import { channelFor, channelProblem, isNumbered } from "../domain/testChannel";
 import { plural } from "../domain/words";
-import { pathLabel } from "./askPath";
 import { planBranch, printPlan, publishBranch } from "./branchPublish";
 import { CodeAsked } from "./codeAsked";
 import { appsOnBranch, deployOnBranch } from "./deployOnBranch";
-import { ciBlocked, publishRoute } from "./publishRoute";
+import { publishRoute } from "./publishRoute";
 import { releaseToEntry } from "./releaseToEntry";
 import { fail, paint, reasonOf } from "./say";
+import { sayWithCode } from "./shipSteps";
 import { pullDefault, runSteps } from "./steps";
 import { isRegistry } from "./targets";
 import { watchRuns } from "./watchRuns";
@@ -188,44 +188,8 @@ const publishPackages = async (
   const published = await publishBranch(context, { here, pr, plan: picked }, (error) => {
     failure = error;
   });
-  if (published || !(failure instanceof CodeAsked)) return published;
-  return handOff(context, { here, plan: picked });
-};
-
-/**
- * npm wanted a one-time code here, which nobody can type into a publish: the CI pipeline signs in
- * without one. Asked in a terminal, taken under --yes, said otherwise. False when it stays failed.
- */
-const handOff = async (
-  context: ReleaseContext,
-  { here, plan }: { here: Here; plan: BranchPlan },
-) => {
-  const { output, prompter, options, services } = context;
-  const blocked = await ciBlocked(context, {
-    environment: plan.channel,
-    ref: here.branch,
-    head: here.head,
-    what: whatPublishes(plan),
-  });
-  if (blocked) {
-    output.line(
-      `  ${paint("dim", `· ${blocked}: run it again with a fresh npm code, which lasts about 30 seconds:`)}`,
-    );
-    output.line(
-      `    ${paint("cyan", `NPM_CONFIG_OTP=<code> shiplane test-release ${plan.channel}`)}`,
-    );
-    return false;
-  }
-  const where = pathLabel(services.ciPipeline, "ci");
-  const go =
-    options.yes ||
-    (prompter.interactive && (await prompter.confirm(`Publish from ${where} instead?`, true)));
-  if (!go) {
-    output.line(`  ${paint("dim", `· ${where} publishes without a code:`)}`);
-    output.line(`    ${paint("cyan", `shiplane test-release ${plan.channel} --via ci`)}`);
-    return false;
-  }
-  return dispatchTest(context, { here, plan });
+  if (failure instanceof CodeAsked) sayWithCode(context, `shiplane test-release ${plan.channel}`);
+  return published;
 };
 
 /** Plans the test version, then publishes its packages and deploys its apps, or only shows them. */

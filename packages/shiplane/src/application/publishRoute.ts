@@ -20,7 +20,7 @@ interface Publish {
 }
 
 /** Why the CI pipeline cannot publish it, or null when it can. */
-export const ciBlocked = async (
+const ciBlocked = async (
   { services, release }: ReleaseContext,
   { environment, ref, head }: Publish,
 ): Promise<string | null> => {

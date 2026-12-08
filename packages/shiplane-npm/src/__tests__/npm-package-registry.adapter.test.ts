@@ -92,7 +92,7 @@ describe("publishing a package to npm under next, then latest", () => {
     expect(shell.calls.at(-1)?.args).toEqual(["pkg", "set", "name=@acme/context-budget"]);
   });
 
-  it("given npm wants a one-time code, when it ships, then it says nothing was published and names the run that needs none", async () => {
+  it("given npm wants a one-time code, when it ships, then it says nothing was published and names --otp", async () => {
     const { context, shell, prompter, output } = setUp();
     shell.seed("npm view @acme/context-budget@0.2.0 version", notOnRegistry);
     shell.seed("pnpm publish", { status: 1, stderr: "npm error code EOTP" });
@@ -101,7 +101,7 @@ describe("publishing a package to npm under next, then latest", () => {
     expect(await shipTo(context, "preview", {})).toBe(false);
 
     expect(output.text).toContain("pnpm wants a one-time code, so nothing was published");
-    expect(output.text).toContain("shiplane --via ci");
+    expect(output.text).toContain("shiplane --otp <code>");
   });
 
   it("given the version is published and next points at it, when it ships to preview, then nothing runs", async () => {

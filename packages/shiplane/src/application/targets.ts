@@ -120,7 +120,7 @@ export const commandLine = ({ command, args, env, secrets }: Command) =>
   ].join(" ");
 
 /** Runs a job's commands in a checkout in order. Throws on the first failure. */
-const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) => {
+const runIn = async ({ shell, output, options }: ReleaseContext, job: Job, root: string) => {
   const secretArgs = (step: Command) =>
     (step.secrets ?? []).flatMap(({ flag, name }) => {
       const value = shell.env(name);
@@ -129,10 +129,12 @@ const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) 
       return [];
     });
   let said = "";
+  const envOf = ({ env, asksForCode }: Command) =>
+    asksForCode && options.otp ? { ...env, [asksForCode.readsFrom]: options.otp } : env;
   const run = (step: Command) =>
     shell.attach(step.command, [...step.args, ...secretArgs(step)], {
       cwd: path.join(root, step.cwd ?? ""),
-      env: step.env,
+      env: envOf(step),
       shielded: true,
       ...(step.asksForCode === undefined ? {} : { errors: (text: string) => (said += text) }),
     });
@@ -141,7 +143,9 @@ const runIn = async ({ shell, output }: ReleaseContext, job: Job, root: string) 
       said = "";
       const status = await run(step);
       if (status === 0) continue;
-      if (step.asksForCode && said.includes(step.asksForCode)) throw new CodeAsked(step.command);
+      if (step.asksForCode && said.includes(step.asksForCode.says)) {
+        throw new CodeAsked(step.command, options.otp !== undefined);
+      }
       throw new Error(`${step.command} exited with ${status}`);
     }
   } finally {

@@ -92,7 +92,12 @@ const terminalDisplay = (config: DisplayChoice, flags: DisplayChoice) => {
 /** A context wired to this machine: its shell, its terminal, its clock, unless `io` says otherwise. */
 export const composeContext = (
   release: Release,
-  { yes, watch, display: flags }: { yes: boolean; watch?: boolean; display: DisplayChoice },
+  {
+    yes,
+    watch,
+    otp,
+    display: flags,
+  }: { yes: boolean; watch?: boolean; otp?: string; display: DisplayChoice },
   io: ContextIo = {},
 ): ReleaseContext => {
   const { display, animates } = terminalDisplay(release.display ?? {}, flags);
@@ -112,7 +117,12 @@ export const composeContext = (
     files: nodeFiles(release.root),
     runtime: release.runtime ?? nodeRuntime(),
     toolReleases: webToolReleases(),
-    options: { yes, ci: onGitHubActions(), ...(watch === undefined ? {} : { watch }) },
+    options: {
+      yes,
+      ci: onGitHubActions(),
+      ...(watch === undefined ? {} : { watch }),
+      ...(otp === undefined ? {} : { otp }),
+    },
   };
 };
 

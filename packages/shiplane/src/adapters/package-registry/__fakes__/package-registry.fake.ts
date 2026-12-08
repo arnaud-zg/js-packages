@@ -62,7 +62,7 @@ export class PackageRegistryFake implements PackageRegistryPort {
           {
             command: "echo",
             args: ["publish", unit.packageName, unit.version],
-            asksForCode: "EOTP",
+            asksForCode: { says: "EOTP", readsFrom: "NPM_CONFIG_OTP" },
           },
         ],
         needsBuild: true,

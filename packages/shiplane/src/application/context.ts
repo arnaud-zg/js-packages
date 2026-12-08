@@ -41,6 +41,8 @@ export interface ReleaseContext {
     ci: boolean;
     /** Follows the runs a ship starts on the CI pipeline: true without asking, false never; asked when unset. */
     watch?: boolean;
+    /** A one-time code from `--otp`, handed to every command that asks for one, such as npm's writes. */
+    otp?: string;
   };
 }
 

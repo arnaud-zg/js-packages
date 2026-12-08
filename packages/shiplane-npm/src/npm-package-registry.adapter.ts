@@ -45,8 +45,8 @@ export interface NpmPackageRegistryOptions {
 const STAGING_NPM = ["--yes", "npm@^11.15.0", "stage"];
 const TARBALL = ".shiplane-stage.tgz";
 const PUBLISH_SCRIPT = "prepublishOnly";
-// What npm says when the account wants a one-time code for a write.
-const CODE_ASKED = "EOTP";
+// npm's writes read a one-time code from NPM_CONFIG_OTP, and say EOTP when they want one.
+const CODE_ASKED = { says: "EOTP", readsFrom: "NPM_CONFIG_OTP" };
 
 type Options = Resolved<z.output<typeof NpmOptions>>;
 

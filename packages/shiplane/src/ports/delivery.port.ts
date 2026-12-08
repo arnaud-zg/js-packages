@@ -20,10 +20,10 @@ export interface Command {
   /** Variables passed as `<flag> NAME=value` when set; a plan shows only `NAME=$NAME`. */
   secrets?: { flag: string; name: string }[];
   /**
-   * What its errors say when the account wants a one-time code, such as npm's `EOTP`: the run then
-   * offers the CI pipeline, which signs in without one.
+   * How it takes a one-time code: `--otp` is passed in the variable `readsFrom`, and an error that
+   * holds `says`, such as npm's `EOTP`, fails the run naming `--otp`.
    */
-  asksForCode?: string;
+  asksForCode?: { says: string; readsFrom: string };
 }
 
 /** What shipping one tag to one environment takes. Built, never run, by an adapter. */

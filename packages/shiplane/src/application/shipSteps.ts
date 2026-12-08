@@ -1,7 +1,7 @@
 import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
 import { plural } from "../domain/words";
-import { CodeAsked } from "./codeAsked";
+import { CodeAsked, withCode } from "./codeAsked";
 import { readStatus } from "./readStatus";
 import { fail, listed, paint, reasonOf } from "./say";
 
@@ -25,6 +25,13 @@ export type Outcome = "success" | "failed" | "skipped";
 export type Outcomes = Map<string, Record<Stage, Outcome>>;
 
 /** A failed ship left its tag unshipped: the next run's first question offers it again. */
+/** The rerun a one-time code needs: a hint line, then the command. */
+export const sayWithCode = ({ output }: ReleaseContext, command: string) => {
+  const [hint, line] = withCode(command);
+  output.line(`    ${paint("dim", hint ?? "")}`);
+  output.line(`    ${paint("cyan", line ?? "")}`);
+};
+
 const offerAgain = ({ output }: ReleaseContext, tags: string[]) =>
   output.line(`    ${paint("dim", `Run shiplane again: it offers ${listed(tags)} again`)}`);
 
@@ -35,9 +42,7 @@ const runInOrder = async (context: ReleaseContext, steps: readonly ShipStep[]) =
       await context.progress.during(label, "working", run, { index, total: steps.length });
     } catch (error) {
       fail(context, `${label} failed`, `${reasonOf(error)}, nothing after it ran.`);
-      // A runner signs in to npm without a code.
-      if (error instanceof CodeAsked)
-        context.output.line(`    ${paint("cyan", "shiplane --via ci")}`);
+      if (error instanceof CodeAsked) sayWithCode(context, "shiplane");
       offerAgain(context, tags);
       return false;
     }

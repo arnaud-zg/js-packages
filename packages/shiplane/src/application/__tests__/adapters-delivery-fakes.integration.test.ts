@@ -183,7 +183,7 @@ describe("rehearsing a delivery in memory while a custom adapter is written", ()
             {
               command: "echo",
               args: ["publish", "@acme/app", "1.1.0"],
-              asksForCode: "EOTP",
+              asksForCode: { says: "EOTP", readsFrom: "NPM_CONFIG_OTP" },
             },
           ],
           needsBuild: true,
