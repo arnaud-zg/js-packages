@@ -267,9 +267,9 @@ describe("Feature: ship.yml lists what the config says", () => {
   const every = ["snapshot", "nightly", "alpha", "beta", "rc", "latest"];
 
   it.each([
-    ["apps", {}, [API], ["preview", "production"]],
-    ["apps on production only", STRAIGHT, [API], ["production"]],
-    ["apps on three", THREE, [API], ["dev", "review", "public"]],
+    ["apps", {}, [API], ["fake/preview", "fake/production"]],
+    ["apps on production only", STRAIGHT, [API], ["fake/production"]],
+    ["apps on three", THREE, [API], ["fake/dev", "fake/review", "fake/public"]],
     ["packages", {}, [LIB], every],
     [
       "packages on two channels",
@@ -283,7 +283,7 @@ describe("Feature: ship.yml lists what the config says", () => {
       [LIB],
       ["latest"],
     ],
-    ["both", {}, [API, LIB], ["preview", "production", ...every]],
+    ["both", {}, [API, LIB], ["fake/preview", "fake/production", ...every]],
   ])("given %s, when setup writes it, then it asks for those", async (_, config, units, listed) => {
     const { context } = given(config, units);
     const asked: unknown[] = [];

@@ -97,7 +97,7 @@ describe("Feature: checking a runner can ship before it does", () => {
     // then
     expect(ok).toBe(false);
     expect(stoppedWith(output)).toEqual([
-      '✗ unknown environment "qa": preview, production',
+      '✗ unknown environment "qa": preview, production, cloud/preview, cloud/production',
       `  ${WORKFLOW_DOCS}`,
     ]);
   });

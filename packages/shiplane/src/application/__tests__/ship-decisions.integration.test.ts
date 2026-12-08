@@ -493,7 +493,7 @@ describe("Feature: declining a ship", () => {
       'Type "production" to start:',
       "Ship api@0.1.0 to production through Fake CI?",
     ]);
-    expect(ci.received.map(({ inputs }) => inputs.environment)).toEqual(["fake/production"]);
+    expect(ci.received.map(({ inputs }) => inputs.environment)).toEqual(["store/production"]);
   });
 
   it("given the person declines production, when shipping to production, then preview is never offered instead", async () => {

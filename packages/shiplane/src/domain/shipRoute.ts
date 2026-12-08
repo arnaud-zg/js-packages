@@ -42,6 +42,8 @@ export const routeChoice = ({
 export interface WorkflowJob {
   unit: string;
   ref: string;
+  /** The platform it deploys with: each runs in its own environment. */
+  provider: string;
   /** Null for a ref shipped as it moves, such as main. */
   commit: string | null;
 }
@@ -52,10 +54,10 @@ export interface WorkflowJob {
  * starts, and main may have moved by then. Only a job that ships main on purpose runs from main.
  */
 export const shipRuns = (jobs: readonly WorkflowJob[]) => {
-  const runs = new Map<string, { ref: string; units: string[] }>();
-  for (const { unit, ref, commit } of jobs) {
-    const key = commit === null ? `ref:${ref}` : `commit:${commit}`;
-    const run = runs.get(key) ?? { ref, units: [] };
+  const runs = new Map<string, { ref: string; units: string[]; provider: string }>();
+  for (const { unit, ref, commit, provider } of jobs) {
+    const key = `${provider} ${commit === null ? `ref:${ref}` : `commit:${commit}`}`;
+    const run = runs.get(key) ?? { ref, units: [], provider };
     if (!run.units.includes(unit)) run.units.push(unit);
     runs.set(key, run);
   }

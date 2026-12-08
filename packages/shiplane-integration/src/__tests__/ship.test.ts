@@ -571,7 +571,7 @@ describe("a dry run", () => {
 
     expect(output.text).toContain("flyctl deploy --remote-only --config apps/api/fly-preview.toml");
     expect(output.text).toContain(
-      "fake-ci run ship.yml --ref api@0.0.3 -f units=api -f environment=preview",
+      "fake-ci run ship.yml --ref api@0.0.3 -f units=api -f environment=fly/preview",
     );
     expect(output.text).toContain(
       "VITE_API_URL=https://api-preview.acme.dev pnpm turbo run build --filter=@acme/admin",

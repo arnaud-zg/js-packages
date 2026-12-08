@@ -6,6 +6,7 @@ import type { SetupContext } from "./setupContext";
 import { RELEASE_CHANNEL } from "../domain/environment";
 import { channels } from "../domain/testChannel";
 import { deploysApps } from "./chooseEnvironments";
+import { platformEnvironments } from "./platformEnvironments";
 import { requirementsOf } from "./requirements";
 import { paint, reasonOf } from "./say";
 
@@ -40,7 +41,7 @@ const placesOf = (release: Release) => {
   ];
   const named = release.channels ?? every.filter((name) => name !== channels.snapshot);
   return {
-    apps: shipping.some(deploysApps) ? [...release.appFlow.path] : [],
+    apps: shipping.some(deploysApps) ? platformEnvironments(release) : [],
     channels: packages ? [...new Set([...onBranch, ...named])] : [],
   };
 };
