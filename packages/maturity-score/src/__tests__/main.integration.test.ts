@@ -1,0 +1,37 @@
+import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { playIn } from "../main";
+
+const config = `export default {
+  subjects: async () => [{ id: "tidy", names: ["tidy"], version: "0.1.0" }],
+  levels: [
+    { name: "Egg", icon: "🥚" },
+    { name: "Hatchling", icon: "🐣", quests: { Docs: { check: async () => ({ met: true, evidence: "ok" }) } } },
+  ],
+};
+`;
+
+describe("running the game from a repository's config", () => {
+  it("loads maturity.config and keeps the save file in the maturity folder", async () => {
+    const repo = await mkdtemp(path.join(tmpdir(), "maturity-main-"));
+    await writeFile(path.join(repo, "maturity.config.mjs"), config);
+
+    const board = await playIn(repo, { now: new Date("2026-12-08T12:00:00Z") });
+
+    expect(board.rows[0]?.standing.level).toBe(1);
+    expect(JSON.parse(await readFile(path.join(repo, "maturity/save.json"), "utf8"))).toMatchObject(
+      {
+        subjects: { tidy: { level: 1 } },
+      },
+    );
+  });
+
+  it("given no config, then it says where it looked", async () => {
+    const repo = await mkdtemp(path.join(tmpdir(), "maturity-none-"));
+
+    await expect(playIn(repo)).rejects.toThrow(`No maturity.config.ts in ${repo}.`);
+  });
+});

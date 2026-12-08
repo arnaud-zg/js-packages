@@ -1,0 +1,54 @@
+import type { LevelRule } from "../domain/game";
+import type { Output } from "../ports/output.port";
+import type { Quest } from "../ports/quest.port";
+import type { SubjectSource } from "../ports/subject-source.port";
+
+export interface StartLevel {
+  name: string;
+  /** An emoji: 🥚. */
+  icon: string;
+  /** What to do on reaching it: "release 1.0.0". */
+  hint?: string;
+}
+
+export interface Level extends StartLevel {
+  /** Each quest by the name a person reads: `{ "Calm API": changelog() }`. */
+  quests: Record<string, Quest>;
+}
+
+export interface Game {
+  subjects: SubjectSource;
+  /** Where every subject starts, then each level above it, in order. */
+  levels: [StartLevel, ...Level[]];
+  outputs?: Output[];
+  /** The folder the save file and outputs go to, from the repository root. Default `maturity`. */
+  folder?: string;
+}
+
+/** Checks a game once, when it is loaded, so a mistake shows before any quest runs. */
+export const defineGame = (game: Game): Game => {
+  if (game.levels.length < 2)
+    throw new Error("A game needs a starting level and at least one above it.");
+  const seen = new Set<string>();
+  for (const level of game.levels.slice(1) as Level[]) {
+    if (Object.keys(level.quests).length === 0)
+      throw new Error(`Level "${level.name}" has no quest.`);
+    for (const quest of Object.keys(level.quests)) {
+      if (seen.has(quest))
+        throw new Error(`Quest "${quest}" is in two levels: give each its own name.`);
+      seen.add(quest);
+    }
+  }
+  return game;
+};
+
+export const levelRules = (game: Game): LevelRule[] =>
+  game.levels.map((level) => ({
+    name: level.name,
+    icon: level.icon,
+    ...(level.hint === undefined ? {} : { hint: level.hint }),
+    quests: "quests" in level ? Object.keys(level.quests) : [],
+  }));
+
+export const questsOf = (game: Game): [string, Quest][] =>
+  game.levels.flatMap((level) => ("quests" in level ? Object.entries(level.quests) : []));

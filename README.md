@@ -69,7 +69,7 @@ flowchart LR
 
 Once a package is stable (`1.0.0`) and has outgrown this repo, it moves to a dedicated one:
 `js-packages` has served its purpose. See the
-[package lifecycle](./docs/contributing/reference.md#package-lifecycle).
+[maturity game](./docs/contributing/reference.md#the-maturity-game).
 
 ## 📦 Packages
 
