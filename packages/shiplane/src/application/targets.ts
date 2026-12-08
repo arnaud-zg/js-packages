@@ -166,7 +166,7 @@ const runCommands = async (context: ReleaseContext, commands: readonly Command[]
       }
       const asked = new CodeAsked(step.command, options.otp !== undefined);
       if (!prompter.interactive) throw asked;
-      const code = (await prompter.text("npm one-time code (Enter: stop)"))?.trim();
+      const code = (await prompter.secret("npm one-time code (Enter: stop)"))?.trim();
       if (!code) throw asked;
       // Kept for the rest of the run: the next writes take it while it lasts.
       options.otp = code;

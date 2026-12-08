@@ -61,7 +61,7 @@ const agreed = async (context: ReleaseContext, count: number) => {
 /** The code passed with --otp, or one asked for in a terminal; none when the account needs none. */
 const firstCode = async ({ prompter }: ReleaseContext, otp: string | undefined) => {
   if (otp !== undefined || !prompter.interactive) return otp;
-  const typed = await prompter.text(
+  const typed = await prompter.secret(
     "npm one-time code, if your account asks for one (Enter: none)",
   );
   return typed?.trim() || undefined;
@@ -89,7 +89,7 @@ const removeAll = async (context: ReleaseContext, stale: readonly Stale[], otp?:
         break;
       } catch (error) {
         const fresh = context.prompter.interactive
-          ? await context.prompter.text(
+          ? await context.prompter.secret(
               `${job.label} failed: a fresh npm one-time code to retry (Enter: stop)`,
             )
           : null;

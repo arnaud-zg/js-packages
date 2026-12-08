@@ -8,6 +8,7 @@ import { confirm, isCancel, multiselect, select, text } from "@clack/prompts";
 import type { Display } from "../../domain/display";
 import type { Choice, Clock, Output, Prompter } from "../../ports/terminal.port";
 import { liveLine } from "./live-line";
+import { secretPrompt } from "./secret-prompt";
 import { paintMascot } from "./terminal-progress.adapter";
 import { treePrompt } from "./tree-prompt";
 
@@ -136,6 +137,7 @@ export const terminalPrompter = (display: Display = NO_MASCOT): Prompter => {
       hold(async () =>
         interactive ? orNull(await text({ message, initialValue: initial })) : null,
       ),
+    secret: (message) => hold(async () => (interactive ? secretPrompt(message) : null)),
     waitForKey: (label, ms, keys) =>
       hold(async () => {
         if (interactive) return waitForKey(display, label, ms, keys);
