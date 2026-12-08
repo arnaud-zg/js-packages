@@ -14,6 +14,9 @@ packages/
   shiplane/                 src/cli.ts (bin entry point), the release core
   shiplane-<host>/          one plugin per host: changesets, cloudflare-pages, eas, fly, git, github, github-pages, npm
   shiplane-integration/     private: tests across several plugins
+  maturity-score/           private: the maturity game, src/cli.ts (the `maturity` command)
+  maturity-score-<source>/  private: one plugin per source of quests
+maturity/                   gitignored: the leaderboard, badges and save file `pnpm maturity` writes
 docs/                       this documentation
 ```
 
@@ -44,62 +47,54 @@ source maps map back to the source. `expo-pnpm-catalog` and `agent-context-budge
 | `pnpm changeset`               | records a pending version bump, see [How-to](./how-to.md#release-a-new-version) |
 | `pnpm release`                 | `pnpm build && shiplane`, see [How-to](./how-to.md#release-a-new-version)       |
 | `pnpm shiplane status`         | what each package would release next                                            |
+| `pnpm maturity`                | plays a round of [the maturity game](#the-maturity-game), after `pnpm build`    |
 
-## Package lifecycle
+## The maturity game
 
-A package gets a **maturity score out of 8**: one point per sign it has reached.
+Every package plays a game of three levels. It stands on the highest level whose quests are all met,
+and its badge shows the next quest. Every `latest` release plays a round and publishes the
+[leaderboard](https://github.com/arnaud-zg/js-packages/blob/maturity/README.md) and the badges to
+the `maturity` branch; `pnpm maturity` plays one locally, in `maturity/`.
 
-1. Count the 5 [stability](#stability-indicators) points.
-2. At 5 of 5, add the 3 [traction](#traction-indicators) points. Below 5, traction adds nothing yet.
-3. Read what to do:
+```mermaid
+flowchart LR
+  E["🥚 Egg<br/>0.x"] -->|3 quests| H["🐣 Hatchling<br/>release 1.0.0"] -->|3 quests| F["🦅 Ready to fly<br/>open the move-out issue"]
+```
 
-| Score  | Level      | Version | What to do                                      |
-| ------ | ---------- | ------- | ----------------------------------------------- |
-| 0 to 4 | Incubating | `0.x`   | Stay here and work on the missing stability     |
-| 5 or 6 | Stable     | `1.x`   | Release `1.0.0` and stay here, for good if fine |
-| 7 or 8 | Outgrown   | `1.x`   | Release `1.0.0`, then discuss its own repo      |
+| Level           | What to do                                                                            |
+| --------------- | ------------------------------------------------------------------------------------- |
+| 🥚 Egg          | Work on the next quest                                                                |
+| 🐣 Hatchling    | Release `1.0.0`, see [How-to](./how-to.md#make-a-package-stable)                      |
+| 🦅 Ready to fly | Discuss its own repo, see [How-to](./how-to.md#move-a-mature-package-to-its-own-repo) |
 
-The same decision as a matrix:
+A badge reads `🥚 Egg ▰▰▱ 2/3 · next: Calm API`: the level, the quests met toward the next one, and
+the first quest still open. The level opens each decision; the maintainer makes it. Why a game: see
+[Explanation](./explanation.md#why-the-maturity-score-is-a-game).
 
-|                             | Stability under 5                     | Stability 5 of 5               |
-| --------------------------- | ------------------------------------- | ------------------------------ |
-| **Traction under 2 of 3**   | Incubating: stay, `0.x`               | Stable: stay, `1.x`            |
-| **Traction 2 of 3 or more** | Incubating: stay, reach `1.0.0` first | Outgrown: discuss its own repo |
+### Quests
 
-**A package must be stable (`1.0.0` or later) before it gets its own repo.** The score opens each
-decision; the maintainer makes it.
+The quests and their thresholds are set in `maturity.config.ts`, at the repository root.
 
-Example: stability 4 and traction 3 scores **4**, Incubating. With the fifth stability point it
-scores **8**, Outgrown.
+| Level           | Quest          | Met when                                                                                     | Read from                                              |
+| --------------- | -------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 🐣 Hatchling    | Calm API       | Out for 3 months, with 3 releases or more in the last 3 months, none of them breaking        | release tags and `CHANGELOG.md`                        |
+| 🐣 Hatchling    | Bug free       | No serious bug open, and none opened in the last 3 months                                    | issues labelled `bug`, `priority: high`, `pkg: <name>` |
+| 🐣 Hatchling    | Well explained | The maintainer lists it: every public export documented, the first example works when pasted | `listed([...])` in `maturity.config.ts`                |
+| 🦅 Ready to fly | Grown up       | Released `1.0.0` or later                                                                    | `package.json`                                         |
+| 🦅 Ready to fly | Popular        | 5,000 npm downloads a month, 3 months in a row                                               | the npm downloads API                                  |
+| 🦅 Ready to fly | Has friends    | 5 people other than the maintainer or a bot opened an issue or wrote a merged commit         | GitHub issues and commits                              |
 
-### Stability indicators
+- **A serious bug** loses data, blocks a release or has no workaround: label it `bug` and
+  `priority: high`.
+- **A breaking change** starts its changeset with `Breaking:`, so Calm API can see it. After
+  `1.0.0`, a major release is breaking too.
+- **A family is one player**: `shiplane` and its `@shiplane/*` plugins share one version, so they
+  share one level. Its lead package speaks for its releases and downloads; any member's issues and
+  commits count.
+- **A quest that cannot be checked** (no network, a rate limit) keeps its last answer, marked ⚠️ on
+  the leaderboard: a failed check never changes a level.
 
-One point each. Why: see [Explanation](./explanation.md#when-a-package-is-stable). A serious bug
-loses data, blocks a release or has no workaround: label it `bug` and `priority: high`.
-
-| Point              | Reached at                                                                     | Where to look                                                       |
-| ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| API is quiet       | No breaking change in the last 3 months, with at least 3 releases in that time | `CHANGELOG.md`                                                      |
-| Proven in real use | 2,000 npm downloads a month, 3 months in a row, and 10 releases in total       | `https://npm-stat.com/charts.html?package=<pkg>` and `CHANGELOG.md` |
-| No serious bug     | None open, and none opened in the last 3 months                                | Issues labelled `bug`, `priority: high` and `pkg: <name>`           |
-| Tested             | Mutation score of at least 70%, and tests pass on every supported runtime      | `pnpm test:mutate` and CI                                           |
-| Documented         | Every public export and command; the first example works when pasted           | The package README and its docs                                     |
-
-After `1.0.0`, two majors within 6 months mean it went stable too early.
-
-### Traction indicators
-
-One point each, counted from people outside. Why: see
-[Explanation](./explanation.md#why-this-repo-is-an-incubator).
-
-| Point                | Reached at                                         | Where to look                                    |
-| -------------------- | -------------------------------------------------- | ------------------------------------------------ |
-| npm downloads        | 5,000 a month, 3 months in a row                   | `https://npm-stat.com/charts.html?package=<pkg>` |
-| Issues from users    | 10 in total, not opened by the maintainer or a bot | The `pkg: <name>` label                          |
-| Outside contributors | 3 people with a merged pull request                | Merged pull requests touching `packages/<dir>`   |
-
-A family gets one score: `shiplane` and its `@shiplane/*` plugins share one version, so every plugin
-must reach the stability points, and they move together.
+After `1.0.0`, two majors within 6 months mean it hatched too early.
 
 ## Findability rules
 

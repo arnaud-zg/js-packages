@@ -20,10 +20,9 @@ A package that grows needs what a shared repo cannot give it: its own issue trac
 release notes, stars and maintainers. From there this repo is too small for it, and moving it out is
 the successful end of the incubation.
 
-A package must be stable before it moves out: stability is a gate. The
-[maturity score](./reference.md#package-lifecycle) then says when to have that conversation. It is a
-hint: numbers start the discussion, the maintainer decides. Traction only counts what people outside
-do, and downloads alone are not enough: npm counts bots, mirrors and CI installs too.
+A package must hatch before it moves out: a stable API comes first. The
+[maturity game](./reference.md#the-maturity-game) then says when to have that conversation. It is a
+hint: the level starts the discussion, the maintainer decides.
 
 ## Versioning policy
 
@@ -39,19 +38,30 @@ the bump, so the one who writes the changeset applies this rule.
 ## When a package is stable
 
 `1.0.0` says the API can be relied on, not that the package is popular: a small package can be
-stable and stay here. So the [stability indicators](./reference.md#stability-indicators) count
-confidence, and the [traction indicators](./reference.md#traction-indicators) count people outside.
-An abandoned API is quiet too, which is why the quiet months must include releases.
+stable and stay here. So the 🐣 Hatchling quests count confidence (a calm API, no serious bug, docs
+that work), and only the 🦅 Ready to fly quests count people outside. An abandoned API is calm too,
+which is why Calm API needs releases in its 3 months, and 3 months out at all.
 
-Every point is read from a page, not asked of users. Downloads are a rough sign: each release alone
-brings some, from mirrors and bots. In November 2026, the small packages here still had 1,000 to
-1,500 in a month with releases, so the bar is 2,000, three months in a row.
+Downloads are a rough sign: npm counts bots, mirrors and CI installs, and each release alone brings
+some. So they never gate a `1.0.0`, and the bar to fly is high: 5,000 a month, three months in a
+row. The npm downloads API gave the small packages here 1,198 to 1,914 in November 2026.
 
 Moving out already changes the repo, the issues and the links. A stable API means users do not face
 breaking changes at the same time.
 
-A package that gains traction first keeps its low score on purpose: the score shows the next thing
-to do, which is stability.
+## Why the maturity score is a game
+
+The score it replaced added 8 points, where traction only counted once stability was full: a package
+with 4 and 3 scored 4, and nobody could tell why without the rule. It was counted by hand from five
+sites, so nobody counted it.
+
+A game shows one thing: the level, and the next quest. Levels never skip, so a package that gains
+users first still shows its next stability quest, which is the next thing to do. `pnpm maturity`
+reads every quest on each release, so the badge is never older than the last version.
+
+The game itself knows no npm and no GitHub: a quest is an adapter, so another repo can score
+services or repos with the same levels. How: the
+[maturity-score README](../../packages/maturity-score/README.md).
 
 ## Why every package is written to be found
 
