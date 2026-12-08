@@ -160,6 +160,9 @@ importers:
       lefthook:
         specifier: 'catalog:'
         version: 2.2.2
+      maturity-score:
+        specifier: workspace:*
+        version: link:packages/maturity-score
       prettier:
         specifier: 'catalog:'
         version: 3.10.1

@@ -8,8 +8,15 @@ import tseslint from "typescript-eslint";
  * project when a single `eslint .` invocation from the repo root lints all packages at once.
  */
 export default tseslint.config(
-  // shiplane configs sit outside every tsconfig.
-  { ignores: ["shiplane.config.ts", "packages/shiplane*/*.config.ts", ".claude/worktrees/**"] },
+  // shiplane and maturity configs sit outside every tsconfig.
+  {
+    ignores: [
+      "shiplane.config.ts",
+      "maturity.config.ts",
+      "packages/shiplane*/*.config.ts",
+      ".claude/worktrees/**",
+    ],
+  },
   ...base,
   {
     files: ["**/*.{ts,tsx}"],
