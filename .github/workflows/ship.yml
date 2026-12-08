@@ -51,3 +51,27 @@ jobs:
           dry-run: ${{ inputs.dry-run }}
           # shiplane ships itself: its dist is built first, then the install links its command.
           install-command: pnpm install --frozen-lockfile && pnpm build && pnpm install --frozen-lockfile --offline
+      # One round of the maturity game per release, published to the maturity branch, never to main:
+      # main changes only through pull requests. The badges and the leaderboard are served from
+      # there. A failed round never fails the release. docs/contributing/reference.md#the-maturity-game
+      - name: Play the maturity game
+        if: inputs.environment == 'latest' && !inputs.dry-run
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # The repo's git hooks check main's files, not the generated ones.
+          LEFTHOOK: 0
+        run: |
+          if git fetch --quiet origin maturity; then
+            git worktree add --quiet maturity FETCH_HEAD
+          else
+            git worktree add --quiet --orphan -b maturity maturity
+          fi
+          message=$(pnpm --silent maturity --message)
+          cd maturity
+          git add --all
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet --message "$message"
+          git push --quiet origin HEAD:refs/heads/maturity
