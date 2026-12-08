@@ -4,6 +4,7 @@ import { defineLibraryConfig } from "../../tsdown.library.mjs";
 export default defineLibraryConfig({
   entry: {
     index: "src/index.ts",
+    plugin: "src/plugin.ts",
   },
   exports: false,
 });
