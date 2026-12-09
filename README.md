@@ -56,8 +56,8 @@
 </tr>
 <tr>
 <td><a href="./packages/maturity-score/README.md"><code>maturity-score</code></a></td>
-<td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="maturity-score is not on npm yet"></td>
-<td>–</td>
+<td><a href="https://www.npmjs.com/package/maturity-score"><img src="https://img.shields.io/npm/v/maturity-score.svg?label=npm" alt="maturity-score npm version"></a></td>
+<td><a href="https://npm-stat.com/charts.html?package=maturity-score"><img src="https://img.shields.io/npm/dm/maturity-score.svg?label=downloads" alt="maturity-score npm downloads"></a></td>
 <td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/maturity-score.svg" alt="maturity-score maturity"></a></td>
 </tr>
 </table>
@@ -91,7 +91,7 @@ Once a package is stable (`1.0.0`) and has outgrown this repo, it moves to a ded
 | [`vite-workspace-resolver`](./packages/vite-workspace-resolver/README.md) | Resolve workspace packages' **exports-map subpaths** and deep `src/` imports in **Vite/Vitest**, without per-package aliases       | `npm install --save-dev vite-workspace-resolver` |
 | [`agent-context-budget`](./packages/agent-context-budget/README.md)       | Score **CLAUDE.md**, **AGENTS.md** and the docs they reference against **token budgets**, and show which sections to cut           | `npm install --save-dev agent-context-budget`    |
 | [`shiplane`](./packages/shiplane/README.md)                               | Detect what changed, **version** it and **deploy** each app through plugins; `npx shiplane setup` sets it up in one command        | `npm install --save-dev shiplane`                |
-| [`maturity-score`](./packages/maturity-score/README.md)                   | Give each package a **maturity level**, a **badge** and its next quest, so you know when it is ready to leave the monorepo         | private, not on npm yet                          |
+| [`maturity-score`](./packages/maturity-score/README.md)                   | Give each package a **maturity level**, a **badge** and its next quest, so you know when it is ready to leave the monorepo         | `npm install --save-dev maturity-score`          |
 
 More packages will land here over time. ⭐ Star or watch the repo to hear about them.
 

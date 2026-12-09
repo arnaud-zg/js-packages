@@ -1,16 +1,20 @@
 # 🏆 maturity-score
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
-![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
+<div align="center">
+
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score/README.md"><code>maturity-score</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="maturity-score is not on npm yet"></td><td>–</td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-changesets/README.md"><code>@maturity-score/changesets</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/changesets is not on npm yet"></td><td>–</td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-github/README.md"><code>@maturity-score/github</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/github is not on npm yet"></td><td>–</td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-npm/README.md"><code>@maturity-score/npm</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/npm is not on npm yet"></td><td>–</td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score/README.md"><code>maturity-score</code></a></td><td><a href="https://www.npmjs.com/package/maturity-score"><img src="https://img.shields.io/npm/v/maturity-score.svg?label=npm" alt="maturity-score npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=maturity-score"><img src="https://img.shields.io/npm/dm/maturity-score.svg?label=downloads" alt="maturity-score npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-changesets/README.md"><code>@maturity-score/changesets</code></a></td><td><a href="https://www.npmjs.com/package/@maturity-score/changesets"><img src="https://img.shields.io/npm/v/@maturity-score/changesets.svg?label=npm" alt="@maturity-score/changesets npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@maturity-score/changesets"><img src="https://img.shields.io/npm/dm/@maturity-score/changesets.svg?label=downloads" alt="@maturity-score/changesets npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-github/README.md"><code>@maturity-score/github</code></a></td><td><a href="https://www.npmjs.com/package/@maturity-score/github"><img src="https://img.shields.io/npm/v/@maturity-score/github.svg?label=npm" alt="@maturity-score/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@maturity-score/github"><img src="https://img.shields.io/npm/dm/@maturity-score/github.svg?label=downloads" alt="@maturity-score/github npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-npm/README.md"><code>@maturity-score/npm</code></a></td><td><a href="https://www.npmjs.com/package/@maturity-score/npm"><img src="https://img.shields.io/npm/v/@maturity-score/npm.svg?label=npm" alt="@maturity-score/npm npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@maturity-score/npm"><img src="https://img.shields.io/npm/dm/@maturity-score/npm.svg?label=downloads" alt="@maturity-score/npm npm downloads"></a></td></tr>
 </table>
+
+</div>
 
 **The maturity game: each package, family or service climbs levels by meeting quests, and a badge
 shows its level and its next quest.** You choose the levels and the quests; a quest is a plugin, so
@@ -29,8 +33,13 @@ flowchart LR
   P --> V["save.json<br/>last answers"]
 ```
 
-Private for now: this repository [plays it on its own packages](../../maturity-score.config.ts) on
-every release.
+```sh
+npm install --save-dev maturity-score @maturity-score/changesets @maturity-score/npm @maturity-score/github
+```
+
+This repository
+[plays it on its own packages](https://github.com/arnaud-zg/packages/blob/main/maturity-score.config.ts)
+on every release.
 
 ## Set it up
 

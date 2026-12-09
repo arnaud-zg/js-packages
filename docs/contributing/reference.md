@@ -14,8 +14,8 @@ packages/
   shiplane/                 src/cli.ts (bin entry point), the release core
   shiplane-<host>/          one plugin per host: changesets, cloudflare-pages, eas, fly, git, github, github-pages, npm
   shiplane-integration/     private: tests across several plugins
-  maturity-score/           private: the maturity game, src/cli.ts (the `maturity` command)
-  maturity-score-<source>/  private: one plugin per source of quests
+  maturity-score/           the maturity game, src/cli.ts (the `maturity-score` command)
+  maturity-score-<source>/  one plugin per source of quests: changesets, github, npm
 .maturity-score/                  the leaderboard, badges and save file, written on each release PR
 docs/                       this documentation
 ```
@@ -88,9 +88,9 @@ The quests and their thresholds are set in `maturity-score.config.ts`, at the re
   `priority: high`.
 - **A breaking change** starts its changeset with `Breaking:`, so Calm API can see it. After
   `1.0.0`, a major release is breaking too.
-- **A family is one player**: `shiplane` and its `@shiplane/*` plugins share one version, so they
-  share one level. Its lead package speaks for its releases and downloads; any member's issues and
-  commits count.
+- **A family is one player**: `shiplane` and its `@shiplane/*` plugins (and `maturity-score` with
+  `@maturity-score/*`) share one version, so they share one level. Its lead package speaks for its
+  releases and downloads; any member's issues and commits count.
 - **A quest that cannot be checked** (no network, a rate limit) keeps its last answer, marked ⚠️ on
   the leaderboard: a failed check never changes a level.
 

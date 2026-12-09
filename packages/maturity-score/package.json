@@ -1,7 +1,6 @@
 {
   "name": "maturity-score",
   "version": "0.0.0",
-  "private": true,
   "description": "The maturity game: score any package, family or service on levels of quests, and show it as a badge and a leaderboard on every release.",
   "keywords": [
     "maturity",

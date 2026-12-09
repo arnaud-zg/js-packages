@@ -1,7 +1,6 @@
 {
   "name": "@maturity-score/npm",
   "version": "0.0.0",
-  "private": true,
   "description": "Popular quest for maturity-score: npm downloads a month, several months in a row.",
   "keywords": [
     "maturity-score",

@@ -1,7 +1,6 @@
 {
   "name": "@maturity-score/changesets",
   "version": "0.0.0",
-  "private": true,
   "description": "Calm API quest for maturity-score: no breaking release in months, read from release tags and Changesets CHANGELOG files.",
   "keywords": [
     "maturity-score",
