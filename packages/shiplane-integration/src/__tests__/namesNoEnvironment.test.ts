@@ -35,6 +35,7 @@ describe("what shiplane ships names no environment", () => {
   it("given the ship action, this repository's workflows and the config's schema, when they are read, then no line names one", () => {
     const files = [
       ...found(".github/actions/**/*.yml"),
+      ...found("packages/shiplane/.github/actions/**/*.yml"),
       ...found(".github/workflows/*.yml"),
       ...found("packages/shiplane/shiplane.schema.json"),
     ];
