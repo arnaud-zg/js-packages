@@ -10,9 +10,12 @@ import { platformEnvironments } from "./platformEnvironments";
 import { requirementsOf } from "./requirements";
 import { paint, reasonOf } from "./say";
 
-/** The step of a ship.yml that ships: shiplane's action, pinned, or `./` in shiplane's own repository. */
+/**
+ * The step of a ship.yml that ships: shiplane's action, pinned at `packages/shiplane/.github/actions/ship`
+ * or at `.github/actions/ship` before, or `./` in shiplane's own repository.
+ */
 const SHIPS = /\/\.github\/actions\/ship(@|[ \t]*$)/m;
-const LOCAL = /uses:[ \t]*\.\/\.github\/actions\/ship[ \t]*$/m;
+const LOCAL = /uses:[ \t]*\.\/(?:packages\/shiplane\/)?\.github\/actions\/ship[ \t]*$/m;
 const USES = /uses:[ \t]*\S*\/\.github\/actions\/ship(?:@.*)?$/m;
 const PINNED = /\/actions\/ship@\S+[ \t]+#[ \t]*shiplane@(\S+)/;
 

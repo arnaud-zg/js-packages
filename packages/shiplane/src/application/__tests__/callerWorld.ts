@@ -25,7 +25,7 @@ export const callerFor = (version: string, needs = NOTHING, sha = `sha-${version
     ...(needs.variables ? ["    env:"] : []),
     ...(needs.variables ?? []).map((name) => `      ${name}: \${{ vars.${name} }}`),
     "    steps:",
-    `      - uses: acme/shiplane/.github/actions/ship@${sha} # shiplane@${version}`,
+    `      - uses: acme/shiplane/packages/shiplane/.github/actions/ship@${sha} # shiplane@${version}`,
     "        with:",
     "          environment: preview",
     ...needs.secrets.map((name) => `          ${name}: \${{ secrets.${name} }}`),
