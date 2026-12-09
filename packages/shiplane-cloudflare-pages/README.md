@@ -4,6 +4,12 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
 ![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
 
+<table>
+<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-cloudflare-pages/README.md"><code>@shiplane/cloudflare-pages</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/cloudflare-pages"><img src="https://img.shields.io/npm/v/@shiplane/cloudflare-pages.svg?label=npm" alt="@shiplane/cloudflare-pages npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/cloudflare-pages"><img src="https://img.shields.io/npm/dm/@shiplane/cloudflare-pages.svg?label=downloads" alt="@shiplane/cloudflare-pages npm downloads"></a></td></tr>
+</table>
+
 Ships a static site to Cloudflare Pages: fills
 [shiplane](https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md)'s **static
 hosting** port. Each release builds against its environment, then uploads with wrangler.
@@ -16,12 +22,6 @@ flowchart LR
     BUILD --> UP["wrangler pages deploy"]
     UP --> HOST["Pages branch per environment"]
 ```
-
-<table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-cloudflare-pages/README.md"><code>@shiplane/cloudflare-pages</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/cloudflare-pages"><img src="https://img.shields.io/npm/v/@shiplane/cloudflare-pages.svg?label=npm" alt="@shiplane/cloudflare-pages npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/cloudflare-pages"><img src="https://img.shields.io/npm/dm/@shiplane/cloudflare-pages.svg?label=downloads" alt="@shiplane/cloudflare-pages npm downloads"></a></td></tr>
-</table>
 
 ## ⚡ Install
 

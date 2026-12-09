@@ -4,6 +4,11 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
 ![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
 
+<table>
+<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/expo-pnpm-catalog/README.md"><code>expo-pnpm-catalog</code></a></td><td><a href="https://www.npmjs.com/package/expo-pnpm-catalog"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=npm" alt="expo-pnpm-catalog npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog"><img src="https://img.shields.io/npm/dm/expo-pnpm-catalog.svg?label=downloads" alt="expo-pnpm-catalog npm downloads"></a></td></tr>
+</table>
+
 `expo-doctor` and `expo install --fix` can't read `catalog:` references from a
 [pnpm catalog](https://pnpm.io/catalogs): they expect concrete version strings. `expo-pnpm-catalog`
 resolves the catalog references across your whole pnpm workspace, runs the real Expo tooling against
@@ -18,11 +23,6 @@ $ npx expo-pnpm-catalog check
   ✗ expo-doctor reported issues
   → Run expo-pnpm-catalog sync to fix version drift
 ```
-
-<table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/expo-pnpm-catalog/README.md"><code>expo-pnpm-catalog</code></a></td><td><a href="https://www.npmjs.com/package/expo-pnpm-catalog"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=npm" alt="expo-pnpm-catalog npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog"><img src="https://img.shields.io/npm/dm/expo-pnpm-catalog.svg?label=downloads" alt="expo-pnpm-catalog npm downloads"></a></td></tr>
-</table>
 
 ## ⚡ Install
 

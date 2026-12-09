@@ -4,6 +4,14 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
 ![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
 
+<table>
+<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score/README.md"><code>maturity-score</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="maturity-score is not on npm yet"></td><td>–</td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-changesets/README.md"><code>@maturity-score/changesets</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/changesets is not on npm yet"></td><td>–</td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-github/README.md"><code>@maturity-score/github</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/github is not on npm yet"></td><td>–</td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-npm/README.md"><code>@maturity-score/npm</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/npm is not on npm yet"></td><td>–</td></tr>
+</table>
+
 **The maturity game: each package, family or service climbs levels by meeting quests, and a badge
 shows its level and its next quest.** You choose the levels and the quests; a quest is a plugin, so
 the core knows no npm and no GitHub.
@@ -23,14 +31,6 @@ flowchart LR
 
 Private for now: this repository [plays it on its own packages](../../maturity-score.config.ts) on
 every release.
-
-<table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score/README.md"><code>maturity-score</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="maturity-score is not on npm yet"></td><td>–</td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-changesets/README.md"><code>@maturity-score/changesets</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/changesets is not on npm yet"></td><td>–</td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-github/README.md"><code>@maturity-score/github</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/github is not on npm yet"></td><td>–</td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-npm/README.md"><code>@maturity-score/npm</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/npm is not on npm yet"></td><td>–</td></tr>
-</table>
 
 ## Set it up
 

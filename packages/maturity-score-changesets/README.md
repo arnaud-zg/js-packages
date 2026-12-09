@@ -4,6 +4,12 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
 ![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
 
+<table>
+<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score/README.md"><code>maturity-score</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="maturity-score is not on npm yet"></td><td>–</td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-changesets/README.md"><code>@maturity-score/changesets</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/changesets is not on npm yet"></td><td>–</td></tr>
+</table>
+
 **Calm API, a [maturity-score](../maturity-score/README.md) quest: out for a while, releasing, and
 nothing breaking.** It reads the release tags (`<name>@<version>`) and the lead package's
 `CHANGELOG.md`, as Changesets writes them.
@@ -24,9 +30,3 @@ A release is breaking when its CHANGELOG entry starts with `Breaking:`, or when 
 `1.0.0`. Evidence reads `1 more release (2 in 3 months)`, `out for 3 months on 2027-01-31` or
 `breaking 0.3.0 on 2026-11-14: calm again on 2027-02-14`. The release job needs the tags:
 `actions/checkout` with `fetch-depth: 0`.
-
-<table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score/README.md"><code>maturity-score</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="maturity-score is not on npm yet"></td><td>–</td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-changesets/README.md"><code>@maturity-score/changesets</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/changesets is not on npm yet"></td><td>–</td></tr>
-</table>
