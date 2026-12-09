@@ -12,7 +12,7 @@ export default tseslint.config(
   {
     ignores: [
       "shiplane.config.ts",
-      "maturity.config.ts",
+      "maturity-score.config.ts",
       "packages/shiplane*/*.config.ts",
       ".claude/worktrees/**",
     ],

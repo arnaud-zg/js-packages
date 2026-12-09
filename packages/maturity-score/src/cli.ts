@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `maturity`: plays the game of the current folder. `--message` prints only the commit message.
+// `maturity-score`: plays the game of the current folder. `--message` prints only the commit message.
 import type { Board } from "./ports/output.port";
 import { badgeText } from "./adapters/outputs/badge-svg.output";
 import { legend } from "./adapters/outputs/leaderboard.output";
@@ -23,6 +23,6 @@ try {
     `${process.argv.includes("--message") ? commitMessage(board) : show(board)}\n`,
   );
 } catch (error) {
-  console.error(`maturity: ${error instanceof Error ? error.message : String(error)}`);
+  console.error(`maturity-score: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;
 }

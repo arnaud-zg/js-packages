@@ -23,7 +23,7 @@ quests: {
 
 Both take `repo` (`owner/name`; default `GITHUB_REPOSITORY`, else the `origin` remote). Set
 `GITHUB_TOKEN` or `GH_TOKEN`: without one GitHub allows 60 requests an hour. Locally:
-`GH_TOKEN=$(gh auth token) pnpm maturity`.
+`GH_TOKEN=$(gh auth token) pnpm maturity-score`.
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>

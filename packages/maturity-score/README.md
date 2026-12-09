@@ -21,8 +21,8 @@ flowchart LR
   P --> V["save.json<br/>last answers"]
 ```
 
-Private for now: this repository [plays it on its own packages](../../maturity.config.ts) on every
-release.
+Private for now: this repository [plays it on its own packages](../../maturity-score.config.ts) on
+every release.
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
@@ -35,7 +35,7 @@ release.
 ## Play
 
 ```ts
-// maturity.config.ts, at the repository root
+// maturity-score.config.ts, at the repository root
 import {
   badgeSvg,
   defineGame,
@@ -62,8 +62,8 @@ export default defineGame({
 ```
 
 ```sh
-maturity                # plays a round: prints the board, writes maturity/
-maturity --message      # the same, but prints only a commit message: "chore: maturity (my-lib reached Hatchling 🐣)"
+maturity-score                # plays a round: prints the board, writes .maturity-score/
+maturity-score --message      # the same, but prints only a commit message: "chore: maturity (my-lib reached Hatchling 🐣)"
 ```
 
 A subject stands on the highest level whose quests, and every quest below, are all met. Its XP
@@ -74,14 +74,14 @@ counts the quests met toward the next level. A quest that throws keeps its last 
 
 ```sh
 pnpm build
-GH_TOKEN=$(gh auth token) pnpm maturity   # the token lifts GitHub's limit of 60 requests an hour
+GH_TOKEN=$(gh auth token) pnpm maturity-score   # the token lifts GitHub's limit of 60 requests an hour
 ```
 
-It prints the board and writes `.maturity/`: one `<id>.svg` badge per subject, `README.md` (the
-leaderboard) and `save.json`. Commit the folder, and show a badge from it:
+It prints the board and writes `.maturity-score/`: one `<id>.svg` badge per subject, `README.md`
+(the leaderboard) and `save.json`. Commit the folder, and show a badge from it:
 
 ```md
-[![maturity](https://raw.githubusercontent.com/<owner>/<repo>/main/.maturity/<id>.svg)](https://github.com/<owner>/<repo>/blob/main/.maturity/README.md)
+[![maturity](https://raw.githubusercontent.com/<owner>/<repo>/main/.maturity-score/<id>.svg)](https://github.com/<owner>/<repo>/blob/main/.maturity-score/README.md)
 ```
 
 ### On each release
@@ -90,7 +90,7 @@ Play the round in the command that versions the release, so the release PR carri
 and Changesets:
 
 ```json
-"scripts": { "changeset:version": "pnpm maturity && changeset version" }
+"scripts": { "changeset:version": "pnpm maturity-score && changeset version" }
 ```
 
 ```ts

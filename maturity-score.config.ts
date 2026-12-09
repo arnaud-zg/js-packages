@@ -1,4 +1,4 @@
-// How this repository scores its own packages, with maturity-score itself: `pnpm maturity`.
+// How this repository scores its own packages, with maturity-score itself: `pnpm maturity-score`.
 // The levels and quests are explained in docs/contributing/reference.md#the-maturity-game.
 import { changelog } from "@maturity-score/changesets";
 import { githubIssues, outsidePeople } from "@maturity-score/github";

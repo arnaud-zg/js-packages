@@ -7,7 +7,7 @@ import { onCall } from "../../examples/on-call.quest";
 import { playIn } from "../main";
 import { fakeContext, questContract, sampleSubject } from "../testing/public";
 
-const example = path.resolve(import.meta.dirname, "../../examples/maturity.config.ts");
+const example = path.resolve(import.meta.dirname, "../../examples/maturity-score.config.ts");
 
 const workspace = async () => {
   const repo = await mkdtemp(path.join(tmpdir(), "maturity-example-"));
@@ -23,7 +23,7 @@ const workspace = async () => {
     );
   }
   await writeFile(
-    path.join(repo, "maturity.config.ts"),
+    path.join(repo, "maturity-score.config.ts"),
     `export { default } from ${JSON.stringify(example)};\n`,
   );
   return repo;

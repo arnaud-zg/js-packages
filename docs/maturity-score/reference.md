@@ -15,14 +15,14 @@
 ## `defineGame({ subjects, levels, outputs })`
 
 A full config, played by a test:
-[`examples/maturity.config.ts`](../../packages/maturity-score/examples/maturity.config.ts).
+[`examples/maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts).
 
 | Field      | Holds                                                                              |
 | ---------- | ---------------------------------------------------------------------------------- |
 | `subjects` | what is scored: `workspacePackages()` or any `({ cwd }) => Promise<Subject[]>`     |
 | `levels`   | the first one `{ name, icon }`, then `{ name, icon, hint?, quests }`, lowest first |
 | `outputs`  | where the board goes: `badgeSvg()`, `leaderboard()` or your own                    |
-| `folder`   | where the round writes, from the repository root: `.maturity` by default           |
+| `folder`   | where the round writes, from the repository root: `.maturity-score` by default     |
 
 A subject stands on the highest level whose quests, and every quest below, are all met. A `Subject`
 is `{ id, names, version?, dirs? }`.
@@ -48,9 +48,9 @@ is `{ id, names, version?, dirs? }`.
 
 ## The `maturity` command
 
-| Command              | Does                                                                           |
-| -------------------- | ------------------------------------------------------------------------------ |
-| `maturity`           | plays a round from `maturity.config.ts`, prints the board, writes `.maturity/` |
-| `maturity --message` | the same, but prints only the commit message for the round                     |
+| Command                    | Does                                                                                       |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| `maturity-score`           | plays a round from `maturity-score.config.ts`, prints the board, writes `.maturity-score/` |
+| `maturity-score --message` | the same, but prints only the commit message for the round                                 |
 
-A quest that throws keeps its last answer from `.maturity/save.json`, marked ⚠️.
+A quest that throws keeps its last answer from `.maturity-score/save.json`, marked ⚠️.

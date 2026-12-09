@@ -12,12 +12,12 @@
 
 ## Play a round after each release
 
-Play it in the command that versions the release, so the release PR commits `.maturity/` with the
-versions. Only a release PR runs that command: a test release never does, and nothing pushes to the
-default branch. With shiplane and Changesets, in `package.json`:
+Play it in the command that versions the release, so the release PR commits `.maturity-score/` with
+the versions. Only a release PR runs that command: a test release never does, and nothing pushes to
+the default branch. With shiplane and Changesets, in `package.json`:
 
 ```json
-"scripts": { "changeset:version": "pnpm maturity && changeset version" }
+"scripts": { "changeset:version": "pnpm maturity-score && changeset version" }
 ```
 
 and in `shiplane.config.ts`:
@@ -27,12 +27,12 @@ versioning: changesetsVersioning({ version: ["pnpm", "-s", "changeset:version"] 
 ```
 
 shiplane gives the command a GitHub token, which the GitHub quests read. Without shiplane, run
-`pnpm maturity` wherever your release tool bumps versions.
+`pnpm maturity-score` wherever your release tool bumps versions.
 
 ## Play a round locally
 
 ```sh
-GH_TOKEN=$(gh auth token) pnpm maturity   # the token lifts GitHub's limit of 60 requests an hour
+GH_TOKEN=$(gh auth token) pnpm maturity-score   # the token lifts GitHub's limit of 60 requests an hour
 ```
 
 ## Score a family as one subject
@@ -50,8 +50,8 @@ workspacePackages({
 ## Add a quest from a plugin
 
 Start from the tutorial's
-[`examples/maturity.config.ts`](../../packages/maturity-score/examples/maturity.config.ts), which a
-test plays, and add plugin quests to its levels:
+[`examples/maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts),
+which a test plays, and add plugin quests to its levels:
 
 ```ts
 import { changelog } from "@maturity-score/changesets";

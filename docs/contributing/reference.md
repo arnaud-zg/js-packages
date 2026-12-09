@@ -16,7 +16,7 @@ packages/
   shiplane-integration/     private: tests across several plugins
   maturity-score/           private: the maturity game, src/cli.ts (the `maturity` command)
   maturity-score-<source>/  private: one plugin per source of quests
-.maturity/                  the leaderboard, badges and save file, written on each release PR
+.maturity-score/                  the leaderboard, badges and save file, written on each release PR
 docs/                       this documentation
 ```
 
@@ -47,14 +47,14 @@ source maps map back to the source. `expo-pnpm-catalog` and `agent-context-budge
 | `pnpm changeset`               | records a pending version bump, see [How-to](./how-to.md#release-a-new-version) |
 | `pnpm release`                 | `pnpm build && shiplane`, see [How-to](./how-to.md#release-a-new-version)       |
 | `pnpm shiplane status`         | what each package would release next                                            |
-| `pnpm maturity`                | plays a round of [the maturity game](#the-maturity-game), after `pnpm build`    |
+| `pnpm maturity-score`          | plays a round of [the maturity game](#the-maturity-game), after `pnpm build`    |
 
 ## The maturity game
 
 Every package plays a game of three levels. It stands on the highest level whose quests are all met,
 and its badge shows the next quest. Every release PR plays a round and commits the
-[leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md) and the badges
-in `.maturity/`; `pnpm maturity` plays one locally.
+[leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md) and the
+badges in `.maturity-score/`; `pnpm maturity-score` plays one locally.
 
 ```mermaid
 flowchart LR
@@ -73,13 +73,13 @@ the first quest still open. The level opens each decision; the maintainer makes 
 
 ### Quests
 
-The quests and their thresholds are set in `maturity.config.ts`, at the repository root.
+The quests and their thresholds are set in `maturity-score.config.ts`, at the repository root.
 
 | Level           | Quest          | Met when                                                                                     | Read from                                              |
 | --------------- | -------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
 | 🐣 Hatchling    | Calm API       | Out for 3 months, with 3 releases or more in the last 3 months, none of them breaking        | release tags and `CHANGELOG.md`                        |
 | 🐣 Hatchling    | Bug free       | No serious bug open, and none opened in the last 3 months                                    | issues labelled `bug`, `priority: high`, `pkg: <name>` |
-| 🐣 Hatchling    | Well explained | The maintainer lists it: every public export documented, the first example works when pasted | `listed([...])` in `maturity.config.ts`                |
+| 🐣 Hatchling    | Well explained | The maintainer lists it: every public export documented, the first example works when pasted | `listed([...])` in `maturity-score.config.ts`          |
 | 🦅 Ready to fly | Grown up       | Released `1.0.0` or later                                                                    | `package.json`                                         |
 | 🦅 Ready to fly | Popular        | 5,000 npm downloads a month, 3 months in a row                                               | the npm downloads API                                  |
 | 🦅 Ready to fly | Has friends    | 5 people other than the maintainer or a bot opened an issue or wrote a merged commit         | GitHub issues and commits                              |
