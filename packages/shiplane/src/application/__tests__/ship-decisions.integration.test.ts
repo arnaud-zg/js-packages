@@ -49,7 +49,7 @@ describe("Feature: skipping apps the deploy records say need nothing", () => {
   it("given a record a stopped run left in progress, when shipping, then it is marked failed first and said, so it blocks nothing", async () => {
     // given
     const { context, host, output } = shipWorld(["api"], { yes: true });
-    host.leaveInProgress({ ref: "api@0.0.9", environment: "preview" });
+    host.leaveInProgress({ ref: "api@0.0.9", destination: "fake/preview" });
 
     // when
     await shipTo(context, "preview", { via: "ci" });
@@ -58,10 +58,10 @@ describe("Feature: skipping apps the deploy records say need nothing", () => {
     expect(host.received).toContainEqual({
       type: "record-failure",
       ref: "api@0.0.9",
-      environment: "preview",
+      destination: "fake/preview",
     });
     expect(output.lines).toContain(
-      "  ! api@0.0.9 on preview: left in progress by a run that stopped, marked failed",
+      "  ! api@0.0.9 on fake/preview: left in progress by a run that stopped, marked failed",
     );
   });
 

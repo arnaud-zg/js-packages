@@ -91,7 +91,7 @@ describe("Feature: shipping an app from this machine", () => {
         ],
         record: true,
       }),
-      { ref: "api@0.1.0", environment: "preview" },
+      { ref: "api@0.1.0", provider: "fake", environment: "preview" },
     );
 
     expect(shell.calls).toEqual([
@@ -101,14 +101,14 @@ describe("Feature: shipping an app from this machine", () => {
     expect(host.received).toContainEqual({
       type: "record",
       ref: "api@0.1.0",
-      environment: "preview",
+      destination: "fake/preview",
     });
   });
 
   it("given a job not asking to be recorded, when it runs here, then no deploy is recorded", async () => {
     const { context, host } = world();
 
-    await runHere(context, job(), { ref: "api@0.1.0", environment: "preview" });
+    await runHere(context, job(), { ref: "api@0.1.0", provider: "fake", environment: "preview" });
 
     expect(host.received).toEqual([]);
   });
@@ -117,13 +117,17 @@ describe("Feature: shipping an app from this machine", () => {
     const { context, host, ci } = world();
     ci.seed({ runUrl: "https://ci.example/runs/7" });
 
-    await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+    await runHere(context, job({ record: true }), {
+      ref: "api@0.1.0",
+      provider: "fake",
+      environment: "preview",
+    });
 
     expect(host.received).toEqual([
       {
         type: "record",
         ref: "api@0.1.0",
-        environment: "preview",
+        destination: "fake/preview",
         logUrl: "https://ci.example/runs/7",
       },
     ]);
@@ -138,11 +142,15 @@ describe("Feature: shipping an app from this machine", () => {
       return attach(command, args, options);
     };
 
-    await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+    await runHere(context, job({ record: true }), {
+      ref: "api@0.1.0",
+      provider: "fake",
+      environment: "preview",
+    });
 
     expect(seen).toEqual(["running"]);
     expect(await host.deployments()).toEqual([
-      { title: "Deploy api@0.1.0 to preview", state: "done" },
+      { title: "Deploy api@0.1.0 to fake/preview", state: "done" },
     ]);
   });
 
@@ -151,11 +159,15 @@ describe("Feature: shipping an app from this machine", () => {
     shell.seed("hostctl deploy", { status: 3 });
 
     await expect(
-      runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" }),
+      runHere(context, job({ record: true }), {
+        ref: "api@0.1.0",
+        provider: "fake",
+        environment: "preview",
+      }),
     ).rejects.toThrow("hostctl exited with 3");
 
     expect(host.received).toEqual([
-      { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
+      { type: "record-failure", ref: "api@0.1.0", destination: "fake/preview" },
     ]);
   });
 
@@ -177,7 +189,7 @@ describe("Feature: shipping an app from this machine", () => {
   it("given a job, when it runs here, then its commands are kept from Ctrl-C", async () => {
     const { context, shell } = world();
 
-    await runHere(context, job({}), { ref: "api@0.1.0", environment: "preview" });
+    await runHere(context, job({}), { ref: "api@0.1.0", provider: "fake", environment: "preview" });
 
     expect(shell.shielded).toEqual(lines(shell));
   });
@@ -189,7 +201,11 @@ describe("Feature: shipping an app from this machine", () => {
     ctrlCDuringCommand(shell, prompter);
 
     try {
-      await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+      await runHere(context, job({ record: true }), {
+        ref: "api@0.1.0",
+        provider: "fake",
+        environment: "preview",
+      });
       await vi.waitFor(() => expect(kill).toHaveBeenCalledWith(process.pid, "SIGINT"));
     } finally {
       kill.mockRestore();
@@ -200,7 +216,7 @@ describe("Feature: shipping an app from this machine", () => {
     ]);
     expect(shell.interrupted).toBe(1);
     expect(host.received).toEqual([
-      { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
+      { type: "record-failure", ref: "api@0.1.0", destination: "fake/preview" },
     ]);
   });
 
@@ -211,7 +227,11 @@ describe("Feature: shipping an app from this machine", () => {
     ctrlCDuringCommand(shell, prompter);
 
     try {
-      await runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" });
+      await runHere(context, job({ record: true }), {
+        ref: "api@0.1.0",
+        provider: "fake",
+        environment: "preview",
+      });
     } finally {
       kill.mockRestore();
     }
@@ -219,7 +239,9 @@ describe("Feature: shipping an app from this machine", () => {
     expect(kill).not.toHaveBeenCalled();
     expect(shell.interrupted).toBe(0);
     expect(output.lines).toContain("  Still shipping.");
-    expect(host.received).toEqual([{ type: "record", ref: "api@0.1.0", environment: "preview" }]);
+    expect(host.received).toEqual([
+      { type: "record", ref: "api@0.1.0", destination: "fake/preview" },
+    ]);
   });
 
   it("given no terminal, when Ctrl-C comes while a job runs, then it stops at once without asking", async () => {
@@ -233,7 +255,11 @@ describe("Feature: shipping an app from this machine", () => {
     };
 
     try {
-      await runHere(context, job({}), { ref: "api@0.1.0", environment: "preview" });
+      await runHere(context, job({}), {
+        ref: "api@0.1.0",
+        provider: "fake",
+        environment: "preview",
+      });
       await vi.waitFor(() => expect(kill).toHaveBeenCalledWith(process.pid, "SIGINT"));
     } finally {
       kill.mockRestore();
@@ -247,7 +273,7 @@ describe("Feature: shipping an app from this machine", () => {
     const { context } = world();
     const before = process.listenerCount("SIGINT");
 
-    await runHere(context, job({}), { ref: "api@0.1.0", environment: "preview" });
+    await runHere(context, job({}), { ref: "api@0.1.0", provider: "fake", environment: "preview" });
 
     expect(process.listenerCount("SIGINT")).toBe(before);
   });
@@ -273,7 +299,11 @@ describe("Feature: shipping an app from this machine", () => {
     host.failRecord(new Error("HTTP 403"));
 
     await expect(
-      runHere(context, job({ record: true }), { ref: "api@0.1.0", environment: "preview" }),
+      runHere(context, job({ record: true }), {
+        ref: "api@0.1.0",
+        provider: "fake",
+        environment: "preview",
+      }),
     ).rejects.toThrow("HTTP 403");
 
     expect(shell.calls).toEqual([]);
@@ -329,13 +359,13 @@ describe("Feature: shipping an app from this machine", () => {
           cleanup: [{ command: "git", args: ["checkout", "app.json"] }],
           record: true,
         }),
-        { ref: "api@0.1.0", environment: "preview" },
+        { ref: "api@0.1.0", provider: "fake", environment: "preview" },
       ),
     ).rejects.toThrow("hostctl exited with 3");
 
     expect(lines(shell)).toEqual(["hostctl deploy", "git checkout app.json"]);
     expect(host.received).toEqual([
-      { type: "record-failure", ref: "api@0.1.0", environment: "preview" },
+      { type: "record-failure", ref: "api@0.1.0", destination: "fake/preview" },
     ]);
   });
 });

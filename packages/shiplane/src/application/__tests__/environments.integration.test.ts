@@ -56,7 +56,7 @@ describe("Feature: choosing the environments apps go through", () => {
 
     expect(prompter.asked[0]).toBe('Type "production" to start:');
     expect(shell.calls.map(({ args }) => args.join(" "))).toEqual(["deploy acme-api api@1.0.0"]);
-    expect(host.received).toMatchObject([{ environment: "fake/production" }]);
+    expect(host.received).toMatchObject([{ destination: "fake/production" }]);
   });
 
   it.each([
@@ -84,7 +84,7 @@ describe("Feature: choosing the environments apps go through", () => {
     expect(await shipTo(context, "public", { via: "local" })).toBe(true);
 
     expect(prompter.asked[0]).toBe('Type "public" to start:');
-    expect(host.received).toMatchObject([{ environment: "fake/public" }]);
+    expect(host.received).toMatchObject([{ destination: "fake/public" }]);
   });
 
   it("given three environments, when --yes ships to the one users are on, then it refuses, and not for the others", async () => {
@@ -94,7 +94,7 @@ describe("Feature: choosing the environments apps go through", () => {
     expect(await shipTo(yes, "public", { via: "local" })).toBe(false);
     expect(output.text).toContain("No --yes on public");
     expect(await shipTo(yes, "dev", { via: "local" })).toBe(true);
-    expect(host.received).toMatchObject([{ environment: "fake/dev" }]);
+    expect(host.received).toMatchObject([{ destination: "fake/dev" }]);
   });
 
   it.each([
@@ -124,7 +124,7 @@ describe("Feature: choosing the environments apps go through", () => {
       ["review", "from what dev runs"],
       ["public", "from what review runs"],
     ]);
-    expect(host.received).toMatchObject([{ environment: "fake/review" }]);
+    expect(host.received).toMatchObject([{ destination: "fake/review" }]);
   });
 
   it("given an option written per environment, when it is read, then each name has its value", () => {
@@ -289,8 +289,8 @@ describe("Feature: ship.yml lists what the config says", () => {
     const asked: unknown[] = [];
     const pipeline = ciPipelineFake();
     Object.assign(pipeline.fake, {
-      callerWorkflow: (_version: string, needs: { environments?: string[] }) => {
-        asked.push(needs.environments);
+      callerWorkflow: (_version: string, needs: { destinations?: string[] }) => {
+        asked.push(needs.destinations);
         return Promise.resolve({ error: "asked" });
       },
     });

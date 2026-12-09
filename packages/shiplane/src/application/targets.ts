@@ -304,7 +304,7 @@ export const runHere = async (context: ReleaseContext, job: Job, record: DeployR
   const linked = logUrl ? { logUrl } : {};
   const id = job.record
     ? await onRecord(context, record, () =>
-        codeHost.startDeployment({ ref: record.ref, environment: recordedAs(record), ...linked }),
+        codeHost.startDeployment({ ref: record.ref, destination: recordedAs(record), ...linked }),
       )
     : undefined;
   let finishing: Promise<void> | undefined;

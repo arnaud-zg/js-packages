@@ -52,14 +52,14 @@ describe("what shiplane ships names no environment", () => {
     const made = await gitHubActionsCiPipeline()
       .create({ root: "/repo", shell })
       .callerWorkflow?.("0.6.0", {
-        apps: ["dev", "prod"],
-        environments: ["dev", "prod"],
+        apps: ["host/dev", "host/prod"],
+        destinations: ["host/dev", "host/prod"],
         secrets: [],
         features: [],
       });
 
     const content = made && "content" in made ? made.content : "";
-    expect(content).toContain("options: [dev, prod]");
+    expect(content).toContain("options: [host/dev, host/prod]");
     expect(content).not.toMatch(NAME);
     // The runner's image is named too: a newer one is taken on purpose, never by itself.
     expect(content).toMatch(/runs-on: ubuntu-\d+\.\d+/);

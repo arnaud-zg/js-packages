@@ -16,7 +16,7 @@ const REPO = {
 };
 const NEEDS = {
   apps: [],
-  environments: [],
+  destinations: [],
   secrets: [],
   features: [],
   permissions: { contents: "write" as const },

@@ -84,11 +84,12 @@ const MERGE_QUERY = `query($owner: String!, $name: String!) {
     mergeCommitAllowed squashMergeAllowed rebaseMergeAllowed viewerDefaultMergeMethod
   }
 }`;
+/** GitHub names a deployment's destination its environment. */
 const deploymentsQuery = (
-  environments: readonly string[],
+  destinations: readonly string[],
 ) => `query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
-    deployments(environments: [${environments.map((name) => JSON.stringify(name)).join(", ")}], first: 100, orderBy: {field: CREATED_AT, direction: DESC}) {
+    deployments(environments: [${destinations.map((name) => JSON.stringify(name)).join(", ")}], first: 100, orderBy: {field: CREATED_AT, direction: DESC}) {
       nodes { environment state ref { name } }
     }
   }
@@ -247,22 +248,22 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
         ...(latest ? [] : ["--latest=false"]),
       ]);
     },
-    deployments: async (environments) => {
-      const { data } = DeploymentsSchema.parse(await repoQuery(deploymentsQuery(environments)));
+    deployments: async (destinations) => {
+      const { data } = DeploymentsSchema.parse(await repoQuery(deploymentsQuery(destinations)));
       return data.repository.deployments.nodes.flatMap(({ environment, state, ref }) =>
-        ref && state && environment && environments.some((name) => name === environment)
+        ref && state && environment && destinations.some((name) => name === environment)
           ? [{ title: deployRunTitle(ref.name, environment), state: deployState([state]) }]
           : [],
       );
     },
-    startDeployment: async ({ ref, environment, logUrl }) => {
+    startDeployment: async ({ ref, destination, logUrl }) => {
       const created = z.object({ id: z.number() }).parse(
         JSON.parse(
           await must(
             ["api", "repos/{owner}/{repo}/deployments", "--method", "POST", "--input", "-"],
             JSON.stringify({
               ref,
-              environment,
+              environment: destination,
               task: SHIPLANE_TASK,
               auto_merge: false,
               required_contexts: [],
@@ -284,7 +285,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
       for (const { databaseId } of abandoned) await deploymentStatus(String(databaseId), "failure");
       return abandoned.map(({ ref, commitOid, environment }) => ({
         ref: ref?.name ?? commitOid,
-        environment: environment ?? "",
+        destination: environment ?? "",
       }));
     },
     pullRequests: async (numbers) => {

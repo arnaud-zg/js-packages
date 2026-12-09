@@ -45,15 +45,15 @@ export interface CodeHostPort {
   releasedTags: () => Promise<Set<string>>;
   /** Publishes a tag's notes; with the tag before it, they end on a link comparing the two. */
   createRelease: (tag: string, notes: string, latest: boolean, previous?: string) => Promise<void>;
-  /** Every deploy recorded for a tag, by a workflow or by this machine. */
-  deployments: (environments: readonly Environment[]) => Promise<Deploy[]>;
+  /** Every deploy recorded at these destinations, by a workflow or by this machine. */
+  deployments: (destinations: readonly Environment[]) => Promise<Deploy[]>;
   /**
-   * Opens a deploy record of `ref` on an environment, in progress, and returns its id. `logUrl` links
+   * Opens a deploy record of `ref` at a destination, in progress, and returns its id. `logUrl` links
    * the run doing it, when one does.
    */
   startDeployment: (deploy: {
     ref: string;
-    environment: Environment;
+    destination: Environment;
     logUrl?: string;
   }) => Promise<string>;
   /**
@@ -62,7 +62,7 @@ export interface CodeHostPort {
    */
   closeAbandonedDeployments?: (
     before: Date,
-  ) => Promise<{ ref: string; environment: Environment }[]>;
+  ) => Promise<{ ref: string; destination: Environment }[]>;
   /** Closes a deploy record `startDeployment` opened, as it went. */
   finishDeployment: (deploy: {
     id: string;
