@@ -8,6 +8,10 @@
 Say where your apps deploy and where your packages publish. Users only get what ran somewhere else
 first, and nothing reaches them by accident.
 
+Apps go through **environments** (`preview`, `production`); each platform in one is a
+**destination** (`fly/preview`); packages publish on **channels** (`latest`, `nightly`). The
+[Reference](./reference.md#what-each-destination-does) defines each.
+
 - [Which setting do I need?](#which-setting-do-i-need)
 - [Deploy apps through your environments](#deploy-apps-through-your-environments)
 - [Try a branch on a real environment](#try-a-branch-on-a-real-environment)
