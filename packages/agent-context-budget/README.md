@@ -1,7 +1,5 @@
 # 📏 agent-context-budget
 
-[![agent-context-budget maturity](https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/agent-context-budget.svg)](https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md)
-
 CLAUDE.md, AGENTS.md and per-package context docs load on every agent session, so every extra token
 is a recurring tax. `agent-context-budget` scores a repo's context files against configurable token
 thresholds and shows where to cut.

@@ -1,7 +1,5 @@
 # 📦 expo-pnpm-catalog
 
-[![expo-pnpm-catalog maturity](https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/expo-pnpm-catalog.svg)](https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md)
-
 `expo-doctor` and `expo install --fix` can't read `catalog:` references from a
 [pnpm catalog](https://pnpm.io/catalogs): they expect concrete version strings. `expo-pnpm-catalog`
 resolves the catalog references across your whole pnpm workspace, runs the real Expo tooling against
