@@ -19,7 +19,7 @@ export default defineRelease({
     codeHost,
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: changesetsVersioning({
-      // Plays a round of the maturity game too: the release PR commits .maturity/ with the versions.
+      // Plays a round of the maturity game too: the release PR commits .maturity-score/ with the versions.
       version: ["pnpm", "-s", "changeset:version"],
       line: lines.compact,
       thanks: presets.none,

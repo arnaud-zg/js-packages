@@ -56,8 +56,9 @@ with 4 and 3 scored 4, and nobody could tell why without the rule. It was counte
 sites, so nobody counted it.
 
 A game shows one thing: the level, and the next quest. Levels never skip, so a package that gains
-users first still shows its next stability quest, which is the next thing to do. `pnpm maturity`
-reads every quest on each release, so the badge is never older than the last version.
+users first still shows its next stability quest, which is the next thing to do.
+`pnpm maturity-score` reads every quest on each release, so the badge is never older than the last
+version.
 
 The game itself knows no npm and no GitHub: a quest is an adapter, so another repo can score
 services or repos with the same levels. How: the

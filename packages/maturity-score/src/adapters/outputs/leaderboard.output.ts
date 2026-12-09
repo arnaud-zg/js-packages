@@ -27,7 +27,7 @@ export const leaderboardMarkdown = (board: Board): string => {
   });
   return `# 🏆 Maturity leaderboard
 
-Played on ${board.playedAt.slice(0, 10)} by \`pnpm maturity\`. Edit \`maturity.config.ts\`, not this file.
+Played on ${board.playedAt.slice(0, 10)} by \`pnpm maturity-score\`. Edit \`maturity-score.config.ts\`, not this file.
 
 ${legend(board)}
 

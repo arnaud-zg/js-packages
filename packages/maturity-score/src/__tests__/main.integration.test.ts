@@ -15,15 +15,15 @@ const config = `export default {
 `;
 
 describe("running the game from a repository's config", () => {
-  it("loads maturity.config and keeps the save file in the .maturity folder", async () => {
+  it("loads maturity.config and keeps the save file in the .maturity-score folder", async () => {
     const repo = await mkdtemp(path.join(tmpdir(), "maturity-main-"));
-    await writeFile(path.join(repo, "maturity.config.mjs"), config);
+    await writeFile(path.join(repo, "maturity-score.config.mjs"), config);
 
     const board = await playIn(repo, { now: new Date("2026-12-08T12:00:00Z") });
 
     expect(board.rows[0]?.standing.level).toBe(1);
     expect(
-      JSON.parse(await readFile(path.join(repo, ".maturity/save.json"), "utf8")),
+      JSON.parse(await readFile(path.join(repo, ".maturity-score/save.json"), "utf8")),
     ).toMatchObject({
       subjects: { tidy: { level: 1 } },
     });
@@ -32,6 +32,6 @@ describe("running the game from a repository's config", () => {
   it("given no config, then it says where it looked", async () => {
     const repo = await mkdtemp(path.join(tmpdir(), "maturity-none-"));
 
-    await expect(playIn(repo)).rejects.toThrow(`No maturity.config.ts in ${repo}.`);
+    await expect(playIn(repo)).rejects.toThrow(`No maturity-score.config.ts in ${repo}.`);
   });
 });

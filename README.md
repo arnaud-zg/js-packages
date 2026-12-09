@@ -28,37 +28,37 @@
 <td><a href="./packages/expo-native-guard/README.md"><code>expo-native-guard</code></a></td>
 <td><a href="https://www.npmjs.com/package/expo-native-guard"><img src="https://img.shields.io/npm/v/expo-native-guard.svg?label=npm" alt="expo-native-guard npm version"></a></td>
 <td><a href="https://npm-stat.com/charts.html?package=expo-native-guard"><img src="https://img.shields.io/npm/dm/expo-native-guard.svg?label=downloads" alt="expo-native-guard npm downloads"></a></td>
-<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/expo-native-guard.svg" alt="expo-native-guard maturity"></a></td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/expo-native-guard.svg" alt="expo-native-guard maturity"></a></td>
 </tr>
 <tr>
 <td><a href="./packages/expo-pnpm-catalog/README.md"><code>expo-pnpm-catalog</code></a></td>
 <td><a href="https://www.npmjs.com/package/expo-pnpm-catalog"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=npm" alt="expo-pnpm-catalog npm version"></a></td>
 <td><a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog"><img src="https://img.shields.io/npm/dm/expo-pnpm-catalog.svg?label=downloads" alt="expo-pnpm-catalog npm downloads"></a></td>
-<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/expo-pnpm-catalog.svg" alt="expo-pnpm-catalog maturity"></a></td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/expo-pnpm-catalog.svg" alt="expo-pnpm-catalog maturity"></a></td>
 </tr>
 <tr>
 <td><a href="./packages/vite-workspace-resolver/README.md"><code>vite-workspace-resolver</code></a></td>
 <td><a href="https://www.npmjs.com/package/vite-workspace-resolver"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=npm" alt="vite-workspace-resolver npm version"></a></td>
 <td><a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=downloads" alt="vite-workspace-resolver npm downloads"></a></td>
-<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/vite-workspace-resolver.svg" alt="vite-workspace-resolver maturity"></a></td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/vite-workspace-resolver.svg" alt="vite-workspace-resolver maturity"></a></td>
 </tr>
 <tr>
 <td><a href="./packages/agent-context-budget/README.md"><code>agent-context-budget</code></a></td>
 <td><a href="https://www.npmjs.com/package/agent-context-budget"><img src="https://img.shields.io/npm/v/agent-context-budget.svg?label=npm" alt="agent-context-budget npm version"></a></td>
 <td><a href="https://npm-stat.com/charts.html?package=agent-context-budget"><img src="https://img.shields.io/npm/dm/agent-context-budget.svg?label=downloads" alt="agent-context-budget npm downloads"></a></td>
-<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/agent-context-budget.svg" alt="agent-context-budget maturity"></a></td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/agent-context-budget.svg" alt="agent-context-budget maturity"></a></td>
 </tr>
 <tr>
 <td><a href="./packages/shiplane/README.md"><code>shiplane</code></a></td>
 <td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td>
 <td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td>
-<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/shiplane.svg" alt="shiplane maturity"></a></td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/shiplane.svg" alt="shiplane maturity"></a></td>
 </tr>
 <tr>
 <td><a href="./packages/maturity-score/README.md"><code>maturity-score</code></a></td>
 <td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="maturity-score is not on npm yet"></td>
 <td>–</td>
-<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity/maturity-score.svg" alt="maturity-score maturity"></a></td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/maturity-score.svg" alt="maturity-score maturity"></a></td>
 </tr>
 </table>
 

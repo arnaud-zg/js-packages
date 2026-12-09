@@ -9,6 +9,6 @@ export const listed = (names: readonly string[] = []): Quest => ({
     Promise.resolve(
       [subject.id, ...subject.names].some((name) => names.includes(name))
         ? { met: true, evidence: "listed by the maintainer" }
-        : { met: false, evidence: "your call: list it in maturity.config.ts" },
+        : { met: false, evidence: "your call: list it in maturity-score.config.ts" },
     ),
 });

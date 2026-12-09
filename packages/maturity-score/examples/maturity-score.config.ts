@@ -1,4 +1,4 @@
-// maturity.config.ts, at the repository root
+// maturity-score.config.ts, at the repository root
 import {
   badgeSvg,
   defineGame,

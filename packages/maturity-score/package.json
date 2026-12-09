@@ -39,7 +39,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "maturity": "./dist/cli.js"
+    "maturity-score": "./dist/cli.js"
   },
   "files": [
     "dist",
