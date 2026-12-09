@@ -143,7 +143,7 @@ describe("the workflow every repository ships from", () => {
   it("given apps on Fly, Cloudflare Pages and EAS, when setup writes ship.yml, then it offers each platform's destinations, so each keeps its own secrets", async () => {
     const caller = await callerOf([FLY, PAGES, EAS]);
 
-    expect(caller.on.workflow_dispatch.inputs.environment?.options).toEqual([
+    expect(caller.on.workflow_dispatch.inputs.destination?.options).toEqual([
       "fly/preview",
       "fly/production",
       "cloudflare-pages/preview",

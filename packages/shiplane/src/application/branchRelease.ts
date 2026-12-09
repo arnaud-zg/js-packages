@@ -139,7 +139,7 @@ const dispatchTest = async (
         ciPipeline.dispatch(
           ciPipeline.shipWorkflow,
           here.branch,
-          { units, environment: plan.channel },
+          { units, destination: plan.channel },
           { direct: true },
         ),
     },

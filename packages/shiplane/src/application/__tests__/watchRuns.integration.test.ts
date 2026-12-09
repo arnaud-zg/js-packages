@@ -6,7 +6,7 @@ import { watchRuns } from "../watchRuns";
 // After a ship dispatches runs, the person is offered to follow them live, the right one first.
 
 const SINCE = new Date("2026-10-12T09:00:00Z");
-const ONE = "Watch Ship api to preview on Fake CI until it ends?";
+const ONE = "Watch Ship api to fake/preview on Fake CI until it ends?";
 const SEVERAL = "Watch a run on Fake CI until it ends?";
 
 /** A release whose CI pipeline already started a run per unit named, to preview. */
@@ -14,7 +14,10 @@ const dispatched = (units: string[], options: Partial<Parameters<typeof testCont
   const world = testContext({ units: [testUnit("api")], watch: "ask", ...options });
   units.forEach(
     (unit) =>
-      void world.ci.dispatch("ship.yml", `${unit}@0.1.0`, { units: unit, environment: "preview" }),
+      void world.ci.dispatch("ship.yml", `${unit}@0.1.0`, {
+        units: unit,
+        destination: "fake/preview",
+      }),
   );
   const watch = () =>
     watchRuns(world.context, { workflow: "ship.yml", since: SINCE, count: units.length });
@@ -35,7 +38,7 @@ describe("Feature: following the runs a ship started", () => {
     expect(prompter.asked).toEqual([ONE]);
     expect(prompter.initials[ONE]).toBe(true);
     expect(ci.watched).toEqual(["run-1"]);
-    expect(output.lines).toContain("✓ Ship api to preview succeeded.");
+    expect(output.lines).toContain("✓ Ship api to fake/preview succeeded.");
   });
 
   it("given one run started, when the person declines, then nothing is followed and the command to follow it is shown", async () => {
@@ -63,7 +66,7 @@ describe("Feature: following the runs a ship started", () => {
     // then
     expect(prompter.asked).toEqual([
       SEVERAL,
-      "Watch Ship web to preview on Fake CI until it ends?",
+      "Watch Ship web to fake/preview on Fake CI until it ends?",
     ]);
     expect(prompter.choices[SEVERAL]?.map(({ value }) => value)).toEqual(["run-1", "run-2", ""]);
     expect(prompter.initials[SEVERAL]).toBe("run-1");
@@ -83,7 +86,7 @@ describe("Feature: following the runs a ship started", () => {
     // then
     expect(ok).toBe(false);
     expect(output.lines).toContain(
-      "✗ Ship api to preview did not succeed: https://ci.example/runs/1",
+      "✗ Ship api to fake/preview did not succeed: https://ci.example/runs/1",
     );
   });
 

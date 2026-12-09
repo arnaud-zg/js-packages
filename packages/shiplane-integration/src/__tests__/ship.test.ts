@@ -60,7 +60,7 @@ describe("shipping to an environment, fire and forget", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@0.0.3",
-        inputs: { units: "api", environment: "fly/preview" },
+        inputs: { units: "api", destination: "fly/preview" },
       },
     ]);
     expect(progress.events.map(({ text }) => text)).toContain("ship api from api@0.0.3 (ship.yml)");
@@ -78,13 +78,13 @@ describe("shipping to an environment, fire and forget", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@0.0.3",
-        inputs: { units: "api", environment: "fly/preview" },
+        inputs: { units: "api", destination: "fly/preview" },
       },
       {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "admin@0.1.3",
-        inputs: { units: "admin", environment: "cloudflare-pages/preview" },
+        inputs: { units: "admin", destination: "cloudflare-pages/preview" },
       },
     ]);
   });
@@ -159,13 +159,13 @@ describe("shipping to an environment, fire and forget", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@0.0.3",
-        inputs: { units: "api", environment: "fly/preview" },
+        inputs: { units: "api", destination: "fly/preview" },
       },
       {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "admin@0.1.3",
-        inputs: { units: "admin", environment: "cloudflare-pages/preview" },
+        inputs: { units: "admin", destination: "cloudflare-pages/preview" },
       },
     ]);
     expect(shell.calls).toEqual([]);
@@ -360,7 +360,7 @@ describe("shipping to an environment, fire and forget", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@0.0.3",
-        inputs: { units: "api", environment: "fly/preview" },
+        inputs: { units: "api", destination: "fly/preview" },
       },
     ]);
     expect(host.received).toEqual([
@@ -402,7 +402,7 @@ describe("shipping to an environment, fire and forget", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@0.0.3",
-        inputs: { units: "api", environment: "fly/preview" },
+        inputs: { units: "api", destination: "fly/preview" },
       },
     ]);
     expect(host.received).toEqual([
@@ -571,7 +571,7 @@ describe("a dry run", () => {
 
     expect(output.text).toContain("flyctl deploy --remote-only --config apps/api/fly-preview.toml");
     expect(output.text).toContain(
-      "fake-ci run ship.yml --ref api@0.0.3 -f units=api -f environment=fly/preview",
+      "fake-ci run ship.yml --ref api@0.0.3 -f units=api -f destination=fly/preview",
     );
     expect(output.text).toContain(
       "VITE_API_URL=https://api-preview.acme.dev pnpm turbo run build --filter=@acme/admin",

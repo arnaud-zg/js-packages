@@ -424,7 +424,7 @@ describe("Feature: aiming an app at an environment", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "main",
-        inputs: { units: "api web", environment: "some-host/production" },
+        inputs: { units: "api web", destination: "some-host/production" },
       },
     ]);
   });

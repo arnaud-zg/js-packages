@@ -658,7 +658,7 @@ export const shipTo = async (
       run: () =>
         services.ciPipeline.dispatch(workflow, defaultBranch, {
           units: names.join(" "),
-          environment: RELEASE_CHANNEL,
+          destination: RELEASE_CHANNEL,
         }),
       tags: toDispatch.map(({ input }) => input.tag),
       unit: names.join(", "),

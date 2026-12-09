@@ -130,9 +130,9 @@ export const doctorCi = async (
   const apps = publishes ? named.data.filter((name) => !packages.includes(name)) : [];
   if (apps.length > 0) return stop(`${channel} publishes packages only: not ${apps.join(", ")}`);
   passed("units", named.data.join(", "));
-  const environment = environmentSchema([...path, ...destinations(release)]).safeParse(channel);
-  if (!publishes && !environment.success) return stop(problemOf(environment.error));
-  passed("environment", channel);
+  const destination = environmentSchema([...path, ...destinations(release)]).safeParse(channel);
+  if (!publishes && !destination.success) return stop(problemOf(destination.error));
+  passed("destination", channel);
   const picked = new Set(named.data);
   const tools = requirementsOf(release, picked).filter(({ help }) => help === undefined);
   for (const requirement of tools) {

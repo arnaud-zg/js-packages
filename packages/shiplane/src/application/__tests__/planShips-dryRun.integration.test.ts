@@ -36,7 +36,7 @@ describe("Feature: dry-running with --dry-run every command a ship would run", (
         "      echo deploy acme-api api@0.1.0",
         "      then record api@0.1.0 on fake/preview, on Fake Host",
         "    Fake CI",
-        "      fake-ci run ship.yml --ref api@0.1.0 -f units=api -f environment=fake/preview",
+        "      fake-ci run ship.yml --ref api@0.1.0 -f units=api -f destination=fake/preview",
       ]),
     );
     expect(output.lines.at(-1)).toBe("");
@@ -87,7 +87,7 @@ describe("Feature: dry-running with --dry-run every command a ship would run", (
 
     // then
     expect(output.lines).toContain(
-      "      dispatch ship.yml on api@0.1.0 with units=api, environment=preview",
+      "      dispatch ship.yml on api@0.1.0 with units=api, destination=fake/preview",
     );
   });
 
