@@ -1,6 +1,6 @@
 # 🏆 Maturity leaderboard
 
-Played on 2026-12-08 by `pnpm maturity`. Edit `maturity.config.ts`, not this file.
+Played on 2026-12-09 by `pnpm maturity`. Edit `maturity.config.ts`, not this file.
 
 🥚 Egg → 🐣 Hatchling (release 1.0.0) → 🦅 Ready to fly (open the move-out issue)
 
@@ -21,7 +21,7 @@ Played on 2026-12-08 by `pnpm maturity`. Edit `maturity.config.ts`, not this fil
 - ✅ 🐣 **Bug free**: no serious bug in 3 months
 - ⬜ 🐣 **Well explained**: your call: list it in maturity.config.ts
 - ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.2.0)
-- ⬜ 🦅 **Popular**: 542 · 98 · 1,914 a month, needs 5,000 each
+- ⬜ 🦅 **Popular**: 542 · 99 · 1,914 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 
 </details>
@@ -43,7 +43,7 @@ Played on 2026-12-08 by `pnpm maturity`. Edit `maturity.config.ts`, not this fil
 - ✅ 🐣 **Bug free**: no serious bug in 3 months
 - ⬜ 🐣 **Well explained**: your call: list it in maturity.config.ts
 - ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.1.3)
-- ⬜ 🦅 **Popular**: 542 · 87 · 1,198 a month, needs 5,000 each
+- ⬜ 🦅 **Popular**: 542 · 88 · 1,198 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 
 </details>
