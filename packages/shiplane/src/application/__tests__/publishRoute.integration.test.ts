@@ -40,7 +40,7 @@ describe("Feature: choosing where a test release publishes from", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: BRANCH,
-        inputs: { units: "lib", environment: "beta" },
+        inputs: { units: "lib", destination: "beta" },
       },
     ]);
     expect(shell.calls).toEqual([]);
@@ -281,7 +281,7 @@ describe("Feature: publishing released packages", () => {
     expect(await shipTo(context, "preview", { scope: new Set(["lib"]) })).toBe(true);
 
     expect(ci.received).toMatchObject([
-      { ref: "main", inputs: { units: "lib", environment: "latest" } },
+      { ref: "main", inputs: { units: "lib", destination: "latest" } },
     ]);
     expect(shell.calls).toEqual([]);
   });

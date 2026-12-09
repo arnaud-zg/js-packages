@@ -47,7 +47,10 @@ export interface PipelineRun {
 
 /** Where workflows run: dispatched on a ref, their runs read back, the minutes they cost. */
 export interface CiPipelinePort {
-  /** The one workflow that ships on CI: `shiplane ship` on a runner, given units and an environment. */
+  /**
+   * The one workflow that ships on CI: `shiplane ship` on a runner, given `units` and a
+   * `destination`, `<provider>/<environment>` or a channel.
+   */
   readonly shipWorkflow: string;
   /** A workflow's runs, each titled `Deploy <tag> to <environment>` when it deploys. */
   workflowRuns: (workflow: string) => Promise<Deploy[]>;

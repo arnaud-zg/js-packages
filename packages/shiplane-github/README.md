@@ -85,7 +85,7 @@ through GitHub Actions dispatching `deploy.yml`:
       ./deploy.sh
       then record api@1.0.0 on shell/preview, on GitHub
     GitHub Actions
-      gh workflow run deploy.yml --ref api@1.0.0 -f units=api -f environment=shell/preview
+      gh workflow run deploy.yml --ref api@1.0.0 -f units=api -f destination=shell/preview
 ```
 
 On the runner, the workflow runs `shiplane ship` with the same unit files. Each comment carries a

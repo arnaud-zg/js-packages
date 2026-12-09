@@ -76,11 +76,11 @@ update:
     this machine
       EXPO_ATLAS=false APP_VARIANT=preview pnpm exec eas build --profile preview --platform all --auto-submit --no-wait
     GitHub Actions
-      gh workflow run ship.yml --ref mobile@1.0.0 -f units=mobile -f environment=eas/preview
+      gh workflow run ship.yml --ref mobile@1.0.0 -f units=mobile -f destination=eas/preview
     this machine
       APP_VARIANT=preview pnpm run eas:update:preview
     GitHub Actions
-      gh workflow run ship.yml --ref mobile@1.0.0 -f units=mobile -f environment=eas/preview
+      gh workflow run ship.yml --ref mobile@1.0.0 -f units=mobile -f destination=eas/preview
 ```
 
 At release time EAS decides: a build when the fingerprint moved, an update when it did not. Either

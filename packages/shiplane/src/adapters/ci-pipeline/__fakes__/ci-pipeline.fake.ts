@@ -70,7 +70,7 @@ export class CiPipelineFake implements CiPipelinePort {
               ? [
                   {
                     id: `run-${index + 1}`,
-                    title: `Ship ${dispatched.inputs.units ?? ""} to ${dispatched.inputs.environment ?? ""}`,
+                    title: `Ship ${dispatched.inputs.units ?? ""} to ${dispatched.inputs.destination ?? ""}`,
                     url: `https://ci.example/runs/${index + 1}`,
                   },
                 ]

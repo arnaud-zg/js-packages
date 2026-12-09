@@ -87,7 +87,7 @@ url:
       flyctl deploy --remote-only --config apps/api/fly-preview.toml --dockerfile apps/api/Dockerfile
       then record api@1.0.0 on fly/preview, on GitHub
     GitHub Actions
-      gh workflow run ship.yml --ref api@1.0.0 -f units=api -f environment=fly/preview
+      gh workflow run ship.yml --ref api@1.0.0 -f units=api -f destination=fly/preview
 ```
 
 The deploy waits until Fly rolled it out, then records it. `setup` offers this adapter for a folder

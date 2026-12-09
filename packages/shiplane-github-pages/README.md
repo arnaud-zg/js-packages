@@ -93,7 +93,7 @@ url: https://acme.github.io/acme/
       sh -c [ -z "$GITHUB_ACTIONS" ] || gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || echo "Pages was not asked to build: ship again, or build it from Settings > Pages"
       then record site@1.0.0 on github-pages/preview, on GitHub
     GitHub Actions
-      gh workflow run ship.yml --ref site@1.0.0 -f units=site -f environment=github-pages/preview
+      gh workflow run ship.yml --ref site@1.0.0 -f units=site -f destination=github-pages/preview
 ```
 
 ## 📏 Rules

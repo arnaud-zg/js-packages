@@ -64,11 +64,11 @@ export const planShips = async (context: ReleaseContext, environment: Environmen
         const pipeline = services.ciPipeline;
         const inputs = {
           units: unit.name,
-          environment: destinationOf(module.provider, environment),
+          destination: destinationOf(module.provider, environment),
         };
         output.line(`    ${paint("dim", ciLabel(pipeline))}`);
         output.line(
-          `      ${pipeline.dispatchLine?.(pipeline.shipWorkflow, job.ci.ref, inputs) ?? `dispatch ${pipeline.shipWorkflow} on ${job.ci.ref} with units=${unit.name}, environment=${environment}`}`,
+          `      ${pipeline.dispatchLine?.(pipeline.shipWorkflow, job.ci.ref, inputs) ?? `dispatch ${pipeline.shipWorkflow} on ${job.ci.ref} with units=${unit.name}, destination=${inputs.destination}`}`,
         );
       }
     });

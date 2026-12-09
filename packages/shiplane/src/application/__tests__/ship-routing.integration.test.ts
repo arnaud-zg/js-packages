@@ -20,7 +20,7 @@ describe("Feature: shipping through the CI pipeline", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@0.1.0",
-        inputs: { units: "api", environment: "fake/preview" },
+        inputs: { units: "api", destination: "fake/preview" },
       },
     ]);
     expect(progress.events).toContainEqual({
@@ -48,7 +48,7 @@ describe("Feature: shipping through the CI pipeline", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@0.1.0",
-        inputs: { units: "api web", environment: "fake/preview" },
+        inputs: { units: "api web", destination: "fake/preview" },
       },
     ]);
   });
@@ -67,7 +67,7 @@ describe("Feature: shipping through the CI pipeline", () => {
     await shipTo(context, "preview", { via: "ci" });
 
     // then
-    expect(ci.received.map(({ ref, inputs }) => [ref, inputs.units, inputs.environment])).toEqual([
+    expect(ci.received.map(({ ref, inputs }) => [ref, inputs.units, inputs.destination])).toEqual([
       ["api@0.1.0", "api", "fake/preview"],
       ["a@0.1.0", "a", "store/preview"],
     ]);

@@ -66,7 +66,7 @@ describe("Feature: checking a runner can ship before it does", () => {
     expect(ok).toBe(true);
     expect(output.lines).toEqual([
       "✓ units  api, web",
-      "✓ environment  preview",
+      "✓ destination  preview",
       "✓ hostctl  installed",
       "✓ secrets  CLOUD_API_TOKEN",
     ]);
@@ -113,7 +113,7 @@ describe("Feature: checking a runner can ship before it does", () => {
     expect(ok).toBe(true);
     expect(output.lines).toEqual([
       "✓ units  api, web",
-      "✓ environment  cloud/preview",
+      "✓ destination  cloud/preview",
       "✓ hostctl  installed",
       "✓ secrets  CLOUD_API_TOKEN",
     ]);

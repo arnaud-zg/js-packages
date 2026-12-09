@@ -80,7 +80,7 @@ on another. Each starts at `0.1.0`: usable, not yet stable, expect breaking chan
 [Ship workflow](../../.github/workflows/ship.yml) yourself, with **dry-run** to only look:
 
 ```sh
-gh workflow run ship.yml --ref main -f environment=nightly -f dry-run=true
+gh workflow run ship.yml --ref main -f destination=nightly -f dry-run=true
 ```
 
 The environment is also the GitHub Environment, so each run shows under **Deployments**:
