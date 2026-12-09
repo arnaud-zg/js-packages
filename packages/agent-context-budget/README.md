@@ -1,8 +1,13 @@
 # 📏 agent-context-budget
 
-<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
-<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
-<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
+![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
+
+<table>
+<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/agent-context-budget/README.md"><code>agent-context-budget</code></a></td><td><a href="https://www.npmjs.com/package/agent-context-budget"><img src="https://img.shields.io/npm/v/agent-context-budget.svg?label=npm" alt="agent-context-budget npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=agent-context-budget"><img src="https://img.shields.io/npm/dm/agent-context-budget.svg?label=downloads" alt="agent-context-budget npm downloads"></a></td></tr>
+</table>
 
 CLAUDE.md, AGENTS.md and per-package context docs load on every agent session, so every extra token
 is a recurring tax. `agent-context-budget` scores a repo's context files against configurable token
@@ -16,11 +21,6 @@ flowchart LR
     CHECK --> REPORT["Health bar per file, Pareto breakdown, similarity report"]
     CHECK --> EXIT["Exit 0, 1 or 2"]
 ```
-
-<table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/agent-context-budget/README.md"><code>agent-context-budget</code></a></td><td><a href="https://www.npmjs.com/package/agent-context-budget"><img src="https://img.shields.io/npm/v/agent-context-budget.svg?label=npm" alt="agent-context-budget npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=agent-context-budget"><img src="https://img.shields.io/npm/dm/agent-context-budget.svg?label=downloads" alt="agent-context-budget npm downloads"></a></td></tr>
-</table>
 
 ## ⚡ Install
 

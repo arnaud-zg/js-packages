@@ -1,8 +1,14 @@
 # 🔌 @shiplane/fly
 
-<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
-<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
-<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
+![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
+
+<table>
+<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-fly/README.md"><code>@shiplane/fly</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/fly"><img src="https://img.shields.io/npm/v/@shiplane/fly.svg?label=npm" alt="@shiplane/fly npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/fly"><img src="https://img.shields.io/npm/dm/@shiplane/fly.svg?label=downloads" alt="@shiplane/fly npm downloads"></a></td></tr>
+</table>
 
 Ships a backend to Fly.io: fills
 [shiplane](https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md)'s **server
@@ -15,12 +21,6 @@ flowchart LR
     FLY --> CMD["flyctl deploy --remote-only"]
     CMD --> HOST["Fly.io app per environment"]
 ```
-
-<table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-fly/README.md"><code>@shiplane/fly</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/fly"><img src="https://img.shields.io/npm/v/@shiplane/fly.svg?label=npm" alt="@shiplane/fly npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/fly"><img src="https://img.shields.io/npm/dm/@shiplane/fly.svg?label=downloads" alt="@shiplane/fly npm downloads"></a></td></tr>
-</table>
 
 ## ⚡ Install
 

@@ -1,8 +1,14 @@
 # 🔌 @shiplane/git
 
-<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
-<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
-<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
+![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
+
+<table>
+<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-git/README.md"><code>@shiplane/git</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/git"><img src="https://img.shields.io/npm/v/@shiplane/git.svg?label=npm" alt="@shiplane/git npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/git"><img src="https://img.shields.io/npm/dm/@shiplane/git.svg?label=downloads" alt="@shiplane/git npm downloads"></a></td></tr>
+</table>
 
 Reads and writes the repository through the git CLI: fills
 [shiplane](https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md)'s **source
@@ -15,12 +21,6 @@ flowchart LR
     GIT --> LOCAL["git in this checkout"]
     GIT --> ORIGIN["origin: branches and tags"]
 ```
-
-<table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-git/README.md"><code>@shiplane/git</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/git"><img src="https://img.shields.io/npm/v/@shiplane/git.svg?label=npm" alt="@shiplane/git npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/git"><img src="https://img.shields.io/npm/dm/@shiplane/git.svg?label=downloads" alt="@shiplane/git npm downloads"></a></td></tr>
-</table>
 
 ## ⚡ Install
 
