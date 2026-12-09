@@ -140,7 +140,7 @@ describe("the workflow every repository ships from", () => {
     expect(caller.permissions).toMatchObject({ issues: "write", "pull-requests": "write" });
   });
 
-  it("given apps on Fly, Cloudflare Pages and EAS, when setup writes ship.yml, then it offers each platform's environments, so each keeps its own secrets", async () => {
+  it("given apps on Fly, Cloudflare Pages and EAS, when setup writes ship.yml, then it offers each platform's destinations, so each keeps its own secrets", async () => {
     const caller = await callerOf([FLY, PAGES, EAS]);
 
     expect(caller.on.workflow_dispatch.inputs.environment?.options).toEqual([
