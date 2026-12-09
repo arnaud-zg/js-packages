@@ -81,20 +81,22 @@ configured adapters read, and only the check and ship steps see them.
 # Ships with shiplane: `pnpm shiplane ship --via ci`, or Run workflow here.
 # Written by `shiplane setup`; `shiplane doctor` keeps the pin current.
 name: Ship
-run-name: Ship to ${{ inputs.environment }}${{ inputs.dry-run && ' (dry run)' || '' }}
+run-name: Ship to ${{ inputs.destination }}${{ inputs.dry-run && ' (dry run)' || '' }}
 
 on:
   workflow_dispatch:
     inputs:
       units:
-        description: "Units to ship, space separated (empty: every unit the environment lacks)"
+        description: "Units to ship, space separated (empty: every unit not there yet)"
         type: string
         default: ""
-      environment:
-        description: "Where to ship the ref this runs on"
+      destination:
+        description:
+          "Where to ship the ref this runs on: <provider>/<environment> for apps, a channel for npm
+          packages"
         type: choice
-        options: [fly/preview, fly/production, eas/preview, eas/production]
-        default: fly/preview
+        options: [cloudflare-pages/preview, cloudflare-pages/production]
+        default: cloudflare-pages/preview
 
 permissions:
   contents: read
@@ -104,15 +106,15 @@ permissions:
 jobs:
   ship:
     runs-on: ubuntu-26.04
-    environment:
-      name: ${{ inputs.environment }}
+    environment: # the GitHub Environment named after the destination
+      name: ${{ inputs.destination }}
       deployment: false # shiplane records each deploy; GitHub records none
     steps:
       - uses: actions/checkout@v5 # at the tag, with its history
       - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<commit> # shiplane@<version>
         with:
           units: ${{ inputs.units }}
-          environment: ${{ inputs.environment }}
+          destination: ${{ inputs.destination }}
           dry-run: ${{ inputs.dry-run }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -134,7 +136,7 @@ jobs:
     steps:
       - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<commit> # shiplane@<version>
         with:
-          # units, environment and dry-run as above
+          # units, destination and dry-run as above
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -213,7 +215,7 @@ and outputs: [Setup Node project action](./reference.md#setup-node-project-actio
 ## Ship with no laptop
 
 Run the **Ship** workflow from the Actions tab, on a tag or `main`, with the units and the
-environment. Where users are runs as soon as you start it.
+destination. Where users are runs as soon as you start it.
 
 ## Use it from a script
 

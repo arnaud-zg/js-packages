@@ -383,10 +383,10 @@ workflow, `shiplane ship --via ci` starts the run on the default branch and pass
 `gh workflow run ship.yml --ref main -f units=api -f destination=fly/preview -f ref=api@1.2.0`. It
 checks out `ref`, so what deploys is the tag's code, never main's.
 
-Its `environment` input lists where the repository ships: apps' environments, then packages'
-`channels`, as the config says. Writing one that lists a channel, setup also gives it the
-permissions npm needs and a `dry-run` input. With neither key set, doctor leaves an existing list as
-it is.
+Its `destination` input lists where the repository ships: each app platform's destinations
+(`<provider>/<environment>`), then packages' `channels`, as the config says. Writing one that lists
+a channel, setup also gives it the permissions npm needs and a `dry-run` input. With neither key
+set, doctor leaves an existing list as it is.
 
 It passes, by name, only the secrets the configured adapters and apps read (their requirements'
 `secrets`, the secrets an adapter's jobs pass, such as Fly's `buildSecrets`, and each unit file's
