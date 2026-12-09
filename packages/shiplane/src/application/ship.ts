@@ -506,9 +506,9 @@ const closeAbandoned = async ({ services, clock, output }: ReleaseContext) => {
   const closed = await services.codeHost
     .closeAbandonedDeployments?.(abandonedBefore(clock.now()))
     .catch(() => []);
-  for (const { ref, environment } of closed ?? []) {
+  for (const { ref, destination } of closed ?? []) {
     output.line(
-      `  ${paint("yellow", "!")} ${ref} on ${environment}: left in progress by a run that stopped, marked failed`,
+      `  ${paint("yellow", "!")} ${ref} on ${destination}: left in progress by a run that stopped, marked failed`,
     );
   }
 };

@@ -136,7 +136,7 @@ const shipJob = (pin: string, needs: CallerNeeds) => [
 
 /** The workflow a repository ships from: a manual run using shiplane, pinned to a commit. */
 const callerContent = (sha: string, version: string, needs: CallerNeeds) => {
-  const { environments } = needs;
+  const { destinations } = needs;
   const pin = `${sha} # shiplane@${version}`;
   return [
     "# Ships with shiplane: `pnpm shiplane ship --via ci`, or Run workflow here.",
@@ -154,8 +154,8 @@ const callerContent = (sha: string, version: string, needs: CallerNeeds) => {
     "      destination:",
     '        description: "Where to ship the ref this runs on: <provider>/<environment> for apps, a channel for npm packages"',
     "        type: choice",
-    `        options: [${environments.join(", ")}]`,
-    `        default: ${environments[0]}`,
+    `        options: [${destinations.join(", ")}]`,
+    `        default: ${destinations[0]}`,
     "      ref:",
     '        description: "The tag to ship; shiplane sets it (empty: the ref this runs on)"',
     "        type: string",

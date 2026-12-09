@@ -45,7 +45,7 @@ export type HostEvent =
   | {
       type: "record" | "record-failure";
       ref: string;
-      environment: Environment;
+      destination: Environment;
       logUrl?: string;
     }
   | { type: "comment"; issue: string; body: string }
@@ -191,22 +191,22 @@ export class CodeHostFake implements CodeHostPort {
   }
 
   /** Each deploy record opened, by id: in progress until it is finished. */
-  private readonly open = new Map<string, { ref: string; environment: Environment; at: Deploy }>();
+  private readonly open = new Map<string, { ref: string; destination: Environment; at: Deploy }>();
 
-  startDeployment = ({ ref, environment }: { ref: string; environment: Environment }) => {
+  startDeployment = ({ ref, destination }: { ref: string; destination: Environment }) => {
     if (this.recordError) return Promise.reject(this.recordError);
-    const at: Deploy = { title: `Deploy ${ref} to ${environment}`, state: "running" };
+    const at: Deploy = { title: `Deploy ${ref} to ${destination}`, state: "running" };
     this.state.deployments.push(at);
     const id = `deploy-${this.open.size + 1}`;
-    this.open.set(id, { ref, environment, at });
+    this.open.set(id, { ref, destination, at });
     return Promise.resolve(id);
   };
 
   /** Records a stopped run left in progress, as `closeAbandonedDeployments` finds them. */
-  private abandoned: { ref: string; environment: Environment }[] = [];
+  private abandoned: { ref: string; destination: Environment }[] = [];
 
   /** Seeds records a stopped run left in progress, each closed by the next ship. */
-  leaveInProgress(...records: { ref: string; environment: Environment }[]) {
+  leaveInProgress(...records: { ref: string; destination: Environment }[]) {
     this.abandoned.push(...records);
     return this;
   }
@@ -214,8 +214,8 @@ export class CodeHostFake implements CodeHostPort {
   closeAbandonedDeployments = () => {
     const closed = this.abandoned;
     this.abandoned = [];
-    closed.forEach(({ ref, environment }) =>
-      this.received.push({ type: "record-failure", ref, environment }),
+    closed.forEach(({ ref, destination }) =>
+      this.received.push({ type: "record-failure", ref, destination }),
     );
     return Promise.resolve(closed);
   };
@@ -232,12 +232,12 @@ export class CodeHostFake implements CodeHostPort {
   }) => {
     const opened = this.open.get(id);
     if (!opened) return Promise.reject(new Error(`no deploy record ${id}`));
-    const { ref, environment, at } = opened;
+    const { ref, destination, at } = opened;
     at.state = outcome === "success" ? "done" : "none";
     this.received.push({
       type: outcome === "success" ? "record" : "record-failure",
       ref,
-      environment,
+      destination,
       ...(logUrl ? { logUrl } : {}),
     });
     return Promise.resolve();

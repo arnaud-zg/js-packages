@@ -555,7 +555,7 @@ const provenance = (repository: string, commit: string) => ({
 /** A release shipping to Cloudflare Pages, commenting on what it ships. */
 const NEEDS = {
   apps: ["cloudflare-pages/preview", "cloudflare-pages/production"],
-  environments: ["cloudflare-pages/preview", "cloudflare-pages/production"],
+  destinations: ["cloudflare-pages/preview", "cloudflare-pages/production"],
   secrets: ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"],
   features: ["release-comments"],
 };

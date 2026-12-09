@@ -68,11 +68,11 @@ export const callerNeedsOf = (release: Release): CallerNeeds => {
   }
   const variables = [...new Set(requirements.flatMap((r) => r.variables ?? []))].sort();
   const { apps, channels: named } = placesOf(release);
-  const environments = [...apps, ...named];
+  const destinations = [...apps, ...named];
   return {
     apps,
     // A repository with nothing to ship still has a list to write.
-    environments: environments.length > 0 ? environments : [RELEASE_CHANNEL],
+    destinations: destinations.length > 0 ? destinations : [RELEASE_CHANNEL],
     secrets: [
       ...new Set([...requirements.flatMap(({ secrets = [] }) => secrets), ...passedOf(release)]),
     ]
@@ -97,13 +97,13 @@ const callerOf = ({ version, root, shell, files }: SetupContext, release: Releas
   const written = files.read(file);
   const channelsNamed =
     written === null || release.channels !== undefined || release.onBranch !== undefined;
-  const environments = base.environments.filter(
+  const destinations = base.destinations.filter(
     (name) => base.apps.includes(name) || channelsNamed || ci.offers?.(written, name),
   );
   const publishes = channelsNamed && placesOf(release).channels.length > 0;
   const needs: CallerNeeds = {
     ...base,
-    environments,
+    destinations,
     ...(publishes ? { permissions: { ...base.permissions, ...PUBLISHING } } : {}),
   };
   return {
@@ -319,8 +319,8 @@ const problemsOf = (release: Release, caller: Caller, text: string | null): Prob
       fix: repermitted,
     });
   }
-  const missing = needs.environments.filter(
-    (environment) => OPTIONS.test(text) && caller.offers && !caller.offers(text, environment),
+  const missing = needs.destinations.filter(
+    (destination) => OPTIONS.test(text) && caller.offers && !caller.offers(text, destination),
   );
   if (missing.length > 0) {
     problems.push({

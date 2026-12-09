@@ -364,12 +364,12 @@ describe("knowing what GitHub Deployments already shipped", () => {
           repository: {
             deployments: {
               nodes: [
-                { environment: "preview", state: "SUCCESS", ref: { name: "api@1.0.0" } },
-                { environment: "production", state: "IN_PROGRESS", ref: { name: "api@1.0.0" } },
+                { environment: "fly/preview", state: "SUCCESS", ref: { name: "api@1.0.0" } },
+                { environment: "fly/production", state: "IN_PROGRESS", ref: { name: "api@1.0.0" } },
                 { environment: "elsewhere", state: "SUCCESS", ref: { name: "api@1.0.0" } },
-                { environment: "preview", state: null, ref: { name: "web@1.0.0" } },
-                { environment: "preview", state: "SUCCESS", ref: null },
-                { environment: "production", state: "FAILURE", ref: { name: "web@1.0.0" } },
+                { environment: "fly/preview", state: null, ref: { name: "web@1.0.0" } },
+                { environment: "fly/preview", state: "SUCCESS", ref: null },
+                { environment: "fly/production", state: "FAILURE", ref: { name: "web@1.0.0" } },
               ],
             },
           },
@@ -377,10 +377,10 @@ describe("knowing what GitHub Deployments already shipped", () => {
       }),
     );
 
-    await expect(hostOn(gh).deployments(["preview", "production"])).resolves.toEqual([
-      { title: "Deploy api@1.0.0 to preview", state: "done" },
-      { title: "Deploy api@1.0.0 to production", state: "running" },
-      { title: "Deploy web@1.0.0 to production", state: "none" },
+    await expect(hostOn(gh).deployments(["fly/preview", "fly/production"])).resolves.toEqual([
+      { title: "Deploy api@1.0.0 to fly/preview", state: "done" },
+      { title: "Deploy api@1.0.0 to fly/production", state: "running" },
+      { title: "Deploy web@1.0.0 to fly/production", state: "none" },
     ]);
     const [args = []] = gh.args;
     expect(args.slice(0, 7)).toEqual([
@@ -392,7 +392,9 @@ describe("knowing what GitHub Deployments already shipped", () => {
       "name={repo}",
       "-f",
     ]);
-    expect(graphqlQuery(args)).toContain('deployments(environments: ["preview", "production"]');
+    expect(graphqlQuery(args)).toContain(
+      'deployments(environments: ["fly/preview", "fly/production"]',
+    );
   });
 
   const statusArgs = (state: string, extra: string[] = []) => [
@@ -410,7 +412,7 @@ describe("knowing what GitHub Deployments already shipped", () => {
 
     const id = await hostOn(gh).startDeployment({
       ref: "api@1.0.0",
-      environment: "production",
+      destination: "fly/production",
       logUrl: "https://github.com/acme/repo/actions/runs/9",
     });
 
@@ -420,7 +422,7 @@ describe("knowing what GitHub Deployments already shipped", () => {
         args: ["api", "repos/{owner}/{repo}/deployments", "--method", "POST", "--input", "-"],
         input: JSON.stringify({
           ref: "api@1.0.0",
-          environment: "production",
+          environment: "fly/production",
           task: "shiplane",
           auto_merge: false,
           required_contexts: [],
@@ -442,7 +444,7 @@ describe("knowing what GitHub Deployments already shipped", () => {
       task,
       createdAt,
       state,
-      environment: "production",
+      environment: "fly/production",
       commitOid: "ae08284",
       ref: { name: `api@1.0.${id}` },
     });
@@ -466,7 +468,7 @@ describe("knowing what GitHub Deployments already shipped", () => {
 
     const closed = await hostOn(gh).closeAbandonedDeployments?.(new Date("2026-12-07T09:00:00Z"));
 
-    expect(closed).toEqual([{ ref: "api@1.0.77", environment: "production" }]);
+    expect(closed).toEqual([{ ref: "api@1.0.77", destination: "fly/production" }]);
     expect(gh.args.slice(1)).toEqual([statusArgs("failure")]);
   });
 
