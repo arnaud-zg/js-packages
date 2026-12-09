@@ -391,7 +391,7 @@ describe("shipping the mobile app to preview", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "expo@0.1.115",
-        inputs: { units: "expo", environment: "eas/preview" },
+        inputs: { units: "expo", destination: "eas/preview" },
       },
     ]);
   });
@@ -411,7 +411,7 @@ describe("shipping the mobile app to preview", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "expo@0.1.115",
-        inputs: { units: "expo", environment: "eas/preview" },
+        inputs: { units: "expo", destination: "eas/preview" },
       },
     ]);
   });
@@ -452,7 +452,7 @@ describe("shipping the mobile app to preview", () => {
           type: "dispatch",
           workflow: "ship.yml",
           ref: "expo@0.1.115",
-          inputs: { units: "expo", environment: "eas/preview" },
+          inputs: { units: "expo", destination: "eas/preview" },
         },
       ]);
     });
@@ -494,7 +494,7 @@ describe("shipping the mobile app to preview", () => {
           type: "dispatch",
           workflow: "ship.yml",
           ref: "expo@0.1.115",
-          inputs: { units: "expo", environment: "eas/preview" },
+          inputs: { units: "expo", destination: "eas/preview" },
         },
       ]);
     });
@@ -553,7 +553,7 @@ describe("promoting the mobile app to production", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "main",
-        inputs: { units: "expo", environment: "eas/production" },
+        inputs: { units: "expo", destination: "eas/production" },
       },
     ]);
   });
@@ -645,7 +645,7 @@ describe("promoting the mobile app after main moved on", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "main",
-        inputs: { units: "expo", environment: "eas/production" },
+        inputs: { units: "expo", destination: "eas/production" },
       },
     ]);
   });
@@ -665,7 +665,7 @@ describe("promoting the mobile app after main moved on", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "main",
-        inputs: { units: "expo", environment: "eas/production" },
+        inputs: { units: "expo", destination: "eas/production" },
       },
     ]);
   });
@@ -1034,7 +1034,7 @@ describe("retrying a mobile release that never reached preview", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: TAG,
-        inputs: { units: "expo", environment: "eas/preview" },
+        inputs: { units: "expo", destination: "eas/preview" },
       },
     ]);
   });
@@ -1084,7 +1084,7 @@ describe("retrying a mobile release that never reached preview", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: TAG,
-        inputs: { units: "expo", environment: "eas/preview" },
+        inputs: { units: "expo", destination: "eas/preview" },
       },
     ]);
   });
@@ -1125,7 +1125,7 @@ describe("retrying a mobile release that never reached preview", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: TAG,
-        inputs: { units: "expo", environment: "eas/preview" },
+        inputs: { units: "expo", destination: "eas/preview" },
       },
     ]);
   });
@@ -1147,7 +1147,7 @@ describe("retrying a mobile release that never reached preview", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: TAG,
-        inputs: { units: "expo", environment: "eas/preview" },
+        inputs: { units: "expo", destination: "eas/preview" },
       },
     ]);
   });
@@ -1176,7 +1176,7 @@ describe("retrying a mobile release that never reached preview", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: TAG,
-        inputs: { units: "expo", environment: "eas/preview" },
+        inputs: { units: "expo", destination: "eas/preview" },
       },
     ]);
   });

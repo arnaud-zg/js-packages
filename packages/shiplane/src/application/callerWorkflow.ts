@@ -144,7 +144,7 @@ const VARIABLE = /\$\{\{[ \t]*vars\.(\w+)/g;
 const OPTIONS = /^([ \t]*)options:[ \t]*\[.*\][ \t]*$/m;
 /** The job environment once written, named on a run and left off a dry run: its secrets too. */
 const HIDING =
-  /^([ \t]+)(?:# A dry run names none.*\n\1)?environment:[ \t]*\$\{\{[ \t]*!inputs\.dry-run && inputs\.environment \|\| ''[ \t]*\}\}[ \t]*$/m;
+  /^([ \t]+)(?:# A dry run names none.*\n\1)?environment:[ \t]*\$\{\{[ \t]*!inputs\.dry-run && inputs\.destination \|\| ''[ \t]*\}\}[ \t]*$/m;
 const indentOf = (line = "") => /^[ \t]*/.exec(line)?.[0] ?? "";
 
 /** The block that starts at `start`, as [start, end): the lines indented under it. */
@@ -226,7 +226,7 @@ const unhidden = (text: string) =>
     [
       `${indent}# For its secrets and branch rules: shiplane records each deploy, so GitHub records none.`,
       `${indent}environment:`,
-      `${indent}  name: \${{ inputs.environment }}`,
+      `${indent}  name: \${{ inputs.destination }}`,
       `${indent}  deployment: false`,
     ].join("\n"),
   );

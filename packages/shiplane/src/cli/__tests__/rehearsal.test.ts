@@ -91,13 +91,13 @@ describe("a release rehearsed on Fakes, through the CLI's entry", () => {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@1.0.0",
-        inputs: { units: "api", environment: "fake/preview" },
+        inputs: { units: "api", destination: "fake/preview" },
       },
       {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "site@1.0.0",
-        inputs: { units: "site", environment: "fake/preview" },
+        inputs: { units: "site", destination: "fake/preview" },
       },
     ]);
   });
@@ -123,7 +123,7 @@ describe("a release rehearsed on Fakes, through the CLI's entry", () => {
     expect(prompter.initials["Watch a run on Fake CI until it ends?"]).toBe("run-1");
     expect(fakes.ciPipeline.fake.watched).toEqual([]);
     expect(
-      fakes.ciPipeline.fake.received.map(({ ref, inputs }) => `${ref} ${inputs.environment ?? ""}`),
+      fakes.ciPipeline.fake.received.map(({ ref, inputs }) => `${ref} ${inputs.destination ?? ""}`),
     ).toEqual(["api@1.0.0 fake/production", "site@1.0.0 fake/production"]);
   });
 

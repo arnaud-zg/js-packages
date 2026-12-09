@@ -28,7 +28,7 @@ const OWN_PINNED = [
   "  ship:",
   "    steps:",
   "      - uses: acme/shiplane/.github/actions/ship@sha-0.5.2 # shiplane@0.5.2",
-  "        with: { environment: preview }",
+  "        with: { destination: fake/preview }",
   "",
 ].join("\n");
 
@@ -166,7 +166,7 @@ describe("Feature: doctor checks the workflow a repository ships from", () => {
       [
         "  ship:",
         "    # A dry run names none: naming one records a deployment.",
-        "    environment: ${{ !inputs.dry-run && inputs.environment || '' }}",
+        "    environment: ${{ !inputs.dry-run && inputs.destination || '' }}",
         "",
       ].join("\n"),
     );
@@ -188,7 +188,7 @@ describe("Feature: doctor checks the workflow a repository ships from", () => {
           "  ship:",
           "    # For its secrets and branch rules: shiplane records each deploy, so GitHub records none.",
           "    environment:",
-          "      name: ${{ inputs.environment }}",
+          "      name: ${{ inputs.destination }}",
           "      deployment: false",
           "",
         ].join("\n"),
@@ -391,7 +391,7 @@ describe("Feature: doctor on a ship.yml using the ship action", () => {
       "          fetch-depth: 0",
       `      - uses: acme/shiplane/.github/actions/ship${pin}`,
       "        with:",
-      "          environment: ${{ inputs.environment }}",
+      "          destination: ${{ inputs.destination }}",
       ...(secrets ? [`          ${secrets}: \${{ secrets.${secrets} }}`] : []),
       "",
     ].join("\n");

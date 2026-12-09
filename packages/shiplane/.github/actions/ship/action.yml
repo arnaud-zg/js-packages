@@ -4,19 +4,19 @@
 # GitHub Environment and the permissions; `shiplane setup` writes the workflow:
 #
 #   - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<sha> # shiplane@x.y.z
-#     with: { units: "${{ inputs.units }}", environment: "${{ inputs.environment }}" }
+#     with: { units: "${{ inputs.units }}", destination: "${{ inputs.destination }}" }
 #
 # It sets the project up like setup-node-project, then runs `shiplane doctor --ci` (fails before
-# anything ships when something is not supported) and the command the environment calls for. Only
+# anything ships when something is not supported) and the command the destination calls for. Only
 # those two steps see the secrets passed to it.
 # What is supported, and every error it can give:
 # https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md#github-actions-workflow
 
 name: Ship with shiplane
-description: "Sets the project up, checks what ships, then ships it: apps to an environment, npm packages to a channel."
+description: "Sets the project up, checks what ships, then ships it: apps to a destination, npm packages to a channel."
 
 inputs:
-  environment:
+  destination:
     description: "Where this run ships, and the GitHub Environment holding its secrets: a destination, <provider>/<environment> such as fly/<environment>, for one platform's apps; or a channel for npm packages, latest or a test channel such as nightly"
     required: true
   units:
@@ -218,7 +218,7 @@ runs:
       env:
         EXEC: ${{ steps.detect.outputs.exec }}
         UNITS: ${{ inputs.units }}
-        ENVIRONMENT: ${{ inputs.environment }}
+        DESTINATION: ${{ inputs.destination }}
         DRY_RUN: ${{ inputs.dry-run == 'true' && '--dry-run' || '' }}
         # gh and every adapter calling it read GH_TOKEN.
         GH_TOKEN: ${{ inputs.github-token }}
@@ -230,13 +230,13 @@ runs:
       working-directory: ${{ inputs.working-directory }}
       run: |
         # shellcheck disable=SC2086 # one word per unit, and the exec prefix's words
-        $EXEC shiplane doctor --ci $UNITS --channel "$ENVIRONMENT"
+        $EXEC shiplane doctor --ci $UNITS --channel "$DESTINATION"
 
     - name: Ship
       env:
         EXEC: ${{ steps.detect.outputs.exec }}
         UNITS: ${{ inputs.units }}
-        ENVIRONMENT: ${{ inputs.environment }}
+        DESTINATION: ${{ inputs.destination }}
         DRY_RUN: ${{ inputs.dry-run == 'true' && '--dry-run' || '' }}
         # gh and every adapter calling it read GH_TOKEN.
         GH_TOKEN: ${{ inputs.github-token }}
@@ -251,4 +251,4 @@ runs:
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         # shellcheck disable=SC2086 # one word per unit, and the exec prefix's words
-        $EXEC shiplane ship $UNITS --channel "$ENVIRONMENT" --yes --no-mascot $DRY_RUN
+        $EXEC shiplane ship $UNITS --channel "$DESTINATION" --yes --no-mascot $DRY_RUN

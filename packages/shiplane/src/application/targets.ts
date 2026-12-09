@@ -339,7 +339,7 @@ export const dispatchShip = async (
 ) =>
   services.ciPipeline.dispatch(services.ciPipeline.shipWorkflow, ref, {
     units: units.join(" "),
-    environment: destinationOf(provider, environment),
+    destination: destinationOf(provider, environment),
   });
 
 /** Which changed files can reach what a unit ships. */

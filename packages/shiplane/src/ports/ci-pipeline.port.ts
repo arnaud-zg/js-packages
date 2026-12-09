@@ -47,7 +47,10 @@ export interface PipelineRun {
 
 /** Where workflows run: dispatched on a ref, their runs read back, the minutes they cost. */
 export interface CiPipelinePort {
-  /** The one workflow that ships on CI: `shiplane ship` on a runner, given units and an environment. */
+  /**
+   * The one workflow that ships on CI: `shiplane ship` on a runner, given `units` and a
+   * `destination`, `<provider>/<environment>` or a channel.
+   */
   readonly shipWorkflow: string;
   /** A workflow's runs, each titled `Deploy <tag> to <environment>` when it deploys. */
   workflowRuns: (workflow: string) => Promise<Deploy[]>;
@@ -58,8 +61,11 @@ export interface CiPipelinePort {
     inputs: Record<string, string>,
     options?: { direct?: boolean },
   ) => Promise<void>;
-  /** Whether a workflow file's `content` offers the environment; packages ship here when unset. */
-  offers?: (content: string, environment: string) => boolean;
+  /**
+   * Whether a workflow file's `content` offers a destination or a channel; packages ship here when
+   * unset.
+   */
+  offers?: (content: string, destination: string) => boolean;
   /** This month's minutes, why they cannot be read, or null when the pipeline won't say. */
   minutes: () => Promise<ActionsMinutes | MinutesBlocked | null>;
   /** Billed minutes of a workflow's last successful runs. */

@@ -105,18 +105,18 @@ const permissionsOf = ({ features, permissions = {} }: CallerNeeds) => {
 
 /** An npm channel publishes the ref the run is on: its environment's branch rule holds. */
 const checkedOut = (apps: readonly string[]) =>
-  `\${{ contains(fromJSON('[${apps.map((name) => JSON.stringify(name)).join(", ")}]'), inputs.environment) && inputs.ref || '' }}`;
+  `\${{ contains(fromJSON('[${apps.map((name) => JSON.stringify(name)).join(", ")}]'), inputs.destination) && inputs.ref || '' }}`;
 
 /** The job: its GitHub Environment and permissions, and one step that ships, given secrets by name. */
 const shipJob = (pin: string, needs: CallerNeeds) => [
-  "    name: Ship to ${{ inputs.environment }}",
+  "    name: Ship to ${{ inputs.destination }}",
   "    runs-on: ubuntu-26.04",
   "    # For its secrets and branch rules: shiplane records each deploy, so GitHub records none.",
   "    environment:",
-  "      name: ${{ inputs.environment }}",
+  "      name: ${{ inputs.destination }}",
   "      deployment: false",
   "    concurrency:",
-  "      group: ship-${{ inputs.environment }}",
+  "      group: ship-${{ inputs.destination }}",
   "      cancel-in-progress: false",
   ...(needs.variables
     ? ["    env:", ...needs.variables.map((name) => `      ${name}: \${{ vars.${name} }}`)]
@@ -129,7 +129,7 @@ const shipJob = (pin: string, needs: CallerNeeds) => [
   `      - uses: ${SHIPLANE_REPO}/packages/shiplane/.github/actions/ship@${pin}`,
   "        with:",
   "          units: ${{ inputs.units }}",
-  "          environment: ${{ inputs.environment }}",
+  "          destination: ${{ inputs.destination }}",
   "          dry-run: ${{ inputs.dry-run }}",
   ...needs.secrets.map((name) => `          ${name}: \${{ secrets.${name} }}`),
 ];
@@ -142,17 +142,17 @@ const callerContent = (sha: string, version: string, needs: CallerNeeds) => {
     "# Ships with shiplane: `pnpm shiplane ship --via ci`, or Run workflow here.",
     "# Written by `shiplane setup`; `shiplane doctor` keeps the pin current.",
     "name: Ship",
-    "run-name: Ship to ${{ inputs.environment }}${{ inputs.dry-run && ' (dry run)' || '' }}",
+    "run-name: Ship to ${{ inputs.destination }}${{ inputs.dry-run && ' (dry run)' || '' }}",
     "",
     "on:",
     "  workflow_dispatch:",
     "    inputs:",
     "      units:",
-    '        description: "Units to ship, space separated (empty: every unit the environment lacks)"',
+    '        description: "Units to ship, space separated (empty: every unit not there yet)"',
     "        type: string",
     '        default: ""',
-    "      environment:",
-    '        description: "Where to ship the ref this runs on"',
+    "      destination:",
+    '        description: "Where to ship the ref this runs on: <provider>/<environment> for apps, a channel for npm packages"',
     "        type: choice",
     `        options: [${environments.join(", ")}]`,
     `        default: ${environments[0]}`,

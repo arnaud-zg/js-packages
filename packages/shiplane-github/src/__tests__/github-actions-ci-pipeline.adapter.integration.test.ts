@@ -24,8 +24,11 @@ describe("shipping through a GitHub Actions workflow", () => {
 
   it("given a dispatch, when a dry run prints it, then it is the gh command a person would type", () => {
     expect(
-      pipeline().dispatchLine?.("ship.yml", "api@1.0.0", { units: "api", environment: "preview" }),
-    ).toBe("gh workflow run ship.yml --ref api@1.0.0 -f units=api -f environment=preview");
+      pipeline().dispatchLine?.("ship.yml", "api@1.0.0", {
+        units: "api",
+        destination: "fly/preview",
+      }),
+    ).toBe("gh workflow run ship.yml --ref api@1.0.0 -f units=api -f destination=fly/preview");
   });
 
   it("given no ship workflow named, when a project ships through GitHub Actions, then it uses ship.yml and doctor asks for gh to be signed in", () => {
@@ -123,7 +126,7 @@ describe("dispatching a workflow", () => {
 
     await pipelineOn(gh).dispatch("ship.yml", "api@1.0.0", {
       units: "api",
-      environment: "preview",
+      destination: "fly/preview",
     });
 
     expect(runs(gh)).toEqual([
@@ -136,7 +139,7 @@ describe("dispatching a workflow", () => {
         "-f",
         "units=api",
         "-f",
-        "environment=preview",
+        "destination=fly/preview",
         "-f",
         "ref=api@1.0.0",
       ],
@@ -150,7 +153,7 @@ describe("dispatching a workflow", () => {
 
     await pipelineOn(gh).dispatch("ship.yml", "api@1.0.0", {
       units: "api",
-      environment: "preview",
+      destination: "fly/preview",
     });
 
     expect(runs(gh)).toEqual([
@@ -163,7 +166,7 @@ describe("dispatching a workflow", () => {
         "-f",
         "units=api",
         "-f",
-        "environment=preview",
+        "destination=fly/preview",
       ],
     ]);
   });
@@ -436,20 +439,20 @@ const COMMIT = "c0ffee0000000000000000000000000000000000";
 const CALLER = `# Ships with shiplane: \`pnpm shiplane ship --via ci\`, or Run workflow here.
 # Written by \`shiplane setup\`; \`shiplane doctor\` keeps the pin current.
 name: Ship
-run-name: Ship to \${{ inputs.environment }}\${{ inputs.dry-run && ' (dry run)' || '' }}
+run-name: Ship to \${{ inputs.destination }}\${{ inputs.dry-run && ' (dry run)' || '' }}
 
 on:
   workflow_dispatch:
     inputs:
       units:
-        description: "Units to ship, space separated (empty: every unit the environment lacks)"
+        description: "Units to ship, space separated (empty: every unit not there yet)"
         type: string
         default: ""
-      environment:
-        description: "Where to ship the ref this runs on"
+      destination:
+        description: "Where to ship the ref this runs on: <provider>/<environment> for apps, a channel for npm packages"
         type: choice
-        options: [preview, production]
-        default: preview
+        options: [cloudflare-pages/preview, cloudflare-pages/production]
+        default: cloudflare-pages/preview
       ref:
         description: "The tag to ship; shiplane sets it (empty: the ref this runs on)"
         type: string
@@ -468,24 +471,24 @@ permissions:
 
 jobs:
   ship:
-    name: Ship to \${{ inputs.environment }}
+    name: Ship to \${{ inputs.destination }}
     runs-on: ubuntu-26.04
     # For its secrets and branch rules: shiplane records each deploy, so GitHub records none.
     environment:
-      name: \${{ inputs.environment }}
+      name: \${{ inputs.destination }}
       deployment: false
     concurrency:
-      group: ship-\${{ inputs.environment }}
+      group: ship-\${{ inputs.destination }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: \${{ contains(fromJSON('["preview", "production"]'), inputs.environment) && inputs.ref || '' }}
+          ref: \${{ contains(fromJSON('["cloudflare-pages/preview", "cloudflare-pages/production"]'), inputs.destination) && inputs.ref || '' }}
           fetch-depth: 0
       - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@${COMMIT} # shiplane@0.6.0
         with:
           units: \${{ inputs.units }}
-          environment: \${{ inputs.environment }}
+          destination: \${{ inputs.destination }}
           dry-run: \${{ inputs.dry-run }}
           CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -551,8 +554,8 @@ const provenance = (repository: string, commit: string) => ({
 
 /** A release shipping to Cloudflare Pages, commenting on what it ships. */
 const NEEDS = {
-  apps: ["preview", "production"],
-  environments: ["preview", "production"],
+  apps: ["cloudflare-pages/preview", "cloudflare-pages/production"],
+  environments: ["cloudflare-pages/preview", "cloudflare-pages/production"],
   secrets: ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"],
   features: ["release-comments"],
 };
