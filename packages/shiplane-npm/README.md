@@ -1,14 +1,19 @@
 # 🔌 @shiplane/npm
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
-![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
+<div align="center">
+
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+<img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
 <tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
 <tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-npm/README.md"><code>@shiplane/npm</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/npm"><img src="https://img.shields.io/npm/v/@shiplane/npm.svg?label=npm" alt="@shiplane/npm npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/npm"><img src="https://img.shields.io/npm/dm/@shiplane/npm.svg?label=downloads" alt="@shiplane/npm npm downloads"></a></td></tr>
 </table>
+
+</div>
 
 Publishes a package to npm: fills
 [shiplane](https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md)'s **package
@@ -164,12 +169,3 @@ publish still fails, check the entry allows it.
   app, promote, ship from CI
 - 📖 **[Reference](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/reference.md)**:
   commands, flags, the config and unit files
-
-## 📈 Downloads
-
-<a href="https://npm-stat.com/charts.html?package=@shiplane/npm">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/chart/npm/@shiplane/npm.svg?days=90&logo=false&mode=dark" />
-    <img alt="@shiplane/npm npm downloads per week, last 90 days" src="https://shieldcn.dev/chart/npm/@shiplane/npm.svg?days=90&logo=false&mode=light" />
-  </picture>
-</a>

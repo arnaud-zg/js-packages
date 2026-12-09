@@ -1,13 +1,18 @@
 # 📦 expo-pnpm-catalog
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
-![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
+<div align="center">
+
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+<img src="https://img.shields.io/badge/node-%3E%3D22.12.0-339933?logo=node.js&logoColor=white" alt="Node >=22.12.0">
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
 <tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/expo-pnpm-catalog/README.md"><code>expo-pnpm-catalog</code></a></td><td><a href="https://www.npmjs.com/package/expo-pnpm-catalog"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=npm" alt="expo-pnpm-catalog npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog"><img src="https://img.shields.io/npm/dm/expo-pnpm-catalog.svg?label=downloads" alt="expo-pnpm-catalog npm downloads"></a></td></tr>
 </table>
+
+</div>
 
 `expo-doctor` and `expo install --fix` can't read `catalog:` references from a
 [pnpm catalog](https://pnpm.io/catalogs): they expect concrete version strings. `expo-pnpm-catalog`
@@ -112,12 +117,3 @@ await runSync(paths, { dryRun: false, yes: true });
 - 💡
   **[Explanation](https://github.com/arnaud-zg/packages/blob/main/docs/expo-pnpm-catalog/explanation.md)**:
   why the whole workspace, why `expo install --fix`, why the manifest is always restored
-
-## 📈 Downloads
-
-<a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/chart/npm/expo-pnpm-catalog.svg?days=90&logo=false&mode=dark" />
-    <img alt="expo-pnpm-catalog npm downloads per week, last 90 days" src="https://shieldcn.dev/chart/npm/expo-pnpm-catalog.svg?days=90&logo=false&mode=light" />
-  </picture>
-</a>

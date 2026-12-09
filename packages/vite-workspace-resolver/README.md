@@ -1,13 +1,18 @@
 # 🧭 vite-workspace-resolver
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
-![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
+<div align="center">
+
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+<img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
 <tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/vite-workspace-resolver/README.md"><code>vite-workspace-resolver</code></a></td><td><a href="https://www.npmjs.com/package/vite-workspace-resolver"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=npm" alt="vite-workspace-resolver npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=downloads" alt="vite-workspace-resolver npm downloads"></a></td></tr>
 </table>
+
+</div>
 
 Vite's test resolver won't follow a workspace package's `exports` map for non-`"."` subpaths, and
 can't reach into a package's `src/` for files that aren't exported at all.
@@ -89,12 +94,3 @@ Source: `src/workspaceExports.ts`.
 - 💡
   **[Explanation](https://github.com/arnaud-zg/packages/blob/main/docs/vite-workspace-resolver/explanation.md)**:
   why `resolve.exports`, deep `src/` imports, a built package
-
-## 📈 Downloads
-
-<a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/chart/npm/vite-workspace-resolver.svg?days=90&logo=false&mode=dark" />
-    <img alt="vite-workspace-resolver npm downloads per week, last 90 days" src="https://shieldcn.dev/chart/npm/vite-workspace-resolver.svg?days=90&logo=false&mode=light" />
-  </picture>
-</a>

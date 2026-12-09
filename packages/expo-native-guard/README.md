@@ -1,13 +1,18 @@
 # 🛡️ expo-native-guard
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
-![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
+<div align="center">
+
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+<img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
 <tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/expo-native-guard/README.md"><code>expo-native-guard</code></a></td><td><a href="https://www.npmjs.com/package/expo-native-guard"><img src="https://img.shields.io/npm/v/expo-native-guard.svg?label=npm" alt="expo-native-guard npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=expo-native-guard"><img src="https://img.shields.io/npm/dm/expo-native-guard.svg?label=downloads" alt="expo-native-guard npm downloads"></a></td></tr>
 </table>
+
+</div>
 
 Expo Go only bundles Expo's own native modules, so any package with its own native binding (Nitro
 modules like `react-native-vision-camera`, TurboModules like `react-native-onesignal`, a custom Expo
@@ -117,12 +122,3 @@ Source: `src/index.ts`.
 - 💡
   **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md)**:
   why `require()` loaders, why the badge, why the implementation layer stays thin
-
-## 📈 Downloads
-
-<a href="https://npm-stat.com/charts.html?package=expo-native-guard">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/chart/npm/expo-native-guard.svg?days=90&logo=false&mode=dark" />
-    <img alt="expo-native-guard npm downloads per week, last 90 days" src="https://shieldcn.dev/chart/npm/expo-native-guard.svg?days=90&logo=false&mode=light" />
-  </picture>
-</a>

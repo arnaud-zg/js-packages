@@ -1,8 +1,11 @@
 # 🚢 shiplane
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
-![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
+<div align="center">
+
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+<img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
@@ -16,6 +19,8 @@
 <tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-github-pages/README.md"><code>@shiplane/github-pages</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/github-pages"><img src="https://img.shields.io/npm/v/@shiplane/github-pages.svg?label=npm" alt="@shiplane/github-pages npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/github-pages"><img src="https://img.shields.io/npm/dm/@shiplane/github-pages.svg?label=downloads" alt="@shiplane/github-pages npm downloads"></a></td></tr>
 <tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-npm/README.md"><code>@shiplane/npm</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/npm"><img src="https://img.shields.io/npm/v/@shiplane/npm.svg?label=npm" alt="@shiplane/npm npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/npm"><img src="https://img.shields.io/npm/dm/@shiplane/npm.svg?label=downloads" alt="@shiplane/npm npm downloads"></a></td></tr>
 </table>
+
+</div>
 
 Releasing a monorepo by hand means remembering what changed, in which order to ship it, and what
 each environment runs. shiplane does it in one command, for your API, your site, your mobile app and
@@ -186,12 +191,3 @@ The adapters come from separate packages:
 - 💡
   **[Explanation](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/explanation.md)**:
   why it works this way
-
-## 📈 Downloads
-
-<a href="https://npm-stat.com/charts.html?package=shiplane">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/chart/npm/shiplane.svg?days=90&logo=false&mode=dark" />
-    <img alt="shiplane npm downloads per week, last 90 days" src="https://shieldcn.dev/chart/npm/shiplane.svg?days=90&logo=false&mode=light" />
-  </picture>
-</a>
