@@ -1,8 +1,8 @@
 # 📜 @maturity-score/changesets
 
-<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
-<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
-<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
+![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
 
 **Calm API, a [maturity-score](../maturity-score/README.md) quest: out for a while, releasing, and
 nothing breaking.** It reads the release tags (`<name>@<version>`) and the lead package's

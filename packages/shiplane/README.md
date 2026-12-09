@@ -1,8 +1,8 @@
 # 🚢 shiplane
 
-<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
-<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
-<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
+![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
 
 Releasing a monorepo by hand means remembering what changed, in which order to ship it, and what
 each environment runs. shiplane does it in one command, for your API, your site, your mobile app and

@@ -1,8 +1,8 @@
 # 🧭 vite-workspace-resolver
 
-<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
-<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
-<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
+![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
 
 Vite's test resolver won't follow a workspace package's `exports` map for non-`"."` subpaths, and
 can't reach into a package's `src/` for files that aren't exported at all.

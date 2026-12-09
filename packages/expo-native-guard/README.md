@@ -1,8 +1,8 @@
 # 🛡️ expo-native-guard
 
-<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
-<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
-<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
+![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
 
 Expo Go only bundles Expo's own native modules, so any package with its own native binding (Nitro
 modules like `react-native-vision-camera`, TurboModules like `react-native-onesignal`, a custom Expo

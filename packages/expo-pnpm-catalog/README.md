@@ -1,8 +1,8 @@
 # 📦 expo-pnpm-catalog
 
-<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
-<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
-<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
+![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
 
 `expo-doctor` and `expo install --fix` can't read `catalog:` references from a
 [pnpm catalog](https://pnpm.io/catalogs): they expect concrete version strings. `expo-pnpm-catalog`
