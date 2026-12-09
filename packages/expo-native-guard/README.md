@@ -9,7 +9,7 @@
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/expo-native-guard/README.md"><code>expo-native-guard</code></a></td><td><a href="https://www.npmjs.com/package/expo-native-guard"><img src="https://img.shields.io/npm/v/expo-native-guard.svg?label=npm" alt="expo-native-guard npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=expo-native-guard"><img src="https://img.shields.io/npm/dm/expo-native-guard.svg?label=downloads" alt="expo-native-guard npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/expo-native-guard/README.md"><code>expo-native-guard</code></a></td><td><a href="https://www.npmjs.com/package/expo-native-guard"><img src="https://img.shields.io/npm/v/expo-native-guard.svg?label=npm" alt="expo-native-guard npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=expo-native-guard"><img src="https://img.shields.io/npm/dm/expo-native-guard.svg?label=downloads" alt="expo-native-guard npm downloads"></a></td></tr>
 </table>
 
 </div>

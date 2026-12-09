@@ -7,9 +7,9 @@
     "git",
     "release"
   ],
-  "homepage": "https://github.com/arnaud-zg/packages/tree/main/packages/shiplane-git#readme",
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/shiplane-git#readme",
   "bugs": {
-    "url": "https://github.com/arnaud-zg/packages/issues"
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
   },
   "repository": {
     "type": "git",

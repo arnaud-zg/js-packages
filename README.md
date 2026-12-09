@@ -133,7 +133,7 @@ break: pin it and read the changelog. See
 **What happens when a package moves out?** It gets its own repo and keeps its npm name, so your
 install does not change. Its README here will link to the new home.
 
-**Found a bug or have an idea?** [Open an issue](https://github.com/arnaud-zg/packages/issues).
+**Found a bug or have an idea?** [Open an issue](https://github.com/arnaud-zg/js-packages/issues).
 Feedback is very welcome.
 
 ## 🤝 Contributing

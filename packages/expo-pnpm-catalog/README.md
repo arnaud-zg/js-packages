@@ -9,7 +9,7 @@
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/expo-pnpm-catalog/README.md"><code>expo-pnpm-catalog</code></a></td><td><a href="https://www.npmjs.com/package/expo-pnpm-catalog"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=npm" alt="expo-pnpm-catalog npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog"><img src="https://img.shields.io/npm/dm/expo-pnpm-catalog.svg?label=downloads" alt="expo-pnpm-catalog npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/expo-pnpm-catalog/README.md"><code>expo-pnpm-catalog</code></a></td><td><a href="https://www.npmjs.com/package/expo-pnpm-catalog"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=npm" alt="expo-pnpm-catalog npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog"><img src="https://img.shields.io/npm/dm/expo-pnpm-catalog.svg?label=downloads" alt="expo-pnpm-catalog npm downloads"></a></td></tr>
 </table>
 
 </div>
@@ -107,13 +107,14 @@ await runSync(paths, { dryRun: false, yes: true });
 ## 📚 Docs
 
 - 🚀
-  **[Tutorial](https://github.com/arnaud-zg/packages/blob/main/docs/expo-pnpm-catalog/tutorial.md)**:
+  **[Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/tutorial.md)**:
   keep Expo SDK versions in sync across a pnpm catalog
-- 🛠️ **[How-to](https://github.com/arnaud-zg/packages/blob/main/docs/expo-pnpm-catalog/how-to.md)**:
+- 🛠️
+  **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/how-to.md)**:
   check, sync, exclude a package, use it from code
 - 📖
-  **[Reference](https://github.com/arnaud-zg/packages/blob/main/docs/expo-pnpm-catalog/reference.md)**:
+  **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/reference.md)**:
   CLI flags, exported functions, how workspace packages are discovered
 - 💡
-  **[Explanation](https://github.com/arnaud-zg/packages/blob/main/docs/expo-pnpm-catalog/explanation.md)**:
+  **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/explanation.md)**:
   why the whole workspace, why `expo install --fix`, why the manifest is always restored

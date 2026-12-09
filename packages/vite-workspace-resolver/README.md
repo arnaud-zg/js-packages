@@ -9,7 +9,7 @@
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/vite-workspace-resolver/README.md"><code>vite-workspace-resolver</code></a></td><td><a href="https://www.npmjs.com/package/vite-workspace-resolver"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=npm" alt="vite-workspace-resolver npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=downloads" alt="vite-workspace-resolver npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/vite-workspace-resolver/README.md"><code>vite-workspace-resolver</code></a></td><td><a href="https://www.npmjs.com/package/vite-workspace-resolver"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=npm" alt="vite-workspace-resolver npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=downloads" alt="vite-workspace-resolver npm downloads"></a></td></tr>
 </table>
 
 </div>
@@ -83,14 +83,14 @@ Source: `src/workspaceExports.ts`.
 ## 📚 Docs
 
 - 🚀
-  **[Tutorial](https://github.com/arnaud-zg/packages/blob/main/docs/vite-workspace-resolver/tutorial.md)**:
+  **[Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/tutorial.md)**:
   resolve workspace imports in Vitest
 - 🛠️
-  **[How-to](https://github.com/arnaud-zg/packages/blob/main/docs/vite-workspace-resolver/how-to.md)**:
+  **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/how-to.md)**:
   resolve packages outside `packages/`
 - 📖
-  **[Reference](https://github.com/arnaud-zg/packages/blob/main/docs/vite-workspace-resolver/reference.md)**:
+  **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/reference.md)**:
   `workspaceExports` and its options
 - 💡
-  **[Explanation](https://github.com/arnaud-zg/packages/blob/main/docs/vite-workspace-resolver/explanation.md)**:
+  **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/explanation.md)**:
   why `resolve.exports`, deep `src/` imports, a built package

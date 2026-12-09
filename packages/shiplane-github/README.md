@@ -9,14 +9,15 @@
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-github/README.md"><code>@shiplane/github</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/github"><img src="https://img.shields.io/npm/v/@shiplane/github.svg?label=npm" alt="@shiplane/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/github"><img src="https://img.shields.io/npm/dm/@shiplane/github.svg?label=downloads" alt="@shiplane/github npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-github/README.md"><code>@shiplane/github</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/github"><img src="https://img.shields.io/npm/v/@shiplane/github.svg?label=npm" alt="@shiplane/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/github"><img src="https://img.shields.io/npm/dm/@shiplane/github.svg?label=downloads" alt="@shiplane/github npm downloads"></a></td></tr>
 </table>
 
 </div>
 
-GitHub for [shiplane](https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md),
-through the `gh` CLI. Two adapters and a feature, one sign-in:
+GitHub for
+[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md), through
+the `gh` CLI. Two adapters and a feature, one sign-in:
 
 | Factory                     | Fills            | Does                                                         |
 | --------------------------- | ---------------- | ------------------------------------------------------------ |
@@ -116,11 +117,11 @@ Source: `requirements` in both adapters. `pnpm shiplane doctor` runs the check a
 
 ## 📚 Docs
 
-- 🔌 **[Plugins](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/plugins.md)**: how
+- 🔌 **[Plugins](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/plugins.md)**: how
   shiplane plugins work, and how to write one
-- 🚢 **[shiplane](https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md)**:
+- 🚢 **[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)**:
   the release tool this plugin fills a port of
-- 🛠️ **[How-to](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to.md)**: add an
-  app, promote, ship from CI
-- 📖 **[Reference](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/reference.md)**:
+- 🛠️ **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to.md)**: add
+  an app, promote, ship from CI
+- 📖 **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md)**:
   commands, flags, the config and unit files

@@ -98,7 +98,7 @@ export const customFiles = (name: string) => ({
 
 const share = (name: string) =>
   ` * Works? Share it: publish it as shiplane-${kebab(name)}, or open a pull request at
- * https://github.com/arnaud-zg/packages so everyone gets it.`;
+ * https://github.com/arnaud-zg/js-packages so everyone gets it.`;
 
 /** The adapter's file: shiplane's in-memory one under your name, ready to be replaced. */
 export const renderCustomAdapter = (port: CustomPortKey, name: string, pkg: string) => {

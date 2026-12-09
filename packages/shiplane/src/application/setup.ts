@@ -657,7 +657,7 @@ export const setup = async (
       `  ${paint("dim", "Custom adapters start in memory: fill them in until their contract test passes.")}`,
     );
     output.line(
-      `  ${paint("dim", "Works? Share it as shiplane-<name>, or open a pull request at github.com/arnaud-zg/packages.")}`,
+      `  ${paint("dim", "Works? Share it as shiplane-<name>, or open a pull request at github.com/arnaud-zg/js-packages.")}`,
     );
   }
   const fromCommits = flow

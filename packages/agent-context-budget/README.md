@@ -9,7 +9,7 @@
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/agent-context-budget/README.md"><code>agent-context-budget</code></a></td><td><a href="https://www.npmjs.com/package/agent-context-budget"><img src="https://img.shields.io/npm/v/agent-context-budget.svg?label=npm" alt="agent-context-budget npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=agent-context-budget"><img src="https://img.shields.io/npm/dm/agent-context-budget.svg?label=downloads" alt="agent-context-budget npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/agent-context-budget/README.md"><code>agent-context-budget</code></a></td><td><a href="https://www.npmjs.com/package/agent-context-budget"><img src="https://img.shields.io/npm/v/agent-context-budget.svg?label=npm" alt="agent-context-budget npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=agent-context-budget"><img src="https://img.shields.io/npm/dm/agent-context-budget.svg?label=downloads" alt="agent-context-budget npm downloads"></a></td></tr>
 </table>
 
 </div>
@@ -141,14 +141,14 @@ Exit code `2` means advisory findings only; treat it as a pass if you only want 
 ## 📚 Docs
 
 - 🚀
-  **[Tutorial](https://github.com/arnaud-zg/packages/blob/main/docs/agent-context-budget/tutorial.md)**:
+  **[Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/tutorial.md)**:
   keep your context files under a token budget
 - 🛠️
-  **[How-to](https://github.com/arnaud-zg/packages/blob/main/docs/agent-context-budget/how-to.md)**:
+  **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/how-to.md)**:
   block a commit, explain one file, read the result in CI
 - 📖
-  **[Reference](https://github.com/arnaud-zg/packages/blob/main/docs/agent-context-budget/reference.md)**:
+  **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/reference.md)**:
   CLI, exit codes, every config field, exports
 - 💡
-  **[Explanation](https://github.com/arnaud-zg/packages/blob/main/docs/agent-context-budget/explanation.md)**:
+  **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/explanation.md)**:
   what the score measures

@@ -9,14 +9,14 @@
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-changesets/README.md"><code>@shiplane/changesets</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/changesets"><img src="https://img.shields.io/npm/v/@shiplane/changesets.svg?label=npm" alt="@shiplane/changesets npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/changesets"><img src="https://img.shields.io/npm/dm/@shiplane/changesets.svg?label=downloads" alt="@shiplane/changesets npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-changesets/README.md"><code>@shiplane/changesets</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/changesets"><img src="https://img.shields.io/npm/v/@shiplane/changesets.svg?label=npm" alt="@shiplane/changesets npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/changesets"><img src="https://img.shields.io/npm/dm/@shiplane/changesets.svg?label=downloads" alt="@shiplane/changesets npm downloads"></a></td></tr>
 </table>
 
 </div>
 
 Versions from `.changeset` files, through the changesets CLI: fills
-[shiplane](https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md)'s
+[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)'s
 **versioning** port. A changeset is the intent to release; shiplane turns the pending ones into
 versions and changelogs on the release PR.
 
@@ -131,7 +131,7 @@ Put your text before `{changes}` to thank people first. Without `{changes}`, the
 changes. Leave `thanks` out to keep changesets' own `Thanks @x!` on each line. It reads the thanks
 `@changesets/changelog-github` writes, only in the section a release just wrote, and
 `commitsVersioning()` takes it too. Every preset rendered on a real release:
-[How-to](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-versions.md#shape-release-notes).
+[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-versions.md#shape-release-notes).
 Source: `src/thanks.ts`.
 
 ## 🔁 Release from commits
@@ -139,13 +139,13 @@ Source: `src/thanks.ts`.
 `commitsVersioning()` takes the same options and needs no changeset written: the commits since each
 package's version become the release's changesets, and the changesets CLI does the rest. `feat` is a
 minor, a subject marked `!` a major (a minor below 1.0), and anything else a patch.
-[How-to](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-versions.md#release-from-commits).
+[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-versions.md#release-from-commits).
 Source: `src/commits-versioning.adapter.ts`.
 
 ## ⏫ Force another version
 
 When a person
-[picks another version](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-release.md#force-another-version),
+[picks another version](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-release.md#force-another-version),
 shiplane adds a changeset at that level and hands both adapters a `ceiling`: no line ships above it.
 A plan puts the files back when it ends; a release consumes them on its branch, and puts them back
 if `changeset version` fails.
@@ -190,11 +190,11 @@ The adapter declares no `requirements`, so `doctor` checks neither. Source:
 
 ## 📚 Docs
 
-- 🔌 **[Plugins](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/plugins.md)**: how
+- 🔌 **[Plugins](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/plugins.md)**: how
   shiplane plugins work, and how to write one
-- 🚢 **[shiplane](https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md)**:
+- 🚢 **[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)**:
   the release tool this plugin fills a port of
-- 🛠️ **[How-to](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to.md)**: add an
-  app, promote, ship from CI
-- 📖 **[Reference](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/reference.md)**:
+- 🛠️ **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to.md)**: add
+  an app, promote, ship from CI
+- 📖 **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md)**:
   commands, flags, the config and unit files

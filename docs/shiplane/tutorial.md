@@ -5,7 +5,8 @@
 # 🚀 Release your first package
 
 You will set shiplane up in a pnpm workspace of npm packages, then release one of them. Every output
-below is copied from a run on a copy of [arnaud-zg/packages](https://github.com/arnaud-zg/packages).
+below is copied from a run on a copy of
+[arnaud-zg/js-packages](https://github.com/arnaud-zg/js-packages).
 
 ```mermaid
 flowchart LR
@@ -35,7 +36,7 @@ pnpm shiplane setup --yes
 ```text
   Flow
   ✓ git             .git
-  ✓ GitHub          remote github.com/arnaud-zg/packages
+  ✓ GitHub          remote github.com/arnaud-zg/js-packages
   ✓ GitHub Actions  .github/workflows/ci.yml
   ✓ Changesets      .changeset/config.json
 
