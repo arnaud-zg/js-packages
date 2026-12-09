@@ -45,6 +45,9 @@ export interface PipelineRun {
   url?: string;
 }
 
+/** Where a run is: still going, or how it ended. */
+export type RunState = "running" | "succeeded" | "failed";
+
 /** Where workflows run: dispatched on a ref, their runs read back, the minutes they cost. */
 export interface CiPipelinePort {
   /**
@@ -78,11 +81,11 @@ export interface CiPipelinePort {
   workflowFile?: (workflow: string) => string;
   /**
    * The runs of a workflow this person started at `since` or later, oldest first: those a dispatch
-   * just started. Runs are not offered to watch when unset.
+   * just started. Runs are not followed when unset.
    */
   startedRuns?: (workflow: string, since: Date) => Promise<PipelineRun[]>;
-  /** Follows a run live in the person's terminal until it ends; true when it succeeded. */
-  watch?: (run: PipelineRun) => Promise<boolean>;
+  /** Where a run is now, read once; runs are not followed when unset. */
+  runState?: (run: PipelineRun) => Promise<RunState>;
   /** The command that follows a run live, as a person would type it. */
   watchLine?: (run: PipelineRun) => string;
   /** The page of the run this process is part of; undefined off the pipeline, or when unset. */

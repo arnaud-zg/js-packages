@@ -39,7 +39,7 @@ export interface ReleaseContext {
     yes: boolean;
     /** Running inside GitHub Actions: a ship runs on this runner, never dispatching another. */
     ci: boolean;
-    /** Follows the runs a ship starts on the CI pipeline: true without asking, false never; asked when unset. */
+    /** Follows the runs a ship starts on the CI pipeline: true always, false never; in a terminal when unset. */
     watch?: boolean;
     /** A one-time code from `--otp`, handed to every command that asks for one, such as npm's writes. */
     otp?: string;

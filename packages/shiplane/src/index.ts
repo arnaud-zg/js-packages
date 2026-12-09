@@ -31,6 +31,7 @@ export type {
   CiPipelinePort,
   MinutesBlocked,
   PipelineRun,
+  RunState,
 } from "./ports/ci-pipeline.port";
 export type { CodeHostPort, CommentBody, DeployOutcome } from "./ports/code-host.port";
 export type { SourceControlPort } from "./ports/source-control.port";

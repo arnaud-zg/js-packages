@@ -242,20 +242,17 @@ describe("following the runs a ship dispatched", () => {
     ]);
   });
 
-  it("given a run, when it is watched, then gh follows that run alone in the terminal and its exit says how it went", async () => {
-    const gh = fakeGh().seed("run watch", { status: 1 });
+  it("given runs in each state, when their state is read, then gh's status and conclusion say whether each is going, succeeded or failed", async () => {
+    const view = (status: string, conclusion: string | null) =>
+      pipelineOn(fakeGh().seed("run view", JSON.stringify({ status, conclusion }))).runState?.(run);
     const run = { id: "42", title: "Ship to preview" };
 
-    await expect(pipelineOn(gh).watch?.(run)).resolves.toBe(false);
-    expect(gh.calls).toEqual([
-      {
-        how: "attach",
-        command: "gh",
-        args: ["run", "watch", "42", "--exit-status"],
-        cwd: "/repo",
-        input: undefined,
-      },
-    ]);
+    await expect(view("in_progress", null)).resolves.toBe("running");
+    await expect(view("completed", "success")).resolves.toBe("succeeded");
+    await expect(view("completed", "cancelled")).resolves.toBe("failed");
+    const gh = fakeGh().seed("run view", JSON.stringify({ status: "queued", conclusion: null }));
+    await pipelineOn(gh).runState?.(run);
+    expect(gh.args).toContainEqual(["run", "view", "42", "--json", "status,conclusion"]);
     expect(pipeline().watchLine?.(run)).toBe("gh run watch 42");
   });
 

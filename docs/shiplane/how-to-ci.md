@@ -36,23 +36,33 @@ is not asked, and it says why. Through GitHub Actions, each run goes on a releas
 pnpm shiplane ship --via ci --watch     # or --no-watch
 ```
 
-Once a ship, a promote or a test release starts runs on your CI pipeline, shiplane can follow them
-live in your terminal, `gh run watch <run id>` on GitHub Actions, on the run it just started: never
-gh's own list of every run in progress. A run that fails fails the ship, with its page linked. Which
-happens is decided in this order; the first that says wins:
+Once a ship, a promote or a test release starts runs on your CI pipeline, shiplane follows them all
+at once in your terminal, nothing asked. Each run is said as it ends, with its page when it fails; a
+run that fails fails the ship:
 
-| Case                                | What happens                                                                                                                                                                                                    |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--watch`                           | Follows each run it started, in order. Nothing asked                                                                                                                                                            |
-| `--no-watch`                        | Follows none. Prints `gh run watch <id>` per run, nothing asked                                                                                                                                                 |
-| `watch: true` in the config         | As `--watch`, on every ship                                                                                                                                                                                     |
-| `watch: false` in the config        | As `--no-watch`, on every ship                                                                                                                                                                                  |
-| `--yes`, with neither of the above  | The question counts as accepted: as `--watch`                                                                                                                                                                   |
-| None of them, in a terminal         | Asks. One run: `Watch Ship to preview on GitHub Actions until it ends?`, yes first. Several: one list, every run ticked; Enter follows them in order, untick any to skip (`gh run watch <id>` printed for each) |
-| None of them, without a terminal    | Follows none. Prints `gh run list --limit 5`                                                                                                                                                                    |
-| On a runner (inside GitHub Actions) | Never follows: the runner ships itself                                                                                                                                                                          |
+```
+✓ Ship api to fly/preview succeeded.
+✗ Ship admin landing to cloudflare-pages/preview did not succeed: https://github.com/…/runs/103
+⠋ 1 run going on GitHub Actions · Enter to stop watching 12s
+```
 
-Set it once in `shiplane.config.ts` (or `shiplane.yml`) to stop being asked:
+Press Enter to stop following and get your shell back: each run still going goes on, and its
+`gh run watch <id>` is printed to follow it later. Whether runs are followed is decided in this
+order; the first that says wins:
+
+| Case                                | What happens                                         |
+| ----------------------------------- | ---------------------------------------------------- |
+| `--watch`                           | Follows every run it started                         |
+| `--no-watch`                        | Follows none. Prints `gh run list --limit 5`         |
+| `watch: true` in the config         | As `--watch`, on every ship                          |
+| `watch: false` in the config        | As `--no-watch`, on every ship                       |
+| None of them, in a terminal         | Follows every run it started, Enter to stop          |
+| None of them, with `--yes`          | Follows every run, so a script's exit code is theirs |
+| None of them, without a terminal    | Follows none. Prints `gh run list --limit 5`         |
+| On a runner (inside GitHub Actions) | Never follows: the runner ships itself               |
+
+Set it once in `shiplane.config.ts` (or `shiplane.yml`) to never follow, or to follow without a
+terminal:
 
 ```ts
 export default defineRelease({

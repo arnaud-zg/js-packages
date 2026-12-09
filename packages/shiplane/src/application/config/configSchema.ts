@@ -145,7 +145,7 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
       },
       watch: {
         description:
-          "Whether a ship follows the runs it starts on the CI pipeline until they end: true always, false never. Unset, each ship asks. --watch and --no-watch win for one run.",
+          "Whether a ship follows the runs it starts on the CI pipeline until they end: true always, false never. Unset, it follows them in a terminal or with --yes. --watch and --no-watch win for one run.",
         type: "boolean",
       },
       display: {
