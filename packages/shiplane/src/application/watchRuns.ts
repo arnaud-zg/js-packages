@@ -8,9 +8,6 @@ import { paint } from "./say";
 const LOOKS = 5;
 const LOOK_APART_MS = 2_000;
 
-/** The answer that follows none of the runs. */
-const NONE = "";
-
 /** The runs `count` dispatches started since `since`; fewer when the pipeline is slow to show them. */
 const findRuns = async (
   context: ReleaseContext,
@@ -33,31 +30,24 @@ const printFollowLines = ({ services, output }: ReleaseContext, runs: readonly P
   lines.forEach((line) => output.line(`    ${paint("cyan", line)}`));
 };
 
-/** The run to follow next, asked of the person, the first one offered first; null to follow none. */
+/** The runs to follow, asked of the person, every one ticked to start with; empty to follow none. */
 const pick = async (context: ReleaseContext, runs: readonly PipelineRun[]) => {
   const label = ciLabel(context.services.ciPipeline);
   const [first] = runs;
-  if (!first) return null;
+  if (!first) return [];
   if (runs.length === 1) {
     const watch = await context.prompter.confirm(
       `Watch ${first.title} on ${label} until it ends?`,
       true,
     );
-    return watch ? first : null;
+    return watch ? [first] : [];
   }
-  const id = await context.prompter.select(
-    `Watch a run on ${label} until it ends?`,
-    [
-      ...runs.map(({ id, title, url }) => ({
-        value: id,
-        label: title,
-        ...(url ? { hint: url } : {}),
-      })),
-      { value: NONE, label: "No, return now" },
-    ],
-    first.id,
+  const ids = await context.prompter.multiselect(
+    `Which runs to watch on ${label} until they end? Untick any to skip.`,
+    runs.map(({ id, title, url }) => ({ value: id, label: title, ...(url ? { hint: url } : {}) })),
+    runs.map(({ id }) => id),
   );
-  return runs.find((run) => run.id === id) ?? null;
+  return runs.filter(({ id }) => ids?.includes(id));
 };
 
 /** Follows one run to its end and says how it went. */
@@ -84,7 +74,7 @@ const follow = async (
 /**
  * After a ship dispatched `count` runs of `workflow` since `since`, follows them live, or not:
  * `--watch`/`--no-watch` say it for this run, else the config's `watch`, else `--yes` accepts; with
- * none of them, the person is asked, the first run preselected, and without a terminal nothing is
+ * none of them, the person is asked which, all of them ticked, and without a terminal nothing is
  * followed. A run not followed gets the command to follow it. False when a run followed failed.
  */
 export const watchRuns = async (
@@ -114,14 +104,11 @@ export const watchRuns = async (
     printFollowLines(context, []);
     return true;
   }
-  let left = runs;
+  const chosen = asks ? await pick(context, runs) : runs;
   let ok = true;
-  while (left.length > 0) {
-    const run = asks ? await pick(context, left) : left[0];
-    if (!run) break;
-    ok = (await follow(context, run, watch)) && ok;
-    left = left.filter(({ id }) => id !== run.id);
-  }
-  printFollowLines(context, left);
+  for (const run of chosen) ok = (await follow(context, run, watch)) && ok;
+  // Every run watched leaves nothing to follow later.
+  const skipped = runs.filter((run) => !chosen.includes(run));
+  if (skipped.length > 0) printFollowLines(context, skipped);
   return ok;
 };

@@ -41,16 +41,16 @@ live in your terminal, `gh run watch <run id>` on GitHub Actions, on the run it 
 gh's own list of every run in progress. A run that fails fails the ship, with its page linked. Which
 happens is decided in this order; the first that says wins:
 
-| Case                                | What happens                                                                                                                                                                                |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--watch`                           | Follows each run it started, in order. Nothing asked                                                                                                                                        |
-| `--no-watch`                        | Follows none. Prints `gh run watch <id>` per run, nothing asked                                                                                                                             |
-| `watch: true` in the config         | As `--watch`, on every ship                                                                                                                                                                 |
-| `watch: false` in the config        | As `--no-watch`, on every ship                                                                                                                                                              |
-| `--yes`, with neither of the above  | The question counts as accepted: as `--watch`                                                                                                                                               |
-| None of them, in a terminal         | Asks. One run: `Watch Ship to preview on GitHub Actions until it ends?`, yes first. Several: pick one, the first preselected, or **No, return now**; after each, the rest are offered again |
-| None of them, without a terminal    | Follows none. Prints `gh run list --limit 5`                                                                                                                                                |
-| On a runner (inside GitHub Actions) | Never follows: the runner ships itself                                                                                                                                                      |
+| Case                                | What happens                                                                                                                                                                                                    |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--watch`                           | Follows each run it started, in order. Nothing asked                                                                                                                                                            |
+| `--no-watch`                        | Follows none. Prints `gh run watch <id>` per run, nothing asked                                                                                                                                                 |
+| `watch: true` in the config         | As `--watch`, on every ship                                                                                                                                                                                     |
+| `watch: false` in the config        | As `--no-watch`, on every ship                                                                                                                                                                                  |
+| `--yes`, with neither of the above  | The question counts as accepted: as `--watch`                                                                                                                                                                   |
+| None of them, in a terminal         | Asks. One run: `Watch Ship to preview on GitHub Actions until it ends?`, yes first. Several: one list, every run ticked; Enter follows them in order, untick any to skip (`gh run watch <id>` printed for each) |
+| None of them, without a terminal    | Follows none. Prints `gh run list --limit 5`                                                                                                                                                                    |
+| On a runner (inside GitHub Actions) | Never follows: the runner ships itself                                                                                                                                                                          |
 
 Set it once in `shiplane.config.ts` (or `shiplane.yml`) to stop being asked:
 

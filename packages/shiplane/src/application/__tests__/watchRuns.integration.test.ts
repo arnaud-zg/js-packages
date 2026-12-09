@@ -7,7 +7,7 @@ import { watchRuns } from "../watchRuns";
 
 const SINCE = new Date("2026-10-12T09:00:00Z");
 const ONE = "Watch Ship api to fake/preview on Fake CI until it ends?";
-const SEVERAL = "Watch a run on Fake CI until it ends?";
+const SEVERAL = "Which runs to watch on Fake CI until they end? Untick any to skip.";
 
 /** A release whose CI pipeline already started a run per unit named, to preview. */
 const dispatched = (units: string[], options: Partial<Parameters<typeof testContext>[0]> = {}) => {
@@ -55,22 +55,47 @@ describe("Feature: following the runs a ship started", () => {
     expect(output.lines).toContain("    fake-ci watch run-1");
   });
 
-  it("given two runs started, when asked, then the first is preselected and, once followed, the other is offered next", async () => {
+  it("given two runs started, when asked, then both are ticked and Enter follows both in order", async () => {
     // given
     const { watch, prompter, ci, output } = dispatched(["api", "web"]);
-    prompter.answer("run-1", false);
+    prompter.answer(["run-1", "run-2"]);
 
     // when
     await watch();
 
     // then
-    expect(prompter.asked).toEqual([
-      SEVERAL,
-      "Watch Ship web to fake/preview on Fake CI until it ends?",
-    ]);
-    expect(prompter.choices[SEVERAL]?.map(({ value }) => value)).toEqual(["run-1", "run-2", ""]);
-    expect(prompter.initials[SEVERAL]).toBe("run-1");
-    expect(ci.watched).toEqual(["run-1"]);
+    expect(prompter.asked).toEqual([SEVERAL]);
+    expect(prompter.choices[SEVERAL]?.map(({ value }) => value)).toEqual(["run-1", "run-2"]);
+    expect(prompter.initials[SEVERAL]).toEqual(["run-1", "run-2"]);
+    expect(ci.watched).toEqual(["run-1", "run-2"]);
+    expect(output.lines).not.toContain("    fake-ci runs");
+  });
+
+  it("given two runs started, when the person unticks one, then only the other is followed and the command to follow the skipped one is shown", async () => {
+    // given
+    const { watch, prompter, ci, output } = dispatched(["api", "web"]);
+    prompter.answer(["run-2"]);
+
+    // when
+    await watch();
+
+    // then
+    expect(ci.watched).toEqual(["run-2"]);
+    expect(output.lines).toContain("    fake-ci watch run-1");
+  });
+
+  it("given two runs started, when the person unticks both, then nothing is followed and both commands are shown", async () => {
+    // given
+    const { watch, prompter, ci, output } = dispatched(["api", "web"]);
+    prompter.answer([]);
+
+    // when
+    const ok = await watch();
+
+    // then
+    expect(ok).toBe(true);
+    expect(ci.watched).toEqual([]);
+    expect(output.lines).toContain("    fake-ci watch run-1");
     expect(output.lines).toContain("    fake-ci watch run-2");
   });
 
