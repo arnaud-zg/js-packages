@@ -61,7 +61,7 @@ export interface Release {
   onBranch?: "snapshot" | false;
   /** How a unit ships when both ways can, as the config asks; unset, each ship asks. */
   via?: DeployPath;
-  /** Whether a ship follows the CI runs it starts: true always, false never; unset, each ship asks. */
+  /** Whether a ship follows the CI runs it starts: true always, false never; unset, in a terminal. */
   watch?: boolean;
   /** The one runtime the builds run on (`runtime`); `nodeRuntime()` when unset. */
   runtime?: Runtime;

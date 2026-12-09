@@ -84,9 +84,9 @@ export interface ReleaseConfig {
   via?: "ci" | "local";
   /**
    * Whether a ship follows the runs it starts on the CI pipeline (such as GitHub Actions) live, until
-   * they end: `true` follows each, in order, without asking; `false` never follows and prints the
-   * command to follow each. Without it, each ship asks, the first run preselected. `--watch` and
-   * `--no-watch` still win for one run. A failed run that was followed fails the ship.
+   * they end: `true` follows them all at once, even without a terminal; `false` never follows and
+   * prints the command to list them. Without it, a ship follows them in a terminal or with `--yes`,
+   * Enter to stop. `--watch` and `--no-watch` still win for one run. A failed run fails the ship.
    */
   watch?: boolean;
   /**

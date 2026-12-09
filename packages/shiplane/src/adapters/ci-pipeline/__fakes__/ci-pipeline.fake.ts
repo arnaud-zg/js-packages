@@ -1,6 +1,11 @@
 import type { ActionsMinutes } from "../../../domain/budget";
 import type { ServiceAdapter } from "../../../ports/adapter.port";
-import type { CiPipelinePort, MinutesBlocked, PipelineRun } from "../../../ports/ci-pipeline.port";
+import type {
+  CiPipelinePort,
+  MinutesBlocked,
+  PipelineRun,
+  RunState,
+} from "../../../ports/ci-pipeline.port";
 import type { Deploy } from "../../../ports/code-host.port";
 
 interface PipelineState {
@@ -9,8 +14,8 @@ interface PipelineState {
   measured: Record<string, number[]>;
   /** Whether each run a dispatch starts shows up to watch; true unless seeded. */
   showsRuns: boolean;
-  /** How each watched run ends, by id; succeeded unless seeded. */
-  outcomes: Record<string, boolean>;
+  /** Where each run is, by id; succeeded unless seeded. */
+  outcomes: Record<string, RunState>;
   /** The page of the run this process is part of; none unless seeded. */
   runUrl?: string;
 }
@@ -33,7 +38,7 @@ export class CiPipelineFake implements CiPipelinePort {
   };
 
   readonly received: Dispatched[] = [];
-  /** The runs followed live, by id, in order. */
+  /** The runs whose state was read, by id, each once, in the order first read. */
   readonly watched: string[] = [];
 
   constructor(readonly shipWorkflow = "ship.yml") {}
@@ -79,9 +84,9 @@ export class CiPipelineFake implements CiPipelinePort {
         : [],
     );
 
-  watch = (run: PipelineRun) => {
-    this.watched.push(run.id);
-    return Promise.resolve(this.state.outcomes[run.id] ?? true);
+  runState = (run: PipelineRun) => {
+    if (!this.watched.includes(run.id)) this.watched.push(run.id);
+    return Promise.resolve(this.state.outcomes[run.id] ?? "succeeded");
   };
 
   watchLine = (run: PipelineRun) => `fake-ci watch ${run.id}`;

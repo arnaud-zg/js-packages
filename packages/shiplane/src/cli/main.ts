@@ -86,7 +86,7 @@ const HELP = `${paint("bold", "shiplane")}: detect what changed, version it, tri
                                   ship also takes latest, the released packages, or a test release channel
   --via ci|local                  ship through the CI pipeline (such as GitHub Actions) or this machine, without asking
   --watch / --no-watch            follow the runs a ship starts on the CI pipeline until they end, or never;
-                                  asked when unset, never with --yes
+                                  followed in a terminal when unset, Enter to stop
   --yes                           answer yes to every question (never where users are)
   --dry-run                       with shiplane, ship or promote: every command it would run, run nothing;
                                   with test-release: each package's version and npm tag, publish nothing

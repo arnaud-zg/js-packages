@@ -24,6 +24,9 @@ const JobsSchema = z.array(
   z.object({ startedAt: z.string().nullable(), completedAt: z.string().nullable() }),
 );
 
+/** One run as `gh run view --json status,conclusion` gives it. */
+const RunViewSchema = z.object({ status: z.string(), conclusion: z.string().nullable() });
+
 const StartedSchema = z.array(
   z.object({
     databaseId: z.number(),
@@ -312,9 +315,13 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
       ].join(" "),
     workflowRuns: runs,
     startedRuns,
-    // gh follows the one run asked for, never its own picker of every run in progress.
-    watch: async ({ id }) =>
-      (await shell.attach("gh", ["run", "watch", id, "--exit-status"], { cwd: root })) === 0,
+    runState: async ({ id }) => {
+      const view = RunViewSchema.parse(
+        await json(["run", "view", id, "--json", "status,conclusion"]),
+      );
+      if (view.status !== "completed") return "running";
+      return view.conclusion === "success" ? "succeeded" : "failed";
+    },
     watchLine: ({ id }) => `gh run watch ${id}`,
     // GitHub sets these on every Actions run: together they name its page.
     runUrl: () => {
