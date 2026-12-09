@@ -27,26 +27,30 @@ A full config, played by a test:
 A subject stands on the highest level whose quests, and every quest below, are all met. A `Subject`
 is `{ id, names, version?, dirs? }`.
 
-## Built-in adapters
+## Subjects and outputs
 
 | Adapter                                   | Does                                                                   |
 | ----------------------------------------- | ---------------------------------------------------------------------- |
 | `workspacePackages({ families, ignore })` | every workspace package; a family of packages is one subject           |
-| `version({ atLeast })`                    | met when the lead's `package.json` version is at least `atLeast`       |
-| `listed(names)`                           | met when the subject's id or a member is in `names`                    |
 | `badgeSvg()`                              | writes `<id>.svg`, at most 150px wide; its tooltip holds the full text |
 | `leaderboard()`                           | writes `README.md`: every subject, its level, XP and next quest        |
 
-## Quest plugins
+## Quests
 
-| Package                      | Quest                                             | Options                                      |
-| ---------------------------- | ------------------------------------------------- | -------------------------------------------- |
-| `@maturity-score/changesets` | `changelog`: out for a while, releasing, calm     | `outFor` 3, `months` 3, `minReleases` 3      |
-| `@maturity-score/npm`        | `npmDownloads`: downloads each month, in a row    | `perMonth` 5000, `months` 3                  |
-| `@maturity-score/github`     | `githubIssues`: no serious bug open or new        | `labels`, `months`, `packageLabel`, `repo`   |
-| `@maturity-score/github`     | `outsidePeople`: people other than the maintainer | `min`, `maintainers`, `packageLabel`, `repo` |
+Each goes in a level's `quests`, under the name the badge shows: `"Grown up": version()`. An option
+left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the `origin` remote's.
 
-## The `maturity` command
+| Quest           | Import from                  | Options, with their defaults                                                                | Met when                                                                          |
+| --------------- | ---------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `listed`        | `maturity-score`             | a list of names, `[]`                                                                       | the subject's id or a member is listed                                            |
+| `version`       | `maturity-score`             | `atLeast: "1.0.0"`                                                                          | the lead's version is at least `atLeast`                                          |
+| `changelog`     | `@maturity-score/changesets` | `outFor: 3`, `months: 3`, `minReleases: 3`                                                  | out `outFor` months, `minReleases` releases in `months`, none breaking            |
+| `npmDownloads`  | `@maturity-score/npm`        | `perMonth: 5000`, `months: 3`                                                               | `perMonth` downloads in each of the last `months` full months                     |
+| `githubIssues`  | `@maturity-score/github`     | `labels: ["bug", "priority: high"]`, `months: 3`, `packageLabel: "pkg: "`, `repo: <origin>` | no issue with `labels` open, none opened in `months`                              |
+| `outsidePeople` | `@maturity-score/github`     | `min: 5`, `maintainers: []`, `packageLabel: "pkg: "`, `repo: <origin>`                      | `min` issue or commit authors other than the owner, maintainers, bots             |
+| your own        | your file                    | its zod schema                                                                              | its `check` says so: see [Write your own quest](./how-to.md#write-your-own-quest) |
+
+## The `maturity-score` command
 
 | Command                    | Does                                                                                       |
 | -------------------------- | ------------------------------------------------------------------------------------------ |
