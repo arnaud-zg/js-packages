@@ -41,7 +41,7 @@ shiplane plugins (`@shiplane/git`, `github`, `changesets`, `fly`, `cloudflare-pa
 [shiplane § Plugins](./shiplane/plugins.md) lists them all.
 
 maturity-score plugins (`@maturity-score/changesets`, `npm`, `github`): each README has its options;
-[maturity-score § Reference](./maturity-score/reference.md#quest-plugins) lists them all.
+[maturity-score § Reference](./maturity-score/reference.md#quests) lists them all.
 
 ## 🤝 Contributing to this repo
 

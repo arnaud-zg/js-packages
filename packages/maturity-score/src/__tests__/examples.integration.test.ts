@@ -4,7 +4,8 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { onCall } from "../../examples/on-call.quest";
-import { playIn } from "../main";
+import { play } from "../application/play";
+import { loadGame } from "../main";
 import { fakeContext, questContract, sampleSubject } from "../testing/public";
 
 const example = path.resolve(import.meta.dirname, "../../examples/maturity-score.config.ts");
@@ -15,7 +16,7 @@ const workspace = async () => {
   for (const [name, version] of [
     ["my-lib", "0.2.0"],
     ["other-lib", "0.1.0"],
-  ]) {
+  ] as const) {
     await mkdir(path.join(repo, "packages", name), { recursive: true });
     await writeFile(
       path.join(repo, "packages", name, "package.json"),
@@ -29,20 +30,36 @@ const workspace = async () => {
   return repo;
 };
 
-describe("the tutorial's config, played on a workspace of two packages", () => {
-  it("hatches the listed package and leaves the other an egg", async () => {
-    const board = await playIn(await workspace(), { now: new Date("2026-12-08T12:00:00Z") });
+describe("the example config, with a built-in, a plugin and a custom quest", () => {
+  it("given my-lib listed, released last month and on call, when played, then it hatches and its next quest is 1.0.0", async () => {
+    const cwd = await workspace();
+    const context = fakeContext({
+      cwd,
+      run: { "git tag --list my-lib@*": "2026-11-20T10:00:00Z my-lib@0.2.0\n" },
+      fetch: { "https://pager.example/core/my-lib": {} },
+    });
+
+    const board = await play(await loadGame(cwd), {
+      context,
+      save: { read: () => Promise.resolve(undefined), write: () => Promise.resolve() },
+      write: () => Promise.resolve(),
+    });
 
     expect(
-      board.rows.map((row) => [row.id, row.standing.reached.name, row.standing.next?.quest]),
+      board.rows.map(({ id, standing }) => [
+        id,
+        standing.reached.name,
+        standing.next?.quest,
+        standing.next?.evidence,
+      ]),
     ).toEqual([
-      ["my-lib", "Hatchling", "Grown up"],
-      ["other-lib", "Egg", "Well explained"],
+      ["my-lib", "Hatchling", "Grown up", "release 1.0.0 (on 0.2.0)"],
+      ["other-lib", "Egg", "Well explained", "your call: list it in maturity-score.config.ts"],
     ]);
   });
 });
 
-questContract("the how-to's onCall quest", () => onCall({ team: "core" }), {
+questContract("the example's onCall quest", () => onCall({ team: "core" }), {
   subject: sampleSubject(),
   context: fakeContext({ fetch: { "https://pager.example/core/": {} } }),
 });

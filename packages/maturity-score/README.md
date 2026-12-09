@@ -32,43 +32,49 @@ every release.
 <tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/maturity-score-npm/README.md"><code>@maturity-score/npm</code></a></td><td><img src="https://img.shields.io/badge/npm-private-lightgrey" alt="@maturity-score/npm is not on npm yet"></td><td>–</td></tr>
 </table>
 
-## Play
+## Set it up
+
+1. **Write `maturity-score.config.ts`** at the repository root. Start from the
+   [complete example](./examples/maturity-score.config.ts), which a test plays: it uses a built-in
+   quest, a plugin's quest and a quest of its own.
+2. **Run `pnpm maturity-score`.** It prints the board and writes `.maturity-score/`.
+3. **Show a badge** from `.maturity-score/<id>.svg` (see [Run it](#run-it)).
+
+## How a quest is set up
+
+A level lists its quests. Each one is a name, the one the badge shows, and a quest called with its
+options:
 
 ```ts
-// maturity-score.config.ts, at the repository root
-import {
-  badgeSvg,
-  defineGame,
-  leaderboard,
-  listed,
-  version,
-  workspacePackages,
-} from "maturity-score";
-
-export default defineGame({
-  subjects: workspacePackages({ families: { shiplane: ["shiplane", "@shiplane/*"] } }),
-  levels: [
-    { name: "Egg", icon: "🥚" },
-    {
-      name: "Hatchling",
-      icon: "🐣",
-      hint: "release 1.0.0",
-      quests: { "Well explained": listed(["my-lib"]) },
+levels: [
+  { name: "Egg", icon: "🥚" }, // the first level: no quests, every package starts here
+  {
+    name: "Hatchling",
+    icon: "🐣",
+    quests: {
+      "Well explained": listed(["my-lib"]), // built in: from "maturity-score"
+      "Calm API": changelog({ minReleases: 1 }), // a plugin: from "@maturity-score/changesets"
+      "On call": onCall({ team: "core" }), // your own: from ./on-call.quest.ts
     },
-    { name: "Ready to fly", icon: "🦅", quests: { "Grown up": version({ atLeast: "1.0.0" }) } },
-  ],
-  outputs: [badgeSvg(), leaderboard()],
-});
+  },
+],
 ```
+
+| Rule                | What it means                                                      |
+| ------------------- | ------------------------------------------------------------------ |
+| A level is reached  | when its quests, and every quest of the levels below, are met      |
+| XP `▰▱▱ 1/3`        | the quests met toward the next level                               |
+| The next quest      | the first one not met; the badge shows its name, the board its why |
+| A quest that throws | keeps its last answer from `save.json`, flagged ⚠️                 |
+| Options left out    | take their defaults; wrong ones fail when the config loads         |
+
+Every quest, its options and their defaults:
+[reference](../../docs/maturity-score/reference.md#quests).
 
 ```sh
-maturity-score                # plays a round: prints the board, writes .maturity-score/
-maturity-score --message      # the same, but prints only a commit message: "chore: maturity (my-lib reached Hatchling 🐣)"
+maturity-score            # plays a round: prints the board, writes .maturity-score/
+maturity-score --message  # the same, but prints only a commit message: "chore: maturity (my-lib reached Hatchling 🐣)"
 ```
-
-A subject stands on the highest level whose quests, and every quest below, are all met. Its XP
-counts the quests met toward the next level. A quest that throws keeps its last answer from
-`save.json`, flagged ⚠️: a failed check never changes a level.
 
 ## Run it
 

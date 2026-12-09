@@ -49,30 +49,32 @@ workspacePackages({
 
 ## Add a quest from a plugin
 
-Start from the tutorial's
-[`examples/maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts),
-which a test plays, and add plugin quests to its levels:
+1. Add the plugin as a dependency beside `maturity-score`, such as `@maturity-score/npm`.
+2. Import its quest in `maturity-score.config.ts`, and give it a name in a level's `quests`:
 
 ```ts
-import { changelog } from "@maturity-score/changesets";
-import { githubIssues, outsidePeople } from "@maturity-score/github";
 import { npmDownloads } from "@maturity-score/npm";
 
-quests: {
-  "Calm API": changelog({ outFor: 3, months: 3, minReleases: 3 }),
-  "Bug free": githubIssues({ labels: ["bug", "priority: high"], months: 3 }),
-  Popular: npmDownloads({ perMonth: 5000, months: 3 }),
-  "Has friends": outsidePeople({ min: 5 }),
-}
+// in levels:
+{
+  name: "Ready to fly",
+  icon: "🦅",
+  quests: {
+    Popular: npmDownloads({ perMonth: 1000 }), // months left out: 3, its default
+  },
+},
 ```
+
+Every quest and its options: [reference](./reference.md#quests). A full config using one:
+[`examples/maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts).
 
 ## Write your own quest
 
-A quest imports only `maturity-score/plugin`. Its options are a zod schema, checked when the config
-loads. [`examples/on-call.quest.ts`](../../packages/maturity-score/examples/on-call.quest.ts), which
-a test runs:
+1. Write it in its own file, importing only `maturity-score/plugin`. Its options are a zod schema,
+   checked when the config loads; `check` says whether a subject meets it, and why:
 
 ```ts
+// on-call.quest.ts
 import { defineQuest, z } from "maturity-score/plugin";
 
 export const onCall = defineQuest({
@@ -84,5 +86,17 @@ export const onCall = defineQuest({
 });
 ```
 
-Test it with `questContract` from `maturity-score/testing`, which hands it a fake `fetch`, clock and
+2. Import it in `maturity-score.config.ts` and use it like any other quest:
+
+```ts
+import { onCall } from "./on-call.quest";
+
+// in a level's quests:
+"On call": onCall({ team: "core" }),
+```
+
+Both files, played by a test:
+[`examples/maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts)
+and [`examples/on-call.quest.ts`](../../packages/maturity-score/examples/on-call.quest.ts). Test a
+quest with `questContract` from `maturity-score/testing`, which hands it a fake `fetch`, clock and
 shell: see the [package README](../../packages/maturity-score/README.md#write-a-quest).

@@ -3,6 +3,8 @@
   "include": ["src/**/*.ts", "examples/**/*.ts", "*.config.ts"],
   "extends": ["@arnaud-zg/configs/tsconfig/base.json", "../../tsconfig.base.json"],
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // The examples import the plugins by name, as a config does.
+    "paths": { "@maturity-score/*": ["../maturity-score-*/src/index.ts"] }
   }
 }
