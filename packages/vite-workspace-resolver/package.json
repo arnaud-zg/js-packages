@@ -10,9 +10,9 @@
     "pnpm-workspace",
     "typescript"
   ],
-  "homepage": "https://github.com/arnaud-zg/packages/tree/main/packages/vite-workspace-resolver#readme",
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/vite-workspace-resolver#readme",
   "bugs": {
-    "url": "https://github.com/arnaud-zg/packages/issues"
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
   },
   "repository": {
     "type": "git",

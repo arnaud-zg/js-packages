@@ -7,9 +7,9 @@
     "npm",
     "publish"
   ],
-  "homepage": "https://github.com/arnaud-zg/packages/tree/main/packages/shiplane-npm#readme",
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/shiplane-npm#readme",
   "bugs": {
-    "url": "https://github.com/arnaud-zg/packages/issues"
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
   },
   "repository": {
     "type": "git",

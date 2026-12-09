@@ -11,9 +11,9 @@
     "cursor",
     "cli"
   ],
-  "homepage": "https://github.com/arnaud-zg/packages/tree/main/packages/agent-context-budget#readme",
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/agent-context-budget#readme",
   "bugs": {
-    "url": "https://github.com/arnaud-zg/packages/issues"
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
   },
   "repository": {
     "type": "git",

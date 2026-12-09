@@ -1,21 +1,26 @@
 # 🚢 shiplane
 
-![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white)
-![ESM Ready](https://img.shields.io/badge/ESM-Ready-green)
+<div align="center">
+
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+<img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-changesets/README.md"><code>@shiplane/changesets</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/changesets"><img src="https://img.shields.io/npm/v/@shiplane/changesets.svg?label=npm" alt="@shiplane/changesets npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/changesets"><img src="https://img.shields.io/npm/dm/@shiplane/changesets.svg?label=downloads" alt="@shiplane/changesets npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-cloudflare-pages/README.md"><code>@shiplane/cloudflare-pages</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/cloudflare-pages"><img src="https://img.shields.io/npm/v/@shiplane/cloudflare-pages.svg?label=npm" alt="@shiplane/cloudflare-pages npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/cloudflare-pages"><img src="https://img.shields.io/npm/dm/@shiplane/cloudflare-pages.svg?label=downloads" alt="@shiplane/cloudflare-pages npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-eas/README.md"><code>@shiplane/eas</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/eas"><img src="https://img.shields.io/npm/v/@shiplane/eas.svg?label=npm" alt="@shiplane/eas npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/eas"><img src="https://img.shields.io/npm/dm/@shiplane/eas.svg?label=downloads" alt="@shiplane/eas npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-fly/README.md"><code>@shiplane/fly</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/fly"><img src="https://img.shields.io/npm/v/@shiplane/fly.svg?label=npm" alt="@shiplane/fly npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/fly"><img src="https://img.shields.io/npm/dm/@shiplane/fly.svg?label=downloads" alt="@shiplane/fly npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-git/README.md"><code>@shiplane/git</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/git"><img src="https://img.shields.io/npm/v/@shiplane/git.svg?label=npm" alt="@shiplane/git npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/git"><img src="https://img.shields.io/npm/dm/@shiplane/git.svg?label=downloads" alt="@shiplane/git npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-github/README.md"><code>@shiplane/github</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/github"><img src="https://img.shields.io/npm/v/@shiplane/github.svg?label=npm" alt="@shiplane/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/github"><img src="https://img.shields.io/npm/dm/@shiplane/github.svg?label=downloads" alt="@shiplane/github npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-github-pages/README.md"><code>@shiplane/github-pages</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/github-pages"><img src="https://img.shields.io/npm/v/@shiplane/github-pages.svg?label=npm" alt="@shiplane/github-pages npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/github-pages"><img src="https://img.shields.io/npm/dm/@shiplane/github-pages.svg?label=downloads" alt="@shiplane/github-pages npm downloads"></a></td></tr>
-<tr><td><a href="https://github.com/arnaud-zg/packages/blob/main/packages/shiplane-npm/README.md"><code>@shiplane/npm</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/npm"><img src="https://img.shields.io/npm/v/@shiplane/npm.svg?label=npm" alt="@shiplane/npm npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/npm"><img src="https://img.shields.io/npm/dm/@shiplane/npm.svg?label=downloads" alt="@shiplane/npm npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-changesets/README.md"><code>@shiplane/changesets</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/changesets"><img src="https://img.shields.io/npm/v/@shiplane/changesets.svg?label=npm" alt="@shiplane/changesets npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/changesets"><img src="https://img.shields.io/npm/dm/@shiplane/changesets.svg?label=downloads" alt="@shiplane/changesets npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-cloudflare-pages/README.md"><code>@shiplane/cloudflare-pages</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/cloudflare-pages"><img src="https://img.shields.io/npm/v/@shiplane/cloudflare-pages.svg?label=npm" alt="@shiplane/cloudflare-pages npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/cloudflare-pages"><img src="https://img.shields.io/npm/dm/@shiplane/cloudflare-pages.svg?label=downloads" alt="@shiplane/cloudflare-pages npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-eas/README.md"><code>@shiplane/eas</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/eas"><img src="https://img.shields.io/npm/v/@shiplane/eas.svg?label=npm" alt="@shiplane/eas npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/eas"><img src="https://img.shields.io/npm/dm/@shiplane/eas.svg?label=downloads" alt="@shiplane/eas npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-fly/README.md"><code>@shiplane/fly</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/fly"><img src="https://img.shields.io/npm/v/@shiplane/fly.svg?label=npm" alt="@shiplane/fly npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/fly"><img src="https://img.shields.io/npm/dm/@shiplane/fly.svg?label=downloads" alt="@shiplane/fly npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-git/README.md"><code>@shiplane/git</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/git"><img src="https://img.shields.io/npm/v/@shiplane/git.svg?label=npm" alt="@shiplane/git npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/git"><img src="https://img.shields.io/npm/dm/@shiplane/git.svg?label=downloads" alt="@shiplane/git npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-github/README.md"><code>@shiplane/github</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/github"><img src="https://img.shields.io/npm/v/@shiplane/github.svg?label=npm" alt="@shiplane/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/github"><img src="https://img.shields.io/npm/dm/@shiplane/github.svg?label=downloads" alt="@shiplane/github npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-github-pages/README.md"><code>@shiplane/github-pages</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/github-pages"><img src="https://img.shields.io/npm/v/@shiplane/github-pages.svg?label=npm" alt="@shiplane/github-pages npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/github-pages"><img src="https://img.shields.io/npm/dm/@shiplane/github-pages.svg?label=downloads" alt="@shiplane/github-pages npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-npm/README.md"><code>@shiplane/npm</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/npm"><img src="https://img.shields.io/npm/v/@shiplane/npm.svg?label=npm" alt="@shiplane/npm npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/npm"><img src="https://img.shields.io/npm/dm/@shiplane/npm.svg?label=downloads" alt="@shiplane/npm npm downloads"></a></td></tr>
 </table>
+
+</div>
 
 Releasing a monorepo by hand means remembering what changed, in which order to ship it, and what
 each environment runs. shiplane does it in one command, for your API, your site, your mobile app and
@@ -29,7 +34,7 @@ your npm packages.
 - **Your hosts, your names:** Fly, Cloudflare Pages, GitHub Pages, EAS, npm, or any deploy command,
   on the environments you name. One `ship.yml` does it on GitHub Actions too.
 
-[Where your apps deploy and your packages publish](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-destinations.md)
+[Where your apps deploy and your packages publish](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-destinations.md)
 is yours to say:
 
 ```ts
@@ -131,16 +136,16 @@ export default defineRelease({
 
 Swap any piece:
 
-| Want                                                    | Use                                                                                                                                         |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| To write the changelog yourself                         | [`changesetsVersioning()`](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-versions.md#choose-how-versions-are-bumped) |
-| Any host with a deploy command                          | [`shellServerHosting()`](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/plugins.md#built-in-shellserverhosting)              |
-| To release Claude Code, Codex, Cursor or Gemini plugins | [`agentPlugin()`](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-versions.md#release-claude-code-plugins)             |
-| To comment on each PR when it ships                     | [`releaseComments()`](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-hosts.md#comment-on-what-shipped)                |
-| Your own host                                           | [Write a plugin](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-hosts.md#write-a-plugin)                              |
-| To ship from this machine, not Actions                  | [`--via local`](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-ci.md#choose-github-actions-or-this-machine)           |
-| A config in YAML, no TypeScript                         | [`shiplane.yml`](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-yaml.md)                                              |
-| A quieter terminal                                      | [`display: { mascot: false }`](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to-terminal.md#turn-the-mascot-off)        |
+| Want                                                    | Use                                                                                                                                            |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| To write the changelog yourself                         | [`changesetsVersioning()`](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-versions.md#choose-how-versions-are-bumped) |
+| Any host with a deploy command                          | [`shellServerHosting()`](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/plugins.md#built-in-shellserverhosting)              |
+| To release Claude Code, Codex, Cursor or Gemini plugins | [`agentPlugin()`](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-versions.md#release-claude-code-plugins)             |
+| To comment on each PR when it ships                     | [`releaseComments()`](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-hosts.md#comment-on-what-shipped)                |
+| Your own host                                           | [Write a plugin](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-hosts.md#write-a-plugin)                              |
+| To ship from this machine, not Actions                  | [`--via local`](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-ci.md#choose-github-actions-or-this-machine)           |
+| A config in YAML, no TypeScript                         | [`shiplane.yml`](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-yaml.md)                                              |
+| A quieter terminal                                      | [`display: { mascot: false }`](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-terminal.md#turn-the-mascot-off)        |
 
 `pnpm shiplane plugins` in that repository shows what got injected where:
 
@@ -171,27 +176,18 @@ Features, after the ship
 ```
 
 The adapters come from separate packages:
-**[the adapters you can inject](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/plugins.md)**.
+**[the adapters you can inject](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/plugins.md)**.
 
 ## 📚 Docs
 
-- 🚀 **[Tutorial](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/tutorial.md)**:
+- 🚀 **[Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/tutorial.md)**:
   release your first package
-- 🛠️ **[How-to](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/how-to.md)**: add an
-  app, promote, ship from CI, write a plugin
-- 📖 **[Reference](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/reference.md)**:
+- 🛠️ **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to.md)**: add
+  an app, promote, ship from CI, write a plugin
+- 📖 **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md)**:
   commands, flags, the config and unit files
-- 🔌 **[Plugins](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/plugins.md)**: the
+- 🔌 **[Plugins](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/plugins.md)**: the
   adapters you can inject, and how to write one
 - 💡
-  **[Explanation](https://github.com/arnaud-zg/packages/blob/main/docs/shiplane/explanation.md)**:
+  **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/explanation.md)**:
   why it works this way
-
-## 📈 Downloads
-
-<a href="https://npm-stat.com/charts.html?package=shiplane">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/chart/npm/shiplane.svg?days=90&logo=false&mode=dark" />
-    <img alt="shiplane npm downloads per week, last 90 days" src="https://shieldcn.dev/chart/npm/shiplane.svg?days=90&logo=false&mode=light" />
-  </picture>
-</a>

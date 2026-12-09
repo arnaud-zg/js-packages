@@ -175,4 +175,4 @@ pnpm changeset --patch <pkg> -m "Clearer npm description and keywords."
 npm view <pkg> description keywords
 ```
 
-For a new ecosystem, add a repo topic: `gh repo edit arnaud-zg/packages --add-topic <topic>`.
+For a new ecosystem, add a repo topic: `gh repo edit arnaud-zg/js-packages --add-topic <topic>`.

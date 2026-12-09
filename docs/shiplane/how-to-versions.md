@@ -194,7 +194,7 @@ Each preset, on a release by `@arnaud-zg`:
 
 > ### Patch Changes
 >
-> - [#51](https://github.com/arnaud-zg/packages/pull/51) A unit file can list
+> - [#51](https://github.com/arnaud-zg/js-packages/pull/51) A unit file can list
 >   `checkEnvBeforeDeploy`…
 >
 > 🙏 Thanks to [@arnaud-zg](https://github.com/arnaud-zg) for this release!
@@ -203,7 +203,7 @@ Each preset, on a release by `@arnaud-zg`:
 
 > ### Patch Changes
 >
-> - [#51](https://github.com/arnaud-zg/packages/pull/51) A unit file can list
+> - [#51](https://github.com/arnaud-zg/js-packages/pull/51) A unit file can list
 >   `checkEnvBeforeDeploy`…
 >
 > ### Contributors
@@ -214,7 +214,7 @@ Each preset, on a release by `@arnaud-zg`:
 
 > ### Patch Changes
 >
-> - [#51](https://github.com/arnaud-zg/packages/pull/51) A unit file can list
+> - [#51](https://github.com/arnaud-zg/js-packages/pull/51) A unit file can list
 >   `checkEnvBeforeDeploy`…
 >
 > ### Contributors

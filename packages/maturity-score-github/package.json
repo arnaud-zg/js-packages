@@ -1,7 +1,6 @@
 {
   "name": "@maturity-score/github",
   "version": "0.0.0",
-  "private": true,
   "description": "GitHub quests for maturity-score: no serious bug open, and outside people who opened issues or wrote commits.",
   "keywords": [
     "maturity-score",
@@ -9,9 +8,9 @@
     "issues",
     "contributors"
   ],
-  "homepage": "https://github.com/arnaud-zg/packages/tree/main/packages/maturity-score-github#readme",
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/maturity-score-github#readme",
   "bugs": {
-    "url": "https://github.com/arnaud-zg/packages/issues"
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
   },
   "repository": {
     "type": "git",

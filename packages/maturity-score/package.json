@@ -1,7 +1,6 @@
 {
   "name": "maturity-score",
   "version": "0.0.0",
-  "private": true,
   "description": "The maturity game: score any package, family or service on levels of quests, and show it as a badge and a leaderboard on every release.",
   "keywords": [
     "maturity",
@@ -10,9 +9,9 @@
     "badge",
     "release"
   ],
-  "homepage": "https://github.com/arnaud-zg/packages/tree/main/packages/maturity-score#readme",
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/maturity-score#readme",
   "bugs": {
-    "url": "https://github.com/arnaud-zg/packages/issues"
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
   },
   "repository": {
     "type": "git",

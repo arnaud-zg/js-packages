@@ -361,7 +361,7 @@ describe("Feature: what setup asks when nothing proves the flow", () => {
       "Custom adapters start in memory: fill them in until their contract test passes.",
     );
     expect(output.text).toContain(
-      "Works? Share it as shiplane-<name>, or open a pull request at github.com/arnaud-zg/packages.",
+      "Works? Share it as shiplane-<name>, or open a pull request at github.com/arnaud-zg/js-packages.",
     );
   });
 

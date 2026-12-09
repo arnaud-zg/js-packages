@@ -1,7 +1,6 @@
 {
   "name": "@maturity-score/changesets",
   "version": "0.0.0",
-  "private": true,
   "description": "Calm API quest for maturity-score: no breaking release in months, read from release tags and Changesets CHANGELOG files.",
   "keywords": [
     "maturity-score",
@@ -9,9 +8,9 @@
     "changelog",
     "semver"
   ],
-  "homepage": "https://github.com/arnaud-zg/packages/tree/main/packages/maturity-score-changesets#readme",
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/maturity-score-changesets#readme",
   "bugs": {
-    "url": "https://github.com/arnaud-zg/packages/issues"
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
   },
   "repository": {
     "type": "git",

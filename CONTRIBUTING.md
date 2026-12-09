@@ -6,8 +6,8 @@ package that is stable (`1.0.0`) and outgrows it moves to its own repo, see the
 
 ## Report an issue
 
-[Open an issue](https://github.com/arnaud-zg/packages/issues/new/choose) and pick the package. One
-sentence is enough to start; a reproduction helps but is optional.
+[Open an issue](https://github.com/arnaud-zg/js-packages/issues/new/choose) and pick the package.
+One sentence is enough to start; a reproduction helps but is optional.
 
 ## Create a pull request
 
@@ -75,9 +75,9 @@ The form a reporter picks sets `pkg: <name>`. Triage is adding one priority:
 | `priority: medium` | Worth doing, no rush                        |
 | `priority: low`    | Low value: a pull request is welcome        |
 
-- [Inbox](https://github.com/arnaud-zg/packages/issues?q=is%3Aopen+is%3Aissue+-label%3A%22priority%3A+high%22+-label%3A%22priority%3A+medium%22+-label%3A%22priority%3A+low%22):
+- [Inbox](https://github.com/arnaud-zg/js-packages/issues?q=is%3Aopen+is%3Aissue+-label%3A%22priority%3A+high%22+-label%3A%22priority%3A+medium%22+-label%3A%22priority%3A+low%22):
   open issues with no priority yet
-- [Next up](https://github.com/arnaud-zg/packages/issues?q=is%3Aopen+label%3A%22priority%3A+high%22)
+- [Next up](https://github.com/arnaud-zg/js-packages/issues?q=is%3Aopen+label%3A%22priority%3A+high%22)
 - Per package: filter by `label:"pkg: shiplane"`
 
 After adding, renaming or removing a package, run `pnpm sync-issues` to regenerate the forms, then

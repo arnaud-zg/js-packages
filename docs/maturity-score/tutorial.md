@@ -13,8 +13,13 @@ flowchart LR
 
 ## 1. Write the config
 
-`maturity-score` is private for now: add it, and the plugins you use, as workspace dependencies of
-the repository root. Then copy the two example files, which a test plays, to the repository root:
+Install it, and the plugins you use, at the repository root:
+
+```sh
+npm install --save-dev maturity-score @maturity-score/changesets @maturity-score/npm @maturity-score/github
+```
+
+Then copy the two example files, which a test plays, to the repository root:
 
 - [`examples/maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts):
   the game.

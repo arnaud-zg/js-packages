@@ -7,9 +7,9 @@
     "github",
     "github-actions"
   ],
-  "homepage": "https://github.com/arnaud-zg/packages/tree/main/packages/shiplane-github#readme",
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/shiplane-github#readme",
   "bugs": {
-    "url": "https://github.com/arnaud-zg/packages/issues"
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
   },
   "repository": {
     "type": "git",
