@@ -29,7 +29,7 @@ import { pullRequestFirst } from "./pullRequestFirst";
 import { deployedOn, recordedPath } from "./readScope";
 import { signIn, signInsOf } from "./requirements";
 import { confirm, fail, paint } from "./say";
-import { runShipSteps, writePlan, writeResult } from "./shipSteps";
+import { offerAgain, runShipSteps, writePlan, writeResult } from "./shipSteps";
 import {
   checkout,
   decideContext,
@@ -680,6 +680,12 @@ export const shipTo = async (
   const dispatched = runs.length + (defaultBranch !== undefined && toDispatch.length > 0 ? 1 : 0);
   const watched =
     dispatched === 0 || (await watchRuns(context, { workflow, since, count: dispatched }));
+  if (!watched) {
+    offerAgain(
+      context,
+      going.filter((entry) => paths.get(entry) === "ci").map(({ input }) => input.tag),
+    );
+  }
   // A package has no channel to read, so status has nothing to show for one.
   if (going.some(({ module }) => module.kind !== "published-package")) {
     output.line(`    ${paint("cyan", `shiplane status --channel ${environment}`)}`);
