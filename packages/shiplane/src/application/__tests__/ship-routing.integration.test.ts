@@ -272,6 +272,45 @@ describe("Feature: shipping from this machine", () => {
     expect(output.lines).toContain("    Run shiplane again: it offers api@0.1.0 again");
     expect(shell.calls.map(({ args }) => args[1])).toEqual(["acme-api"]);
   });
+
+  it("given api's deploy exits with 1, when shipped from this machine, then it says api@0.1.0 stays released, so its tag is kept, not deleted", async () => {
+    // given
+    const { context, shell, output } = shipWorld(["api"], { yes: true });
+    shell.seedOnce("echo deploy acme-api", { status: 1 });
+
+    // when
+    await shipTo(context, "preview", { via: "local" });
+
+    // then
+    expect(output.lines).toEqual(
+      expect.arrayContaining([
+        "    api@0.1.0 stays released: keep its tag and release notes, nothing needs deleting.",
+        "    Run shiplane again: it offers api@0.1.0 again",
+        "    A fix to its own code needs a new version instead.",
+      ]),
+    );
+  });
+
+  it("given the run that ships api and web fails on CI, when followed, then it says both stay released and a rerun offers them again", async () => {
+    // given
+    const { context, ci, source, output } = shipWorld(["api", "web"], { yes: true });
+    source.seed({ tags: { "api@0.1.0": "same", "web@0.1.0": "same" } });
+    ci.seed({ outcomes: { "run-1": "failed" } });
+    context.options.watch = true;
+
+    // when
+    const ok = await shipTo(context, "preview", { via: "ci" });
+
+    // then
+    expect(ok).toBe(false);
+    expect(output.lines).toEqual(
+      expect.arrayContaining([
+        "    api@0.1.0 and web@0.1.0 stay released: keep their tags and release notes, nothing needs deleting.",
+        "    Run shiplane again: it offers api@0.1.0 and web@0.1.0 again",
+        "    A fix to their own code needs a new version instead.",
+      ]),
+    );
+  });
 });
 
 describe("Feature: being told the only way an app can ship", () => {
