@@ -92,9 +92,12 @@ describe("Feature: a ship where nothing can go", () => {
     expect(ci.received).toEqual([]);
   });
 
-  it("given the only app stuck both ways, when shipping, then the run fails and nothing else is said or run", async () => {
+  it("given no terminal and the only app stuck both ways, when shipping, then the run fails and nothing else is said or run", async () => {
     // given
-    const { context, source, output, shell, ci } = shipWorld(["api"], { yes: true });
+    const { context, source, output, shell, ci } = shipWorld(["api"], {
+      yes: true,
+      interactive: false,
+    });
     source.seed({ files: {}, diffs: { "api@0.1.0..HEAD": ["apps/api/src/server.ts"] } });
 
     // when

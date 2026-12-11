@@ -35,7 +35,9 @@ export type SourceEvent =
   | { type: "discard"; files: string[] }
   | { type: "delete-branch"; name: string }
   | { type: "delete-remote"; branch: string }
-  | { type: "delete-tag"; name: string };
+  | { type: "delete-tag"; name: string }
+  | { type: "checkout"; ref: string; root: string }
+  | { type: "remove-checkout"; root: string };
 
 /** A repository held in memory: seed what it contains, read back what it received. */
 export class SourceControlFake implements SourceControlPort {
@@ -77,6 +79,11 @@ export class SourceControlFake implements SourceControlPort {
   position = () => Promise.resolve(this.state.position);
   defaultBranch = () => Promise.resolve(this.state.defaultBranch);
   isClean = () => Promise.resolve(this.state.clean);
+  checkoutAt = async (ref: string) => {
+    const root = `/checkouts/${ref}`;
+    await this.record({ type: "checkout", ref, root });
+    return { root, remove: () => this.record({ type: "remove-checkout", root }) };
+  };
   tagCommit = (tag: string) => Promise.resolve(this.state.tags[tag] ?? null);
   versionCommit = (dir: string, _manifest: string, version: string) =>
     Promise.resolve(this.state.versionCommits[`${dir}@${version}`] ?? null);

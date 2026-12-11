@@ -11,6 +11,8 @@ export interface Shipment {
   /** The workflow its jobs dispatch on the CI pipeline, if any. */
   workflows: string[];
   typicalMinutes: number | undefined;
+  /** The branch that moved past its tag: this machine ships it from a fresh checkout of the tag. */
+  movedOn?: string;
 }
 
 /** What a person calls the CI pipeline: its own label, else `CI`. */
@@ -103,7 +105,7 @@ export const askPaths = async (
   const low =
     budget !== null && minutesBudget(budget, clock.now(), 30, estimate.total).tone === "red";
   const paths: DeployPath[] = [];
-  for (const { item } of shipments) {
+  for (const { item, movedOn } of shipments) {
     const cost = estimate.lines.find(({ app }) => app === item.app)?.minutes;
     const path = await prompter.select<DeployPath>(
       `How should ${item.tag} ship to ${environment}?`,
@@ -118,7 +120,9 @@ export const askPaths = async (
         {
           value: "local",
           label: pathLabel(services.ciPipeline, "local"),
-          hint: `the same commands, run here: no ${ciLabel(services.ciPipeline)} minutes`,
+          hint: movedOn
+            ? `${movedOn} moved past it: runs in a fresh checkout of ${item.tag}, no ${ciLabel(services.ciPipeline)} minutes`
+            : `the same commands, run here: no ${ciLabel(services.ciPipeline)} minutes`,
         },
       ],
       low ? "local" : "ci",

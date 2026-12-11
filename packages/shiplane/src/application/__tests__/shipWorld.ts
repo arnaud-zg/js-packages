@@ -1,11 +1,19 @@
 import { z } from "zod";
 
+import type { SourceControlFake } from "../../adapters/source-control/__fakes__/source-control.fake";
 import type { ReleaseModule } from "../../modules/module";
 import type { Decision, Job } from "../../ports/delivery.port";
 import { MemoryFiles } from "../../adapters/files/__fakes__/memory-files.fake";
 import { serverHostingFake } from "../../adapters/server-hosting/__fakes__/server-hosting.fake";
 import { backendService } from "../../modules/backend-service/backend-service.module";
 import { testContext, testUnit } from "../../testing/releaseContext";
+
+/** The folder a ship checked `ref` out into; fails the test when it made none. */
+export const checkoutOf = (source: SourceControlFake, ref: string) => {
+  const made = source.received.find((event) => event.type === "checkout" && event.ref === ref);
+  if (made?.type !== "checkout") throw new Error(`no checkout of ${ref}`);
+  return made.root;
+};
 
 /** The workflow file a tag holds when it can ship through the CI pipeline. */
 export const SHIP_YML = "ci/ship.yml";

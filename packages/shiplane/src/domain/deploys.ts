@@ -83,9 +83,3 @@ export interface ShipItem {
 
 /** An EAS build runs on EAS whichever way: only updates and web deploys have a path to pick. */
 export const needsPath = (items: ShipItem[]) => items.some(({ kind }) => kind !== "build");
-
-/** This machine builds its checkout, so it ships only while that is the tagged code. */
-export const shipsFrom = (
-  path: DeployPath,
-  { sinceTagOnlyVersionFiles }: { sinceTagOnlyVersionFiles: boolean },
-) => path === "ci" || sinceTagOnlyVersionFiles;

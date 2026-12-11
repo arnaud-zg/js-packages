@@ -30,6 +30,20 @@ is not asked, and it says why. Through GitHub Actions, each run goes on a releas
 `main` while it waits cannot change what ships; see
 [Explanation](./explanation.md#ci-and-your-laptop-run-the-same-jobs).
 
+Once `main` moved past a tag, this machine is still offered:
+
+```
+◆  How should api@0.3.1 ship to preview?
+│  ● GitHub Actions   runs on GitHub Actions from its tag, about 13 of 1,840 minutes left
+│  ○ This machine     main moved past it: runs in a fresh checkout of api@0.3.1, no GitHub Actions minutes
+```
+
+Picked, or with `--via local`, it checks the tag out in a folder of its own, installs it with the
+frozen lockfile, runs the app's commands there and removes the folder, even after a failure. Your
+checkout and what is uncommitted in it are left alone. Without a terminal and without `--via local`,
+a tag `main` moved past ships through your CI pipeline, as before. A mobile app on EAS keeps its own
+rule: once `main` moved past its tag, it ships through your CI pipeline.
+
 ## Watch the run until it ends
 
 ```sh

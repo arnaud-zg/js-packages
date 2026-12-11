@@ -12,6 +12,20 @@ export const runner = ({ files }: { files: Pick<Files, "exists"> }) =>
         ? "bun"
         : "npm";
 
+// A frozen lockfile: a checkout of a tag installs exactly what the tag released.
+const INSTALL = {
+  pnpm: ["install", "--frozen-lockfile"],
+  yarn: ["install", "--frozen-lockfile"],
+  bun: ["install", "--frozen-lockfile"],
+  npm: ["ci"],
+} satisfies Record<ReturnType<typeof runner>, string[]>;
+
+/** How a checkout installs its dependencies, with the package manager this repository runs. */
+export const installCommandOf = (context: { files: Pick<Files, "exists"> }) => {
+  const pm = runner(context);
+  return { command: pm, args: INSTALL[pm] };
+};
+
 /** How a folder builds: its `buildCommand:`, else its package.json "build" script, else nothing. */
 export const buildCommandOf = (
   context: { files: Pick<Files, "exists" | "read"> },

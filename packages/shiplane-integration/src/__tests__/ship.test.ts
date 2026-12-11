@@ -29,8 +29,13 @@ const MODULES = [
   webApp({ staticHosting: cloudflarePagesStaticHosting() }),
 ];
 
-const setUp = () => {
-  const world = testContext({ units: [API, ADMIN], modules: MODULES });
+const setUp = ({ interactive = true } = {}) => {
+  const world = testContext({
+    units: [API, ADMIN],
+    modules: MODULES,
+    interactive,
+    yes: !interactive,
+  });
   world.source.seed({
     position: { branch: "main", head: "c0ffee1", originMain: "c0ffee1" },
     tags: { "api@0.0.3": "t3", "admin@0.1.3": "t4" },
@@ -45,6 +50,10 @@ const setUp = () => {
 };
 
 const HOW_API = "How should api@0.0.3 ship to preview?";
+
+/** The commands a ship ran inside one folder, in order. */
+const commandsIn = (shell: { calls: { command: string; cwd?: string }[] }, root: string) =>
+  shell.calls.filter(({ cwd }) => cwd?.startsWith(root)).map(({ command }) => command);
 const HOW_ADMIN = "How should admin@0.1.3 ship to preview?";
 
 describe("shipping to an environment, fire and forget", () => {
@@ -118,8 +127,8 @@ describe("shipping to an environment, fire and forget", () => {
     expect(host.received.map(({ type }) => type)).toEqual(["record", "record"]);
   });
 
-  it("given a unit neither Fake CI nor this machine can ship, when shipped, then the others still go and the run fails", async () => {
-    const { context, source, shell, prompter, output } = setUp();
+  it("given no terminal and a unit neither Fake CI nor this machine can ship, when shipped, then the others still go and the run fails", async () => {
+    const { context, source, shell, prompter, output } = setUp({ interactive: false });
     source.seed({
       files: { "main:ci/ship.yml": "on: workflow_dispatch" },
       diffs: { "admin@0.1.3..HEAD": ["apps/admin/src/main.tsx"] },
@@ -132,8 +141,8 @@ describe("shipping to an environment, fire and forget", () => {
     expect(output.text).toContain("admin@0.1.3  predates ship.yml, and main moved past it");
   });
 
-  it("given a repository whose default branch is master, when a unit predates ship.yml, then master is read for the workflow and named as what moved", async () => {
-    const { context, source, shell, prompter, output } = setUp();
+  it("given no terminal and a repository whose default branch is master, when a unit predates ship.yml, then master is read for the workflow and named as what moved", async () => {
+    const { context, source, shell, prompter, output } = setUp({ interactive: false });
     source.seed({
       position: { branch: "master", head: "c0ffee1", originMain: "c0ffee1" },
       defaultBranch: "master",
@@ -427,29 +436,34 @@ describe("shipping to an environment, fire and forget", () => {
     expect(output.text).toContain("admin@0.1.3  predates ship.yml: ship it from this machine");
   });
 
-  it("given main moved past a tag, when asked how to ship, then it is not asked and goes through Fake CI, since this machine builds its checkout", async () => {
-    const { context, host, ci, shell, source, prompter, output } = setUp();
+  it("given main moved past a tag, when asked how to ship, then this machine is offered, shipping it from a fresh checkout of its tag", async () => {
+    const { context, shell, source, prompter } = setUp();
     source.seed({ diffs: { "admin@0.1.3..HEAD": ["apps/admin/src/main.tsx"] } });
-    prompter.answer("local", true);
+    prompter.answer("local", "local", true);
 
-    await shipTo(context, "preview", {});
+    expect(await shipTo(context, "preview", {})).toBe(true);
 
-    expect(prompter.asked).not.toContain(HOW_ADMIN);
-    expect(shell.calls.map(({ command }) => command)).toEqual(["flyctl"]);
-    expect(host.received.map(({ type }) => type)).toEqual(["record"]);
-    expect(ci.received.map(({ ref }) => ref)).toEqual(["admin@0.1.3"]);
-    expect(output.text).toContain("admin@0.1.3  main moved past it: ships through Fake CI");
+    expect(prompter.choices[HOW_ADMIN]?.find(({ value }) => value === "local")?.hint).toBe(
+      "main moved past it: runs in a fresh checkout of admin@0.1.3, no Fake CI minutes",
+    );
+    expect(commandsIn(shell, "/checkouts/admin@0.1.3")).toEqual(["npm", "pnpm", "npx"]);
+    expect(source.received).toContainEqual({
+      type: "remove-checkout",
+      root: "/checkouts/admin@0.1.3",
+    });
   });
 
-  it("given main moved past a tag and --via local, when shipped, then that unit is refused since this machine builds its checkout", async () => {
-    const { context, shell, source, prompter, output } = setUp();
+  it("given main moved past a tag and --via local, when shipped, then that unit ships from a fresh checkout of its tag and the other from here", async () => {
+    const { context, shell, source, prompter } = setUp();
     source.seed({ diffs: { "admin@0.1.3..HEAD": ["apps/admin/src/main.tsx"] } });
     prompter.answer(true);
 
-    await shipTo(context, "preview", { via: "local" });
+    expect(await shipTo(context, "preview", { via: "local" })).toBe(true);
 
-    expect(shell.calls.map(({ command }) => command)).toEqual(["flyctl"]);
-    expect(output.text).toContain("admin@0.1.3  main moved past it");
+    expect(commandsIn(shell, "/checkouts/admin@0.1.3")).toEqual(["npm", "pnpm", "npx"]);
+    expect(shell.calls.find(({ command }) => command === "flyctl")?.cwd).not.toMatch(
+      /^\/checkouts/,
+    );
   });
 
   it("given 80 Actions minutes left this month, when asked how to ship, then this machine is offered first for each unit", async () => {
