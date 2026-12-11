@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { shipTo } from "../ship";
-import { decidingModule, jobOn, SHIP_YML, shipWorld } from "./shipWorld";
+import { checkoutOf, decidingModule, jobOn, SHIP_YML, shipWorld } from "./shipWorld";
 
 // How each unit ships: through the CI pipeline or from this machine, forced, said or asked.
 
@@ -170,9 +170,10 @@ describe("Feature: forcing a way that cannot ship an app", () => {
     );
   });
 
-  it("given main moved past api's tag, when forced from this machine, then it points to the CI pipeline and runs nothing", async () => {
+  it("given main moved past api's tag, when forced from this machine, then its job runs in a fresh checkout of the tag, installed first, and the checkout is removed", async () => {
     // given
-    const { context, source, shell, output } = shipWorld(["api"], { yes: true });
+    const { context, source, shell, files } = shipWorld(["api"], { yes: true });
+    files.write("pnpm-lock.yaml", "");
     source.seed({ diffs: { "api@0.1.0..HEAD": ["apps/api/src/server.ts"] } });
 
     // when
@@ -180,10 +181,40 @@ describe("Feature: forcing a way that cannot ship an app", () => {
 
     // then
     expect(ok).toBe(true);
-    expect(output.lines).toContain(
-      "  ! api@0.1.0  main moved past it: this machine builds its checkout, ship it through Fake CI",
-    );
-    expect(shell.calls).toEqual([]);
+    const root = checkoutOf(source, "api@0.1.0");
+    expect(shell.calls).toEqual([
+      { command: "pnpm", args: ["install", "--frozen-lockfile"], cwd: root },
+      { command: "echo", args: ["deploy", "acme-api", "api@0.1.0"], cwd: root },
+    ]);
+    expect(source.received).toContainEqual({ type: "remove-checkout", root });
+  });
+
+  it("given main moved past api's tag and its deploy exits with 1, when forced from this machine, then the checkout of the tag is still removed", async () => {
+    // given
+    const { context, source, shell } = shipWorld(["api"], { yes: true });
+    source.seed({ diffs: { "api@0.1.0..HEAD": ["apps/api/src/server.ts"] } });
+    shell.seedOnce("echo deploy acme-api", { status: 1 });
+
+    // when
+    const ok = await shipTo(context, "preview", { via: "local" });
+
+    // then
+    expect(ok).toBe(false);
+    const root = checkoutOf(source, "api@0.1.0");
+    expect(source.received).toContainEqual({ type: "remove-checkout", root });
+  });
+
+  it("given main moved past api's tag and uncommitted changes here, when forced from this machine, then it still ships: the checkout of the tag is apart from them", async () => {
+    // given
+    const { context, source, shell } = shipWorld(["api"], { yes: true });
+    source.seed({ clean: false, diffs: { "api@0.1.0..HEAD": ["apps/api/src/server.ts"] } });
+
+    // when
+    const ok = await shipTo(context, "preview", { via: "local" });
+
+    // then
+    expect(ok).toBe(true);
+    expect(shell.calls.map(({ args }) => args.join(" "))).toContain("deploy acme-api api@0.1.0");
   });
 });
 
@@ -331,9 +362,27 @@ describe("Feature: being told the only way an app can ship", () => {
     expect(shell.calls).toHaveLength(1);
   });
 
-  it("given main moved past api's tag, when shipping with no way given, then it ships through the CI pipeline", async () => {
+  it("given main moved past api's tag, when shipping with no way given, then the person picks the way, this machine shipping from a fresh checkout of the tag", async () => {
     // given
-    const { context, source, ci, output } = shipWorld(["api"], { yes: true });
+    const { context, source, prompter, ci } = shipWorld(["api"]);
+    source.seed({ diffs: { "api@0.1.0..HEAD": ["apps/api/src/server.ts"] } });
+    prompter.answer("ci", true);
+    const question = "How should api@0.1.0 ship to preview?";
+
+    // when
+    await shipTo(context, "preview", {});
+
+    // then
+    expect(prompter.asked[0]).toBe(question);
+    expect(prompter.choices[question]?.find(({ value }) => value === "local")?.hint).toBe(
+      "main moved past it: runs in a fresh checkout of api@0.1.0, no Fake CI minutes",
+    );
+    expect(ci.received).toHaveLength(1);
+  });
+
+  it("given no terminal and main moved past api's tag, when shipping with no way given, then it ships through the CI pipeline as before", async () => {
+    // given
+    const { context, source, ci, output } = shipWorld(["api"], { yes: true, interactive: false });
     source.seed({ diffs: { "api@0.1.0..HEAD": ["apps/api/src/server.ts"] } });
 
     // when
@@ -344,9 +393,12 @@ describe("Feature: being told the only way an app can ship", () => {
     expect(ci.received).toHaveLength(1);
   });
 
-  it("given main moved and no ship.yml for api, when shipping api and web, then api cannot ship, web still ships and the ship fails", async () => {
+  it("given no terminal, main moved and no ship.yml for api, when shipping api and web, then api cannot ship, web still ships and the ship fails", async () => {
     // given
-    const { context, source, shell, output } = shipWorld(["api", "web"], { yes: true });
+    const { context, source, shell, output } = shipWorld(["api", "web"], {
+      yes: true,
+      interactive: false,
+    });
     source.seed({
       files: { [`web@0.1.0:${SHIP_YML}`]: "on: dispatch" },
       diffs: {
@@ -367,9 +419,9 @@ describe("Feature: being told the only way an app can ship", () => {
     expect(shell.calls).toEqual([]);
   });
 
-  it("given the only app cannot ship either way, when shipping, then nothing is asked and the ship fails", async () => {
+  it("given no terminal and the only app cannot ship either way, when shipping, then nothing is asked and the ship fails", async () => {
     // given
-    const { context, source, prompter } = shipWorld(["api"]);
+    const { context, source, prompter } = shipWorld(["api"], { interactive: false });
     source.seed({ files: {}, diffs: { "api@0.1.0..HEAD": ["apps/api/src/server.ts"] } });
 
     // when

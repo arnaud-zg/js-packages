@@ -314,3 +314,55 @@ describe("undoing a release that failed", () => {
     expect(fs.existsSync(path.join(root, "scratch.md"))).toBe(true);
   });
 });
+
+describe("Feature: a checkout of a tag, apart from this one", () => {
+  it("given main moved past api@1.0.0, when the tag is checked out, then its folder holds the tag's files and this checkout stays on main", async () => {
+    // given
+    const { root, port, write, commitAll } = repository();
+    write("api.txt", "1.0.0\n");
+    git(["tag", "api@1.0.0", commitAll("feat: api 1.0.0")], root);
+    write("api.txt", "next\n");
+    commitAll("feat: next");
+
+    // when
+    const checkout = await port.checkoutAt?.("api@1.0.0");
+
+    // then
+    const folder = checkout?.root ?? "";
+    made.push(folder);
+    expect(fs.readFileSync(path.join(folder, "api.txt"), "utf8")).toBe("1.0.0\n");
+    expect(fs.readFileSync(path.join(root, "api.txt"), "utf8")).toBe("next\n");
+    expect(git(["rev-parse", "--abbrev-ref", "HEAD"], root)).toBe("main");
+  });
+
+  it("given a tag checked out, when it is removed, then its folder is gone and git lists only this checkout", async () => {
+    // given
+    const { root, port } = repository();
+    git(["tag", "api@1.0.0"], root);
+    const checkout = await port.checkoutAt?.("api@1.0.0");
+
+    // when
+    await checkout?.remove();
+
+    // then
+    expect(fs.existsSync(checkout?.root ?? "")).toBe(false);
+    expect(git(["worktree", "list"], root).split("\n")).toHaveLength(1);
+  });
+
+  it("given a checkout a stopped run left, when the tag is checked out again, then it is replaced", async () => {
+    // given
+    const { root, port, write, commitAll } = repository();
+    write("api.txt", "1.0.0\n");
+    git(["tag", "api@1.0.0", commitAll("feat: api 1.0.0")], root);
+    const left = await port.checkoutAt?.("api@1.0.0");
+    fs.writeFileSync(path.join(left?.root ?? "", "api.txt"), "left behind\n");
+
+    // when
+    const checkout = await port.checkoutAt?.("api@1.0.0");
+
+    // then
+    const folder = checkout?.root ?? "";
+    made.push(folder);
+    expect(fs.readFileSync(path.join(folder, "api.txt"), "utf8")).toBe("1.0.0\n");
+  });
+});
