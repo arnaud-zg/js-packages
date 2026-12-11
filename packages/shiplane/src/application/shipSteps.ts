@@ -37,8 +37,16 @@ export const sayRerun = ({ output }: ReleaseContext, command: string, error: unk
   output.line(`    ${paint("cyan", code ? `${command} --otp <code>` : command)}`);
 };
 
-const offerAgain = ({ output }: ReleaseContext, tags: string[]) =>
-  output.line(`    ${paint("dim", `Run shiplane again: it offers ${listed(tags)} again`)}`);
+/** After a failed ship: its tags stay the release, so a rerun offers them again, never a delete. */
+export const offerAgain = ({ output }: ReleaseContext, tags: readonly string[]) => {
+  const one = tags.length === 1;
+  const lines = [
+    `${listed(tags)} ${one ? "stays" : "stay"} released: keep ${one ? "its tag" : "their tags"} and release notes, nothing needs deleting.`,
+    `Run shiplane again: it offers ${listed(tags)} again`,
+    `A fix to ${one ? "its" : "their"} own code needs a new version instead.`,
+  ];
+  lines.forEach((line) => output.line(`    ${paint("dim", line)}`));
+};
 
 /** On this machine: each step under its progress line, in order; the first failure stops the rest. */
 const runInOrder = async (context: ReleaseContext, steps: readonly ShipStep[]) => {

@@ -195,6 +195,20 @@ One run opens one release PR, whatever it moves. Its title names the apps and co
 packages in one collapsed list and shows each app's notes collapsed. A package's notes stay in its
 CHANGELOG.md and the release published with its tag.
 
+### A ship failed after its tag
+
+Once pushed, a tag and its release notes are the release: keep them. A failed ship says so:
+
+```
+    api@0.3.1 stays released: keep its tag and release notes, nothing needs deleting.
+    Run shiplane again: it offers api@0.3.1 again
+    A fix to its own code needs a new version instead.
+```
+
+Fix what failed outside the code (a secret, a token, the workflow), then run shiplane: it ships the
+same tag, and what already went out is skipped. A fix to the unit's code is a new changeset and a
+new version; the failed one stays as it was.
+
 ### A mobile build failed and main moved on
 
 ```sh
