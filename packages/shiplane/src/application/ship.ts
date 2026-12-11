@@ -281,8 +281,9 @@ const instead = (context: ReleaseContext, forced: DeployPath) =>
     ? "ship it from this machine"
     : `this machine builds its checkout, ship it through ${ciLabel(context.services.ciPipeline)}`;
 
-const takes = (context: ReleaseContext, path: DeployPath) =>
-  `ships ${path === "ci" ? "through" : "from"} ${pathLabel(context.services.ciPipeline, path)}`;
+// Says there is nothing to pick, so no question about the way is missed.
+const onlyWay = (context: ReleaseContext, path: DeployPath) =>
+  `only ${pathLabel(context.services.ciPipeline, path)} can ship it`;
 
 /**
  * The way a unit ships: the forced one when it can, the only one left when the other cannot, or
@@ -310,7 +311,7 @@ const routeOf = async (
     say(paint("red", "✗"), `${ci}, and ${local}: nothing can ship it`);
     return "stuck";
   }
-  say(paint("dim", "·"), `${choice.blocked}: ${takes(context, choice.route)}`);
+  say(paint("dim", "·"), `${choice.blocked}: ${onlyWay(context, choice.route)}`);
   return choice.route;
 };
 

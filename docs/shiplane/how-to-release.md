@@ -217,7 +217,8 @@ With nothing for the version on EAS, it asks
 `Did the last attempt to ship 0.6.0 fail before it got this far?` instead. A retry ships the tag's
 commit, never main, so it runs through GitHub Actions, where the ship workflow checks out the tag:
 this machine ships only its checkout, and main has moved past the tag (`main moved past it` says
-which files). Picking Retry is the go-ahead: no other question follows.
+which files, then `only GitHub Actions can ship it`). Picking Retry is the go-ahead: no other
+question follows.
 
 Each platform gets only what it misses, read from EAS:
 `tag ✓, release notes ✓, Android ✓ build 42, iOS ✗ failed → build iOS, then submit`. A platform
