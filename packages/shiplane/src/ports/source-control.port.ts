@@ -25,6 +25,11 @@ export interface SourceControlPort {
   /** Where origin holds a branch, or null when it was never pushed; unchecked when unset. */
   pushedHead?: (branch: string) => Promise<string | null>;
   fileAt: (ref: string, file: string) => Promise<string | null>;
+  /**
+   * `ref` checked out in a folder of its own, apart from this checkout, replacing one a stopped run
+   * left; `remove` deletes it. Unset: this machine ships only its own checkout.
+   */
+  checkoutAt?: (ref: string) => Promise<{ root: string; remove: () => Promise<void> }>;
   tags: () => Promise<Set<string>>;
   /** Untracked files git ignores that match a pattern (`*` stays in its folder), relative to the root. */
   ignoredFiles: (patterns: readonly string[]) => Promise<string[]>;

@@ -124,7 +124,11 @@ export const commandLine = ({ command, args, env, secrets }: Command) =>
  * Runs commands in a checkout in order; throws on the first failure. One that asks for a one-time
  * code gets `--otp`'s; refused in a terminal, a fresh one is asked and the same command runs again.
  */
-const runCommands = async (context: ReleaseContext, commands: readonly Command[], root: string) => {
+export const runCommands = async (
+  context: ReleaseContext,
+  commands: readonly Command[],
+  root: string,
+) => {
   const { shell, output, options, prompter } = context;
   const secretArgs = (step: Command) =>
     (step.secrets ?? []).flatMap(({ flag, name }) => {

@@ -8,17 +8,12 @@ import type { Decision, Job, ShipKind } from "../ports/delivery.port";
 import type { Shipment } from "./askPath";
 import type { ReleaseContext } from "./context";
 import type { Outcomes, ShipStep } from "./shipSteps";
-import {
-  abandonedBefore,
-  onlyVersionFiles,
-  recordedNames,
-  shipsFrom,
-  webShip,
-} from "../domain/deploys";
+import { abandonedBefore, onlyVersionFiles, recordedNames, webShip } from "../domain/deploys";
 import { previousOf, reachesUsers, RELEASE_CHANNEL } from "../domain/environment";
 import { yesAllowed } from "../domain/governance";
 import { choosesPath, forcedPath, routeChoice, shipRuns } from "../domain/shipRoute";
 import { askPaths, ciLabel, pathLabel } from "./askPath";
+import { installCommandOf } from "./buildCommand";
 import { buildingIfNeeded } from "./buildIfNeeded";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
 import { atDestination } from "./destinations";
@@ -40,6 +35,7 @@ import {
   flowOf,
   jobInput,
   readsRecordsBack,
+  runCommands,
   runHere,
   shippedOf,
   shipPlanOf,
@@ -58,6 +54,8 @@ interface Ready {
   decided: boolean;
   /** Why this machine cannot ship it, as its module decided. */
   notLocal: string | null;
+  /** Main moved past its tag: this machine ships it only from a checkout of the tag. */
+  movedPast: boolean;
   /** The person already said go for it. */
   confirmed: boolean;
 }
@@ -239,17 +237,32 @@ const decideAll = async (
       jobs: decision.jobs,
       decided: module.decide !== undefined,
       notLocal: decision.notLocal ?? null,
+      movedPast:
+        module.decide === undefined && choosesPath(decision) && (await movedPast(context, input)),
       confirmed: decision.confirmed === true,
     });
   }
   return ready;
 };
 
+/** Main changed more than version files since the tag: this checkout is not the tag's code. */
+const movedPast = async (context: ReleaseContext, input: AppInput) =>
+  !onlyVersionFiles(
+    await context.services.sourceControl.diffNames(input.tag, "HEAD"),
+    versionFiles(context),
+  );
+
+/** A checkout of the tag is offered to a person or taken with --via local; a script keeps CI. */
+const checksOutTags = (context: ReleaseContext, forced: DeployPath | undefined) =>
+  context.services.sourceControl.checkoutAt !== undefined &&
+  (context.prompter.interactive || forced === "local");
+
 /** Why a path cannot ship a unit, or null when it can. */
 const blockedOn = async (
   context: ReleaseContext,
   path: DeployPath,
-  { input, jobs, decided, notLocal }: Ready,
+  { input, jobs, decided, notLocal, movedPast }: Ready,
+  forced?: DeployPath,
 ): Promise<string | null> => {
   const { services } = context;
   if (path === "ci") {
@@ -268,11 +281,9 @@ const blockedOn = async (
     return null;
   }
   if (decided) return notLocal;
-  const changed = await services.sourceControl.diffNames(input.tag, "HEAD");
-  const sinceTagOnlyVersionFiles = onlyVersionFiles(changed, versionFiles(context));
-  return shipsFrom(path, { sinceTagOnlyVersionFiles })
-    ? null
-    : `${input.defaultBranch} moved past it`;
+  return movedPast && !checksOutTags(context, forced)
+    ? `${input.defaultBranch} moved past it`
+    : null;
 };
 
 /** What to do instead, when the path a person forced cannot ship a unit. */
@@ -296,7 +307,7 @@ const routeOf = async (
   const say = (mark: string, why: string) =>
     context.output.line(`  ${mark} ${entry.input.tag}  ${paint("dim", why)}`);
   if (forced) {
-    const why = await blockedOn(context, forced, entry);
+    const why = await blockedOn(context, forced, entry, forced);
     if (!why) return forced;
     say(paint("yellow", "!"), `${why}: ${instead(context, forced)}`);
     return "skip";
@@ -316,8 +327,9 @@ const routeOf = async (
 
 const shipmentOf =
   (shipWorkflow: string) =>
-  ({ unit, module, input, jobs }: Ready): Shipment => ({
+  ({ unit, module, input, jobs, movedPast }: Ready): Shipment => ({
     item: { app: unit.name, tag: input.tag, kind: "deploy" },
+    ...(movedPast ? { movedOn: input.defaultBranch } : {}),
     workflows: jobs.some(({ ci }) => ci) ? [shipWorkflow] : [],
     typicalMinutes: module.typicalMinutes,
   });
@@ -464,6 +476,47 @@ const prepareStep = (
   ];
 };
 
+/** Each job of a unit run from `context`'s root, its deploy recorded. */
+const jobSteps = (context: ReleaseContext, entry: Ready): ShipStep[] =>
+  entry.jobs.map((job) => ({
+    label: job.label,
+    run: () =>
+      runHere(context, job, {
+        ref: entry.input.tag,
+        environment: entry.input.environment,
+        provider: entry.module.provider,
+        readBack: readsRecordsBack(entry.module),
+      }),
+    tags: [entry.input.tag],
+    unit: entry.unit.name,
+    stage: "ship",
+  }));
+
+/** A tag main moved past ships from a fresh checkout of it, installed apart, removed in any case. */
+const fromCheckout = (
+  context: ReleaseContext,
+  entry: Ready,
+  built: ReadonlySet<string>,
+): ShipStep => ({
+  label: `ship ${entry.input.tag} from a fresh checkout of it`,
+  run: async () => {
+    const checkout = await context.services.sourceControl.checkoutAt?.(entry.input.tag);
+    if (!checkout) throw new Error(`no checkout of ${entry.input.tag}`);
+    try {
+      const at = { ...context, release: { ...context.release, root: checkout.root } };
+      await runCommands(at, [installCommandOf(context)], checkout.root);
+      for (const step of [...prepareStep(at, entry, built), ...jobSteps(at, entry)]) {
+        await step.run();
+      }
+    } finally {
+      await checkout.remove();
+    }
+  },
+  tags: [entry.input.tag],
+  unit: entry.unit.name,
+  stage: "ship",
+});
+
 /** What a job still waits on a person for, when one of its jobs says so. */
 const approvalOf = ({ jobs }: Ready) =>
   jobs.find(({ awaitsApproval }) => awaitsApproval)?.awaitsApproval;
@@ -599,7 +652,8 @@ export const shipTo = async (
   const toDispatch = packages.filter((entry) => paths.get(entry) === "ci");
   const going = ready.filter((entry) => !choosesPath(entry) || paths.has(entry));
   if (going.length === 0) return !stuck;
-  const runsHere = going.some((entry) => paths.get(entry) === "local");
+  // A checkout of the tag is apart from this one: what is uncommitted here does not ship.
+  const runsHere = going.some((entry) => paths.get(entry) === "local" && !entry.movedPast);
   if (runsHere && !(await services.sourceControl.isClean())) {
     fail(
       context,
@@ -627,22 +681,11 @@ export const shipTo = async (
   );
   const workflow = services.ciPipeline.shipWorkflow;
   const steps: ShipStep[] = [
-    ...here.flatMap((entry) => [
-      ...prepareStep(context, entry, built),
-      ...entry.jobs.map((job) => ({
-        label: job.label,
-        run: () =>
-          runHere(context, job, {
-            ref: entry.input.tag,
-            environment: entry.input.environment,
-            provider: entry.module.provider,
-            readBack: readsRecordsBack(entry.module),
-          }),
-        tags: [entry.input.tag],
-        unit: entry.unit.name,
-        stage: "ship" as const,
-      })),
-    ]),
+    ...here.flatMap((entry) =>
+      entry.movedPast
+        ? [fromCheckout(context, entry, built)]
+        : [...prepareStep(context, entry, built), ...jobSteps(context, entry)],
+    ),
     ...runs.map((run) => ({
       label: `ship ${run.units.join(", ")} from ${run.ref} (${workflow})`,
       run: () => dispatchShip(context, run, environment),

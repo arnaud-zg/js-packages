@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { TEST_FLOW } from "../../testing/flow";
-import { deployRunTitle, deployState, deployVia, needsPath, shipsFrom, webShip } from "../deploys";
+import { deployRunTitle, deployState, deployVia, needsPath, webShip } from "../deploys";
 
 describe("shipping the web apps", () => {
   it("given api@0.0.2 deployed to preview, when its run is named, then the runs list says which version went where", () => {
@@ -81,17 +81,5 @@ describe("how a release deploys", () => {
 
   it("given a web app ships, when deploying, then the path is asked", () => {
     expect(needsPath([BUILD, API])).toBe(true);
-  });
-
-  it("given main moved past the tag, when deploying from this machine, then it refuses: it would ship code no release named", () => {
-    expect(shipsFrom("local", { sinceTagOnlyVersionFiles: false })).toBe(false);
-  });
-
-  it("given main moved past the tag, when the CI pipeline deploys, then it ships the tag itself", () => {
-    expect(shipsFrom("ci", { sinceTagOnlyVersionFiles: false })).toBe(true);
-  });
-
-  it("given main still holds the tagged code, when deploying from this machine, then it ships", () => {
-    expect(shipsFrom("local", { sinceTagOnlyVersionFiles: true })).toBe(true);
   });
 });

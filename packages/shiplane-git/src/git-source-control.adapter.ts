@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import type { ServiceAdapter, Shell, SourceControlPort } from "shiplane/plugin";
 import { commandFailed, mustCapture, retrying } from "shiplane/plugin";
 
@@ -62,8 +66,28 @@ const gitSource = ({
   let known: Promise<string> | null = null;
   const defaultBranch = () => (known ??= options.main ? Promise.resolve(options.main) : detected());
 
+  // One folder per repository and ref, so a rerun replaces what a stopped one left.
+  const folderOf = (ref: string) =>
+    path.join(
+      os.tmpdir(),
+      "shiplane-checkouts",
+      createHash("sha256").update(root).digest("hex").slice(0, 12),
+      ref.replace(/[^\w.@-]/g, "-"),
+    );
+  const removeCheckout = async (folder: string) => {
+    await run(["worktree", "remove", "--force", folder]);
+    fs.rmSync(folder, { recursive: true, force: true });
+    await run(["worktree", "prune"]);
+  };
+
   return {
     defaultBranch,
+    checkoutAt: async (ref) => {
+      const folder = folderOf(ref);
+      await removeCheckout(folder);
+      await must(["worktree", "add", "--detach", folder, `${ref}^{commit}`]);
+      return { root: folder, remove: () => removeCheckout(folder) };
+    },
     position: async () => {
       const main = await defaultBranch();
       // Offline, the last fetched origin/<default> still says whether it moved.
