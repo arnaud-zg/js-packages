@@ -274,7 +274,7 @@ describe("Feature: choosing how far a rollout or build goes", () => {
       { value: "half", label: "To 50%", hint: "about half", disabled: undefined },
       { value: "hold", label: "Hold", hint: undefined, disabled: true },
     ]);
-    expect(output.lines).toContain("  · a@0.1.0  no key here: ships through Fake CI");
+    expect(output.lines).toContain("  · a@0.1.0  no key here: only Fake CI can ship it");
     expect(prompter.asked).toEqual(["How far does a@0.1.0 go?"]);
     expect(ci.received.map(({ ref }) => ref)).toEqual(["a@0.1.0"]);
   });

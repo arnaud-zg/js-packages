@@ -98,7 +98,7 @@ describe("shipping to an environment, fire and forget", () => {
 
     expect(prompter.asked).not.toContain(HOW_API);
     expect(ci.received).toEqual([]);
-    expect(output.text).toContain("api@0.0.3  no ship.yml: ships from this machine");
+    expect(output.text).toContain("api@0.0.3  no ship.yml: only this machine can ship it");
   });
 
   it("given a runner dispatched for production, when it ships, then it goes without asking for production's name again", async () => {
@@ -408,7 +408,7 @@ describe("shipping to an environment, fire and forget", () => {
     expect(host.received).toEqual([
       { type: "record", ref: "admin@0.1.3", destination: "cloudflare-pages/preview" },
     ]);
-    expect(output.text).toContain("admin@0.1.3  predates ship.yml: ships from this machine");
+    expect(output.text).toContain("admin@0.1.3  predates ship.yml: only this machine can ship it");
   });
 
   it("given a tag older than its workflow and --via github, when shipped, then it is left out and says so", async () => {
@@ -438,7 +438,7 @@ describe("shipping to an environment, fire and forget", () => {
     expect(shell.calls.map(({ command }) => command)).toEqual(["flyctl"]);
     expect(host.received.map(({ type }) => type)).toEqual(["record"]);
     expect(ci.received.map(({ ref }) => ref)).toEqual(["admin@0.1.3"]);
-    expect(output.text).toContain("admin@0.1.3  main moved past it: ships through Fake CI");
+    expect(output.text).toContain("admin@0.1.3  main moved past it: only Fake CI can ship it");
   });
 
   it("given main moved past a tag and --via local, when shipped, then that unit is refused since this machine builds its checkout", async () => {

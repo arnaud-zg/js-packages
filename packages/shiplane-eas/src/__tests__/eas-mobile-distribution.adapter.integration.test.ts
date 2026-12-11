@@ -487,7 +487,7 @@ describe("shipping the mobile app to preview", () => {
 
       expect(prompter.asked).not.toContain("How should expo@0.1.115 ship to preview?");
       expect(output.text).toContain(
-        "main moved past it (packages/app/src/home.tsx changed since): ships through Fake CI",
+        "main moved past it (packages/app/src/home.tsx changed since): only Fake CI can ship it",
       );
       expect(ci.received).toEqual([
         {

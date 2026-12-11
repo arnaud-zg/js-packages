@@ -286,13 +286,13 @@ describe("Feature: being told the only way an app can ship", () => {
 
     // then
     expect(ok).toBe(true);
-    expect(output.lines).toContain("  · api@0.1.0  no ship.yml: ships from this machine");
+    expect(output.lines).toContain("  · api@0.1.0  no ship.yml: only this machine can ship it");
     expect(prompter.asked).toEqual(["Ship api@0.1.0 to preview through this machine?"]);
     expect(prompter.initials["Ship api@0.1.0 to preview through this machine?"]).toBe(true);
     expect(shell.calls).toHaveLength(1);
   });
 
-  it("given main moved past api's tag, when shipping with no way given, then it ships through the CI pipeline", async () => {
+  it("given main moved past api's tag, when shipping with no way given, then it says only the CI pipeline can ship it, so there is no way to pick", async () => {
     // given
     const { context, source, ci, output } = shipWorld(["api"], { yes: true });
     source.seed({ diffs: { "api@0.1.0..HEAD": ["apps/api/src/server.ts"] } });
@@ -301,7 +301,7 @@ describe("Feature: being told the only way an app can ship", () => {
     await shipTo(context, "preview", {});
 
     // then
-    expect(output.lines).toContain("  · api@0.1.0  main moved past it: ships through Fake CI");
+    expect(output.lines).toContain("  · api@0.1.0  main moved past it: only Fake CI can ship it");
     expect(ci.received).toHaveLength(1);
   });
 
