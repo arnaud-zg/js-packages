@@ -20,6 +20,8 @@ interface PipelineState {
   outcomes: Record<string, RunState>;
   /** Each run's jobs, by id; one job, `ship`, in the run's own state unless seeded. */
   jobs: Record<string, RunJob[]>;
+  /** The log of each failed run's failed steps, by id; none unless seeded. */
+  logs: Record<string, string[]>;
   /** The page of the run this process is part of; none unless seeded. */
   runUrl?: string;
 }
@@ -40,11 +42,14 @@ export class CiPipelineFake implements CiPipelinePort {
     showsRuns: true,
     outcomes: {},
     jobs: {},
+    logs: {},
   };
 
   readonly received: Dispatched[] = [];
   /** The runs whose state was read, by id, each once, in the order first read. */
   readonly watched: string[] = [];
+  /** The runs whose page was opened, by id. */
+  readonly opened: string[] = [];
 
   constructor(readonly shipWorkflow = "ship.yml") {}
 
@@ -96,6 +101,13 @@ export class CiPipelineFake implements CiPipelinePort {
       { name: "ship", state, steps: [{ name: "Ship", state }] },
     ];
     return Promise.resolve({ state, jobs });
+  };
+
+  failedLog = (run: PipelineRun) => Promise.resolve(this.state.logs[run.id] ?? []);
+
+  openRun = (run: PipelineRun) => {
+    this.opened.push(run.id);
+    return Promise.resolve();
   };
 
   watchLine = (run: PipelineRun) => `fake-ci watch ${run.id}`;
