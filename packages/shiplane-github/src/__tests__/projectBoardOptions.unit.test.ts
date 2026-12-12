@@ -17,8 +17,8 @@ const problems = (value: unknown) =>
     .error?.issues.map(({ path, message }) => `${path.join(".")}: ${message}`) ?? [];
 
 describe("the options of project-board", () => {
-  it("given free status names with a label, a color and a meaning, when read, then they load with block by default", () => {
-    expect(projectBoardOptions.parse(VALID).onMismatch).toBe("block");
+  it("given free status names with a label, a color and a meaning, when read, then they load", () => {
+    expect(projectBoardOptions.safeParse(VALID).success).toBe(true);
   });
 
   it("given a color GitHub does not have or a key a status does not take, when read, then each is refused", () => {

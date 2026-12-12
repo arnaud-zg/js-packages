@@ -36,7 +36,7 @@ export const runBoardCommand = async ({
   }
   const { changes, options } = statusPlan(await project.statuses(), Object.values(statuses));
   if (changes.length === 0) {
-    print(`${board} statuses match the config`);
+    print(`${board} has the statuses the config names`);
     return 0;
   }
   print(verb === "check" ? `${board} statuses differ from the config:` : `${board}:`);

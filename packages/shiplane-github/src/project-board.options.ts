@@ -36,11 +36,9 @@ export const projectBoardOptions = z
       .string()
       .regex(/^[\w.-]+\/\d+$/, "owner/number, such as acme/1")
       .describe("The project: its owner and number"),
-    onMismatch: z
-      .enum(["block", "warn"])
-      .default("block")
-      .describe("When the board's statuses differ: block stops the ship, warn ships and says so"),
-    statuses: z.record(statusKey, statusSchema).describe("The Status options, in board order"),
+    statuses: z
+      .record(statusKey, statusSchema)
+      .describe("The statuses onShip moves to; the board's other statuses are left as they are"),
     onShip: z
       .record(z.string(), moveSchema)
       .describe("After a ship to an environment, which issues move where"),
@@ -65,7 +63,7 @@ export const projectBoardOptions = z
   });
 
 export type ProjectBoardOptions = z.output<typeof projectBoardOptions>;
-/** The options as a config writes them: `onMismatch` and each `close` may be left out. */
+/** The options as a config writes them: each `close` may be left out. */
 export type ProjectBoardInput = z.input<typeof projectBoardOptions>;
 export type BoardStatus = z.output<typeof statusSchema>;
 export type BoardMove = z.output<typeof moveSchema>;

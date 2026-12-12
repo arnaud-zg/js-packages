@@ -16,7 +16,6 @@ import type { ProjectBoardPort, StatusOption } from "./project-board.port";
 import { gitHubProject, PROJECT_TOKEN_VARIABLE } from "./github-project.adapter";
 import { pullRequestNumbers, relatedIssues } from "./issues";
 import { projectBoardOptions } from "./project-board.options";
-import { statusPlan } from "./project-board.statuses";
 
 /** The variable the board command reads its options from, so the command line stays short. */
 export const BOARD_OPTIONS_VARIABLE = "SHIPLANE_PROJECT_BOARD";
@@ -103,9 +102,8 @@ export const projectBoard = ({
   onRunner = process.env.GITHUB_ACTIONS === "true" && !process.env[PROJECT_TOKEN_VARIABLE],
   ...options
 }: ProjectBoardFeatureOptions): Feature => {
-  const { board, onMismatch, statuses, onShip } = projectBoardOptions.parse(options);
+  const { board, statuses, onShip } = projectBoardOptions.parse(options);
   const project = given ?? gitHubProject({ board, token: process.env[PROJECT_TOKEN_VARIABLE] });
-  const wanted = Object.values(statuses);
   const labelOf = (key: string) => statuses[key]?.label ?? key;
   const boardCommand = (verb: "check" | "sync") => ({
     command: BOARD_COMMAND,
@@ -113,7 +111,7 @@ export const projectBoard = ({
     env: { [BOARD_OPTIONS_VARIABLE]: JSON.stringify({ board, statuses }) },
   });
   const boardRequirement: Requirement = {
-    label: `${board} statuses match the config`,
+    label: `${board} has the statuses the config names`,
     check: boardCommand("check"),
     fix: boardCommand("sync"),
     // A sync only writes the statuses the config names: a runner makes it with nobody to ask.
@@ -175,20 +173,11 @@ export const projectBoard = ({
         : [
             ...(codeHost.requirements?.() ?? []),
             ...(project.requirements?.() ?? []),
-            ...(onMismatch === "block" ? [boardRequirement] : []),
+            boardRequirement,
           ],
     afterShip: async (context, shipped) => {
       if (onRunner) return [];
       const followUps: FollowUp[] = [];
-      if (onMismatch === "warn") {
-        const { changes } = statusPlan(await context.open(project).statuses(), wanted);
-        if (changes.length > 0) {
-          followUps.push({
-            label: `${board} statuses differ from the config (${changes.join("; ")}): run ${BOARD_COMMAND} sync`,
-            run: () => Promise.resolve(),
-          });
-        }
-      }
       for (const [environment, move] of Object.entries(onShip)) {
         const picked = shipped.filter((ship) => ship.environment === environment);
         if (picked.length > 0)

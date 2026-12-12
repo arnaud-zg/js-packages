@@ -187,7 +187,7 @@ describe("moving each shipped issue on a GitHub project", () => {
     );
   });
 
-  it("given block, when shiplane asks what it needs, then the board check runs before a ship with its sync as the fix", () => {
+  it("given a board, when shiplane asks what it needs, then the board check runs before a ship with its sync as the fix", () => {
     const { feature } = setUp();
 
     const [requirement] = (feature?.requirements?.() ?? []).filter(({ label }) =>
@@ -202,18 +202,6 @@ describe("moving each shipped issue on a GitHub project", () => {
       board: "acme/1",
       statuses: projectBoardOptions.parse(CONFIG).statuses,
     });
-  });
-
-  it("given warn and a board whose statuses differ, when a version ships, then the follow-ups say what differs and how to sync", async () => {
-    const { context, prompter, board, output } = setUp({ config: { onMismatch: "warn" } });
-    board.state.options = board.state.options.filter(({ name }) => name !== "Approved");
-    prompter.answer(true);
-
-    await shipTo(context, "preview", {});
-
-    expect(output.text).toContain(
-      "acme/1 statuses differ from the config (+ create Approved, green: Waiting for the promote): run shiplane-project-board sync",
-    );
   });
 
   it("given a CI runner, when a version ships, then the board is neither checked nor moved", async () => {
@@ -290,12 +278,12 @@ describe("a project board written in a TypeScript config", () => {
       onShip: { preview: { to: "review" } },
     });
 
-  it("given onMismatch and close left out, when it is made, then it blocks on a board out of step, as YAML does", () => {
+  it("given close left out, when it is made, then it checks the board before a ship, as YAML does", () => {
     vi.stubEnv("GITHUB_ACTIONS", "");
     const feature = written(projectBoardFake({ options: [], issues: {}, naming: {} }));
 
     expect(feature.requirements?.().map(({ label }) => label)).toContain(
-      "acme/1 statuses match the config",
+      "acme/1 has the statuses the config names",
     );
   });
 
@@ -316,7 +304,7 @@ describe("a project board written in a TypeScript config", () => {
     const feature = written(projectBoardFake({ options: [], issues: {}, naming: {} }));
 
     expect(feature.requirements?.().map(({ label }) => label)).toContain(
-      "acme/1 statuses match the config",
+      "acme/1 has the statuses the config names",
     );
   });
 });

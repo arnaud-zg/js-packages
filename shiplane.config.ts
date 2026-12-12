@@ -46,38 +46,10 @@ export default defineRelease({
       codeHost,
       sourceControl,
       board: "arnaud-zg/5",
+      // The statuses a ship moves to; Blocked, Question and the rest are set by hand on the board.
       statuses: {
-        onTrack: {
-          label: "🟢 On track",
-          color: "green",
-          means: "In an iteration, with a deadline",
-        },
-        unscheduled: {
-          label: "📥 Unscheduled",
-          color: "gray",
-          means: "No iteration yet, so no deadline",
-        },
-        blocked: {
-          label: "🚧 Blocked",
-          color: "red",
-          means: "Waiting on another issue or PR first",
-        },
-        question: {
-          label: "❓ Question",
-          color: "yellow",
-          means: "Needs an answer before work starts",
-        },
-        prerelease: {
-          label: "🧪 Prerelease",
-          color: "blue",
-          means: "On nightly, alpha, beta or rc: try it before latest",
-        },
-        released: {
-          label: "✅ Released",
-          color: "purple",
-          means: "On latest: the issue closes",
-        },
-        abort: { label: "🗑️ Abort ?", color: "gray", means: "May be dropped" },
+        prerelease: { label: "🧪 Prerelease", color: "blue", means: "On nightly to rc: try it" },
+        released: { label: "✅ Released", color: "purple", means: "On latest: the issue closes" },
       },
       onShip: {
         nightly: { to: "prerelease" },

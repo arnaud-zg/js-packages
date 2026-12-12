@@ -144,18 +144,10 @@ features:
   - use: project-board
     with:
       board: acme/1
-      onMismatch: block
 
-      # Each status: a name of your own, then its label, color and meaning on the board
+      # The statuses onShip names: a name of your own, then its label, color and meaning.
+      # The board's other statuses stay as people set them.
       statuses:
-        backlog:
-          label: 📥 Backlog
-          color: gray
-          means: Not planned yet
-        building:
-          label: 🔵 Building
-          color: blue
-          means: In an iteration, being built
         review:
           label: 🔧 Review
           color: pink
@@ -194,8 +186,7 @@ features:
 | Key                    | Default  | Means                                                                    |
 | ---------------------- | -------- | ------------------------------------------------------------------------ |
 | `board`                | required | The project, as `owner/number`                                           |
-| `onMismatch`           | `block`  | When the board's statuses differ: `block` stops the ship, `warn` says so |
-| `statuses.<name>`      | required | `label`, `color` (one of GitHub's eight) and `means`, in board order     |
+| `statuses.<name>`      | required | The statuses `onShip` names: `label`, `color` (one of eight) and `means` |
 | `statuses.<name>.was`  | none     | Its label before a rename, so the option and its issues are kept         |
 | `onShip.<environment>` | none     | `to` a status; `from` some only; `close` once every PR naming it is live |
 
@@ -211,7 +202,6 @@ features:
     with:
       board: acme/1
       statuses:
-        building: { label: 🔵 Building, color: blue, means: Being built }
         prerelease: { label: 🧪 Prerelease, color: yellow, means: "On a test channel: try it" }
         released: { label: ✅ Released, color: green, means: Live, the issue closes }
       onShip:
@@ -226,7 +216,7 @@ Source: `projectBoardOptions` in `src/project-board.options.ts`, `projectBoard` 
 Before a ship or a test release, `shiplane-project-board check` compares the board with `statuses`
 and prints what differs, such as a status to create; its fix, `shiplane-project-board sync`, writes
 them, keeping every option's id: after a yes at a terminal, on its own on a CI runner or with
-`--yes`.
+`--yes`. A status the config does not name is never touched: people keep the ones they set by hand.
 
 On a CI runner, a runner's token cannot write a project, so the feature does nothing unless the
 `SHIPLANE_PROJECT_TOKEN` secret holds a classic token with the `project` scope, and `public_repo` to
