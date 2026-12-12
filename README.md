@@ -25,6 +25,12 @@
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th><th>Maturity</th></tr>
 <tr>
+<td><a href="./packages/agent-context-budget/README.md"><code>agent-context-budget</code></a></td>
+<td><a href="https://www.npmjs.com/package/agent-context-budget"><img src="https://img.shields.io/npm/v/agent-context-budget.svg?label=npm" alt="agent-context-budget npm version"></a></td>
+<td><a href="https://npm-stat.com/charts.html?package=agent-context-budget"><img src="https://img.shields.io/npm/dm/agent-context-budget.svg?label=downloads" alt="agent-context-budget npm downloads"></a></td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/agent-context-budget.svg" alt="agent-context-budget maturity"></a></td>
+</tr>
+<tr>
 <td><a href="./packages/expo-native-guard/README.md"><code>expo-native-guard</code></a></td>
 <td><a href="https://www.npmjs.com/package/expo-native-guard"><img src="https://img.shields.io/npm/v/expo-native-guard.svg?label=npm" alt="expo-native-guard npm version"></a></td>
 <td><a href="https://npm-stat.com/charts.html?package=expo-native-guard"><img src="https://img.shields.io/npm/dm/expo-native-guard.svg?label=downloads" alt="expo-native-guard npm downloads"></a></td>
@@ -37,16 +43,10 @@
 <td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/expo-pnpm-catalog.svg" alt="expo-pnpm-catalog maturity"></a></td>
 </tr>
 <tr>
-<td><a href="./packages/vite-workspace-resolver/README.md"><code>vite-workspace-resolver</code></a></td>
-<td><a href="https://www.npmjs.com/package/vite-workspace-resolver"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=npm" alt="vite-workspace-resolver npm version"></a></td>
-<td><a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=downloads" alt="vite-workspace-resolver npm downloads"></a></td>
-<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/vite-workspace-resolver.svg" alt="vite-workspace-resolver maturity"></a></td>
-</tr>
-<tr>
-<td><a href="./packages/agent-context-budget/README.md"><code>agent-context-budget</code></a></td>
-<td><a href="https://www.npmjs.com/package/agent-context-budget"><img src="https://img.shields.io/npm/v/agent-context-budget.svg?label=npm" alt="agent-context-budget npm version"></a></td>
-<td><a href="https://npm-stat.com/charts.html?package=agent-context-budget"><img src="https://img.shields.io/npm/dm/agent-context-budget.svg?label=downloads" alt="agent-context-budget npm downloads"></a></td>
-<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/agent-context-budget.svg" alt="agent-context-budget maturity"></a></td>
+<td><a href="./packages/maturity-score/README.md"><code>maturity-score</code></a></td>
+<td><a href="https://www.npmjs.com/package/maturity-score"><img src="https://img.shields.io/npm/v/maturity-score.svg?label=npm" alt="maturity-score npm version"></a></td>
+<td><a href="https://npm-stat.com/charts.html?package=maturity-score"><img src="https://img.shields.io/npm/dm/maturity-score.svg?label=downloads" alt="maturity-score npm downloads"></a></td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/maturity-score.svg" alt="maturity-score maturity"></a></td>
 </tr>
 <tr>
 <td><a href="./packages/shiplane/README.md"><code>shiplane</code></a></td>
@@ -55,10 +55,10 @@
 <td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/shiplane.svg" alt="shiplane maturity"></a></td>
 </tr>
 <tr>
-<td><a href="./packages/maturity-score/README.md"><code>maturity-score</code></a></td>
-<td><a href="https://www.npmjs.com/package/maturity-score"><img src="https://img.shields.io/npm/v/maturity-score.svg?label=npm" alt="maturity-score npm version"></a></td>
-<td><a href="https://npm-stat.com/charts.html?package=maturity-score"><img src="https://img.shields.io/npm/dm/maturity-score.svg?label=downloads" alt="maturity-score npm downloads"></a></td>
-<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/maturity-score.svg" alt="maturity-score maturity"></a></td>
+<td><a href="./packages/vite-workspace-resolver/README.md"><code>vite-workspace-resolver</code></a></td>
+<td><a href="https://www.npmjs.com/package/vite-workspace-resolver"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=npm" alt="vite-workspace-resolver npm version"></a></td>
+<td><a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=downloads" alt="vite-workspace-resolver npm downloads"></a></td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/vite-workspace-resolver.svg" alt="vite-workspace-resolver maturity"></a></td>
 </tr>
 </table>
 
@@ -86,29 +86,29 @@ Once a package is stable (`1.0.0`) and has outgrown this repo, it moves to a ded
 
 | Package                                                                   | What it does                                                                                                                       | Install                                          |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| [`agent-context-budget`](./packages/agent-context-budget/README.md)       | Score **CLAUDE.md**, **AGENTS.md** and the docs they reference against **token budgets**, and show which sections to cut           | `npm install --save-dev agent-context-budget`    |
 | [`expo-native-guard`](./packages/expo-native-guard/README.md)             | Load native-only modules (Nitro, TurboModules, custom Expo modules) without crashing in **Expo Go**, with a visible fallback badge | `npm install expo-native-guard`                  |
 | [`expo-pnpm-catalog`](./packages/expo-pnpm-catalog/README.md)             | Check and sync **Expo SDK** versions in **pnpm catalogs**, like `expo-doctor` and `expo install --fix` for a whole workspace       | `npm install --save-dev expo-pnpm-catalog`       |
-| [`vite-workspace-resolver`](./packages/vite-workspace-resolver/README.md) | Resolve workspace packages' **exports-map subpaths** and deep `src/` imports in **Vite/Vitest**, without per-package aliases       | `npm install --save-dev vite-workspace-resolver` |
-| [`agent-context-budget`](./packages/agent-context-budget/README.md)       | Score **CLAUDE.md**, **AGENTS.md** and the docs they reference against **token budgets**, and show which sections to cut           | `npm install --save-dev agent-context-budget`    |
-| [`shiplane`](./packages/shiplane/README.md)                               | Detect what changed, **version** it and **deploy** each app through plugins; `npx shiplane setup` sets it up in one command        | `npm install --save-dev shiplane`                |
 | [`maturity-score`](./packages/maturity-score/README.md)                   | Give each package a **maturity level**, a **badge** and its next quest, so you know when it is ready to leave the monorepo         | `npm install --save-dev maturity-score`          |
+| [`shiplane`](./packages/shiplane/README.md)                               | Detect what changed, **version** it and **deploy** each app through plugins; `npx shiplane setup` sets it up in one command        | `npm install --save-dev shiplane`                |
+| [`vite-workspace-resolver`](./packages/vite-workspace-resolver/README.md) | Resolve workspace packages' **exports-map subpaths** and deep `src/` imports in **Vite/Vitest**, without per-package aliases       | `npm install --save-dev vite-workspace-resolver` |
 
 More packages will land here over time. ⭐ Star or watch the repo to hear about them.
 
 ### 🤔 Which one do I need?
 
+- **"My CLAUDE.md keeps growing and every agent session pays for it."** →
+  [`agent-context-budget`](./packages/agent-context-budget/README.md)
 - **"My app crashes in Expo Go because a library needs native code."** →
   [`expo-native-guard`](./packages/expo-native-guard/README.md)
 - **"`expo-doctor` can't read my `catalog:` versions in a pnpm monorepo."** →
   [`expo-pnpm-catalog`](./packages/expo-pnpm-catalog/README.md)
-- **"Vitest can't resolve `@my/pkg/subpath` from another workspace package."** →
-  [`vite-workspace-resolver`](./packages/vite-workspace-resolver/README.md)
-- **"My CLAUDE.md keeps growing and every agent session pays for it."** →
-  [`agent-context-budget`](./packages/agent-context-budget/README.md)
-- **"Releasing several apps from one repo is a pile of scripts."** →
-  [`shiplane`](./packages/shiplane/README.md)
 - **"Which package is stable enough to move to its own repo?"** →
   [`maturity-score`](./packages/maturity-score/README.md)
+- **"Releasing several apps from one repo is a pile of scripts."** →
+  [`shiplane`](./packages/shiplane/README.md)
+- **"Vitest can't resolve `@my/pkg/subpath` from another workspace package."** →
+  [`vite-workspace-resolver`](./packages/vite-workspace-resolver/README.md)
 
 ## 📚 Documentation
 
