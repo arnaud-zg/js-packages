@@ -1,6 +1,7 @@
 import type { OnDefault } from "../domain/branchRelease";
 import type { DeployPath } from "../domain/deploys";
 import type { OpenPr } from "../domain/releasePr";
+import type { ScopeChoice } from "../domain/scope";
 import type { Channel } from "../domain/testChannel";
 import type { BranchPlan, Here } from "./branchPublish";
 import type { ReleaseContext } from "./context";
@@ -9,6 +10,7 @@ import { channelFor, channelProblem, isNumbered } from "../domain/testChannel";
 import { plural, runLabel } from "../domain/words";
 import { planBranch, printPlan, publishBranch } from "./branchPublish";
 import { appsOnBranch, deployOnBranch } from "./deployOnBranch";
+import { pickUnits } from "./pickUnits";
 import { publishRoute } from "./publishRoute";
 import { releaseToEntry } from "./releaseToEntry";
 import { featuresRequire, signIn } from "./requirements";
@@ -52,23 +54,28 @@ const nothingToPublish = ({ progress, services }: ReleaseContext, plan: BranchPl
 };
 
 /**
- * In a terminal, with more than one package pending, the person keeps the ones to test, all
- * offered; null on cancel. Otherwise the plan as it is.
+ * In a terminal, with more than one package pending, the person keeps the ones to test: every
+ * package listed as a release lists them, those with no changeset greyed. Null on cancel.
  */
 const pickPackages = async (
-  { prompter }: ReleaseContext,
+  context: ReleaseContext,
   plan: BranchPlan,
 ): Promise<BranchPlan | null> => {
   if (plan.publish.length < 2) return plan;
-  const names = plan.publish.map(({ unit }) => unit.name);
-  const kept = await prompter.multiselect(
-    "Which pending packages get a test release?",
-    plan.publish.map(({ unit, version }) => ({
-      value: unit.name,
-      label: unit.name,
-      hint: version,
-    })),
-    names,
+  const pending = new Map(plan.publish.map(({ unit, version }) => [unit.name, version]));
+  const choices = context.release.units
+    .filter((unit) => isRegistry(context, unit))
+    .map(({ name }): ScopeChoice => {
+      const version = pending.get(name);
+      return version
+        ? { app: name, pending: true, kind: "with changesets", hint: version }
+        : { app: name, pending: false, kind: "nothing new", hint: "no changeset" };
+    });
+  const kept = await pickUnits(
+    context,
+    "Which packages get a test release? Greyed ones have no changeset.",
+    choices,
+    [...pending.keys()],
   );
   if (kept === null || kept.length === 0) return null;
   return { ...plan, publish: plan.publish.filter(({ unit }) => kept.includes(unit.name)) };

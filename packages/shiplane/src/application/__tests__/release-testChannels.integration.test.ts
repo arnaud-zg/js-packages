@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { testReleases } from "../../domain/testChannel";
+import { testUnit } from "../../testing/releaseContext";
 import { branchRelease } from "../branchRelease";
 import { BRANCH, branchWorld, HEAD, kit, lib, LIB_MANIFEST, manifest } from "./releaseBranchWorld";
 
@@ -175,7 +176,7 @@ describe("showing a test release without publishing it", () => {
 });
 
 describe("choosing which pending packages get a test release", () => {
-  const PICK = "Which pending packages get a test release?";
+  const PICK = "Which packages get a test release? Greyed ones have no changeset.";
   const twoPackages = () =>
     branchWorld({
       units: [lib, kit],
@@ -199,6 +200,40 @@ describe("choosing which pending packages get a test release", () => {
 
     expect(prompter.initials[PICK]).toEqual(["lib", "kit"]);
     expect(publishes(shell)).toEqual(["publish @acme/ui-kit 0.5.0-beta.0"]);
+  });
+
+  it("given a package with no changeset beside two pending, when asked, then it is listed greyed, as a release lists it", async () => {
+    const icons = testUnit("icons", {
+      dir: "packages/icons",
+      packageName: "@acme/icons",
+      version: "2.0.0",
+      module: "published-package",
+    });
+    const world = branchWorld({
+      units: [lib, kit, icons],
+      pending: [
+        { name: "@acme/lib", newVersion: "1.3.0" },
+        { name: "@acme/ui-kit", newVersion: "0.5.0" },
+      ],
+      files: {
+        "packages/lib/package.json": LIB_MANIFEST,
+        "packages/kit/package.json": manifest({ name: "@acme/ui-kit", version: "0.4.0" }),
+        "packages/icons/package.json": manifest({ name: "@acme/icons", version: "2.0.0" }),
+      },
+      yes: false,
+      interactive: true,
+    });
+    world.prompter.answer(["lib"]);
+
+    await branchRelease(world.context, { onDefault: "publish", channel: "beta" });
+
+    expect(
+      world.prompter.choices[PICK]?.map(({ value, hint, disabled }) => ({ value, hint, disabled })),
+    ).toEqual([
+      { value: "lib", hint: "1.3.0-beta.0", disabled: false },
+      { value: "kit", hint: "0.5.0-beta.0", disabled: false },
+      { value: "icons", hint: "no changeset", disabled: true },
+    ]);
   });
 
   it("given two pending packages under --yes, when it publishes, then both publish without asking", async () => {

@@ -1,8 +1,9 @@
 import type { DeployFlow, Environment } from "../domain/environment";
-import type { ScopeChoice, ScopeInfo } from "../domain/scope";
+import type { ScopeInfo } from "../domain/scope";
 import type { ReleaseContext } from "./context";
 import { previousOf } from "../domain/environment";
-import { byFolder, isLong, scopeChoices } from "../domain/scope";
+import { scopeChoices } from "../domain/scope";
+import { pickUnits } from "./pickUnits";
 import { readScope } from "./readScope";
 import { paint } from "./say";
 import { destination, flowOf } from "./targets";
@@ -24,7 +25,7 @@ export const pickScope = async (
   context: ReleaseContext,
   environment: Environment,
 ): Promise<{ scope: Set<string>; info: ScopeInfo[] } | null> => {
-  const { output, prompter, progress } = context;
+  const { output, progress } = context;
   const info = await progress.during(
     "Reading what changed: changesets, tags and deployments",
     "thinking",
@@ -59,21 +60,6 @@ export const pickScope = async (
   if (unattended(context)) return { scope: defaultScope(info, environment, flow), info };
   const question = `What do you want to release ${where}? Greyed units have nothing to release.`;
   const initial = [...defaultScope(info, environment, flow)];
-  const flat = ({ app, pending, hint }: ScopeChoice) => ({
-    value: app,
-    label: app,
-    hint,
-    disabled: !pending,
-  });
-  const folders = () =>
-    byFolder(choices, new Map(context.release.units.map(({ name, dir }) => [name, dir]))).map(
-      (folder) => ({
-        ...folder,
-        choices: folder.choices.map((choice) => ({ ...flat(choice), kind: choice.kind })),
-      }),
-    );
-  const picked = isLong(choices)
-    ? await prompter.multiselectGroups(question, folders(), initial)
-    : await prompter.multiselect(question, choices.map(flat), initial);
+  const picked = await pickUnits(context, question, choices, initial);
   return picked ? { scope: new Set(picked), info } : null;
 };
