@@ -203,15 +203,19 @@ Source: `projectBoardOptions` in `src/project-board.options.ts`, `projectBoard` 
 `src/project-board.feature.ts`.
 
 Before a ship, `shiplane-project-board check` compares the board with `statuses`; its fix,
-`shiplane-project-board sync`, writes them after a yes, keeping every option's id. On a CI runner
-the feature does nothing: a runner's token cannot write a project.
+`shiplane-project-board sync`, writes them after a yes, keeping every option's id.
+
+On a CI runner, a runner's token cannot write a project, so the feature does nothing unless the
+`SHIPLANE_PROJECT_TOKEN` secret holds a classic token with the `project` scope, and `public_repo` to
+close issues. Pass it to the ship action as
+`SHIPLANE_PROJECT_TOKEN: ${{ secrets.SHIPLANE_PROJECT_TOKEN }}`: only the board's `gh` calls use it.
 
 ## 🔑 Tools and sign-ins
 
-| Tool                          | Checked with                               | Fixed with                         | In CI      |
-| ----------------------------- | ------------------------------------------ | ---------------------------------- | ---------- |
-| `gh`                          | `gh auth status`                           | `gh auth login`                    | `GH_TOKEN` |
-| `gh` with the `project` scope | `gh project view <number> --owner <owner>` | `gh auth refresh --scopes project` | not used   |
+| Tool                          | Checked with                               | Fixed with                         | In CI                    |
+| ----------------------------- | ------------------------------------------ | ---------------------------------- | ------------------------ |
+| `gh`                          | `gh auth status`                           | `gh auth login`                    | `GH_TOKEN`               |
+| `gh` with the `project` scope | `gh project view <number> --owner <owner>` | `gh auth refresh --scopes project` | `SHIPLANE_PROJECT_TOKEN` |
 
 Source: `requirements` in both adapters and in `gitHubProject()`. `pnpm shiplane doctor` runs the
 check and offers the fix.

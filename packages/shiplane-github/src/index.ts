@@ -12,4 +12,4 @@ export { projectBoard } from "./project-board.feature";
 export type { ProjectBoardOptions } from "./project-board.options";
 export { projectBoardOptions } from "./project-board.options";
 export type { ProjectBoardPort, StatusColor, StatusOption } from "./project-board.port";
-export { gitHubProject } from "./github-project.adapter";
+export { gitHubProject, PROJECT_TOKEN_VARIABLE } from "./github-project.adapter";

@@ -4,7 +4,12 @@ import { cloudflarePagesStaticHosting } from "@shiplane/cloudflare-pages";
 import { easMobileDistribution } from "@shiplane/eas";
 import { flyServerHosting } from "@shiplane/fly";
 import { gitSourceControl } from "@shiplane/git";
-import { gitHubActionsCiPipeline, gitHubCodeHost, releaseComments } from "@shiplane/github";
+import {
+  gitHubActionsCiPipeline,
+  gitHubCodeHost,
+  PROJECT_TOKEN_VARIABLE,
+  releaseComments,
+} from "@shiplane/github";
 import { githubPagesStaticHosting } from "@shiplane/github-pages";
 import { backendService, mobileApp, webApp } from "shiplane/plugin";
 import { callerNeedsOf, RecordingShell, testContext, testUnit } from "shiplane/testing";
@@ -31,6 +36,9 @@ const ADAPTER_SECRETS = [
   .flatMap(({ secrets = [] }) => secrets)
   .filter((name) => name !== "GH_TOKEN")
   .sort();
+
+/** What the ship action takes: those, then the project board's token, which no ship requires. */
+const ACTION_SECRETS = [...ADAPTER_SECRETS, PROJECT_TOKEN_VARIABLE].sort();
 
 interface Step {
   name?: string;
@@ -86,21 +94,21 @@ describe("the ship action", () => {
     ["Check what ships", "Ship"].includes(name),
   );
 
-  it("given the official adapters, when it is read, then it takes each secret they read and no other", () => {
+  it("given the official adapters, when it is read, then it takes each secret they read, the board's token, and no other", () => {
     const taken = Object.keys(action.inputs).filter((name) => /^[A-Z_]+$/.test(name));
 
-    expect(taken.sort()).toEqual(ADAPTER_SECRETS);
+    expect(taken.sort()).toEqual(ACTION_SECRETS);
   });
 
   it("given it ships, when its steps are read, then only the check and the ship see a secret", () => {
     expect(shipping).toHaveLength(2);
     for (const { env = {} } of shipping) {
       expect(env).toMatchObject(
-        Object.fromEntries(ADAPTER_SECRETS.map((name) => [name, `\${{ inputs.${name} }}`])),
+        Object.fromEntries(ACTION_SECRETS.map((name) => [name, `\${{ inputs.${name} }}`])),
       );
     }
     const others = action.runs.steps.filter((step) => !shipping.includes(step));
-    for (const name of ADAPTER_SECRETS) expect(JSON.stringify(others)).not.toContain(name);
+    for (const name of ACTION_SECRETS) expect(JSON.stringify(others)).not.toContain(name);
   });
 
   it("given a composite action, when its steps run, then each names its shell and reads no secret context", () => {

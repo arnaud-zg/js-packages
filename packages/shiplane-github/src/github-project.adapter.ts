@@ -91,8 +91,13 @@ const PR_FIELDS = `number url body merged closingIssuesReferences(first: 20) { n
 const repositoryOf = (url: string) => new URL(url).pathname.split("/").slice(1, 3).join("/");
 
 /** A GitHub project, through gh: its Status field, its items and the issues on it. */
-const githubProject = (board: string, root: string, shell: Shell): ProjectBoardPort => {
-  const gh = ghCli({ root, shell });
+const githubProject = (
+  board: string,
+  root: string,
+  shell: Shell,
+  token: string | undefined,
+): ProjectBoardPort => {
+  const gh = ghCli({ root, shell, token });
   const [owner = "", number = ""] = board.split("/");
   const graphql = (query: string, variables: Record<string, unknown> = {}) =>
     gh.must(["api", "graphql", "--input", "-"], JSON.stringify({ query, variables }));
@@ -226,8 +231,20 @@ const githubProject = (board: string, root: string, shell: Shell): ProjectBoardP
   };
 };
 
-/** A GitHub project through gh, signed in with the project scope. */
-export const gitHubProject = ({ board }: { board: string }): ServiceAdapter<ProjectBoardPort> => {
+/** The variable holding a token that can write the project where gh's own sign-in cannot: a CI runner. */
+export const PROJECT_TOKEN_VARIABLE = "SHIPLANE_PROJECT_TOKEN";
+
+/**
+ * A GitHub project through gh: gh's own sign-in with the project scope, or `token` when given, such
+ * as a classic token with the project scope on a CI runner.
+ */
+export const gitHubProject = ({
+  board,
+  token,
+}: {
+  board: string;
+  token?: string | undefined;
+}): ServiceAdapter<ProjectBoardPort> => {
   const [owner = "", number = ""] = board.split("/");
   return {
     name: "github-project",
@@ -239,10 +256,11 @@ export const gitHubProject = ({ board }: { board: string }): ServiceAdapter<Proj
         check: {
           command: "gh",
           args: ["project", "view", number, "--owner", owner, "--format", "json"],
+          ...(token ? { env: { GH_TOKEN: token } } : {}),
         },
         fix: { command: "gh", args: ["auth", "refresh", "--scopes", "project"] },
       },
     ],
-    create: ({ root, shell }) => githubProject(board, root, shell),
+    create: ({ root, shell }) => githubProject(board, root, shell, token),
   };
 };

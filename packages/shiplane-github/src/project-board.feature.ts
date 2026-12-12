@@ -27,7 +27,7 @@ export interface ProjectBoardFeatureOptions extends ProjectBoardOptions {
   sourceControl: ServiceAdapter<SourceControlPort>;
   /** The project itself. */
   project: ServiceAdapter<ProjectBoardPort>;
-  /** Whether it runs on a CI runner, whose token cannot write a project: it then does nothing. */
+  /** Whether nothing here can write the project, such as a CI runner without a project token: it then does nothing. */
   onRunner?: boolean;
 }
 

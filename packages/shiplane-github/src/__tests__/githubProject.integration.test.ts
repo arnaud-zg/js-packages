@@ -33,6 +33,7 @@ const Body = z.object({
 /** gh answering each GraphQL call by what its query asks, recording every call's body. */
 const graphqlGh = () => {
   const bodies: { query: string; variables: Record<string, unknown> }[] = [];
+  const tokens: (string | undefined)[] = [];
   const reply = (query: string) => {
     if (query.includes("repositoryOwner")) return FIELD;
     if (query.includes("addProjectV2ItemById"))
@@ -44,6 +45,7 @@ const graphqlGh = () => {
     capture: (_command, args, options) => {
       const body = Body.parse(JSON.parse(options?.input ?? "{}"));
       if (args[0] === "api") bodies.push(body);
+      tokens.push(options?.env?.GH_TOKEN);
       return Promise.resolve({
         status: 0,
         stdout: JSON.stringify(reply(body.query)),
@@ -53,10 +55,11 @@ const graphqlGh = () => {
     attach: () => Promise.resolve(0),
     env: () => undefined,
   };
-  return { shell, bodies };
+  return { shell, bodies, tokens };
 };
 
-const open = (shell: Shell) => gitHubProject({ board: "acme/1" }).create({ root: "/repo", shell });
+const open = (shell: Shell, token?: string) =>
+  gitHubProject({ board: "acme/1", token }).create({ root: "/repo", shell });
 
 describe("a GitHub project through gh", () => {
   it("given the project's Status field, when its statuses are read, then each option comes back with its id and a lowercase color", async () => {
@@ -97,5 +100,33 @@ describe("a GitHub project through gh", () => {
       field: "F1",
       option: "o2",
     });
+  });
+});
+
+describe("a GitHub project signed in with a project token, as on a CI runner", () => {
+  it("given a token, when an issue moves and closes, then every gh call carries it as GH_TOKEN", async () => {
+    const { shell, tokens } = graphqlGh();
+    const board = open(shell, "ghp_project");
+
+    await board.move({ repository: "acme/app", number: 7 }, "o2");
+    await board.close({ repository: "acme/app", number: 7 });
+
+    expect(tokens.length).toBeGreaterThan(0);
+    expect(new Set(tokens)).toEqual(new Set(["ghp_project"]));
+  });
+
+  it("given no token, when an issue moves, then gh uses its own sign-in", async () => {
+    const { shell, tokens } = graphqlGh();
+
+    await open(shell).move({ repository: "acme/app", number: 7 }, "o2");
+
+    expect(new Set(tokens)).toEqual(new Set([undefined]));
+  });
+
+  it("given a token, when shiplane checks the project can be written, then the check runs with it", () => {
+    const [, write] =
+      gitHubProject({ board: "acme/1", token: "ghp_project" }).requirements?.() ?? [];
+
+    expect(write?.check.env).toEqual({ GH_TOKEN: "ghp_project" });
   });
 });

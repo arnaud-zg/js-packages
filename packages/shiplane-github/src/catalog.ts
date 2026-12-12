@@ -5,7 +5,7 @@ import { adapterEntry, featureEntry, serviceIn } from "shiplane/plugin";
 
 import { gitHubActionsCiPipeline } from "./github-actions-ci-pipeline.adapter";
 import { gitHubCodeHost } from "./github-code-host.adapter";
-import { gitHubProject } from "./github-project.adapter";
+import { gitHubProject, PROJECT_TOKEN_VARIABLE } from "./github-project.adapter";
 import { releaseCommentPresets } from "./issues";
 import { projectBoard } from "./project-board.feature";
 import { projectBoardOptions } from "./project-board.options";
@@ -86,12 +86,13 @@ export const catalog: readonly CatalogEntry[] = [
       if (!codeHost || !sourceControl) {
         throw new Error("project-board needs a codeHost and a sourceControl");
       }
+      const token = process.env[PROJECT_TOKEN_VARIABLE];
       return projectBoard({
         codeHost: serviceIn<CodeHostPort>(codeHost),
         sourceControl: serviceIn<SourceControlPort>(sourceControl),
-        project: gitHubProject({ board: options.board }),
-        // A runner's GITHUB_TOKEN cannot write a project: the board moves from a person's machine.
-        onRunner: process.env.GITHUB_ACTIONS === "true",
+        project: gitHubProject({ board: options.board, token }),
+        // A runner's GITHUB_TOKEN cannot write a project: there, only a project token moves the board.
+        onRunner: process.env.GITHUB_ACTIONS === "true" && !token,
         ...options,
       });
     },

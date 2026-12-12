@@ -5,6 +5,7 @@ import {
   gitHubActionsCiPipeline,
   gitHubCodeHost,
   gitHubProject,
+  PROJECT_TOKEN_VARIABLE,
   projectBoard,
   releaseCommentPresets,
   releaseComments,
@@ -16,6 +17,8 @@ const sourceControl = gitSourceControl();
 const codeHost = gitHubCodeHost();
 // This repository's issues, on its GitHub project: https://github.com/users/arnaud-zg/projects/5
 const BOARD = "arnaud-zg/5";
+// On GitHub Actions, the SHIPLANE_PROJECT_TOKEN secret: a classic token with the project and public_repo scopes.
+const projectToken = process.env[PROJECT_TOKEN_VARIABLE];
 
 export default defineRelease({
   flow: releaseFlow({
@@ -47,9 +50,9 @@ export default defineRelease({
     projectBoard({
       codeHost,
       sourceControl,
-      project: gitHubProject({ board: BOARD }),
-      // A runner's GITHUB_TOKEN cannot write a user's project: the board moves from a person's machine.
-      onRunner: process.env.GITHUB_ACTIONS === "true",
+      project: gitHubProject({ board: BOARD, token: projectToken }),
+      // A runner's GITHUB_TOKEN cannot write a user's project: there, only the project token can.
+      onRunner: process.env.GITHUB_ACTIONS === "true" && !projectToken,
       board: BOARD,
       onMismatch: "block",
       statuses: {

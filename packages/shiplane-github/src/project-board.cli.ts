@@ -2,7 +2,7 @@
 import { spawn } from "node:child_process";
 import type { Shell, ShellResult } from "shiplane/plugin";
 
-import { gitHubProject } from "./github-project.adapter";
+import { gitHubProject, PROJECT_TOKEN_VARIABLE } from "./github-project.adapter";
 import { boardCommandOptions, runBoardCommand } from "./project-board.command";
 import { BOARD_OPTIONS_VARIABLE } from "./project-board.feature";
 
@@ -31,6 +31,9 @@ process.exitCode = await runBoardCommand({
   verb: process.argv[2] ?? "",
   board,
   statuses,
-  project: gitHubProject({ board }).create({ root: process.cwd(), shell }),
+  project: gitHubProject({ board, token: process.env[PROJECT_TOKEN_VARIABLE] }).create({
+    root: process.cwd(),
+    shell,
+  }),
   print: (line) => console.info(line),
 });

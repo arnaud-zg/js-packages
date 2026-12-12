@@ -51,3 +51,5 @@ jobs:
           dry-run: ${{ inputs.dry-run }}
           # shiplane ships itself: its dist is built first, then the install links its command.
           install-command: pnpm install --frozen-lockfile && pnpm build && pnpm install --frozen-lockfile --offline
+          # Moves issues on the project board: the runner's token cannot write a user's project.
+          SHIPLANE_PROJECT_TOKEN: ${{ secrets.SHIPLANE_PROJECT_TOKEN }}
