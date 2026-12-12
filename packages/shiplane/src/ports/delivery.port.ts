@@ -2,7 +2,7 @@ import type { PlannedChangeset } from "../domain/changes";
 import type { DeployFlow, Environment } from "../domain/environment";
 import type { PerPlatform } from "../domain/toolVersions";
 import type { ReleaseUnit } from "../domain/unit";
-import type { Adapter } from "./adapter.port";
+import type { Adapter, AdapterContext } from "./adapter.port";
 import type { CiPipelinePort } from "./ci-pipeline.port";
 import type { CodeHostPort } from "./code-host.port";
 import type { FailureHint, Shell } from "./shell.port";
@@ -17,11 +17,6 @@ export interface Command {
   /** Relative to the repository root; the root itself when absent. */
   cwd?: string;
   env?: Record<string, string>;
-  /**
-   * Variables the command needs from shiplane, such as a plugin's options: passed when it runs,
-   * never shown, so a prompt or a hint reads as the command a person knows.
-   */
-  hiddenEnv?: Record<string, string>;
   /** Variables passed as `<flag> NAME=value` when set; a plan shows only `NAME=$NAME`. */
   secrets?: { flag: string; name: string }[];
   /**
@@ -236,12 +231,23 @@ export interface Question {
 }
 
 /** A tool or sign-in an adapter needs, checked by `shiplane doctor`. */
+/** A check shiplane runs itself: one line for each thing not met, none when it is met. */
+export interface Inspection {
+  run: (where: AdapterContext) => Promise<string[]>;
+}
+
+/** A fix shiplane runs itself. `label` says what it does, such as `Create 6 statuses on acme/1`. */
+export interface Repair {
+  label: string;
+  run: (where: AdapterContext) => Promise<void>;
+}
+
 export interface Requirement {
   label: string;
-  /** Exits 0 when the requirement is met. */
-  check: Command;
+  /** Exits 0 when the requirement is met; or, run by shiplane itself, says what is not met. */
+  check: Command | Inspection;
   /** What fixes it, offered to run. */
-  fix?: Command;
+  fix?: Command | Repair;
   /**
    * Whether its fix needs no person, so it runs on its own where nobody answers: on a CI runner, or
    * with --yes. A person at a terminal is still asked first.

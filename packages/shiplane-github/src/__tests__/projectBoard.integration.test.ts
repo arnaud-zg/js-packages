@@ -217,22 +217,29 @@ describe("moving each shipped issue on a GitHub project", () => {
     );
   });
 
-  it("given a board, when shiplane asks what it needs, then the board check runs before a ship with its sync as the fix", () => {
-    const { feature } = setUp();
+  it("given a board missing a status, when shiplane checks what it needs, then it names the status, its fix writes it, and the check then passes", async () => {
+    const { feature, board, shell, context } = setUp({
+      boardOptions: BOARD_OPTIONS.filter(({ id }) => id !== "o-review"),
+    });
+    const where = { root: context.release.root, shell };
 
     const [requirement] = (feature?.requirements?.() ?? []).filter(({ label }) =>
       label.includes("statuses"),
     );
+    const { check, fix } = requirement ?? {};
+    if (!check || "command" in check || !fix || "command" in fix) {
+      throw new Error("the board's check and fix are shiplane's own");
+    }
 
-    expect(requirement?.check.command).toBe("shiplane-project-board");
-    expect(requirement?.check.args).toEqual(["check"]);
-    expect(requirement?.fix?.args).toEqual(["sync"]);
+    expect(await check.run(where)).toEqual(["+ create Review, pink: On preview, check it"]);
+    expect(fix.label).toBe("Create or update the statuses on acme/1");
+    await fix.run(where);
+    expect(board.writes).toEqual([
+      "write o-building=Building, o-approved=Approved, o-done=Done, new-1=Review",
+    ]);
+    expect(await check.run(where)).toEqual([]);
     expect(requirement?.fixAlone).toBe(true);
     expect(requirement?.optional).toBe(true);
-    expect(JSON.parse(requirement?.check.hiddenEnv?.SHIPLANE_PROJECT_BOARD ?? "{}")).toEqual({
-      board: "acme/1",
-      statuses: projectBoardOptions.parse(CONFIG).statuses,
-    });
   });
 
   it("given a CI runner, when a version ships, then the board is neither checked nor moved", async () => {

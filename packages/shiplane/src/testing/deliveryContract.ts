@@ -78,7 +78,7 @@ export const deliveryContract = <Port extends Delivery & { capability: string }>
       it("given an app it ships, when doctor asks what it needs, then each need has a name and a check", () => {
         (adapter.requirements?.(unit) ?? []).forEach(({ label, check }) => {
           expect(label.trim()).not.toBe("");
-          expect(check.command.trim()).not.toBe("");
+          expect("command" in check ? check.command.trim() : "run").not.toBe("");
         });
       });
 
