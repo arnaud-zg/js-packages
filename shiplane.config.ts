@@ -46,6 +46,7 @@ export default defineRelease({
       codeHost,
       sourceControl,
       board: "arnaud-zg/5",
+      // A ship moves issues to Prerelease on a test channel, then to Released on latest.
       statuses: {
         onTrack: {
           label: "🟢 On track",
@@ -70,13 +71,9 @@ export default defineRelease({
         prerelease: {
           label: "🧪 Prerelease",
           color: "blue",
-          means: "On nightly, alpha, beta or rc: try it before latest",
+          means: "On nightly to rc: check it works before latest",
         },
-        released: {
-          label: "✅ Released",
-          color: "purple",
-          means: "On latest: the issue closes",
-        },
+        released: { label: "✅ Released", color: "green", means: "On latest: the issue closes" },
         abort: { label: "🗑️ Abort ?", color: "gray", means: "May be dropped" },
       },
       onShip: {

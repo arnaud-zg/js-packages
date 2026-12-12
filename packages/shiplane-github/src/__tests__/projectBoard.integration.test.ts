@@ -47,18 +47,20 @@ const pr = (number: number, issue: number, merged = true) => ({
 });
 
 const setUp = ({
+  boardOptions = BOARD_OPTIONS,
   config = {},
   onRunner = false,
   issues = {},
   naming = {},
 }: {
+  boardOptions?: readonly (typeof BOARD_OPTIONS)[number][];
   config?: Partial<Record<keyof ProjectBoardOptions, unknown>>;
   onRunner?: boolean;
   issues?: Record<string, { open: boolean; status: string | null }>;
   naming?: Record<string, ReturnType<typeof pr>[]>;
 } = {}) => {
   const board = projectBoardFake({
-    options: BOARD_OPTIONS.map((option) => ({ ...option })),
+    options: boardOptions.map((option) => ({ ...option })),
     issues,
     naming,
   });
@@ -108,6 +110,34 @@ describe("moving each shipped issue on a GitHub project", () => {
     await shipTo(context, "preview", {});
 
     expect(board.writes).toEqual([]);
+  });
+
+  it("given an issue already past review, when the version ships to preview again, then it is never moved back", async () => {
+    const { context, prompter, board } = setUp({
+      issues: {
+        [`${REPO}#101`]: { open: true, status: "o-approved" },
+        [`${REPO}#102`]: { open: true, status: "o-building" },
+      },
+    });
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(board.writes).toEqual([`move ${REPO}#102 to o-review`]);
+  });
+
+  it("given the board has no status to move to, when the version ships to preview, then the release says so with its fix and moves nothing", async () => {
+    const { context, prompter, board, output } = setUp({
+      boardOptions: BOARD_OPTIONS.filter(({ id }) => id !== "o-review"),
+    });
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(board.writes).toEqual([]);
+    expect(output.text).toContain(
+      "acme/1 has no Review: issues not moved  to fix it: shiplane-project-board sync",
+    );
   });
 
   it("given approved issues whose PRs are all in the version, when it is promoted to production, then each moves to done and closes", async () => {
@@ -187,7 +217,7 @@ describe("moving each shipped issue on a GitHub project", () => {
     );
   });
 
-  it("given block, when shiplane asks what it needs, then the board check runs before a ship with its sync as the fix", () => {
+  it("given a board, when shiplane asks what it needs, then the board check runs before a ship with its sync as the fix", () => {
     const { feature } = setUp();
 
     const [requirement] = (feature?.requirements?.() ?? []).filter(({ label }) =>
@@ -197,22 +227,12 @@ describe("moving each shipped issue on a GitHub project", () => {
     expect(requirement?.check.command).toBe("shiplane-project-board");
     expect(requirement?.check.args).toEqual(["check"]);
     expect(requirement?.fix?.args).toEqual(["sync"]);
+    expect(requirement?.fixAlone).toBe(true);
+    expect(requirement?.optional).toBe(true);
     expect(JSON.parse(requirement?.check.env?.SHIPLANE_PROJECT_BOARD ?? "{}")).toEqual({
       board: "acme/1",
-      statuses: CONFIG.statuses,
+      statuses: projectBoardOptions.parse(CONFIG).statuses,
     });
-  });
-
-  it("given warn and a board whose statuses differ, when a version ships, then the follow-ups say what differs and how to sync", async () => {
-    const { context, prompter, board, output } = setUp({ config: { onMismatch: "warn" } });
-    board.state.options = board.state.options.filter(({ name }) => name !== "Approved");
-    prompter.answer(true);
-
-    await shipTo(context, "preview", {});
-
-    expect(output.text).toContain(
-      "acme/1 statuses differ from the config (+ create Approved, green: Waiting for the promote): run shiplane-project-board sync",
-    );
   });
 
   it("given a CI runner, when a version ships, then the board is neither checked nor moved", async () => {
@@ -285,16 +305,16 @@ describe("a project board written in a TypeScript config", () => {
       sourceControl: { name: "git", create: () => ({}) as never },
       project: board.adapter,
       board: "acme/1",
-      statuses: CONFIG.statuses,
+      statuses: projectBoardOptions.parse(CONFIG).statuses,
       onShip: { preview: { to: "review" } },
     });
 
-  it("given onMismatch and close left out, when it is made, then it blocks on a board out of step, as YAML does", () => {
+  it("given close left out, when it is made, then it checks the board before a ship, as YAML does", () => {
     vi.stubEnv("GITHUB_ACTIONS", "");
     const feature = written(projectBoardFake({ options: [], issues: {}, naming: {} }));
 
     expect(feature.requirements?.().map(({ label }) => label)).toContain(
-      "acme/1 statuses match the config",
+      "acme/1 has the statuses the config names",
     );
   });
 
@@ -315,7 +335,7 @@ describe("a project board written in a TypeScript config", () => {
     const feature = written(projectBoardFake({ options: [], issues: {}, naming: {} }));
 
     expect(feature.requirements?.().map(({ label }) => label)).toContain(
-      "acme/1 statuses match the config",
+      "acme/1 has the statuses the config names",
     );
   });
 });

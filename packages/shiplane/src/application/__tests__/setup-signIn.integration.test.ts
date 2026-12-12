@@ -175,14 +175,14 @@ describe("Feature: signing in before a release writes anything", () => {
     expect(shell.calls.map(({ args }) => args[0])).toEqual(["whoami"]);
   });
 
-  it("given a tool that is not installed, when the release preflights, then no fix is offered", async () => {
+  it("given a tool that is not installed, when the release preflights, then it names the command and offers no fix", async () => {
     const { context, prompter, shell, output } = world();
     shell.seed("hostctl whoami", { status: 127 });
 
     expect(await preflight(context, new Set(["api"]))).toBe(false);
 
     expect(prompter.asked).toEqual([]);
-    expect(output.text).toContain("Not signed in: hostctl");
+    expect(output.text).toContain("Command not found: hostctl");
   });
 
   it("given --yes, when a sign-in is missing, then no fix is offered and nothing else runs", async () => {

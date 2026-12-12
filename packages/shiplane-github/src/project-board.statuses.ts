@@ -8,36 +8,37 @@ export interface StatusPlan {
 }
 
 /**
- * The board's options turned into the wanted ones. A label found keeps its option, and so does the
- * label it `was`, renamed; any other label is created, and an option no status names is deleted.
+ * The board's options with the config's statuses in them. A label found keeps its option, and so
+ * does the label it `was`, renamed; any other label is added at the end. Every other option stays as
+ * it is, so the statuses people use by hand are never touched.
  */
 export const statusPlan = (
   current: readonly StatusOption[],
   wanted: readonly BoardStatus[],
 ): StatusPlan => {
   const changes: string[] = [];
-  const kept = new Set<string>();
-  const options = wanted.map(({ label, color, means, was }): StatusOptionInput => {
+  const updated = new Map<string, StatusOptionInput>();
+  const added: StatusOptionInput[] = [];
+  for (const { label, color, means, was } of wanted) {
     const same = current.find(({ name }) => name === label);
     const renamed = same ? undefined : current.find(({ name }) => name === was);
     const option = same ?? renamed;
     if (!option) {
       changes.push(`+ create ${label}, ${color}: ${means}`);
-      return { name: label, color, description: means };
+      added.push({ name: label, color, description: means });
+      continue;
     }
-    kept.add(option.id);
     if (renamed) changes.push(`~ rename ${renamed.name} to ${label}`);
     if (option.color !== color) changes.push(`~ ${label}: ${option.color} to ${color}`);
     if (option.description !== means) changes.push(`~ ${label}: means ${means}`);
-    return { id: option.id, name: label, color, description: means };
-  });
-  for (const { id, name } of current) {
-    if (!kept.has(id)) changes.push(`- delete ${name}`);
+    updated.set(option.id, { id: option.id, name: label, color, description: means });
   }
-  const order = (ids: readonly (string | undefined)[]) => ids.filter((id) => kept.has(id ?? ""));
-  const before = order(current.map(({ id }) => id)).join(" ");
-  if (before !== order(options.map(({ id }) => id)).join(" ")) {
-    changes.push("~ put the statuses in the config's order");
-  }
+  // GitHub replaces the whole list on a write: every option goes back, the others unchanged.
+  const options = [
+    ...current.map(
+      ({ id, name, color, description }) => updated.get(id) ?? { id, name, color, description },
+    ),
+    ...added,
+  ];
   return { changes, options };
 };

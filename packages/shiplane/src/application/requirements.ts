@@ -77,28 +77,50 @@ export const signIn = async (
   if (!(await checkTools(context, { requirements, again }))) return false;
   const { shell, prompter, release } = context;
   const failing: Requirement[] = [];
+  const missing: Requirement[] = [];
+  const skipped: Requirement[] = [];
   for (const requirement of requirements) {
     const { status, stdout } = await checkRun(shell, release.root, requirement);
     if (status === 0) continue;
+    // Its check could not run at all: no sign-in fixes that, so nothing is offered.
+    if (status === 127) {
+      (requirement.optional ? skipped : missing).push(requirement);
+      continue;
+    }
     // What the check found, such as a status missing on a board, before its fix is offered.
-    if (status !== 127) {
-      for (const line of stdout.trim().split("\n").filter(Boolean)) {
-        context.output.line(paint("dim", `  ${line}`));
-      }
+    for (const line of stdout.trim().split("\n").filter(Boolean)) {
+      context.output.line(paint("dim", `  ${line}`));
     }
     const { fix } = requirement;
+    // Asked at a terminal; with nobody to ask, only a fix that needs no person runs.
     const offered =
-      fix !== undefined && status !== 127 && !unattended(context)
-        ? await prompter.confirm(`Run ${commandLine(fix)} now?`, true)
-        : false;
-    if (offered && fix) {
+      fix !== undefined &&
+      (unattended(context)
+        ? requirement.fixAlone === true
+        : await prompter.confirm(`Run ${commandLine(fix)} now?`, true));
+    if (offered) {
       await shell.attach(fix.command, fix.args, {
         cwd: path.join(release.root, fix.cwd ?? ""),
         env: fix.env,
       });
       if ((await checkStatus(shell, release.root, requirement)) === 0) continue;
     }
-    failing.push(requirement);
+    (requirement.optional ? skipped : failing).push(requirement);
+  }
+  // A side effect not ready: said with its fix, and the release goes on.
+  for (const { label, fix } of skipped) {
+    context.output.line(
+      `  ${paint("yellow", "!")} ${label}: not yet  ${paint("dim", `the release goes on${fix ? `; to fix it: ${commandLine(fix)}` : ""}`)}`,
+    );
+  }
+  if (missing.length > 0) {
+    fail(
+      context,
+      `Command not found: ${missing.map(({ check, label }) => `${check.command} (${label})`).join(", ")}`,
+      `nothing was written. Install it, or run your package manager's install when a package gives it, then ${again}.`,
+      [],
+    );
+    return false;
   }
   if (failing.length === 0) return true;
   const fixes = failing.flatMap(({ fix }) => (fix ? [commandLine(fix)] : []));

@@ -116,6 +116,15 @@ marker, so a version tells a PR once per environment, however many times it ship
 `shiplane.yml`.** Each status gets a name of your own; `onShip` names the move after each
 environment.
 
+**Link each pull request to its issue** with a hidden line in its body:
+
+```markdown
+<!-- Ticket: #12 -->
+```
+
+`Closes #12` links it too, but GitHub then closes the issue on merge, before it ships, and a closed
+issue is never moved.
+
 ```mermaid
 flowchart LR
     MERGE["PR merged"] --> PREVIEW["ship to preview"]
@@ -144,18 +153,10 @@ features:
   - use: project-board
     with:
       board: acme/1
-      onMismatch: block
 
-      # Each status: a name of your own, then its label, color and meaning on the board
+      # The statuses onShip names: a name of your own, then its label, color and meaning.
+      # The board's other statuses stay as people set them.
       statuses:
-        backlog:
-          label: 📥 Backlog
-          color: gray
-          means: Not planned yet
-        building:
-          label: 🔵 Building
-          color: blue
-          means: In an iteration, being built
         review:
           label: 🔧 Review
           color: pink
@@ -191,17 +192,23 @@ features:
 → Next: tag what was versioned and ship it: shiplane
 ```
 
-| Key                    | Default  | Means                                                                    |
-| ---------------------- | -------- | ------------------------------------------------------------------------ |
-| `board`                | required | The project, as `owner/number`                                           |
-| `onMismatch`           | `block`  | When the board's statuses differ: `block` stops the ship, `warn` says so |
-| `statuses.<name>`      | required | `label`, `color` (one of GitHub's eight) and `means`, in board order     |
-| `statuses.<name>.was`  | none     | Its label before a rename, so the option and its issues are kept         |
-| `onShip.<environment>` | none     | `to` a status; `from` some only; `close` once every PR naming it is live |
+| Key                    | Default  | Means                                                                     |
+| ---------------------- | -------- | ------------------------------------------------------------------------- |
+| `board`                | required | The project, as `owner/number`                                            |
+| `statuses.<name>`      | required | The statuses `onShip` names, in progress order: `label`, `color`, `means` |
+| `statuses.<name>.was`  | none     | Its label before a rename, so the option and its issues are kept          |
+| `onShip.<environment>` | none     | `to` a status; `from` some only; `close` once every PR naming it is live  |
+
+| When                                    | Then                                                                    |
+| --------------------------------------- | ----------------------------------------------------------------------- |
+| a status in the config is missing       | asked at a terminal, created on a CI runner or with `--yes`             |
+| the board is still not ready            | the release says so with its fix, ships, and says it again at the end   |
+| a status the config does not name       | never touched: people keep the ones they set by hand                    |
+| an issue already past the move's status | stays: `statuses` lists them in progress order, a ship never moves back |
+| a CI runner without the token           | the board is skipped                                                    |
 
 For packages, `onShip` names the channels `publishPackages` lists. A test release, `nightly` to
-`rc`, moves the issues its changes carry since the last release; `latest` is the release. An
-apps-only repository names its environments and needs no prerelease status:
+`rc`, moves the issues its changes carry since the last release; `latest` is the release:
 
 ```yaml
 publishPackages:
@@ -211,7 +218,6 @@ features:
     with:
       board: acme/1
       statuses:
-        building: { label: 🔵 Building, color: blue, means: Being built }
         prerelease: { label: 🧪 Prerelease, color: yellow, means: "On a test channel: try it" }
         released: { label: ✅ Released, color: green, means: Live, the issue closes }
       onShip:
@@ -220,17 +226,18 @@ features:
         latest: { to: released, close: true }
 ```
 
-Source: `projectBoardOptions` in `src/project-board.options.ts`, `projectBoard` in
-`src/project-board.feature.ts`.
+An apps-only repository names its environments instead, as in the first example, and needs no
+prerelease status.
 
-Before a ship or a test release, `shiplane-project-board check` compares the board with `statuses`
-and prints what differs, such as a status to create; its fix, `shiplane-project-board sync`, writes
-them after a yes, keeping every option's id.
-
-On a CI runner, a runner's token cannot write a project, so the feature does nothing unless the
-`SHIPLANE_PROJECT_TOKEN` secret holds a classic token with the `project` scope, and `public_repo` to
+On a CI runner, a runner's token cannot write a project, so the board needs the
+`SHIPLANE_PROJECT_TOKEN` secret: a classic token with the `project` scope, and `public_repo` to
 close issues. Pass it to the ship action as
 `SHIPLANE_PROJECT_TOKEN: ${{ secrets.SHIPLANE_PROJECT_TOKEN }}`: only the board's `gh` calls use it.
+The board is checked with `shiplane-project-board check`, and fixed with
+`shiplane-project-board sync`.
+
+Source: `projectBoardOptions` in `src/project-board.options.ts`, `projectBoard` in
+`src/project-board.feature.ts`.
 
 ## 🔑 Tools and sign-ins
 

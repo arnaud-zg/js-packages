@@ -14,18 +14,10 @@ features:
   - use: project-board
     with:
       board: acme/1
-      onMismatch: block
 
-      # Each status: a name of your own, then its label, color and meaning on the board
+      # The statuses onShip names: a name of your own, then its label, color and meaning.
+      # The board's other statuses stay as people set them.
       statuses:
-        backlog:
-          label: 📥 Backlog
-          color: gray
-          means: Not planned yet
-        building:
-          label: 🔵 Building
-          color: blue
-          means: In an iteration, being built
         review:
           label: 🔧 Review
           color: pink
