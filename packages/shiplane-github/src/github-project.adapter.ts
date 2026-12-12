@@ -78,6 +78,16 @@ const SearchSchema = z.object({
   }),
 });
 
+const PlanningStatusesSchema = z.object({
+  data: z.object({
+    repository: z.object({
+      planningStatuses: z.object({
+        nodes: z.array(z.object({ id: z.string(), name: z.string() })),
+      }),
+    }),
+  }),
+});
+
 const AddedSchema = z.object({
   data: z.object({ addProjectV2ItemById: z.object({ item: z.object({ id: z.string() }) }) }),
 });
@@ -197,6 +207,48 @@ const githubProject = (
           }
         `,
         { project: projectId, item: itemId, field: statusField.id, option: status },
+      );
+    },
+    setIssueStatus: async (issue, name) => {
+      const [found] = await read([issue]);
+      if (!found) return;
+      const [owner = "", repo = ""] = issue.repository.split("/");
+      const { nodes } = PlanningStatusesSchema.parse(
+        JSON.parse(
+          await graphql(
+            `
+              query ($owner: String!, $name: String!) {
+                repository(owner: $owner, name: $name) {
+                  planningStatuses(first: 50) {
+                    nodes {
+                      id
+                      name
+                    }
+                  }
+                }
+              }
+            `,
+            { owner, name: repo },
+          ),
+        ),
+      ).data.repository.planningStatuses;
+      const status = nodes.find((node) => node.name === name);
+      if (!status) {
+        throw new Error(
+          `no issue status ${name} on ${issue.repository}: ${nodes.map((node) => node.name).join(", ")}`,
+        );
+      }
+      await graphql(
+        `
+          mutation ($issue: ID!, $status: ID!) {
+            setIssueStatus(input: { issueId: $issue, statusId: $status }) {
+              issue {
+                id
+              }
+            }
+          }
+        `,
+        { issue: found.issue.id, status: status.id },
       );
     },
     close: async ({ repository, number: issue }) => {

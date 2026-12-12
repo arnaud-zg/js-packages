@@ -164,9 +164,10 @@ export const projectBoard = ({
         continue;
       }
       followUps.push({
-        label: `${issueName(issue)} to ${target.name}${move.close ? ", closed" : ""}`,
+        label: `${issueName(issue)} to ${target.name}${move.issueStatus ? `, ${move.issueStatus}` : ""}${move.close ? ", closed" : ""}`,
         run: async () => {
           await boardPort.move(issue, target.id);
+          if (move.issueStatus) await boardPort.setIssueStatus(issue, move.issueStatus);
           if (move.close) await boardPort.close(issue);
         },
       });

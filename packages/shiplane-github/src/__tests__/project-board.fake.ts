@@ -41,6 +41,10 @@ export const projectBoardFake = (seed: Partial<BoardState> = {}) => {
       state.issues[issueName(issue)] = { open: true, status };
       return Promise.resolve();
     },
+    setIssueStatus: (issue, name) => {
+      writes.push(`status ${issueName(issue)} ${name}`);
+      return Promise.resolve();
+    },
     close: (issue) => {
       writes.push(`close ${issueName(issue)}`);
       return Promise.resolve();

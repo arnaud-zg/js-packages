@@ -28,6 +28,11 @@ const moveSchema = z.strictObject({
     .boolean()
     .default(false)
     .describe("Closes each issue once every pull request naming it is merged and live"),
+  issueStatus: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("GitHub's own status of each issue moved, by name, such as In review"),
 });
 
 export const projectBoardOptions = z

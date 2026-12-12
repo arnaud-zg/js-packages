@@ -98,6 +98,22 @@ describe("moving each shipped issue on a GitHub project", () => {
     expect(board.writes).toEqual([`move ${REPO}#101 to o-review`, `move ${REPO}#102 to o-review`]);
   });
 
+  it("given a move that names an issue status, when the version ships to preview, then each issue moves and gets that status on GitHub", async () => {
+    const { context, prompter, board } = setUp({
+      config: { onShip: { ...CONFIG.onShip, preview: { to: "review", issueStatus: "In review" } } },
+    });
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(board.writes).toEqual([
+      `move ${REPO}#101 to o-review`,
+      `status ${REPO}#101 In review`,
+      `move ${REPO}#102 to o-review`,
+      `status ${REPO}#102 In review`,
+    ]);
+  });
+
   it("given an issue already in review or closed, when the version ships to preview, then it is left alone", async () => {
     const { context, prompter, board } = setUp({
       issues: {
