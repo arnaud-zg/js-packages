@@ -192,12 +192,13 @@ features:
 → Next: tag what was versioned and ship it: shiplane
 ```
 
-| Key                    | Default  | Means                                                                     |
-| ---------------------- | -------- | ------------------------------------------------------------------------- |
-| `board`                | required | The project, as `owner/number`                                            |
-| `statuses.<name>`      | required | The statuses `onShip` names, in progress order: `label`, `color`, `means` |
-| `statuses.<name>.was`  | none     | Its label before a rename, so the option and its issues are kept          |
-| `onShip.<environment>` | none     | `to` a status; `from` some only; `close` once every PR naming it is live  |
+| Key                           | Default  | Means                                                                              |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------------- |
+| `board`                       | required | The project, as `owner/number`                                                     |
+| `statuses.<name>`             | required | The statuses `onShip` names, in progress order: `label`, `color`, `means`          |
+| `statuses.<name>.was`         | none     | Its label before a rename, so the option and its issues are kept                   |
+| `statuses.<name>.issueStatus` | none     | GitHub's own status its issues get, such as `In review`, set only where it differs |
+| `onShip.<environment>`        | none     | `to` a status; `from` some only; `close` once every PR naming it is live           |
 
 | When                                    | Then                                                                    |
 | --------------------------------------- | ----------------------------------------------------------------------- |

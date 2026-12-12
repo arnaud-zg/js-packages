@@ -34,6 +34,7 @@ const FieldSchema = z.object({
 const IssueSchema = z.object({
   id: z.string(),
   state: z.enum(["OPEN", "CLOSED"]),
+  status: z.object({ name: z.string() }).nullable().optional(),
   projectItems: z.object({
     nodes: z.array(
       z.object({
@@ -78,13 +79,23 @@ const SearchSchema = z.object({
   }),
 });
 
+const PlanningStatusesSchema = z.object({
+  data: z.object({
+    repository: z.object({
+      planningStatuses: z.object({
+        nodes: z.array(z.object({ id: z.string(), name: z.string() })),
+      }),
+    }),
+  }),
+});
+
 const AddedSchema = z.object({
   data: z.object({ addProjectV2ItemById: z.object({ item: z.object({ id: z.string() }) }) }),
 });
 
 const FIELD_QUERY = `query($owner: String!, $number: Int!) { repositoryOwner(login: $owner) { ... on ProjectV2Owner { projectV2(number: $number) { id field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name color description } } } } } } }`;
 
-const ISSUE_FIELDS = `id state projectItems(first: 50) { nodes { id project { id } fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { optionId } } } }`;
+const ISSUE_FIELDS = `id state status { name } projectItems(first: 50) { nodes { id project { id } fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { optionId } } } }`;
 
 const PR_FIELDS = `number url body merged closingIssuesReferences(first: 20) { nodes { number repository { name owner { login } } } }`;
 
@@ -156,6 +167,7 @@ const githubProject = (
         issue: ref,
         open: issue.state === "OPEN",
         status: item?.fieldValueByName?.optionId ?? null,
+        issueStatus: issue.status?.name ?? null,
       })),
     move: async (issue, status) => {
       const { id: projectId, field: statusField } = await project();
@@ -197,6 +209,48 @@ const githubProject = (
           }
         `,
         { project: projectId, item: itemId, field: statusField.id, option: status },
+      );
+    },
+    setIssueStatus: async (issue, name) => {
+      const [found] = await read([issue]);
+      if (!found) return;
+      const [owner = "", repo = ""] = issue.repository.split("/");
+      const { nodes } = PlanningStatusesSchema.parse(
+        JSON.parse(
+          await graphql(
+            `
+              query ($owner: String!, $name: String!) {
+                repository(owner: $owner, name: $name) {
+                  planningStatuses(first: 50) {
+                    nodes {
+                      id
+                      name
+                    }
+                  }
+                }
+              }
+            `,
+            { owner, name: repo },
+          ),
+        ),
+      ).data.repository.planningStatuses;
+      const status = nodes.find((node) => node.name === name);
+      if (!status) {
+        throw new Error(
+          `no issue status ${name} on ${issue.repository}: ${nodes.map((node) => node.name).join(", ")}`,
+        );
+      }
+      await graphql(
+        `
+          mutation ($issue: ID!, $status: ID!) {
+            setIssueStatus(input: { issueId: $issue, statusId: $status }) {
+              issue {
+                id
+              }
+            }
+          }
+        `,
+        { issue: found.issue.id, status: status.id },
       );
     },
     close: async ({ repository, number: issue }) => {

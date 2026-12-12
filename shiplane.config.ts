@@ -72,6 +72,7 @@ export default defineRelease({
           label: "🧪 Prerelease",
           color: "blue",
           means: "On nightly to rc: check it works before latest",
+          issueStatus: "In review",
         },
         released: { label: "✅ Released", color: "green", means: "On latest: the issue closes" },
         abort: { label: "🗑️ Abort ?", color: "gray", means: "May be dropped" },

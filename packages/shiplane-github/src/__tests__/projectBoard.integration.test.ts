@@ -56,7 +56,7 @@ const setUp = ({
   boardOptions?: readonly (typeof BOARD_OPTIONS)[number][];
   config?: Partial<Record<keyof ProjectBoardOptions, unknown>>;
   onRunner?: boolean;
-  issues?: Record<string, { open: boolean; status: string | null }>;
+  issues?: Record<string, { open: boolean; status: string | null; issueStatus?: string | null }>;
   naming?: Record<string, ReturnType<typeof pr>[]>;
 } = {}) => {
   const board = projectBoardFake({
@@ -96,6 +96,47 @@ describe("moving each shipped issue on a GitHub project", () => {
     await shipTo(context, "preview", {});
 
     expect(board.writes).toEqual([`move ${REPO}#101 to o-review`, `move ${REPO}#102 to o-review`]);
+  });
+
+  it("given a column that gives an issue status, when the version ships to preview, then each issue moves and gets that status on GitHub", async () => {
+    const { context, prompter, board } = setUp({
+      config: {
+        statuses: {
+          ...CONFIG.statuses,
+          review: { ...CONFIG.statuses.review, issueStatus: "In review" },
+        },
+      },
+    });
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(board.writes).toEqual([
+      `move ${REPO}#101 to o-review`,
+      `status ${REPO}#101 In review`,
+      `move ${REPO}#102 to o-review`,
+      `status ${REPO}#102 In review`,
+    ]);
+  });
+
+  it("given an issue already in the column, when the version ships again, then only its issue status is put in step, and one that matches is left alone", async () => {
+    const { context, prompter, board } = setUp({
+      config: {
+        statuses: {
+          ...CONFIG.statuses,
+          review: { ...CONFIG.statuses.review, issueStatus: "In review" },
+        },
+      },
+      issues: {
+        [`${REPO}#101`]: { open: true, status: "o-review", issueStatus: "In progress" },
+        [`${REPO}#102`]: { open: true, status: "o-review", issueStatus: "In review" },
+      },
+    });
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(board.writes).toEqual([`status ${REPO}#101 In review`]);
   });
 
   it("given an issue already in review or closed, when the version ships to preview, then it is left alone", async () => {

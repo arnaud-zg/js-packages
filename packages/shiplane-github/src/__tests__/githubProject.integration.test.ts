@@ -22,7 +22,16 @@ const FIELD = {
 };
 
 const ISSUE_OFF_BOARD = {
-  data: { i0: { issue: { id: "I7", state: "OPEN", projectItems: { nodes: [] } } } },
+  data: {
+    i0: {
+      issue: {
+        id: "I7",
+        state: "OPEN",
+        status: { name: "In progress" },
+        projectItems: { nodes: [] },
+      },
+    },
+  },
 };
 
 const Body = z.object({
@@ -36,6 +45,20 @@ const graphqlGh = () => {
   const tokens: (string | undefined)[] = [];
   const reply = (query: string) => {
     if (query.includes("repositoryOwner")) return FIELD;
+    if (query.includes("planningStatuses")) {
+      return {
+        data: {
+          repository: {
+            planningStatuses: {
+              nodes: [
+                { id: "IS_progress", name: "In progress" },
+                { id: "IS_review", name: "In review" },
+              ],
+            },
+          },
+        },
+      };
+    }
     if (query.includes("addProjectV2ItemById"))
       return { data: { addProjectV2ItemById: { item: { id: "ITEM7" } } } };
     if (query.includes("issue(number")) return ISSUE_OFF_BOARD;
@@ -100,6 +123,37 @@ describe("a GitHub project through gh", () => {
       field: "F1",
       option: "o2",
     });
+  });
+
+  it("given an issue off the board, when it is read, then it comes back open, with no column and GitHub's own status", async () => {
+    const { shell } = graphqlGh();
+
+    expect(await open(shell).issues([{ repository: "acme/app", number: 7 }])).toEqual([
+      {
+        issue: { repository: "acme/app", number: 7 },
+        open: true,
+        status: null,
+        issueStatus: "In progress",
+      },
+    ]);
+  });
+
+  it("given an issue, when its status is set by name, then GitHub's status with that name is set on it", async () => {
+    const { shell, bodies } = graphqlGh();
+
+    await open(shell).setIssueStatus({ repository: "acme/app", number: 7 }, "In review");
+
+    expect(bodies.at(-2)?.variables).toEqual({ owner: "acme", name: "app" });
+    expect(bodies.at(-1)?.variables).toEqual({ issue: "I7", status: "IS_review" });
+  });
+
+  it("given a status the repository does not have, when it is set, then it says the ones there are and sets nothing", async () => {
+    const { shell, bodies } = graphqlGh();
+
+    await expect(
+      open(shell).setIssueStatus({ repository: "acme/app", number: 7 }, "Reviewing"),
+    ).rejects.toThrow("no issue status Reviewing on acme/app: In progress, In review");
+    expect(bodies.some(({ query }) => query.includes("setIssueStatus"))).toBe(false);
   });
 });
 

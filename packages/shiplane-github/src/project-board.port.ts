@@ -36,6 +36,8 @@ export interface BoardIssue {
   open: boolean;
   /** The option id, or null when the issue is not on the board or has no status. */
   status: string | null;
+  /** GitHub's own status of the issue, by name, or null when it has none. */
+  issueStatus: string | null;
 }
 
 /** A pull request that names an issue, merged or not. */
@@ -53,6 +55,8 @@ export interface ProjectBoardPort {
   issues: (refs: readonly IssueRef[]) => Promise<BoardIssue[]>;
   /** Sets the issue's Status, adding it to the board first when it is not there. */
   move: (issue: IssueRef, status: string) => Promise<void>;
+  /** Sets GitHub's own status of the issue, such as `In review`, by its name. */
+  setIssueStatus: (issue: IssueRef, name: string) => Promise<void>;
   close: (issue: IssueRef) => Promise<void>;
   /** The pull requests whose text names the issue. */
   pullRequestsNaming: (issue: IssueRef) => Promise<MentioningPr[]>;

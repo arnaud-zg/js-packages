@@ -16,6 +16,11 @@ export const statusSchema = z.strictObject({
     .min(1)
     .optional()
     .describe("Its label before a rename, so a sync keeps its option and the issues on it"),
+  issueStatus: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("GitHub's own status an issue in it gets, by name, such as In review"),
 });
 
 const moveSchema = z.strictObject({
