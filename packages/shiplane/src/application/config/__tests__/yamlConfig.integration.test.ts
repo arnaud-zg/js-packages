@@ -139,7 +139,8 @@ describe("shiplane.yml beside shiplane.config.ts", () => {
     expect(release.problems).toEqual([
       expect.objectContaining({
         file: "shiplane.yml",
-        message: "it did not load: notify names prodution: deployApps has preview, production",
+        message:
+          "it did not load: notify names prodution: the release ships to preview, production",
       }),
     ]);
   });
@@ -153,6 +154,32 @@ describe("shiplane.yml beside shiplane.config.ts", () => {
 
     expect(release.problems).toEqual([]);
     expect(release.features.map(({ name }) => name)).toEqual(["notify"]);
+  });
+
+  it("given a feature that names a channel publishPackages has, when the release loads, then it loads", async () => {
+    const { root } = yaml(
+      `${YAML_MODULE_CONFIG}publishPackages:\n  channels: [beta, latest]\nfeatures:\n  - use: ./shiplane/adapters/fakes.ts\n    with:\n      on: [latest]\n`,
+    );
+
+    const release = await load(root);
+
+    expect(release.problems).toEqual([]);
+    expect(release.features.map(({ name }) => name)).toEqual(["notify"]);
+  });
+
+  it("given a feature that names a channel publishPackages lacks, when the release loads, then the problem lists the environments and channels there are", async () => {
+    const { root } = yaml(
+      `${YAML_MODULE_CONFIG}publishPackages:\n  channels: [beta, latest]\nfeatures:\n  - use: ./shiplane/adapters/fakes.ts\n    with:\n      on: [nightly]\n`,
+    );
+
+    const release = await load(root);
+
+    expect(release.problems).toEqual([
+      expect.objectContaining({
+        message:
+          "it did not load: notify names nightly: the release ships to preview, production, beta, latest",
+      }),
+    ]);
   });
 
   it("given YAML that does not parse, when the release loads, then the problem has the line it breaks on", async () => {

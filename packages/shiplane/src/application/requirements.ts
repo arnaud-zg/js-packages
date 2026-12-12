@@ -4,7 +4,7 @@ import type { Requirement } from "../ports/delivery.port";
 import type { Shell } from "../ports/shell.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
-import { fail } from "./say";
+import { fail, paint } from "./say";
 import { commandLine } from "./targets";
 import { checkTools } from "./toolVersions";
 import { unattended } from "./unattended";
@@ -22,10 +22,14 @@ export const requirementsOf = (release: Release, apps?: ReadonlySet<string>): Re
       release.flow.versioning,
     ].flatMap((adapter) => adapter.requirements?.() ?? []),
     ...modulesRequire(release, apps),
-    ...release.features.flatMap((feature) => feature.requirements?.() ?? []),
+    ...featuresRequire(release),
   ];
   return onceEach(required);
 };
+
+/** What the features need, such as a project board in step with the config. */
+export const featuresRequire = (release: Release): Requirement[] =>
+  onceEach(release.features.flatMap((feature) => feature.requirements?.() ?? []));
 
 /** The sign-ins only the modules shipping those apps need, once each. */
 export const signInsOf = (release: Release, apps: ReadonlySet<string>): Requirement[] =>
@@ -44,14 +48,16 @@ const onceEach = (required: Requirement[]) => {
   return required.filter(({ label }) => !seen.has(label) && Boolean(seen.add(label)));
 };
 
+/** A requirement's check run from the root: its exit status, 127 when the tool is missing, and what it said. */
+const checkRun = (shell: Shell, root: string, { check }: Requirement) =>
+  shell.capture(check.command, check.args, {
+    cwd: path.join(root, check.cwd ?? ""),
+    env: check.env,
+  });
+
 /** A requirement's check run from the root: its exit status, 127 when the tool is missing. */
-export const checkStatus = async (shell: Shell, root: string, { check }: Requirement) =>
-  (
-    await shell.capture(check.command, check.args, {
-      cwd: path.join(root, check.cwd ?? ""),
-      env: check.env,
-    })
-  ).status;
+export const checkStatus = async (shell: Shell, root: string, requirement: Requirement) =>
+  (await checkRun(shell, root, requirement)).status;
 
 /**
  * Before a release writes anything: each sign-in its picked units need. A failing one offers its
@@ -72,8 +78,14 @@ export const signIn = async (
   const { shell, prompter, release } = context;
   const failing: Requirement[] = [];
   for (const requirement of requirements) {
-    const status = await checkStatus(shell, release.root, requirement);
+    const { status, stdout } = await checkRun(shell, release.root, requirement);
     if (status === 0) continue;
+    // What the check found, such as a status missing on a board, before its fix is offered.
+    if (status !== 127) {
+      for (const line of stdout.trim().split("\n").filter(Boolean)) {
+        context.output.line(paint("dim", `  ${line}`));
+      }
+    }
     const { fix } = requirement;
     const offered =
       fix !== undefined && status !== 127 && !unattended(context)

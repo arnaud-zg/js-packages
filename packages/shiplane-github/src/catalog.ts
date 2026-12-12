@@ -6,6 +6,8 @@ import { adapterEntry, featureEntry, serviceIn } from "shiplane/plugin";
 import { gitHubActionsCiPipeline } from "./github-actions-ci-pipeline.adapter";
 import { gitHubCodeHost } from "./github-code-host.adapter";
 import { releaseCommentPresets } from "./issues";
+import { projectBoard } from "./project-board.feature";
+import { projectBoardOptions } from "./project-board.options";
 import { releaseComments } from "./release-comments.feature";
 
 type PresetName = keyof typeof releaseCommentPresets;
@@ -67,6 +69,26 @@ export const catalog: readonly CatalogEntry[] = [
         ...(comment
           ? { comment: typeof comment === "string" ? releaseCommentPresets[comment] : comment }
           : {}),
+      });
+    },
+  }),
+  featureEntry({
+    name: "project-board",
+    description:
+      "Moves each issue a ship carries on a GitHub project, and keeps its statuses in step",
+    options: projectBoardOptions,
+    slots: {
+      codeHost: { port: "codeHost" },
+      sourceControl: { port: "sourceControl" },
+    },
+    make: (options, { codeHost, sourceControl }) => {
+      if (!codeHost || !sourceControl) {
+        throw new Error("project-board needs a codeHost and a sourceControl");
+      }
+      return projectBoard({
+        codeHost: serviceIn<CodeHostPort>(codeHost),
+        sourceControl: serviceIn<SourceControlPort>(sourceControl),
+        ...options,
       });
     },
   }),

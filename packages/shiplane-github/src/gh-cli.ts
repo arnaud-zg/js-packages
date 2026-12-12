@@ -55,14 +55,18 @@ export const ghCli = ({
   root,
   shell,
   wait,
+  token,
 }: {
   root: string;
   shell: Shell;
   wait?: (ms: number) => Promise<void>;
+  /** Signs each call in with this token, as GH_TOKEN, instead of gh's own sign-in. */
+  token?: string | undefined;
 }) => {
+  const env = token ? { GH_TOKEN: token } : undefined;
   const must = async (args: string[], input?: string) => {
     const result = await retrying({
-      run: () => shell.capture("gh", args, { cwd: root, input }),
+      run: () => shell.capture("gh", args, { cwd: root, input, ...(env ? { env } : {}) }),
       retryable: ({ status, stderr }) => status !== 0 && RATE_LIMITED.test(stderr),
       delays: RATE_LIMIT_WAITS_MS,
       wait,

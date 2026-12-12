@@ -181,17 +181,17 @@ export const notifyFeature = ({ on }: { on: readonly string[] }): Feature => ({
     const unknown = on.find((name) => !environments.includes(name));
     return unknown === undefined
       ? null
-      : `notify names ${unknown}: deployApps has ${environments.join(", ")}`;
+      : `notify names ${unknown}: the release ships to ${environments.join(", ")}`;
   },
   afterShip: (_context, shipped) => Promise.resolve(/* one follow-up per shipped environment */ []),
 });
 ```
 
-| Part           | Means                                                                                   |
-| -------------- | --------------------------------------------------------------------------------------- |
-| `afterShip`    | The follow-ups once apps ship, as data: a ship runs each one, a plan lists them         |
-| `requirements` | Tools and sign-ins checked before a ship, as for an adapter                             |
-| `check`        | Optional: why its options do not fit, such as an environment `deployApps` does not name |
+| Part           | Means                                                                                              |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| `afterShip`    | The follow-ups once apps ship, as data: a ship runs each one, a plan lists them                    |
+| `requirements` | Tools and sign-ins checked before a ship, as for an adapter                                        |
+| `check`        | Optional: why its options do not fit, such as an environment or channel the release never ships to |
 
 `check` receives the environments of `deployApps.promote`, in order, and returns a sentence or
 `null`. A sentence stops every command with it, as any config problem does, so a misspelled

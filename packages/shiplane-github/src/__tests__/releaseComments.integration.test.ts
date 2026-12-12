@@ -1,3 +1,4 @@
+import type { AfterShipContext } from "shiplane/plugin";
 import type { HostEvent } from "shiplane/testing";
 import { backendService, tagName } from "shiplane/plugin";
 import { planShips, serverHostingFake, shipTo, testContext, testUnit } from "shiplane/testing";
@@ -407,5 +408,33 @@ describe("doctor checking release comments can reach GitHub and git", () => {
     });
 
     expect(feature.requirements?.()).toEqual([]);
+  });
+});
+
+describe("release comments and a test release", () => {
+  it("given a beta published from a commit, when it is out, then no PR or issue hears of it", async () => {
+    const unread = () => {
+      throw new Error("a test release reads nothing");
+    };
+    const feature = releaseComments({
+      codeHost: { name: "github", create: unread },
+      sourceControl: { name: "git", create: unread },
+    });
+    const context: AfterShipContext = {
+      open: unread,
+      tagFormat: "{name}@{version}",
+      subjectsReaching: unread,
+    };
+
+    const followUps = await feature.afterShip(context, [
+      {
+        unit: testUnit("lib", { version: "1.3.0-beta.0", module: "published-package" }),
+        tag: tagName("lib", "1.3.0-beta.0"),
+        environment: "beta",
+        commit: "c30",
+      },
+    ]);
+
+    expect(followUps).toEqual([]);
   });
 });

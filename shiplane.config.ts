@@ -4,6 +4,7 @@ import { gitSourceControl } from "@shiplane/git";
 import {
   gitHubActionsCiPipeline,
   gitHubCodeHost,
+  projectBoard,
   releaseCommentPresets,
   releaseComments,
 } from "@shiplane/github";
@@ -36,6 +37,55 @@ export default defineRelease({
   prepare: "pnpm --filter ./{dir} build",
   // Each run a ship starts on GitHub Actions is followed until it ends, never asked.
   watch: true,
-  // Once a version ships, each PR it holds and each issue those relate to get one comment saying so.
-  features: [releaseComments({ codeHost, sourceControl, comment: releaseCommentPresets.standard })],
+  features: [
+    // Once a version ships, each PR it holds and each issue those relate to get one comment saying so.
+    releaseComments({ codeHost, sourceControl, comment: releaseCommentPresets.standard }),
+    // Each issue a version carries moves on https://github.com/users/arnaud-zg/projects/5: to Prerelease
+    // on a test channel, to Released on latest. On GitHub Actions it writes with SHIPLANE_PROJECT_TOKEN.
+    projectBoard({
+      codeHost,
+      sourceControl,
+      board: "arnaud-zg/5",
+      statuses: {
+        onTrack: {
+          label: "🟢 On track",
+          color: "green",
+          means: "In an iteration, with a deadline",
+        },
+        unscheduled: {
+          label: "📥 Unscheduled",
+          color: "gray",
+          means: "No iteration yet, so no deadline",
+        },
+        blocked: {
+          label: "🚧 Blocked",
+          color: "red",
+          means: "Waiting on another issue or PR first",
+        },
+        question: {
+          label: "❓ Question",
+          color: "yellow",
+          means: "Needs an answer before work starts",
+        },
+        prerelease: {
+          label: "🧪 Prerelease",
+          color: "blue",
+          means: "On nightly, alpha, beta or rc: try it before latest",
+        },
+        released: {
+          label: "✅ Released",
+          color: "purple",
+          means: "On latest: the issue closes",
+        },
+        abort: { label: "🗑️ Abort ?", color: "gray", means: "May be dropped" },
+      },
+      onShip: {
+        nightly: { to: "prerelease" },
+        alpha: { to: "prerelease" },
+        beta: { to: "prerelease" },
+        rc: { to: "prerelease" },
+        latest: { to: "released", close: true },
+      },
+    }),
+  ],
 });

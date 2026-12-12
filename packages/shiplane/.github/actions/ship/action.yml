@@ -49,6 +49,9 @@ inputs:
   EXPO_TOKEN:
     description: "EAS: easMobileDistribution builds and updates with it"
     default: ""
+  SHIPLANE_PROJECT_TOKEN:
+    description: "GitHub project: projectBoard moves issues with it, a classic token with the project scope; the runner's token cannot"
+    default: ""
 
 runs:
   using: composite
@@ -226,6 +229,7 @@ runs:
         CLOUDFLARE_API_TOKEN: ${{ inputs.CLOUDFLARE_API_TOKEN }}
         CLOUDFLARE_ACCOUNT_ID: ${{ inputs.CLOUDFLARE_ACCOUNT_ID }}
         EXPO_TOKEN: ${{ inputs.EXPO_TOKEN }}
+        SHIPLANE_PROJECT_TOKEN: ${{ inputs.SHIPLANE_PROJECT_TOKEN }}
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |
@@ -244,6 +248,7 @@ runs:
         CLOUDFLARE_API_TOKEN: ${{ inputs.CLOUDFLARE_API_TOKEN }}
         CLOUDFLARE_ACCOUNT_ID: ${{ inputs.CLOUDFLARE_ACCOUNT_ID }}
         EXPO_TOKEN: ${{ inputs.EXPO_TOKEN }}
+        SHIPLANE_PROJECT_TOKEN: ${{ inputs.SHIPLANE_PROJECT_TOKEN }}
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |

@@ -17,13 +17,14 @@
 
 GitHub for
 [shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md), through
-the `gh` CLI. Two adapters and a feature, one sign-in:
+the `gh` CLI. Two adapters and two features, one sign-in:
 
 | Factory                     | Fills            | Does                                                         |
 | --------------------------- | ---------------- | ------------------------------------------------------------ |
 | `gitHubCodeHost()`          | Code host port   | The release PR, release notes, deploy records, comments      |
 | `gitHubActionsCiPipeline()` | CI pipeline port | Dispatches the ship workflow, reads runs and Actions minutes |
 | `releaseComments()`         | A feature        | Tells each shipped PR, and each issue it relates to          |
+| `projectBoard()`            | A feature        | Moves each shipped issue on a GitHub project                 |
 
 ```mermaid
 flowchart LR
@@ -32,9 +33,11 @@ flowchart LR
     FLOW --> CH["gitHubCodeHost()"]
     FLOW --> CI["gitHubActionsCiPipeline()"]
     FEAT --> RC["releaseComments()"]
+    FEAT --> PB["projectBoard()"]
     CH --> GH["gh CLI"]
     CI --> GH
     RC --> GH
+    PB --> GH
 ```
 
 ## ⚡ Install
@@ -107,13 +110,137 @@ through GitHub Actions dispatching `deploy.yml`:
 On the runner, the workflow runs `shiplane ship` with the same unit files. Each comment carries a
 marker, so a version tells a PR once per environment, however many times it ships.
 
+## 🗂️ Move issues on a project board
+
+**A ship moves the issues it carries on a GitHub project, and the board's statuses live in
+`shiplane.yml`.** Each status gets a name of your own; `onShip` names the move after each
+environment.
+
+```mermaid
+flowchart LR
+    MERGE["PR merged"] --> PREVIEW["ship to preview"]
+    PREVIEW -->|"onShip.preview"| REVIEW["🔧 Review"]
+    REVIEW -->|"a person"| APPROVED["🛫 Approved"]
+    APPROVED --> PROD["promote to production"]
+    PROD -->|"onShip.production"| DONE["🏁 Done, closed"]
+```
+
+From [`examples/project-board/shiplane.yml`](./examples/project-board/shiplane.yml):
+
+```yaml
+flow:
+  sourceControl: git
+  codeHost: github
+  ciPipeline: github-actions
+  versioning: changesets
+deployApps:
+  promote:
+    - { from: preview, to: production }
+modules:
+  - use: backend-service
+    with:
+      serverHosting: shell
+features:
+  - use: project-board
+    with:
+      board: acme/1
+      onMismatch: block
+
+      # Each status: a name of your own, then its label, color and meaning on the board
+      statuses:
+        backlog:
+          label: 📥 Backlog
+          color: gray
+          means: Not planned yet
+        building:
+          label: 🔵 Building
+          color: blue
+          means: In an iteration, being built
+        review:
+          label: 🔧 Review
+          color: pink
+          means: On preview, check it works
+        approved:
+          label: 🛫 Approved
+          color: green
+          means: Review passed on preview, waiting for the promote
+        done:
+          label: 🏁 Done
+          color: purple
+          means: Live, the issue closes
+
+      # After a ship to an environment deployApps names, which issues move where
+      onShip:
+        preview:
+          to: review # every open issue the version carries
+        production:
+          from: approved # only what the review approved
+          to: done
+          close: true # once every pull request naming it is live
+```
+
+`shiplane status` loads it; an environment `deployApps` does not name stops every command:
+
+```text
+  Release status  ·  preview
+
+  Unit      Version     Target            Where it stands
+  api       1.0.0       shell             ↑ 1.0.0 first release
+  Untagged  api@1.0.0
+
+→ Next: tag what was versioned and ship it: shiplane
+```
+
+| Key                    | Default  | Means                                                                    |
+| ---------------------- | -------- | ------------------------------------------------------------------------ |
+| `board`                | required | The project, as `owner/number`                                           |
+| `onMismatch`           | `block`  | When the board's statuses differ: `block` stops the ship, `warn` says so |
+| `statuses.<name>`      | required | `label`, `color` (one of GitHub's eight) and `means`, in board order     |
+| `statuses.<name>.was`  | none     | Its label before a rename, so the option and its issues are kept         |
+| `onShip.<environment>` | none     | `to` a status; `from` some only; `close` once every PR naming it is live |
+
+For packages, `onShip` names the channels `publishPackages` lists. A test release, `nightly` to
+`rc`, moves the issues its changes carry since the last release; `latest` is the release. An
+apps-only repository names its environments and needs no prerelease status:
+
+```yaml
+publishPackages:
+  channels: [nightly, beta, latest]
+features:
+  - use: project-board
+    with:
+      board: acme/1
+      statuses:
+        building: { label: 🔵 Building, color: blue, means: Being built }
+        prerelease: { label: 🧪 Prerelease, color: yellow, means: "On a test channel: try it" }
+        released: { label: ✅ Released, color: green, means: Live, the issue closes }
+      onShip:
+        nightly: { to: prerelease }
+        beta: { to: prerelease }
+        latest: { to: released, close: true }
+```
+
+Source: `projectBoardOptions` in `src/project-board.options.ts`, `projectBoard` in
+`src/project-board.feature.ts`.
+
+Before a ship or a test release, `shiplane-project-board check` compares the board with `statuses`
+and prints what differs, such as a status to create; its fix, `shiplane-project-board sync`, writes
+them after a yes, keeping every option's id.
+
+On a CI runner, a runner's token cannot write a project, so the feature does nothing unless the
+`SHIPLANE_PROJECT_TOKEN` secret holds a classic token with the `project` scope, and `public_repo` to
+close issues. Pass it to the ship action as
+`SHIPLANE_PROJECT_TOKEN: ${{ secrets.SHIPLANE_PROJECT_TOKEN }}`: only the board's `gh` calls use it.
+
 ## 🔑 Tools and sign-ins
 
-| Tool | Checked with     | Fixed with      | In CI      |
-| ---- | ---------------- | --------------- | ---------- |
-| `gh` | `gh auth status` | `gh auth login` | `GH_TOKEN` |
+| Tool                          | Checked with                               | Fixed with                         | In CI                    |
+| ----------------------------- | ------------------------------------------ | ---------------------------------- | ------------------------ |
+| `gh`                          | `gh auth status`                           | `gh auth login`                    | `GH_TOKEN`               |
+| `gh` with the `project` scope | `gh project view <number> --owner <owner>` | `gh auth refresh --scopes project` | `SHIPLANE_PROJECT_TOKEN` |
 
-Source: `requirements` in both adapters. `pnpm shiplane doctor` runs the check and offers the fix.
+Source: `requirements` in both adapters and in `gitHubProject()`. `pnpm shiplane doctor` runs the
+check and offers the fix.
 
 ## 📚 Docs
 

@@ -11,6 +11,7 @@ import { planBranch, printPlan, publishBranch } from "./branchPublish";
 import { appsOnBranch, deployOnBranch } from "./deployOnBranch";
 import { publishRoute } from "./publishRoute";
 import { releaseToEntry } from "./releaseToEntry";
+import { featuresRequire, signIn } from "./requirements";
 import { fail, paint, reasonOf } from "./say";
 import { sayRerun } from "./shipSteps";
 import { pullDefault, runSteps } from "./steps";
@@ -188,6 +189,13 @@ const publishPackages = async (
     return "stopped";
   }
   if (route === "refused") return false;
+  // What the features need, such as a board holding every status they move to: asked here, before
+  // anything publishes, so a person can fix it rather than a runner stopping on it.
+  const ready = await signIn(context, {
+    requirements: featuresRequire(context.release),
+    again: `shiplane test-release ${plan.channel}`,
+  });
+  if (!ready) return false;
   if (route === "ci") return dispatchTest(context, { here, plan: picked });
   let failure: unknown;
   const published = await publishBranch(context, { here, pr, plan: picked }, (error) => {

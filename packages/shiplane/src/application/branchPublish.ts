@@ -4,6 +4,7 @@ import type { BranchPublished } from "../domain/branchRelease";
 import type { OpenPr } from "../domain/releasePr";
 import type { Channel } from "../domain/testChannel";
 import type { ReleaseUnit } from "../domain/unit";
+import type { Shipped } from "../modules/module";
 import type { Job } from "../ports/delivery.port";
 import type { Files } from "../ports/files.port";
 import type { PublishedContents } from "../ports/package-registry.port";
@@ -20,9 +21,11 @@ import {
   tagWords,
 } from "../domain/branchRelease";
 import { moves } from "../domain/changes";
+import { tagName } from "../domain/tags";
 import { isNumbered, nextNumber, sharedNumbers, testTag, testVersion } from "../domain/testChannel";
 import { plural, size } from "../domain/words";
 import { buildingIfNeeded } from "./buildIfNeeded";
+import { runFollowUps } from "./followUps";
 import { readManifest } from "./manifest";
 import { MANIFEST } from "./readScope";
 import { signIn, signInsOf } from "./requirements";
@@ -35,6 +38,7 @@ import {
   isRegistry,
   readsRecordsBack,
   runHere,
+  shippedOf,
   shipPlanOf,
   unitTarget,
 } from "./targets";
@@ -151,6 +155,8 @@ const versionStep = ({ files }: ReleaseContext, publish: readonly Candidate[]): 
  */
 interface Publishing {
   published: BranchPublished;
+  /** What the features read once it is out: on the channel, from this commit. */
+  shipped: Shipped;
   /** What the registry shows the published version holds; null when it cannot say. */
   contents: () => Promise<PublishedContents | null>;
   prepare: Step[];
@@ -209,6 +215,15 @@ const publishingOf = (
   return [
     {
       published: { name, version: candidate.version, tag, onNpmjs },
+      shipped: {
+        ...shippedOf(
+          context,
+          { unit, module: target.module, input },
+          tagName(unit.name, candidate.version, context.release.tagFormat),
+          channel,
+        ),
+        commit: here.head,
+      },
       contents: async () =>
         (await target.module.contents?.(decideContext(context), input).catch(() => null)) ?? null,
       prepare: [
@@ -510,5 +525,10 @@ export const publishBranch = async (
     others: run.plan.others,
     channel: run.plan.channel,
   });
+  // The features follow it up, such as moving each issue it carries on a project board.
+  await runFollowUps(
+    context,
+    publishing.map(({ shipped }) => shipped),
+  );
   return true;
 };

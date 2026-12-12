@@ -20,12 +20,21 @@ modules:
   - use: published-package
     with:
       packageRegistry: npm
+publishPackages:
+  channels: [nightly, alpha, beta, rc, latest]
 features:
   - use: release-comments
     with:
       codeHost: github
       sourceControl: git
       comment: standard
+  - use: project-board
+    with:
+      board: arnaud-zg/5
+      statuses:
+        released: { label: ✅ Released, color: purple, means: "On latest: the issue closes" }
+      onShip:
+        latest: { to: released, close: true }
 `;
 
 const read = (file: string) => fs.readFileSync(path.join(REPOSITORY_ROOT, file), "utf8");

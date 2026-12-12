@@ -45,6 +45,7 @@ describe("every first-party plugin's catalog", () => {
         "adapter github → codeHost",
         "adapter github-actions → ciPipeline",
         "feature release-comments",
+        "feature project-board",
       ],
       "github-pages": ["adapter github-pages → staticHosting"],
       npm: ["adapter npm → packageRegistry"],
@@ -89,5 +90,30 @@ describe("every first-party plugin's catalog", () => {
     const entry = github.find(({ name }) => name === "release-comments");
 
     expect(() => entry?.make({}, {})).toThrow("needs a codeHost and a sourceControl");
+  });
+
+  it("given a project board with its statuses and moves, when the entry is made, then it acts through the flow's code host and source control", () => {
+    const flow = releaseFlow({
+      sourceControl: sourceControlFake(),
+      codeHost: codeHostFake(),
+      ciPipeline: ciPipelineFake(),
+      versioning: versioningFake(),
+    });
+    const entry = github.find(({ name }) => name === "project-board");
+
+    const feature = entry?.make(
+      {
+        board: "acme/1",
+        statuses: { review: { label: "Review", color: "pink", means: "On preview, check it" } },
+        onShip: { preview: { to: "review" } },
+      },
+      { codeHost: flow.codeHost, sourceControl: flow.sourceControl },
+    );
+
+    expect(feature).toMatchObject({
+      type: "feature",
+      name: "project-board",
+      adapters: [flow.codeHost, flow.sourceControl, { name: "github-project" }],
+    });
   });
 });

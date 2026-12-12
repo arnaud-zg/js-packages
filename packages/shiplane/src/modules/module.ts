@@ -41,6 +41,11 @@ export interface Shipped {
   name?: string;
   /** Where people get this version, when its module says, such as its npm page. */
   page?: ReleasePage;
+  /**
+   * A test release's commit: no tag names a test version, so a feature reads its changes up to this
+   * commit. Unset for a release, whose `tag` is in git.
+   */
+  commit?: string;
 }
 
 /** One thing done once apps ship, as data: a ship runs it, a plan only lists it. */
@@ -144,10 +149,13 @@ export interface Feature {
   readonly options?: object;
   readonly requirements?: () => Requirement[];
   /**
-   * Why its options do not fit this repository, such as an environment `deployApps` does not name,
-   * or null when they do. Read once the config loads.
+   * Why its options do not fit this repository, such as an environment or channel the release never
+   * ships to, or null when they do. Read once the config loads.
    */
-  readonly check?: (release: { environments: readonly Environment[] }) => string | null;
+  readonly check?: (release: {
+    /** The environments `deployApps` names, then the channels `publishPackages` names. */
+    environments: readonly Environment[];
+  }) => string | null;
   /** What to do once apps ship: it only reads, a ship runs each one, a plan lists them. */
   readonly afterShip: (
     context: AfterShipContext,

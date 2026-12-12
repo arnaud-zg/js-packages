@@ -1,11 +1,13 @@
 {
   "name": "@shiplane/github",
   "version": "0.5.2",
-  "description": "GitHub plugin for shiplane: release PRs, GitHub Releases, deployment records and the ship workflow on Actions.",
+  "description": "GitHub plugin for shiplane: release PRs, GitHub Releases, deployment records, the ship workflow on Actions, and a project board that follows each ship.",
   "keywords": [
     "shiplane",
     "github",
-    "github-actions"
+    "github-actions",
+    "github-projects",
+    "project-board"
   ],
   "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/shiplane-github#readme",
   "bugs": {
@@ -22,11 +24,15 @@
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
+    "./project-board.cli": "./dist/project-board.cli.js",
     "./package.json": "./package.json"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "shiplane-project-board": "./dist/project-board.cli.js"
+  },
   "files": [
     "dist"
   ],
