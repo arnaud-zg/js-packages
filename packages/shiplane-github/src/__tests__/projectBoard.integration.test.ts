@@ -1,6 +1,7 @@
+import type { AfterShipContext, Feature, Shipped } from "shiplane/plugin";
 import { backendService, tagName } from "shiplane/plugin";
 import { serverHostingFake, shipTo, testContext, testUnit } from "shiplane/testing";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ProjectBoardOptions } from "../project-board.options";
 import { projectBoard } from "../project-board.feature";
@@ -222,5 +223,99 @@ describe("moving each shipped issue on a GitHub project", () => {
 
     expect(feature?.requirements?.()).toEqual([]);
     expect(board.writes).toEqual([]);
+  });
+});
+
+/** A beta of app, published from commit c30: no tag names a test release. */
+const BETA: Shipped = {
+  unit: { ...APP, version: "0.3.0-beta.0" },
+  tag: tagName("app", "0.3.0-beta.0"),
+  environment: "beta",
+  commit: "c30",
+};
+
+/** What a feature is told once a test release is out, keeping which changes it read. */
+const testReleaseContext = (open: AfterShipContext["open"]) => {
+  const read: [string, string][] = [];
+  const context: AfterShipContext = {
+    open,
+    tagFormat: "{name}@{version}",
+    subjectsReaching: (_unit, from, to) => {
+      read.push([from, to]);
+      return Promise.resolve(["feat(app): try it on beta (#11)"]);
+    },
+  };
+  return { context, read };
+};
+
+const runAll = async (feature: Feature | undefined, context: AfterShipContext) => {
+  const followUps = (await feature?.afterShip(context, [BETA])) ?? [];
+  for (const { run } of followUps) await run();
+  return followUps;
+};
+
+describe("a test release on the board, for packages", () => {
+  it("given onShip names beta, when a beta is out, then the issues its changes carry since the last release move", async () => {
+    const world = setUp({ config: { onShip: { beta: { to: "review" } } } });
+    const { context, read } = testReleaseContext(world.context.open);
+
+    await runAll(world.feature, context);
+
+    expect(read).toEqual([[tagName("app", "0.2.0"), "c30"]]);
+    expect(world.board.writes).toEqual([`move ${REPO}#101 to o-review`]);
+  });
+
+  it("given onShip names only app environments, when a beta is out, then the board is left alone", async () => {
+    const world = setUp();
+    const { context } = testReleaseContext(world.context.open);
+
+    expect(await runAll(world.feature, context)).toEqual([]);
+    expect(world.board.writes).toEqual([]);
+  });
+});
+
+describe("a project board written in a TypeScript config", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const written = (board: ReturnType<typeof projectBoardFake>) =>
+    projectBoard({
+      codeHost: { name: "github", create: () => ({}) as never },
+      sourceControl: { name: "git", create: () => ({}) as never },
+      project: board.adapter,
+      board: "acme/1",
+      statuses: CONFIG.statuses,
+      onShip: { preview: { to: "review" } },
+    });
+
+  it("given onMismatch and close left out, when it is made, then it blocks on a board out of step, as YAML does", () => {
+    vi.stubEnv("GITHUB_ACTIONS", "");
+    const feature = written(projectBoardFake({ options: [], issues: {}, naming: {} }));
+
+    expect(feature.requirements?.().map(({ label }) => label)).toContain(
+      "acme/1 statuses match the config",
+    );
+  });
+
+  it("given a GitHub Actions runner without SHIPLANE_PROJECT_TOKEN, when it is made, then it needs nothing and moves nothing", async () => {
+    vi.stubEnv("GITHUB_ACTIONS", "true");
+    vi.stubEnv("SHIPLANE_PROJECT_TOKEN", "");
+    const feature = written(projectBoardFake({ options: [], issues: {}, naming: {} }));
+
+    expect(feature.requirements?.()).toEqual([]);
+    expect(
+      await feature.afterShip(testReleaseContext(() => ({}) as never).context, [BETA]),
+    ).toEqual([]);
+  });
+
+  it("given a GitHub Actions runner with SHIPLANE_PROJECT_TOKEN, when it is made, then it checks the board there too", () => {
+    vi.stubEnv("GITHUB_ACTIONS", "true");
+    vi.stubEnv("SHIPLANE_PROJECT_TOKEN", "ghp_project");
+    const feature = written(projectBoardFake({ options: [], issues: {}, naming: {} }));
+
+    expect(feature.requirements?.().map(({ label }) => label)).toContain(
+      "acme/1 statuses match the config",
+    );
   });
 });

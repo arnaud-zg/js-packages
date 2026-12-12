@@ -158,7 +158,10 @@ export const releaseComments = ({
     ...(sourceControl.requirements?.() ?? []),
   ],
   afterShip: async (context, shipped) => {
-    const picked = shipped.filter(({ unit }) => !apps || apps.includes(unit.name));
+    // A test release is no release: its issues hear once it ships for real.
+    const picked = shipped.filter(
+      ({ unit, commit }) => commit === undefined && (!apps || apps.includes(unit.name)),
+    );
     if (picked.length === 0) return [];
     const host = context.open(codeHost);
     const tags = await context.open(sourceControl).tags();

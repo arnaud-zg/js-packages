@@ -4,8 +4,6 @@ import { gitSourceControl } from "@shiplane/git";
 import {
   gitHubActionsCiPipeline,
   gitHubCodeHost,
-  gitHubProject,
-  PROJECT_TOKEN_VARIABLE,
   projectBoard,
   releaseCommentPresets,
   releaseComments,
@@ -15,10 +13,6 @@ import { defineRelease, publishedPackage, releaseFlow } from "shiplane";
 
 const sourceControl = gitSourceControl();
 const codeHost = gitHubCodeHost();
-// This repository's issues, on its GitHub project: https://github.com/users/arnaud-zg/projects/5
-const BOARD = "arnaud-zg/5";
-// On GitHub Actions, the SHIPLANE_PROJECT_TOKEN secret: a classic token with the project and public_repo scopes.
-const projectToken = process.env[PROJECT_TOKEN_VARIABLE];
 
 export default defineRelease({
   flow: releaseFlow({
@@ -46,15 +40,12 @@ export default defineRelease({
   features: [
     // Once a version ships, each PR it holds and each issue those relate to get one comment saying so.
     releaseComments({ codeHost, sourceControl, comment: releaseCommentPresets.standard }),
-    // Each issue a version carries moves on the board: to Prerelease on a test channel, to Released on latest.
+    // Each issue a version carries moves on https://github.com/users/arnaud-zg/projects/5: to Prerelease
+    // on a test channel, to Released on latest. On GitHub Actions it writes with SHIPLANE_PROJECT_TOKEN.
     projectBoard({
       codeHost,
       sourceControl,
-      project: gitHubProject({ board: BOARD, token: projectToken }),
-      // A runner's GITHUB_TOKEN cannot write a user's project: there, only the project token can.
-      onRunner: process.env.GITHUB_ACTIONS === "true" && !projectToken,
-      board: BOARD,
-      onMismatch: "block",
+      board: "arnaud-zg/5",
       statuses: {
         onTrack: {
           label: "🟢 On track",
@@ -89,10 +80,10 @@ export default defineRelease({
         abort: { label: "🗑️ Abort ?", color: "gray", means: "May be dropped" },
       },
       onShip: {
-        nightly: { to: "prerelease", close: false },
-        alpha: { to: "prerelease", close: false },
-        beta: { to: "prerelease", close: false },
-        rc: { to: "prerelease", close: false },
+        nightly: { to: "prerelease" },
+        alpha: { to: "prerelease" },
+        beta: { to: "prerelease" },
+        rc: { to: "prerelease" },
         latest: { to: "released", close: true },
       },
     }),

@@ -41,6 +41,11 @@ export interface Shipped {
   name?: string;
   /** Where people get this version, when its module says, such as its npm page. */
   page?: ReleasePage;
+  /**
+   * A test release's commit: no tag names a test version, so a feature reads its changes up to this
+   * commit. Unset for a release, whose `tag` is in git.
+   */
+  commit?: string;
 }
 
 /** One thing done once apps ship, as data: a ship runs it, a plan only lists it. */

@@ -11,23 +11,28 @@ import type {
 } from "shiplane/plugin";
 import { issueName, previousTag } from "shiplane/plugin";
 
-import type { BoardMove, ProjectBoardOptions } from "./project-board.options";
+import type { BoardMove, ProjectBoardInput } from "./project-board.options";
 import type { ProjectBoardPort, StatusOption } from "./project-board.port";
+import { gitHubProject, PROJECT_TOKEN_VARIABLE } from "./github-project.adapter";
 import { pullRequestNumbers, relatedIssues } from "./issues";
+import { projectBoardOptions } from "./project-board.options";
 import { statusPlan } from "./project-board.statuses";
 
 /** The variable the board command reads its options from, so the command line stays short. */
 export const BOARD_OPTIONS_VARIABLE = "SHIPLANE_PROJECT_BOARD";
 export const BOARD_COMMAND = "shiplane-project-board";
 
-export interface ProjectBoardFeatureOptions extends ProjectBoardOptions {
+export interface ProjectBoardFeatureOptions extends ProjectBoardInput {
   /** Where the pull requests live, and their release comments. */
   codeHost: ServiceAdapter<CodeHostPort>;
   /** Where the tags are, to find the version a ship follows. */
   sourceControl: ServiceAdapter<SourceControlPort>;
-  /** The project itself. */
-  project: ServiceAdapter<ProjectBoardPort>;
-  /** Whether nothing here can write the project, such as a CI runner without a project token: it then does nothing. */
+  /** The project itself: `board` on GitHub when unset. */
+  project?: ServiceAdapter<ProjectBoardPort>;
+  /**
+   * Whether nothing here can write the project, so the feature does nothing. Unset, it is a GitHub
+   * Actions runner without `SHIPLANE_PROJECT_TOKEN`: a runner's own token cannot write a project.
+   */
   onRunner?: boolean;
 }
 
@@ -49,7 +54,7 @@ const shippedIssues = async (
   picked: readonly Shipped[],
 ) => {
   const numbers = new Set<number>();
-  for (const { unit, tag } of picked) {
+  for (const { unit, tag, commit } of picked) {
     const from = previousTag({
       tags,
       unit: unit.name,
@@ -57,7 +62,8 @@ const shippedIssues = async (
       format: context.tagFormat,
     });
     if (!from) continue;
-    const subjects = await context.subjectsReaching(unit, from, tag);
+    // A test release has no tag: its changes reach up to the commit it was published from.
+    const subjects = await context.subjectsReaching(unit, from, commit ?? tag);
     for (const number of pullRequestNumbers(subjects)) numbers.add(number);
   }
   if (numbers.size === 0) return { numbers, issues: [] };
@@ -93,11 +99,12 @@ const statusOf = (options: readonly StatusOption[], label: string) =>
 export const projectBoard = ({
   codeHost,
   sourceControl,
-  project,
-  onRunner = false,
+  project: given,
+  onRunner = process.env.GITHUB_ACTIONS === "true" && !process.env[PROJECT_TOKEN_VARIABLE],
   ...options
 }: ProjectBoardFeatureOptions): Feature => {
-  const { board, onMismatch, statuses, onShip } = options;
+  const { board, onMismatch, statuses, onShip } = projectBoardOptions.parse(options);
+  const project = given ?? gitHubProject({ board, token: process.env[PROJECT_TOKEN_VARIABLE] });
   const wanted = Object.values(statuses);
   const labelOf = (key: string) => statuses[key]?.label ?? key;
   const boardCommand = (verb: "check" | "sync") => ({

@@ -9,7 +9,7 @@ export { releaseComments } from "./release-comments.feature";
 export { catalog } from "./catalog";
 export type { ProjectBoardFeatureOptions } from "./project-board.feature";
 export { projectBoard } from "./project-board.feature";
-export type { ProjectBoardOptions } from "./project-board.options";
+export type { ProjectBoardInput, ProjectBoardOptions } from "./project-board.options";
 export { projectBoardOptions } from "./project-board.options";
 export type { ProjectBoardPort, StatusColor, StatusOption } from "./project-board.port";
 export { gitHubProject, PROJECT_TOKEN_VARIABLE } from "./github-project.adapter";

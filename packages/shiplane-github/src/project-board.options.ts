@@ -65,5 +65,7 @@ export const projectBoardOptions = z
   });
 
 export type ProjectBoardOptions = z.output<typeof projectBoardOptions>;
+/** The options as a config writes them: `onMismatch` and each `close` may be left out. */
+export type ProjectBoardInput = z.input<typeof projectBoardOptions>;
 export type BoardStatus = z.output<typeof statusSchema>;
 export type BoardMove = z.output<typeof moveSchema>;

@@ -199,11 +199,33 @@ features:
 | `statuses.<name>.was`  | none     | Its label before a rename, so the option and its issues are kept         |
 | `onShip.<environment>` | none     | `to` a status; `from` some only; `close` once every PR naming it is live |
 
+For packages, `onShip` names the channels `publishPackages` lists. A test release, `nightly` to
+`rc`, moves the issues its changes carry since the last release; `latest` is the release. An
+apps-only repository names its environments and needs no prerelease status:
+
+```yaml
+publishPackages:
+  channels: [nightly, beta, latest]
+features:
+  - use: project-board
+    with:
+      board: acme/1
+      statuses:
+        building: { label: 🔵 Building, color: blue, means: Being built }
+        prerelease: { label: 🧪 Prerelease, color: yellow, means: "On a test channel: try it" }
+        released: { label: ✅ Released, color: green, means: Live, the issue closes }
+      onShip:
+        nightly: { to: prerelease }
+        beta: { to: prerelease }
+        latest: { to: released, close: true }
+```
+
 Source: `projectBoardOptions` in `src/project-board.options.ts`, `projectBoard` in
 `src/project-board.feature.ts`.
 
-Before a ship, `shiplane-project-board check` compares the board with `statuses`; its fix,
-`shiplane-project-board sync`, writes them after a yes, keeping every option's id.
+Before a ship or a test release, `shiplane-project-board check` compares the board with `statuses`
+and prints what differs, such as a status to create; its fix, `shiplane-project-board sync`, writes
+them after a yes, keeping every option's id.
 
 On a CI runner, a runner's token cannot write a project, so the feature does nothing unless the
 `SHIPLANE_PROJECT_TOKEN` secret holds a classic token with the `project` scope, and `public_repo` to
