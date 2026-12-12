@@ -87,20 +87,20 @@ const board = (context: ReleaseContext, rows: readonly Row[], since: Date, view:
     { key: "d", label: view.steps ? "hide steps" : "steps" },
     ...(context.services.ciPipeline.openRun ? [{ key: "o", label: "open" }] : []),
     ...(context.services.ciPipeline.cancelRun ? [{ key: "c", label: "cancel" }] : []),
-    { key: "q", label: "leave them running" },
+    { key: "q", label: rows.length > 1 ? "leave them running" : "leave it running" },
   ];
-  return [
-    `  ${paint("bold", `Following ${plural(rows.length, "run")} on ${ciLabel(context.services.ciPipeline)}`)}`,
-    `  ${keyHints(hints)}`,
-    "",
-    ...rows.flatMap((row, index) => {
-      const line = rowLine(row, width, now, since);
-      if (index !== view.picked || rows.length < 2) {
-        return [line, ...(index === view.picked && view.steps ? stepLines(row) : [])];
-      }
-      return [`${paint("cyan", "›")}${line.slice(1)}`, ...(view.steps ? stepLines(row) : [])];
-    }),
-  ];
+  const runs = rows.flatMap((row, index) => {
+    const line = rowLine(row, width, now, since);
+    if (index !== view.picked || rows.length < 2) {
+      return [line, ...(index === view.picked && view.steps ? stepLines(row) : [])];
+    }
+    return [`${paint("cyan", "›")}${line.slice(1)}`, ...(view.steps ? stepLines(row) : [])];
+  });
+  const keys = `  ${keyHints(hints)}`;
+  // One run says itself in its row, its keys under it; several get a title, then their keys.
+  if (rows.length === 1) return [...runs, keys];
+  const title = `  ${paint("bold", `Following ${plural(rows.length, "run")} on ${ciLabel(context.services.ciPipeline)}`)}`;
+  return [title, keys, "", ...runs];
 };
 
 /** How a run ended, said once in the feed, with its time and its page; a failed one with its log. */

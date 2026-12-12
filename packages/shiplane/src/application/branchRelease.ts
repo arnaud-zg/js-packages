@@ -6,7 +6,7 @@ import type { BranchPlan, Here } from "./branchPublish";
 import type { ReleaseContext } from "./context";
 import { branchChoice, tagWords } from "../domain/branchRelease";
 import { channelFor, channelProblem, isNumbered } from "../domain/testChannel";
-import { plural } from "../domain/words";
+import { plural, runLabel } from "../domain/words";
 import { planBranch, printPlan, publishBranch } from "./branchPublish";
 import { appsOnBranch, deployOnBranch } from "./deployOnBranch";
 import { publishRoute } from "./publishRoute";
@@ -146,7 +146,12 @@ const dispatchTest = async (
     },
   ]);
   if (!done) return false;
-  const names = [plan.publish.map(({ unit, version }) => `${unit.name}@${version}`).join(", ")];
+  const names = [
+    runLabel(
+      plan.publish.map(({ unit, version }) => `${unit.name}@${version}`),
+      "package",
+    ),
+  ];
   return watchRuns(context, {
     workflow: ciPipeline.shipWorkflow,
     since,

@@ -119,6 +119,22 @@ describe("Feature: following the runs a ship started", () => {
     ]);
   });
 
+  it("given one run, when followed, then its row says it all, with its keys under it and no title", async () => {
+    // given
+    const { watch, ci, prompter } = dispatched(["api"]);
+    ci.seed({ outcomes: { "run-1": "running" } });
+    prompter.press("x", "q");
+
+    // when
+    await watch();
+
+    // then
+    expect(prompter.frames.at(-1)).toEqual([
+      "  ◐ api@0.1.0    0/1  ship › Ship  0m00s",
+      "  d steps   o open   c cancel   q leave it running",
+    ]);
+  });
+
   it("given two runs, when the second is picked and d is pressed, then its steps show under it", async () => {
     // given
     const { watch, ci, prompter } = dispatched(["api", "web"]);
