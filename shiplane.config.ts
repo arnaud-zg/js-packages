@@ -46,22 +46,41 @@ export default defineRelease({
       codeHost,
       sourceControl,
       board: "arnaud-zg/5",
-      // Unscheduled, where a new issue lands, then the statuses a ship moves to. Blocked, Question and
-      // the rest are set by hand on the board.
+      // A ship moves issues to Tech review on a test channel, then to Released on latest.
       statuses: {
+        onTrack: {
+          label: "🟢 On track",
+          color: "green",
+          means: "In an iteration, with a deadline",
+        },
         unscheduled: {
           label: "📥 Unscheduled",
           color: "gray",
           means: "No iteration yet, so no deadline",
         },
-        prerelease: { label: "🧪 Prerelease", color: "blue", means: "On nightly to rc: try it" },
-        released: { label: "✅ Released", color: "purple", means: "On latest: the issue closes" },
+        blocked: {
+          label: "🚧 Blocked",
+          color: "red",
+          means: "Waiting on another issue or PR first",
+        },
+        question: {
+          label: "❓ Question",
+          color: "yellow",
+          means: "Needs an answer before work starts",
+        },
+        techReview: {
+          label: "🔧 Tech review",
+          color: "blue",
+          means: "On nightly to rc: check it works before latest",
+        },
+        released: { label: "✅ Released", color: "green", means: "On latest: the issue closes" },
+        abort: { label: "🗑️ Abort ?", color: "gray", means: "May be dropped" },
       },
       onShip: {
-        nightly: { to: "prerelease" },
-        alpha: { to: "prerelease" },
-        beta: { to: "prerelease" },
-        rc: { to: "prerelease" },
+        nightly: { to: "techReview" },
+        alpha: { to: "techReview" },
+        beta: { to: "techReview" },
+        rc: { to: "techReview" },
         latest: { to: "released", close: true },
       },
     }),
