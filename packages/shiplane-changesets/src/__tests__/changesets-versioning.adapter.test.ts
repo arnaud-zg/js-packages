@@ -5,17 +5,31 @@ import type { Shell } from "shiplane/plugin";
 import { RecordingShell } from "shiplane/testing";
 import { afterEach, describe, expect, it } from "vitest";
 
+import type { ChangesetsOptions } from "../changesets-versioning.adapter";
+import { catalog } from "../catalog";
 import { changesetsVersioning } from "../changesets-versioning.adapter";
 
 let root: string | undefined;
 afterEach(() => root && fs.rmSync(root, { recursive: true, force: true }));
 
-const setUp = () => {
+const setUp = (options: ChangesetsOptions = {}) => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "release-changesets-"));
   fs.mkdirSync(path.join(root, ".changeset"));
   const shell = new RecordingShell().seed("gh auth token", { stdout: "gho_signed_in\n" });
-  return { shell, port: changesetsVersioning().create({ root, shell }) };
+  return { shell, port: changesetsVersioning(options).create({ root, shell }) };
 };
+
+/** The commands run to version the release, as typed in a terminal. */
+const attached = (shell: RecordingShell) =>
+  shell.calls
+    .filter(({ command }) => command !== "gh")
+    .map(({ command, args }) => [command, ...args].join(" "));
+
+const STEPS = [
+  ["pnpm", "docs:pin"],
+  ["pnpm", "data:refresh"],
+  ["pnpm", "exec", "changeset", "version"],
+];
 
 const versionCall = (shell: RecordingShell) =>
   shell.calls.find(({ args }) => args.includes("version"));
@@ -37,6 +51,58 @@ describe("changesets versioning a release", () => {
 
     expect(versionCall(shell)?.env).toBeUndefined();
     expect(shell.calls.some(({ command }) => command === "gh")).toBe(false);
+  });
+});
+
+describe("changesets versioning with several version commands", () => {
+  it("given a list of commands, when versions are applied, then each runs in order with gh's token", async () => {
+    const { shell, port } = setUp({ version: STEPS });
+
+    await port.apply([], []);
+
+    expect(attached(shell)).toEqual([
+      "pnpm docs:pin",
+      "pnpm data:refresh",
+      "pnpm exec changeset version",
+    ]);
+    const steps = shell.calls.filter(({ command }) => command !== "gh");
+    expect(steps.map(({ env }) => env)).toEqual(
+      STEPS.map(() => ({ GITHUB_TOKEN: "gho_signed_in" })),
+    );
+  });
+
+  it("given the second command fails, when versions are applied, then the rest never runs and the error names the step", async () => {
+    const { shell, port } = setUp({ version: STEPS });
+    shell.seed("pnpm data:refresh", { status: 1 });
+
+    await expect(port.apply([], [])).rejects.toThrow(
+      "version step 2 of 3 (pnpm data:refresh) exited with 1",
+    );
+    expect(attached(shell)).toEqual(["pnpm docs:pin", "pnpm data:refresh"]);
+  });
+
+  it("given one command, when it fails, then the error names it as before", async () => {
+    const { shell, port } = setUp({ version: ["pnpm", "-s", "changeset:version"] });
+    shell.seed("pnpm -s changeset:version", { status: 2 });
+
+    await expect(port.apply([], [])).rejects.toThrow(/^pnpm -s changeset:version exited with 2$/);
+  });
+
+  it("given no version option, when versions are applied, then changeset version runs alone", async () => {
+    const { shell, port } = setUp();
+
+    await port.apply([], []);
+
+    expect(attached(shell)).toEqual(["pnpm exec changeset version"]);
+  });
+
+  it("given shiplane.yml, when version is one command, a list of commands or an empty list, then only the first two are accepted", () => {
+    const options = catalog.find(({ name }) => name === "changesets")?.options;
+
+    expect(options?.safeParse({ version: ["pnpm", "-s", "changeset:version"] }).success).toBe(true);
+    expect(options?.safeParse({ version: STEPS }).success).toBe(true);
+    expect(options?.safeParse({ version: [] }).success).toBe(false);
+    expect(options?.safeParse({ version: [[]] }).success).toBe(false);
   });
 });
 

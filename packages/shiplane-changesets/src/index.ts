@@ -1,6 +1,7 @@
 export type {
   ChangesetsOptions,
   ChangesetsVersioningAdapter,
+  VersionCommand,
 } from "./changesets-versioning.adapter";
 export { changesetsVersioning } from "./changesets-versioning.adapter";
 export type { CommitsVersioningAdapter } from "./commits-versioning.adapter";

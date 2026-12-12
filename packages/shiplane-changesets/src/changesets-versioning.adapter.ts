@@ -17,8 +17,12 @@ import { CHANGESET_REQUIREMENT } from "./changeset-tool";
 import { placeNotes } from "./thanks";
 
 export interface ChangesetsOptions {
-  /** What versions the repository: `changeset version` by default. */
-  version?: string[];
+  /**
+   * What versions the repository: `changeset version` by default. One command, or a list of
+   * commands run in order, such as a data refresh before `changeset version`; the first that fails
+   * stops the release.
+   */
+  version?: VersionCommand | readonly VersionCommand[];
   /**
    * A template for each change's line, such as `lines.whatsChanged` or `"- {summary} ({pr})"`, with
    * `{summary}`, `{authors}` and `{pr}`. Needs @changesets/changelog-github: unset, or for a change
@@ -62,6 +66,19 @@ const PackageSchema = z.object({
   dependencies: z.record(z.string(), z.string()).optional(),
   peerDependencies: z.record(z.string(), z.string()).optional(),
 });
+
+/** A command and its arguments, such as `["pnpm", "exec", "changeset", "version"]`. */
+export type VersionCommand = readonly string[];
+
+const DEFAULT_VERSION: VersionCommand = ["pnpm", "exec", "changeset", "version"];
+
+/** The version option as the commands to run, in order: one command is a list of one. */
+const versionSteps = (version: ChangesetsOptions["version"]): readonly VersionCommand[] => {
+  if (version === undefined || version.length === 0) return [DEFAULT_VERSION];
+  const isOneCommand = (value: typeof version): value is VersionCommand =>
+    value.every((part: string | VersionCommand) => typeof part === "string");
+  return isOneCommand(version) ? [version] : version;
+};
 
 const BUMP_AT_LINE_END = /(major|minor|patch)(\s*)$/;
 const SMALLEST_FIRST: readonly string[] = ["patch", "minor", "major"];
@@ -180,22 +197,22 @@ const changesetsFiles = (
       const restore = holdBack(held);
       const uncap = capAt(ceiling);
       try {
-        const [command = "pnpm", ...args] = options.version ?? [
-          "pnpm",
-          "exec",
-          "changeset",
-          "version",
-        ];
+        const steps = versionSteps(options.version);
         // A GitHub changelog asks GitHub who wrote each change: gh's sign-in answers it.
         const token = shell.env("GITHUB_TOKEN")
           ? undefined
           : (await shell.capture("gh", ["auth", "token"])).stdout.trim();
         const shape = shapeNotes();
-        const status = await shell.attach(command, args, {
-          cwd: root,
-          ...(token ? { env: { GITHUB_TOKEN: token } } : {}),
-        });
-        if (status !== 0) throw new Error(`${command} ${args.join(" ")} exited with ${status}`);
+        for (const [index, [command = "pnpm", ...args]] of steps.entries()) {
+          const status = await shell.attach(command, args, {
+            cwd: root,
+            ...(token ? { env: { GITHUB_TOKEN: token } } : {}),
+          });
+          if (status === 0) continue;
+          const which = steps.length > 1 ? `version step ${index + 1} of ${steps.length} (` : "";
+          const close = which ? ")" : "";
+          throw new Error(`${which}${[command, ...args].join(" ")}${close} exited with ${status}`);
+        }
         shape();
       } catch (error) {
         // Versioning consumes what it caps; had it failed, the undo goes back to main with these.
