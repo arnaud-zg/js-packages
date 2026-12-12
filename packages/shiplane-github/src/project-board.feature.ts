@@ -153,8 +153,21 @@ export const projectBoard = ({
       );
     const targetRank = rank(target.id);
     const followUps: FollowUp[] = [];
-    for (const { issue, open, status } of await boardPort.issues(issues)) {
-      if (!open || status === target.id) continue;
+    // GitHub's own status the column gives its issues, set only where it differs.
+    const issueStatus = statuses[move.to]?.issueStatus;
+    for (const { issue, open, status, issueStatus: now } of await boardPort.issues(issues)) {
+      if (!open) continue;
+      const setStatus = issueStatus !== undefined && now !== issueStatus;
+      // Already in the column: only its issue status is put in step.
+      if (status === target.id) {
+        if (setStatus) {
+          followUps.push({
+            label: `${issueName(issue)} ${issueStatus}`,
+            run: () => boardPort.setIssueStatus(issue, issueStatus),
+          });
+        }
+        continue;
+      }
       if (move.from && (status === null || !from.has(status))) continue;
       if (rank(status) > targetRank) continue;
       if (
@@ -164,10 +177,10 @@ export const projectBoard = ({
         continue;
       }
       followUps.push({
-        label: `${issueName(issue)} to ${target.name}${move.issueStatus ? `, ${move.issueStatus}` : ""}${move.close ? ", closed" : ""}`,
+        label: `${issueName(issue)} to ${target.name}${setStatus ? `, ${issueStatus}` : ""}${move.close ? ", closed" : ""}`,
         run: async () => {
           await boardPort.move(issue, target.id);
-          if (move.issueStatus) await boardPort.setIssueStatus(issue, move.issueStatus);
+          if (setStatus) await boardPort.setIssueStatus(issue, issueStatus);
           if (move.close) await boardPort.close(issue);
         },
       });

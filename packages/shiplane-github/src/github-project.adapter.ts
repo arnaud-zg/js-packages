@@ -34,6 +34,7 @@ const FieldSchema = z.object({
 const IssueSchema = z.object({
   id: z.string(),
   state: z.enum(["OPEN", "CLOSED"]),
+  status: z.object({ name: z.string() }).nullable().optional(),
   projectItems: z.object({
     nodes: z.array(
       z.object({
@@ -94,7 +95,7 @@ const AddedSchema = z.object({
 
 const FIELD_QUERY = `query($owner: String!, $number: Int!) { repositoryOwner(login: $owner) { ... on ProjectV2Owner { projectV2(number: $number) { id field(name: "Status") { ... on ProjectV2SingleSelectField { id options { id name color description } } } } } } }`;
 
-const ISSUE_FIELDS = `id state projectItems(first: 50) { nodes { id project { id } fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { optionId } } } }`;
+const ISSUE_FIELDS = `id state status { name } projectItems(first: 50) { nodes { id project { id } fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { optionId } } } }`;
 
 const PR_FIELDS = `number url body merged closingIssuesReferences(first: 20) { nodes { number repository { name owner { login } } } }`;
 
@@ -166,6 +167,7 @@ const githubProject = (
         issue: ref,
         open: issue.state === "OPEN",
         status: item?.fieldValueByName?.optionId ?? null,
+        issueStatus: issue.status?.name ?? null,
       })),
     move: async (issue, status) => {
       const { id: projectId, field: statusField } = await project();

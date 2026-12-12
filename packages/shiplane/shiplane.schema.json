@@ -1167,6 +1167,11 @@
                                 "description": "Its label before a rename, so a sync keeps its option and the issues on it",
                                 "type": "string",
                                 "minLength": 1
+                              },
+                              "issueStatus": {
+                                "description": "GitHub's own status an issue in it gets, by name, such as In review",
+                                "type": "string",
+                                "minLength": 1
                               }
                             },
                             "required": [
@@ -1214,11 +1219,6 @@
                                 "default": false,
                                 "description": "Closes each issue once every pull request naming it is merged and live",
                                 "type": "boolean"
-                              },
-                              "issueStatus": {
-                                "description": "GitHub's own status of each issue moved, by name, such as In review",
-                                "type": "string",
-                                "minLength": 1
                               }
                             },
                             "required": [

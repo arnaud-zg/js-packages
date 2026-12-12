@@ -16,6 +16,11 @@ export const statusSchema = z.strictObject({
     .min(1)
     .optional()
     .describe("Its label before a rename, so a sync keeps its option and the issues on it"),
+  issueStatus: z
+    .string()
+    .min(1)
+    .optional()
+    .describe("GitHub's own status an issue in it gets, by name, such as In review"),
 });
 
 const moveSchema = z.strictObject({
@@ -28,11 +33,6 @@ const moveSchema = z.strictObject({
     .boolean()
     .default(false)
     .describe("Closes each issue once every pull request naming it is merged and live"),
-  issueStatus: z
-    .string()
-    .min(1)
-    .optional()
-    .describe("GitHub's own status of each issue moved, by name, such as In review"),
 });
 
 export const projectBoardOptions = z

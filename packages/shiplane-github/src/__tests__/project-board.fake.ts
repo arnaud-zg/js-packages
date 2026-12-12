@@ -12,7 +12,7 @@ import type {
 interface BoardState {
   options: StatusOption[];
   /** `owner/name#123` → whether it is open, and its Status option id. */
-  issues: Record<string, { open: boolean; status: string | null }>;
+  issues: Record<string, { open: boolean; status: string | null; issueStatus?: string | null }>;
   /** `owner/name#123` → the pull requests naming it. */
   naming: Record<string, MentioningPr[]>;
 }
@@ -33,7 +33,12 @@ export const projectBoardFake = (seed: Partial<BoardState> = {}) => {
       Promise.resolve(
         refs.map((issue): BoardIssue => {
           const found = state.issues[issueName(issue)];
-          return { issue, open: found?.open ?? true, status: found?.status ?? null };
+          return {
+            issue,
+            open: found?.open ?? true,
+            status: found?.status ?? null,
+            issueStatus: found?.issueStatus ?? null,
+          };
         }),
       ),
     move: (issue, status) => {

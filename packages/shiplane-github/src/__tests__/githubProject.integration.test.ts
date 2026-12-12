@@ -22,7 +22,16 @@ const FIELD = {
 };
 
 const ISSUE_OFF_BOARD = {
-  data: { i0: { issue: { id: "I7", state: "OPEN", projectItems: { nodes: [] } } } },
+  data: {
+    i0: {
+      issue: {
+        id: "I7",
+        state: "OPEN",
+        status: { name: "In progress" },
+        projectItems: { nodes: [] },
+      },
+    },
+  },
 };
 
 const Body = z.object({
@@ -114,6 +123,19 @@ describe("a GitHub project through gh", () => {
       field: "F1",
       option: "o2",
     });
+  });
+
+  it("given an issue off the board, when it is read, then it comes back open, with no column and GitHub's own status", async () => {
+    const { shell } = graphqlGh();
+
+    expect(await open(shell).issues([{ repository: "acme/app", number: 7 }])).toEqual([
+      {
+        issue: { repository: "acme/app", number: 7 },
+        open: true,
+        status: null,
+        issueStatus: "In progress",
+      },
+    ]);
   });
 
   it("given an issue, when its status is set by name, then GitHub's status with that name is set on it", async () => {

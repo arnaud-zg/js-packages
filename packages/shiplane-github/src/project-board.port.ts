@@ -36,6 +36,8 @@ export interface BoardIssue {
   open: boolean;
   /** The option id, or null when the issue is not on the board or has no status. */
   status: string | null;
+  /** GitHub's own status of the issue, by name, or null when it has none. */
+  issueStatus: string | null;
 }
 
 /** A pull request that names an issue, merged or not. */
