@@ -16,10 +16,7 @@ import type { ProjectBoardPort, StatusOption } from "./project-board.port";
 import { gitHubProject, PROJECT_TOKEN_VARIABLE } from "./github-project.adapter";
 import { pullRequestNumbers, relatedIssues } from "./issues";
 import { projectBoardOptions } from "./project-board.options";
-
-/** The variable the board command reads its options from, so the command line stays short. */
-export const BOARD_OPTIONS_VARIABLE = "SHIPLANE_PROJECT_BOARD";
-export const BOARD_COMMAND = "shiplane-project-board";
+import { statusPlan } from "./project-board.statuses";
 
 export interface ProjectBoardFeatureOptions extends ProjectBoardInput {
   /** Where the pull requests live, and their release comments. */
@@ -105,15 +102,20 @@ export const projectBoard = ({
   const { board, statuses, onShip } = projectBoardOptions.parse(options);
   const project = given ?? gitHubProject({ board, token: process.env[PROJECT_TOKEN_VARIABLE] });
   const labelOf = (key: string) => statuses[key]?.label ?? key;
-  const boardCommand = (verb: "check" | "sync") => ({
-    command: BOARD_COMMAND,
-    args: [verb],
-    env: { [BOARD_OPTIONS_VARIABLE]: JSON.stringify({ board, statuses }) },
-  });
+  const wanted = Object.values(statuses);
+  // Checked and written by shiplane itself: nothing to install, nothing to pass along.
   const boardRequirement: Requirement = {
     label: `${board} has the statuses the config names`,
-    check: boardCommand("check"),
-    fix: boardCommand("sync"),
+    check: {
+      run: async (where) => statusPlan(await project.create(where).statuses(), wanted).changes,
+    },
+    fix: {
+      label: `Create or update the statuses on ${board}`,
+      run: async (where) => {
+        const port = project.create(where);
+        await port.writeStatuses(statusPlan(await port.statuses(), wanted).options);
+      },
+    },
     // A sync only writes the statuses the config names: a runner makes it with nobody to ask.
     fixAlone: true,
     // The board is a side effect: not ready, it is said and the release still ships.
@@ -137,7 +139,7 @@ export const projectBoard = ({
       return [
         {
           label: `${board} has no ${labelOf(move.to)}: issues not moved`,
-          run: () => Promise.reject(new Error(`to fix it: ${BOARD_COMMAND} sync`)),
+          run: () => Promise.reject(new Error("to fix it: shiplane doctor")),
         },
       ];
     }

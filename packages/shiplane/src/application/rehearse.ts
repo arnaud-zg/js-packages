@@ -3,9 +3,9 @@ import path from "node:path";
 import type { ReleaseUnit } from "../domain/unit";
 import type { SetupContext } from "./setupContext";
 import { buildCommandOf } from "./buildCommand";
-import { checkStatus, requirementsOf } from "./requirements";
+import { checkCommand, checkStatus, fixText, requirementsOf } from "./requirements";
 import { paint, reasonOf } from "./say";
-import { checkout, commandLine, entry, shipPlanOf, unitTarget } from "./targets";
+import { checkout, entry, shipPlanOf, unitTarget } from "./targets";
 
 class StepFailed extends Error {}
 
@@ -124,9 +124,9 @@ export const rehearse = async (context: SetupContext): Promise<boolean> => {
     signedIn = false;
     const fix =
       status === 127
-        ? `not installed: ${requirement.check.command}`
+        ? `not installed: ${checkCommand(requirement) ?? requirement.label}`
         : requirement.fix
-          ? `run ${commandLine(requirement.fix)}, then shiplane setup`
+          ? `run ${fixText(requirement.fix)}, then shiplane setup`
           : "not available here";
     output.line(`     ${paint("dim", fix)}`);
   }

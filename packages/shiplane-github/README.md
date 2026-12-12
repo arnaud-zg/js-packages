@@ -233,8 +233,7 @@ On a CI runner, a runner's token cannot write a project, so the board needs the
 `SHIPLANE_PROJECT_TOKEN` secret: a classic token with the `project` scope, and `public_repo` to
 close issues. Pass it to the ship action as
 `SHIPLANE_PROJECT_TOKEN: ${{ secrets.SHIPLANE_PROJECT_TOKEN }}`: only the board's `gh` calls use it.
-The board is checked with `shiplane-project-board check`, and fixed with
-`shiplane-project-board sync`.
+`shiplane doctor` checks the board at any time and offers to fix it.
 
 Source: `projectBoardOptions` in `src/project-board.options.ts`, `projectBoard` in
 `src/project-board.feature.ts`.

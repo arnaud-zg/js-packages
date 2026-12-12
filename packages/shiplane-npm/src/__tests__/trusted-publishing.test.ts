@@ -48,7 +48,9 @@ afterEach(async () => {
 /** The check run for real, as the shell runs it. */
 const run = ([requirement]: Requirement[]) =>
   new Promise<{ status: number; printed: string }>((resolve) => {
-    const { command, args } = requirement?.check ?? { command: "false", args: [] };
+    const check = requirement?.check;
+    const { command, args } =
+      check && "command" in check ? check : { command: "false", args: [] as string[] };
     const env = { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH ?? ""}` };
     execFile(command, args, { cwd: dir, env }, (error, stdout, stderr) =>
       resolve({ status: error ? 1 : 0, printed: stdout + stderr }),
@@ -127,7 +129,8 @@ describe("saying how to make npm trust the workflow", () => {
     const trust = needs().find(({ help }) => help);
     expect(trust?.label).toBe("npm trust for @acme/kit");
     expect(trust?.help).toContain("npm does not let release.yml of acme/kit publish");
-    expect(trust?.fix?.args.join(" ")).toBe(
+    const fix = trust?.fix;
+    expect(fix && "args" in fix ? fix.args.join(" ") : "").toBe(
       "--yes npm@^11.21.0 trust github @acme/kit --file release.yml --repo acme/kit --allow-publish --allow-stage-publish --yes",
     );
   });

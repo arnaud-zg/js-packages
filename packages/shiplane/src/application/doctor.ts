@@ -1,15 +1,19 @@
-import path from "node:path";
-
 import type { Requirement } from "../ports/delivery.port";
 import type { SetupContext } from "./setupContext";
 import { checkCallerWorkflow } from "./callerWorkflow";
 import { UNIT_FILE } from "./config/readUnitFile";
 import { releaseOrder } from "./releaseOrder";
 import { reportEnvToCheck } from "./reportEnvToCheck";
-import { checkStatus, requirementsOf } from "./requirements";
+import {
+  checkCommand,
+  checkStatus,
+  fixQuestion,
+  fixText,
+  requirementsOf,
+  runFix,
+} from "./requirements";
 import { paint, sayProblems } from "./say";
 import { refreshEditorSchema } from "./setupFiles";
-import { commandLine } from "./targets";
 import { doctorTools } from "./toolVersions";
 
 /**
@@ -51,32 +55,27 @@ export const doctor = async (
   const failing: Requirement[] = [];
   const missing = new Set<string>();
   for (const requirement of unique) {
-    const { check } = requirement;
     const status = await checkStatus(shell, root, requirement);
     if (status === 0) {
       output.line(`${paint("dim", "│")}  ${paint("green", "✓")} ${requirement.label}`);
       continue;
     }
     failing.push(requirement);
-    if (status === 127) missing.add(check.command);
+    const command = checkCommand(requirement);
+    if (status === 127 && command) missing.add(command);
     const fix =
       status === 127
-        ? `not installed: ${check.command}`
+        ? `not installed: ${command ?? requirement.label}`
         : requirement.fix
-          ? `fix: ${commandLine(requirement.fix)}`
+          ? `fix: ${fixText(requirement.fix)}`
           : "not available here";
     output.line(
       `${paint("dim", "│")}  ${paint("red", "✗")} ${requirement.label}  ${paint("dim", fix)}`,
     );
   }
   for (const { fix } of failing) {
-    if (!fix || !prompter.interactive || missing.has(fix.command)) continue;
-    if (await prompter.confirm(`Run ${commandLine(fix)} now?`)) {
-      await shell.attach(fix.command, fix.args, {
-        cwd: path.join(root, fix.cwd ?? ""),
-        env: fix.env,
-      });
-    }
+    if (!fix || !prompter.interactive || ("command" in fix && missing.has(fix.command))) continue;
+    if (await prompter.confirm(fixQuestion(fix))) await runFix(context, root, fix);
   }
   const shipsOnCi = await checkCallerWorkflow(context, release, { yes });
   const envSet = await reportEnvToCheck({ release, shell, output });

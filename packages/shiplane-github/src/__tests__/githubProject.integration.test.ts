@@ -127,6 +127,8 @@ describe("a GitHub project signed in with a project token, as on a CI runner", (
     const [, write] =
       gitHubProject({ board: "acme/1", token: "ghp_project" }).requirements?.() ?? [];
 
-    expect(write?.check.env).toEqual({ GH_TOKEN: "ghp_project" });
+    expect(write && "env" in write.check ? write.check.env : undefined).toEqual({
+      GH_TOKEN: "ghp_project",
+    });
   });
 });

@@ -138,7 +138,7 @@ describe("the features after a test release", () => {
 
     expect(done).toBe(true);
     expect(world.output.text).toContain(
-      "board statuses match the config: not yet  the release goes on; to fix it: board sync",
+      "board statuses match the config: not yet  the release goes on; to fix it: shiplane doctor",
     );
     expect(publishes(world.shell)).toEqual(["publish @acme/lib 1.3.0-beta.0"]);
     expect(handed).toHaveLength(1);
@@ -156,6 +156,74 @@ describe("the features after a test release", () => {
 
     expect(done).toBe(true);
     expect(world.output.text).not.toContain("Command not found");
+    expect(publishes(world.shell)).toEqual(["publish @acme/lib 1.3.0-beta.0"]);
+  });
+});
+
+/** A feature whose board check and fix shiplane runs itself, with no command to install. */
+const ownBoardFeature = ({
+  repair = () => Promise.resolve(),
+  optional = false,
+}: { repair?: () => Promise<void>; optional?: boolean } = {}) => {
+  let synced = false;
+  const feature: Feature = {
+    type: "feature",
+    name: "board",
+    adapters: [],
+    requirements: () => [
+      {
+        label: "acme/1 has the statuses the config names",
+        check: { run: () => Promise.resolve(synced ? [] : ["+ create 🧪 Prerelease, blue"]) },
+        fix: {
+          label: "Create the missing statuses on acme/1",
+          run: async () => {
+            await repair();
+            synced = true;
+          },
+        },
+        optional,
+      },
+    ],
+    afterShip: () => Promise.resolve([]),
+  };
+  return { feature };
+};
+
+describe("a check shiplane runs itself", () => {
+  it("given a status missing and a person at the terminal, when beta is asked for, then what is missing shows, the fix is asked in plain words, and it publishes once fixed", async () => {
+    const world = branchWorld({ yes: false, interactive: true });
+    const { feature } = ownBoardFeature();
+    world.prompter.answer(true);
+
+    const done = await branchRelease(withFeature(world, feature), {
+      onDefault: "publish",
+      channel: "beta",
+    });
+
+    expect(world.output.text).toContain("+ create 🧪 Prerelease, blue");
+    expect(world.prompter.asked).toEqual(["Create the missing statuses on acme/1 now?"]);
+    expect(done).toBe(true);
+    expect(publishes(world.shell)).toEqual(["publish @acme/lib 1.3.0-beta.0"]);
+  });
+
+  it("given an optional fix that fails, when beta is asked for, then it says why, warns, and still publishes", async () => {
+    const world = branchWorld({ yes: false, interactive: true });
+    const { feature } = ownBoardFeature({
+      optional: true,
+      repair: () => Promise.reject(new Error("token expired")),
+    });
+    world.prompter.answer(true);
+
+    const done = await branchRelease(withFeature(world, feature), {
+      onDefault: "publish",
+      channel: "beta",
+    });
+
+    expect(world.output.text).toContain("Create the missing statuses on acme/1  token expired");
+    expect(world.output.text).toContain(
+      "acme/1 has the statuses the config names: not yet  the release goes on; to fix it: shiplane doctor",
+    );
+    expect(done).toBe(true);
     expect(publishes(world.shell)).toEqual(["publish @acme/lib 1.3.0-beta.0"]);
   });
 });
