@@ -733,9 +733,19 @@ export const shipTo = async (
     here.map((entry) => shippedOf(context, entry, entry.input.tag, environment)),
   );
   sayRunnerFollowsUp(context, going.length - here.length);
-  const dispatched = runs.length + (defaultBranch !== undefined && toDispatch.length > 0 ? 1 : 0);
-  const watched =
-    dispatched === 0 || (await watchRuns(context, { workflow, since, count: dispatched }));
+  // One name per run dispatched, in dispatch order: the tags each ships.
+  const names = [
+    ...runs.map((run) =>
+      going
+        .filter(({ unit }) => run.units.includes(unit.name))
+        .map(({ input }) => input.tag)
+        .join(", "),
+    ),
+    ...(defaultBranch !== undefined && toDispatch.length > 0
+      ? [toDispatch.map(({ input }) => input.tag).join(", ")]
+      : []),
+  ];
+  const watched = names.length === 0 || (await watchRuns(context, { workflow, since, names }));
   if (!watched) {
     offerAgain(
       context,

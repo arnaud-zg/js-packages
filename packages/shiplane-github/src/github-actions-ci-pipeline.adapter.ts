@@ -6,6 +6,7 @@ import type {
   PipelineRun,
   ServiceAdapter,
   Shell,
+  StepState,
 } from "shiplane/plugin";
 import { actionsMinutes, billedMinutes, z } from "shiplane/plugin";
 
@@ -24,8 +25,35 @@ const JobsSchema = z.array(
   z.object({ startedAt: z.string().nullable(), completedAt: z.string().nullable() }),
 );
 
-/** One run as `gh run view --json status,conclusion` gives it. */
-const RunViewSchema = z.object({ status: z.string(), conclusion: z.string().nullable() });
+const StatusSchema = { status: z.string(), conclusion: z.string().nullish() };
+
+/** One run as `gh run view --json status,conclusion,jobs` gives it. */
+const RunViewSchema = z.object({
+  ...StatusSchema,
+  jobs: z
+    .array(
+      z.object({
+        name: z.string(),
+        ...StatusSchema,
+        steps: z.array(z.object({ name: z.string(), ...StatusSchema })).default([]),
+      }),
+    )
+    .default([]),
+});
+
+/** Where a job or step is, from gh's status and conclusion. */
+const stepState = ({
+  status,
+  conclusion,
+}: {
+  status: string;
+  conclusion?: string | null;
+}): StepState => {
+  if (status === "in_progress") return "running";
+  if (status !== "completed") return "waiting";
+  if (conclusion === "success") return "succeeded";
+  return conclusion === "skipped" || conclusion === "neutral" ? "skipped" : "failed";
+};
 
 const StartedSchema = z.array(
   z.object({
@@ -315,12 +343,22 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
       ].join(" "),
     workflowRuns: runs,
     startedRuns,
-    runState: async ({ id }) => {
+    runDetail: async ({ id }) => {
       const view = RunViewSchema.parse(
-        await json(["run", "view", id, "--json", "status,conclusion"]),
+        await json(["run", "view", id, "--json", "status,conclusion,jobs"]),
       );
-      if (view.status !== "completed") return "running";
-      return view.conclusion === "success" ? "succeeded" : "failed";
+      const state =
+        view.status !== "completed"
+          ? ("running" as const)
+          : view.conclusion === "success"
+            ? ("succeeded" as const)
+            : ("failed" as const);
+      const jobs = view.jobs.map((job) => ({
+        name: job.name,
+        state: stepState(job),
+        steps: job.steps.map((step) => ({ name: step.name, state: stepState(step) })),
+      }));
+      return { state, jobs };
     },
     watchLine: ({ id }) => `gh run watch ${id}`,
     // GitHub sets these on every Actions run: together they name its page.

@@ -242,18 +242,60 @@ describe("following the runs a ship dispatched", () => {
     ]);
   });
 
-  it("given runs in each state, when their state is read, then gh's status and conclusion say whether each is going, succeeded or failed", async () => {
-    const view = (status: string, conclusion: string | null) =>
-      pipelineOn(fakeGh().seed("run view", JSON.stringify({ status, conclusion }))).runState?.(run);
+  it("given runs in each state, when read, then gh's status and conclusion say whether each is going, succeeded or failed", async () => {
+    const view = async (status: string, conclusion: string | null) =>
+      (
+        await pipelineOn(
+          fakeGh().seed("run view", JSON.stringify({ status, conclusion, jobs: [] })),
+        ).runDetail?.(run)
+      )?.state;
     const run = { id: "42", title: "Ship to preview" };
 
     await expect(view("in_progress", null)).resolves.toBe("running");
     await expect(view("completed", "success")).resolves.toBe("succeeded");
     await expect(view("completed", "cancelled")).resolves.toBe("failed");
     const gh = fakeGh().seed("run view", JSON.stringify({ status: "queued", conclusion: null }));
-    await pipelineOn(gh).runState?.(run);
-    expect(gh.args).toContainEqual(["run", "view", "42", "--json", "status,conclusion"]);
+    await pipelineOn(gh).runDetail?.(run);
+    expect(gh.args).toContainEqual(["run", "view", "42", "--json", "status,conclusion,jobs"]);
     expect(pipeline().watchLine?.(run)).toBe("gh run watch 42");
+  });
+
+  it("given a run halfway through its job, when read, then each job and step says where it is", async () => {
+    const jobs = [
+      {
+        name: "ship",
+        status: "in_progress",
+        conclusion: null,
+        steps: [
+          { name: "Checkout", status: "completed", conclusion: "success" },
+          { name: "Cache", status: "completed", conclusion: "skipped" },
+          { name: "Deploy", status: "in_progress", conclusion: null },
+          { name: "Record", status: "queued", conclusion: null },
+        ],
+      },
+      { name: "notify", status: "completed", conclusion: "failure", steps: [] },
+    ];
+    const gh = fakeGh().seed(
+      "run view",
+      JSON.stringify({ status: "in_progress", conclusion: null, jobs }),
+    );
+
+    await expect(pipelineOn(gh).runDetail?.({ id: "7", title: "Ship" })).resolves.toEqual({
+      state: "running",
+      jobs: [
+        {
+          name: "ship",
+          state: "running",
+          steps: [
+            { name: "Checkout", state: "succeeded" },
+            { name: "Cache", state: "skipped" },
+            { name: "Deploy", state: "running" },
+            { name: "Record", state: "waiting" },
+          ],
+        },
+        { name: "notify", state: "failed", steps: [] },
+      ],
+    });
   });
 
   it("given an Actions run, when the core asks for its page, then it is the run's own", () => {

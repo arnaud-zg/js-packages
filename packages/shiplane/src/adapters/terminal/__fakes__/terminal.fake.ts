@@ -86,7 +86,21 @@ export class ScriptedPrompter implements Prompter {
   }
 
   waitForKey = () => Promise.resolve(this.keys.shift() ?? null);
+
+  /** What each live block showed, without colours or links, one list of lines per drawing. */
+  readonly frames: string[][] = [];
+
+  /** Draws once, waits for `until`, then answers with the next queued key, as if pressed then. */
+  follow = async (lines: () => readonly string[], until: Promise<unknown>) => {
+    this.frames.push(lines().map(plain));
+    await until.catch(() => undefined);
+    return this.keys.shift() ?? null;
+  };
 }
+
+/** A line as a person reads it: no colour, and a link shown as its text. */
+// eslint-disable-next-line no-control-regex
+const plain = (line: string) => line.replace(/\u001B\[[0-9;]*m|\u001B\]8;;[^\u0007]*\u0007/g, "");
 
 /** A clock fixed at one moment, whose waits return at once. */
 export class FixedClock implements Clock {

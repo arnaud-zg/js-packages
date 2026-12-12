@@ -57,6 +57,16 @@ export interface Prompter {
   secret: (message: string, options?: { optional?: boolean }) => Promise<string | null>;
   /** Shows `label` as waiting for up to `ms`; resolves with a key from `keys`, or null on timeout. */
   waitForKey: (label: string, ms: number, keys: readonly string[]) => Promise<string | null>;
+  /**
+   * Shows `lines()` in place, drawn again each second, until `until` settles or a key from `keys` is
+   * pressed, then takes them away. Resolves with the key, or null once `until` settled. Ctrl-C is
+   * the key `ctrl-c` when listed. Without a terminal, nothing shows and it waits for `until`.
+   */
+  follow: (
+    lines: () => readonly string[],
+    until: Promise<unknown>,
+    keys: readonly string[],
+  ) => Promise<string | null>;
 }
 
 export interface Clock {
