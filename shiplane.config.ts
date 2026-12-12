@@ -46,8 +46,14 @@ export default defineRelease({
       codeHost,
       sourceControl,
       board: "arnaud-zg/5",
-      // The statuses a ship moves to; Blocked, Question and the rest are set by hand on the board.
+      // Unscheduled, where a new issue lands, then the statuses a ship moves to. Blocked, Question and
+      // the rest are set by hand on the board.
       statuses: {
+        unscheduled: {
+          label: "📥 Unscheduled",
+          color: "gray",
+          means: "No iteration yet, so no deadline",
+        },
         prerelease: { label: "🧪 Prerelease", color: "blue", means: "On nightly to rc: try it" },
         released: { label: "✅ Released", color: "purple", means: "On latest: the issue closes" },
       },
