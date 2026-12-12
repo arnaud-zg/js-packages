@@ -8,7 +8,11 @@ import { watchRuns } from "../watchRuns";
 const SINCE = new Date("2026-10-12T09:00:00Z");
 
 /** A release whose CI pipeline already started a run per unit named, to preview. */
-const dispatched = (units: string[], options: Partial<Parameters<typeof testContext>[0]> = {}) => {
+const dispatched = (
+  units: string[],
+  options: Partial<Parameters<typeof testContext>[0]> = {},
+  environment = "preview",
+) => {
   const world = testContext({ units: [testUnit("api")], watch: "unset", ...options });
   units.forEach(
     (unit) =>
@@ -22,6 +26,7 @@ const dispatched = (units: string[], options: Partial<Parameters<typeof testCont
       workflow: "ship.yml",
       since: SINCE,
       names: units.map((unit) => `${unit}@0.1.0`),
+      environment,
     });
   return { ...world, watch };
 };
@@ -107,7 +112,7 @@ describe("Feature: following the runs a ship started", () => {
     // then
     expect(prompter.frames.at(-1)).toEqual([
       "  Following 2 runs on Fake CI",
-      "  ↑↓ pick   d steps   o open   q leave them running",
+      "  ↑↓ pick   d steps   o open   c cancel   q leave them running",
       "",
       "› ◐ api@0.1.0    1/3  ship › Deploy  0m00s",
       "  ✓ web@0.1.0    1/1  succeeded  0m00s",
@@ -259,5 +264,50 @@ describe("Feature: following the runs a ship started", () => {
     expect(ci.watched).toEqual([]);
     expect(output.lines).toContain("  Fake CI shows no run yet: follow it later.");
     expect(output.lines).toContain("    fake-ci runs");
+  });
+
+  it("given a run going, when c is pressed and the person says no, then nothing is cancelled", async () => {
+    // given
+    const { watch, ci, prompter } = dispatched(["api"]);
+    ci.seed({ outcomes: { "run-1": "running" } });
+    prompter.press("c", "q").answer(false);
+
+    // when
+    const ok = await watch();
+
+    // then
+    expect(prompter.asked).toEqual(["Cancel api@0.1.0's run on preview?"]);
+    expect(ok).toBe(true);
+    expect(ci.watched).toEqual(["run-1"]);
+  });
+
+  it("given two runs going on preview, when the second is picked and its cancel confirmed, then only it is cancelled and the ship fails", async () => {
+    // given
+    const { watch, ci, prompter, output } = dispatched(["api", "web"]);
+    ci.seed({ outcomes: { "run-1": "running", "run-2": "running" } });
+    prompter.press("down", "c", null, "q").answer(true);
+
+    // when
+    const ok = await watch();
+
+    // then
+    expect(ok).toBe(false);
+    expect(output.lines).toContain("■ web@0.1.0 cancelled  0m00s  https://ci.example/runs/2");
+    expect(output.lines).toContain("  · api@0.1.0 still running  https://ci.example/runs/1");
+  });
+
+  it("given a run going on production, when c is pressed, then production must be typed before it is cancelled", async () => {
+    // given
+    const { watch, ci, prompter, output } = dispatched(["api"], {}, "production");
+    ci.seed({ outcomes: { "run-1": "running" } });
+    prompter.press("c", null).answer("production");
+
+    // when
+    const ok = await watch();
+
+    // then
+    expect(prompter.asked).toEqual(['Type "production" to cancel api@0.1.0\'s run:']);
+    expect(ok).toBe(false);
+    expect(output.lines).toContain("■ api@0.1.0 cancelled  0m00s  https://ci.example/runs/1");
   });
 });
