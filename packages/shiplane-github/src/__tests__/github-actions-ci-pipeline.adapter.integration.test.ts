@@ -298,6 +298,31 @@ describe("following the runs a ship dispatched", () => {
     });
   });
 
+  it("given a run that failed, when its log is read, then each line keeps only its text", async () => {
+    const gh = fakeGh().seed(
+      "run view",
+      [
+        "build\tRun pnpm build\t2026-10-12T09:01:02.1234567Z > tsc",
+        "build\tRun pnpm build\t2026-10-12T09:01:03.0000000Z error TS2307: Cannot find module",
+        "",
+      ].join("\n"),
+    );
+
+    await expect(pipelineOn(gh).failedLog?.({ id: "42", title: "Ship" })).resolves.toEqual([
+      "> tsc",
+      "error TS2307: Cannot find module",
+    ]);
+    expect(gh.args).toContainEqual(["run", "view", "42", "--log-failed"]);
+  });
+
+  it("given a run, when its page is opened, then gh opens it in the browser", async () => {
+    const gh = fakeGh().seed("run view", "");
+
+    await pipelineOn(gh).openRun?.({ id: "42", title: "Ship" });
+
+    expect(gh.args).toContainEqual(["run", "view", "42", "--web"]);
+  });
+
   it("given an Actions run, when the core asks for its page, then it is the run's own", () => {
     const shell = new RecordingShell();
     shell.seedEnv({

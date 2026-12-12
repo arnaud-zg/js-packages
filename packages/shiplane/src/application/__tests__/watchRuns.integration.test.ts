@@ -107,11 +107,61 @@ describe("Feature: following the runs a ship started", () => {
     // then
     expect(prompter.frames.at(-1)).toEqual([
       "  Following 2 runs on Fake CI",
-      "  q leave them running",
+      "  ↑↓ pick   d steps   o open   q leave them running",
       "",
-      "  ◐ api@0.1.0    1/3  ship › Deploy  0m00s",
+      "› ◐ api@0.1.0    1/3  ship › Deploy  0m00s",
       "  ✓ web@0.1.0    1/1  succeeded  0m00s",
     ]);
+  });
+
+  it("given two runs, when the second is picked and d is pressed, then its steps show under it", async () => {
+    // given
+    const { watch, ci, prompter } = dispatched(["api", "web"]);
+    ci.seed({ outcomes: { "run-1": "running", "run-2": "running" } });
+    prompter.press("down", "d", "q");
+
+    // when
+    await watch();
+
+    // then
+    expect(prompter.frames.at(-1)?.slice(3)).toEqual([
+      "  ◐ api@0.1.0    0/1  ship › Ship  0m00s",
+      "› ◐ web@0.1.0    0/1  ship › Ship  0m00s",
+      "      ship  ◐ Ship",
+    ]);
+  });
+
+  it("given the second run picked, when o is pressed, then its page opens and following goes on", async () => {
+    // given
+    const { watch, ci, prompter, output } = dispatched(["api", "web"]);
+    ci.seed({ outcomes: { "run-2": "running" } });
+    prompter.press("down", "o", "q");
+
+    // when
+    await watch();
+
+    // then
+    expect(ci.opened).toEqual(["run-2"]);
+    expect(output.lines).toContain("    fake-ci watch run-2");
+  });
+
+  it("given a run failing at a step, when it ends, then the end of its log shows under it, unasked", async () => {
+    // given
+    const { watch, ci, output } = dispatched(["api"]);
+    const log = Array.from({ length: 25 }, (_, line) => `line ${line + 1}`);
+    ci.seed({ outcomes: { "run-1": "failed" }, logs: { "run-1": log } });
+
+    // when
+    const ok = await watch();
+
+    // then
+    expect(ok).toBe(false);
+    const at = output.lines.indexOf(
+      "✗ api@0.1.0 failed at ship › Ship  0m00s  https://ci.example/runs/1",
+    );
+    expect(output.lines.slice(at + 1, at + 3)).toEqual(["    │ line 6", "    │ line 7"]);
+    expect(output.lines).toContain("    │ line 25");
+    expect(output.lines).not.toContain("    │ line 5");
   });
 
   it("given runs dispatched, when the pipeline has not listed them yet, then each shows as queued", async () => {
