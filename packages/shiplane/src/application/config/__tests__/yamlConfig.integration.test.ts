@@ -129,6 +129,32 @@ describe("shiplane.yml beside shiplane.config.ts", () => {
     ]);
   });
 
+  it("given a feature that names an environment deployApps does not have, when the release loads, then the problem names it and the environments there are", async () => {
+    const { root } = yaml(
+      `${YAML_MODULE_CONFIG}features:\n  - use: ./shiplane/adapters/fakes.ts\n    with:\n      on: [prodution]\n`,
+    );
+
+    const release = await load(root);
+
+    expect(release.problems).toEqual([
+      expect.objectContaining({
+        file: "shiplane.yml",
+        message: "it did not load: notify names prodution: deployApps has preview, production",
+      }),
+    ]);
+  });
+
+  it("given a feature that names only environments deployApps has, when the release loads, then it loads", async () => {
+    const { root } = yaml(
+      `${YAML_MODULE_CONFIG}features:\n  - use: ./shiplane/adapters/fakes.ts\n    with:\n      on: [production]\n`,
+    );
+
+    const release = await load(root);
+
+    expect(release.problems).toEqual([]);
+    expect(release.features.map(({ name }) => name)).toEqual(["notify"]);
+  });
+
   it("given YAML that does not parse, when the release loads, then the problem has the line it breaks on", async () => {
     const { root } = yaml(`${YAML_MODULE_CONFIG}tag: [unclosed\n`);
 

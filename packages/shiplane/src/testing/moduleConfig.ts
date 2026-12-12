@@ -87,7 +87,13 @@ build:
 /** The adapters MODULE_CONFIG composes, as a local file's catalog a shiplane.yml names. */
 export const FAKES_CATALOG = `
 import { z } from "shiplane";
-import { adapterEntry, defineServerHosting, defineStaticHosting, perEnv } from "shiplane/plugin";
+import {
+  adapterEntry,
+  defineServerHosting,
+  defineStaticHosting,
+  featureEntry,
+  perEnv,
+} from "shiplane/plugin";
 import {
   ciPipelineFake,
   codeHostFake,
@@ -121,6 +127,24 @@ export const catalog = [
   adapterEntry({ name: "fake", port: "versioning", description: "", options: none, make: () => versioningFake() }),
   adapterEntry({ name: "server", port: "serverHosting", description: "", options: none, make: () => server }),
   adapterEntry({ name: "pages", port: "staticHosting", description: "", options: none, make: () => pages }),
+  featureEntry({
+    name: "notify",
+    description: "",
+    options: z.object({ on: z.array(z.string()) }),
+    slots: {},
+    make: ({ on }) => ({
+      type: "feature",
+      name: "notify",
+      adapters: [],
+      afterShip: () => Promise.resolve([]),
+      check: ({ environments }) => {
+        const unknown = on.find((name) => !environments.includes(name));
+        return unknown === undefined
+          ? null
+          : \`notify names \${unknown}: deployApps has \${environments.join(", ")}\`;
+      },
+    }),
+  }),
 ];
 `;
 
