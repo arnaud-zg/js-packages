@@ -46,7 +46,7 @@ export default defineRelease({
       codeHost,
       sourceControl,
       board: "arnaud-zg/5",
-      // A ship moves issues to Tech review on a test channel, then to Released on latest.
+      // A ship moves issues to Prerelease on a test channel, then to Released on latest.
       statuses: {
         onTrack: {
           label: "🟢 On track",
@@ -68,8 +68,8 @@ export default defineRelease({
           color: "yellow",
           means: "Needs an answer before work starts",
         },
-        techReview: {
-          label: "🔧 Tech review",
+        prerelease: {
+          label: "🧪 Prerelease",
           color: "blue",
           means: "On nightly to rc: check it works before latest",
         },
@@ -77,10 +77,10 @@ export default defineRelease({
         abort: { label: "🗑️ Abort ?", color: "gray", means: "May be dropped" },
       },
       onShip: {
-        nightly: { to: "techReview" },
-        alpha: { to: "techReview" },
-        beta: { to: "techReview" },
-        rc: { to: "techReview" },
+        nightly: { to: "prerelease" },
+        alpha: { to: "prerelease" },
+        beta: { to: "prerelease" },
+        rc: { to: "prerelease" },
         latest: { to: "released", close: true },
       },
     }),
