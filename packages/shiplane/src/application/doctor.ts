@@ -9,7 +9,7 @@ import { reportEnvToCheck } from "./reportEnvToCheck";
 import { checkStatus, requirementsOf } from "./requirements";
 import { paint, sayProblems } from "./say";
 import { refreshEditorSchema } from "./setupFiles";
-import { commandLine } from "./targets";
+import { commandLine, runEnv } from "./targets";
 import { doctorTools } from "./toolVersions";
 
 /**
@@ -74,7 +74,7 @@ export const doctor = async (
     if (await prompter.confirm(`Run ${commandLine(fix)} now?`)) {
       await shell.attach(fix.command, fix.args, {
         cwd: path.join(root, fix.cwd ?? ""),
-        env: fix.env,
+        env: runEnv(fix),
       });
     }
   }

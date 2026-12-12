@@ -136,7 +136,7 @@ describe("moving each shipped issue on a GitHub project", () => {
 
     expect(board.writes).toEqual([]);
     expect(output.text).toContain(
-      "acme/1 has no Review: issues not moved  to fix it: shiplane-project-board sync",
+      "acme/1 has no Review: issues not moved  to fix it: shiplane doctor",
     );
   });
 
@@ -229,7 +229,7 @@ describe("moving each shipped issue on a GitHub project", () => {
     expect(requirement?.fix?.args).toEqual(["sync"]);
     expect(requirement?.fixAlone).toBe(true);
     expect(requirement?.optional).toBe(true);
-    expect(JSON.parse(requirement?.check.env?.SHIPLANE_PROJECT_BOARD ?? "{}")).toEqual({
+    expect(JSON.parse(requirement?.check.hiddenEnv?.SHIPLANE_PROJECT_BOARD ?? "{}")).toEqual({
       board: "acme/1",
       statuses: projectBoardOptions.parse(CONFIG).statuses,
     });

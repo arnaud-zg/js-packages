@@ -4,8 +4,10 @@ import type { Feature, Shipped } from "../../modules/module";
 import { branchRelease } from "../branchRelease";
 import { branchWorld, HEAD } from "./releaseBranchWorld";
 
-const CHECK = { command: "board", args: ["check"] };
-const SYNC = { command: "board", args: ["sync"] };
+// The board's settings travel to its command unseen: a prompt reads as the command alone.
+const SETTINGS = { BOARD: '{"board":"acme/1","statuses":{}}' };
+const CHECK = { command: "board", args: ["check"], hiddenEnv: SETTINGS };
+const SYNC = { command: "board", args: ["sync"], hiddenEnv: SETTINGS };
 
 /** A feature that keeps what each ship hands it, and needs a board in step with its config. */
 const boardFeature = ({
@@ -71,6 +73,8 @@ describe("the features after a test release", () => {
       "board sync",
     );
     expect(done).toBe(true);
+    expect(world.prompter.asked).toEqual(["Run board sync now?"]);
+    expect(world.shell.calls.find(({ args }) => args[0] === "sync")?.env).toEqual(SETTINGS);
     expect(publishes(world.shell)).toEqual(["publish @acme/lib 1.3.0-beta.0"]);
   });
 
@@ -138,7 +142,7 @@ describe("the features after a test release", () => {
 
     expect(done).toBe(true);
     expect(world.output.text).toContain(
-      "board statuses match the config: not yet  the release goes on; to fix it: board sync",
+      "board statuses match the config: not yet  the release goes on; to fix it: shiplane doctor",
     );
     expect(publishes(world.shell)).toEqual(["publish @acme/lib 1.3.0-beta.0"]);
     expect(handed).toHaveLength(1);

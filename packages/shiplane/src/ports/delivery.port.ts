@@ -17,6 +17,11 @@ export interface Command {
   /** Relative to the repository root; the root itself when absent. */
   cwd?: string;
   env?: Record<string, string>;
+  /**
+   * Variables the command needs from shiplane, such as a plugin's options: passed when it runs,
+   * never shown, so a prompt or a hint reads as the command a person knows.
+   */
+  hiddenEnv?: Record<string, string>;
   /** Variables passed as `<flag> NAME=value` when set; a plan shows only `NAME=$NAME`. */
   secrets?: { flag: string; name: string }[];
   /**

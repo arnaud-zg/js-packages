@@ -108,7 +108,7 @@ export const projectBoard = ({
   const boardCommand = (verb: "check" | "sync") => ({
     command: BOARD_COMMAND,
     args: [verb],
-    env: { [BOARD_OPTIONS_VARIABLE]: JSON.stringify({ board, statuses }) },
+    hiddenEnv: { [BOARD_OPTIONS_VARIABLE]: JSON.stringify({ board, statuses }) },
   });
   const boardRequirement: Requirement = {
     label: `${board} has the statuses the config names`,
@@ -137,7 +137,7 @@ export const projectBoard = ({
       return [
         {
           label: `${board} has no ${labelOf(move.to)}: issues not moved`,
-          run: () => Promise.reject(new Error(`to fix it: ${BOARD_COMMAND} sync`)),
+          run: () => Promise.reject(new Error("to fix it: shiplane doctor")),
         },
       ];
     }

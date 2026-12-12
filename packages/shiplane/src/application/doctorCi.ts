@@ -9,7 +9,7 @@ import { channelProblem } from "../domain/testChannel";
 import { atDestination, destinations } from "./destinations";
 import { checkStatus, requirementsOf, signInsOf } from "./requirements";
 import { paint } from "./say";
-import { commandLine, flowOf } from "./targets";
+import { commandLine, flowOf, runEnv } from "./targets";
 
 /** Where every check a runner makes is listed, with what it supports. */
 export const WORKFLOW_DOCS =
@@ -53,7 +53,7 @@ const install = async (context: SetupContext, requirement: Requirement) => {
   const { command } = how;
   const status = await shell.attach(command.command, command.args, {
     cwd: path.join(root, command.cwd ?? ""),
-    env: command.env,
+    env: runEnv(command),
   });
   if (status !== 0) return `${label} install failed: ${commandLine(command)} exited with ${status}`;
   if (how.path !== undefined) {

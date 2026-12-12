@@ -112,6 +112,10 @@ export const versionFiles = (context: ReleaseContext) =>
   );
 
 /** A command as a person would type it, variables first, secrets by name only. */
+/** The variables a command runs with: its own, then the ones shiplane passes without showing. */
+export const runEnv = ({ env, hiddenEnv }: Command) =>
+  env || hiddenEnv ? { ...env, ...hiddenEnv } : undefined;
+
 export const commandLine = ({ command, args, env, secrets }: Command) =>
   [
     ...Object.entries(env ?? {}).map(([key, value]) => `${key}=${value}`),

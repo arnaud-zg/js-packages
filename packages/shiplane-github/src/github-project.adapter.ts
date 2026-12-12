@@ -256,7 +256,7 @@ export const gitHubProject = ({
         check: {
           command: "gh",
           args: ["project", "view", number, "--owner", owner, "--format", "json"],
-          ...(token ? { env: { GH_TOKEN: token } } : {}),
+          ...(token ? { hiddenEnv: { GH_TOKEN: token } } : {}),
         },
         fix: { command: "gh", args: ["auth", "refresh", "--scopes", "project"] },
         optional: true,

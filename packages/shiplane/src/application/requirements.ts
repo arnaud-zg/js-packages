@@ -5,7 +5,7 @@ import type { Shell } from "../ports/shell.port";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { fail, paint } from "./say";
-import { commandLine } from "./targets";
+import { commandLine, runEnv } from "./targets";
 import { checkTools } from "./toolVersions";
 import { unattended } from "./unattended";
 
@@ -52,7 +52,7 @@ const onceEach = (required: Requirement[]) => {
 const checkRun = (shell: Shell, root: string, { check }: Requirement) =>
   shell.capture(check.command, check.args, {
     cwd: path.join(root, check.cwd ?? ""),
-    env: check.env,
+    env: runEnv(check),
   });
 
 /** A requirement's check run from the root: its exit status, 127 when the tool is missing. */
@@ -101,16 +101,16 @@ export const signIn = async (
     if (offered) {
       await shell.attach(fix.command, fix.args, {
         cwd: path.join(release.root, fix.cwd ?? ""),
-        env: fix.env,
+        env: runEnv(fix),
       });
       if ((await checkStatus(shell, release.root, requirement)) === 0) continue;
     }
     (requirement.optional ? skipped : failing).push(requirement);
   }
   // A side effect not ready: said with its fix, and the release goes on.
-  for (const { label, fix } of skipped) {
+  for (const { label } of skipped) {
     context.output.line(
-      `  ${paint("yellow", "!")} ${label}: not yet  ${paint("dim", `the release goes on${fix ? `; to fix it: ${commandLine(fix)}` : ""}`)}`,
+      `  ${paint("yellow", "!")} ${label}: not yet  ${paint("dim", "the release goes on; to fix it: shiplane doctor")}`,
     );
   }
   if (missing.length > 0) {

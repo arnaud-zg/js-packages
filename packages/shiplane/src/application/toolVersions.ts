@@ -8,7 +8,7 @@ import type { ToolReleases } from "../ports/tool-releases.port";
 import type { ReleaseContext } from "./context";
 import { forPlatform, joinCommands, judgeTool } from "../domain/toolVersions";
 import { fail, paint } from "./say";
-import { commandLine } from "./targets";
+import { commandLine, runEnv } from "./targets";
 import { unattended } from "./unattended";
 
 /** What reading versions takes: the repository, its shell, and where newest releases are listed. */
@@ -122,7 +122,7 @@ const fixed = async (context: ReleaseContext, report: ToolReport) => {
   const lookup = { ...context, root: context.release.root };
   await context.shell.attach(fix.command, fix.args, {
     cwd: path.join(lookup.root, fix.cwd ?? ""),
-    env: fix.env,
+    env: runEnv(fix),
   });
   const output = await versionOutput(lookup, report.tool);
   return !blocks({ ...report, state: judgeTool({ output, minimum: report.tool.minimum }) });
