@@ -12,6 +12,7 @@ import { abandonedBefore, onlyVersionFiles, recordedNames, webShip } from "../do
 import { previousOf, reachesUsers, RELEASE_CHANNEL } from "../domain/environment";
 import { yesAllowed } from "../domain/governance";
 import { choosesPath, forcedPath, routeChoice, shipRuns } from "../domain/shipRoute";
+import { runLabel } from "../domain/words";
 import { askPaths, ciLabel, pathLabel } from "./askPath";
 import { installCommandOf } from "./buildCommand";
 import { buildingIfNeeded } from "./buildIfNeeded";
@@ -733,20 +734,19 @@ export const shipTo = async (
     here.map((entry) => shippedOf(context, entry, entry.input.tag, environment)),
   );
   sayRunnerFollowsUp(context, going.length - here.length);
-  // One name per run dispatched, in dispatch order: the tags each ships.
+  // One label per run dispatched, in dispatch order: the tags each ships, short.
   const names = [
     ...runs.map((run) =>
-      going
-        .filter(({ unit }) => run.units.includes(unit.name))
-        .map(({ input }) => input.tag)
-        .join(", "),
+      going.filter(({ unit }) => run.units.includes(unit.name)).map(({ input }) => input.tag),
     ),
     ...(defaultBranch !== undefined && toDispatch.length > 0
-      ? [toDispatch.map(({ input }) => input.tag).join(", ")]
+      ? [toDispatch.map(({ input }) => input.tag)]
       : []),
   ];
+  const labels = names.map((tags) => runLabel(tags, "unit"));
   const watched =
-    names.length === 0 || (await watchRuns(context, { workflow, since, names, environment }));
+    labels.length === 0 ||
+    (await watchRuns(context, { workflow, since, names: labels, environment }));
   if (!watched) {
     offerAgain(
       context,

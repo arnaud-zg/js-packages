@@ -7,6 +7,7 @@ import { confirm, isCancel, multiselect, select, text } from "@clack/prompts";
 
 import type { Display } from "../../domain/display";
 import type { Choice, Clock, Output, Prompter } from "../../ports/terminal.port";
+import { fitWidth } from "./fit-width";
 import { liveLine } from "./live-line";
 import { secretPrompt } from "./secret-prompt";
 import { paintMascot } from "./terminal-progress.adapter";
@@ -93,7 +94,9 @@ const followLive = (
       drawn = 0;
     };
     const draw = () => {
-      const now = lines();
+      // A line wider than the terminal wraps onto more rows than were counted: cut to its width.
+      const columns = process.stdout.columns;
+      const now = lines().map((line) => (columns > 0 ? fitWidth(line, columns) : line));
       erase();
       process.stdout.write(now.map((line) => `${line}\n`).join(""));
       drawn = now.length;
