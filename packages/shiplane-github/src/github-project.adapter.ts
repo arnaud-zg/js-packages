@@ -314,6 +314,8 @@ export const gitHubProject = ({
         },
         fix: { command: "gh", args: ["auth", "refresh", "--scopes", "project"] },
         optional: true,
+        // What a runner moves the board with: the workflow passes it, as GH_TOKEN for gh.
+        secrets: [PROJECT_TOKEN_VARIABLE],
       },
     ],
     create: ({ root, shell }) => githubProject(board, root, shell, token),
