@@ -166,3 +166,37 @@ platformEnvContract([
   },
 ]);
 ```
+
+## Write a feature
+
+A feature runs around a release, after the ship, and can check its own options once the config
+loads. From [`examples/notify-feature.ts`](../../packages/shiplane/examples/notify-feature.ts):
+
+```ts
+export const notifyFeature = ({ on }: { on: readonly string[] }): Feature => ({
+  type: "feature",
+  name: "notify",
+  adapters: [],
+  check: ({ environments }) => {
+    const unknown = on.find((name) => !environments.includes(name));
+    return unknown === undefined
+      ? null
+      : `notify names ${unknown}: deployApps has ${environments.join(", ")}`;
+  },
+  afterShip: (_context, shipped) => Promise.resolve(/* one follow-up per shipped environment */ []),
+});
+```
+
+| Part           | Means                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------- |
+| `afterShip`    | The follow-ups once apps ship, as data: a ship runs each one, a plan lists them         |
+| `requirements` | Tools and sign-ins checked before a ship, as for an adapter                             |
+| `check`        | Optional: why its options do not fit, such as an environment `deployApps` does not name |
+
+`check` receives the environments of `deployApps.promote`, in order, and returns a sentence or
+`null`. A sentence stops every command with it, as any config problem does, so a misspelled
+environment is caught before anything ships. Export it in a `catalog` with `featureEntry`, as the
+example does, for `features:` in `shiplane.yml`. `packages/shiplane-integration` tests it.
+
+Source: `Feature` in `src/modules/module.ts`, `checkFeatures` in
+`src/application/config/loadRelease.ts`.

@@ -187,6 +187,14 @@ const checkModules = (modules: readonly ReleaseModule[], features: readonly Feat
   }
 };
 
+/** Each feature's options, read against the environments apps deploy to. */
+const checkFeatures = (features: readonly Feature[], environments: readonly Environment[]) => {
+  for (const feature of features) {
+    const problem = feature.check?.({ environments });
+    if (problem) throw new Error(problem);
+  }
+};
+
 const tagFormatOf = (tag: unknown) => {
   if (tag === undefined) return DEFAULT_TAG_FORMAT;
   const format = typeof tag === "string" ? tagFormatNamed(tag) : undefined;
@@ -217,6 +225,7 @@ const checkConfig = (loaded: unknown): Composed => {
     : undefined;
   const display = isRecord(loaded.display) ? loaded.display : {};
   const deployApps = deployAppsOf(loaded.deployApps);
+  checkFeatures(features, deployApps.appFlow?.path ?? []);
   const flag = (value: unknown) => (typeof value === "boolean" ? value : undefined);
   return {
     flow: loaded.flow,

@@ -143,6 +143,11 @@ export interface Feature {
   /** Its options that are not adapters, as `with` writes them: what `shiplane migrate` reads. */
   readonly options?: object;
   readonly requirements?: () => Requirement[];
+  /**
+   * Why its options do not fit this repository, such as an environment `deployApps` does not name,
+   * or null when they do. Read once the config loads.
+   */
+  readonly check?: (release: { environments: readonly Environment[] }) => string | null;
   /** What to do once apps ship: it only reads, a ship runs each one, a plan lists them. */
   readonly afterShip: (
     context: AfterShipContext,
