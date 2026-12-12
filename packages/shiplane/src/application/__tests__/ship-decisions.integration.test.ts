@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { Shipped } from "../../modules/module";
 import type { Decision } from "../../ports/delivery.port";
 import { shipTo } from "../ship";
 import { decidingModule, jobOn, shipWorld } from "./shipWorld";
@@ -524,25 +525,59 @@ describe("Feature: declining a ship", () => {
   });
 });
 
-describe("Feature: running follow-ups once a ship is triggered", () => {
-  it("given a feature that follows up, when api ships, then it is told what shipped where and its follow-up runs", async () => {
+describe("Feature: running follow-ups once a ship is out", () => {
+  /** A feature that keeps what it is told shipped, and comments once per ship. */
+  const notes = (told: unknown[]) => [
+    {
+      type: "feature" as const,
+      name: "notes",
+      adapters: [],
+      afterShip: (_context: unknown, shipped: readonly Shipped[]) => {
+        told.push(...shipped.map(({ unit, tag, environment }) => [unit.name, tag, environment]));
+        return Promise.resolve([{ label: "comment on #12", run: () => Promise.resolve() }]);
+      },
+    },
+  ];
+
+  it("given a feature that follows up, when api ships from this machine, then it is told what shipped where and its follow-up runs", async () => {
     // given
     const told: unknown[] = [];
     const { context, output } = shipWorld(["api"], { yes: true });
-    context.release.features = [
-      {
-        type: "feature",
-        name: "notes",
-        adapters: [],
-        afterShip: (_context, shipped) => {
-          told.push(...shipped.map(({ unit, tag, environment }) => [unit.name, tag, environment]));
-          return Promise.resolve([{ label: "comment on #12", run: () => Promise.resolve() }]);
-        },
-      },
-    ];
+    context.release.features = notes(told);
+
+    // when
+    await shipTo(context, "preview", { via: "local" });
+
+    // then
+    expect(told).toEqual([["api", "api@0.1.0", "preview"]]);
+    expect(output.lines).toContain("  ✓ comment on #12");
+  });
+
+  it("given a feature that follows up, when api ships through CI, then nothing follows up from this machine: the runner does once its deploy succeeded", async () => {
+    // given
+    const told: unknown[] = [];
+    const { context, output, ci } = shipWorld(["api"], { yes: true });
+    context.release.features = notes(told);
 
     // when
     await shipTo(context, "preview", { via: "ci" });
+
+    // then
+    expect(ci.received).not.toEqual([]);
+    expect(told).toEqual([]);
+    expect(output.lines).not.toContain("  ✓ comment on #12");
+    expect(output.lines).toContain("  · Follow-ups run on Fake CI once each deploy succeeds.");
+  });
+
+  it("given a runner shipping api, when its deploy succeeds, then the runner follows it up", async () => {
+    // given
+    const told: unknown[] = [];
+    const { context, output } = shipWorld(["api"], { yes: true });
+    context.options.ci = true;
+    context.release.features = notes(told);
+
+    // when
+    await shipTo(context, "preview", {});
 
     // then
     expect(told).toEqual([["api", "api@0.1.0", "preview"]]);

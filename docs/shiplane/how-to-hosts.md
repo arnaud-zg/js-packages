@@ -57,7 +57,9 @@ features: [releaseComments({ codeHost, sourceControl })],
 ```
 
 Each PR in a shipped version, and each issue it relates to, gets one comment with the version and
-the environment. Pick its text with `comment`:
+the environment. A unit shipped from this machine is commented on once it shipped; one shipped
+through your CI pipeline is commented on by the run, once its deploy succeeded, so a failed deploy
+says nothing. Pick its text with `comment`:
 
 ```ts
 import { releaseCommentPresets } from "@shiplane/github";

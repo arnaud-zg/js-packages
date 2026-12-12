@@ -566,6 +566,18 @@ const closeAbandoned = async ({ services, clock, output }: ReleaseContext) => {
   }
 };
 
+/**
+ * A unit shipped through the CI pipeline is followed up by the runner, once its deploy succeeded:
+ * this machine only dispatched it, so a comment from here would say it is out before it is.
+ */
+const sayRunnerFollowsUp = (context: ReleaseContext, dispatched: number) => {
+  if (dispatched === 0 || context.release.features.length === 0) return;
+  const label = ciLabel(context.services.ciPipeline);
+  context.output.line(
+    `  ${paint("dim", "·")} ${paint("dim", `Follow-ups run on ${label} once each deploy succeeds.`)}`,
+  );
+};
+
 export const shipTo = async (
   context: ReleaseContext,
   environment: Environment,
@@ -718,8 +730,9 @@ export const shipTo = async (
   sayTriggered(context, going, environment);
   await runFollowUps(
     context,
-    going.map((entry) => shippedOf(context, entry, entry.input.tag, environment)),
+    here.map((entry) => shippedOf(context, entry, entry.input.tag, environment)),
   );
+  sayRunnerFollowsUp(context, going.length - here.length);
   const dispatched = runs.length + (defaultBranch !== undefined && toDispatch.length > 0 ? 1 : 0);
   const watched =
     dispatched === 0 || (await watchRuns(context, { workflow, since, count: dispatched }));
