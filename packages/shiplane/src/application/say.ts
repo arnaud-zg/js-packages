@@ -59,3 +59,7 @@ export const listed = (names: readonly string[]) =>
 /** The keys a screen offers, each the same way: `d see the diff   o open it on GitHub`. */
 export const keyHints = (hints: readonly { key: string; label: string }[]) =>
   hints.map(({ key, label }) => `${paint("cyan", key)} ${paint("dim", label)}`).join("   ");
+
+/** `text` as a link to `url` where the terminal shows links; the text alone elsewhere. */
+export const link = (text: string, url: string | undefined) =>
+  url ? `\u001B]8;;${url}\u0007${text}\u001B]8;;\u0007` : text;

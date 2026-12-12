@@ -73,6 +73,62 @@ const waitForKey = (display: Display, label: string, ms: number, keys: readonly 
     process.stdin.on("keypress", onKey);
   });
 
+/** How often a live block is drawn again, so its times move. */
+const REDRAW_MS = 1_000;
+
+/**
+ * Lines drawn in place until `until` settles or a listed key is pressed, then taken away. Ctrl-C is
+ * `ctrl-c` when listed; otherwise it ends the process, as everywhere else.
+ */
+const followLive = (
+  lines: () => readonly string[],
+  until: Promise<unknown>,
+  keys: readonly string[],
+) =>
+  new Promise<string | null>((resolve) => {
+    let drawn = 0;
+    // Back to the first line drawn, then clear everything below it.
+    const erase = () => {
+      if (drawn > 0) process.stdout.write(`\u001B[${drawn}F\u001B[0J`);
+      drawn = 0;
+    };
+    const draw = () => {
+      const now = lines();
+      erase();
+      process.stdout.write(now.map((line) => `${line}\n`).join(""));
+      drawn = now.length;
+    };
+    let done = false;
+    const finish = (key: string | null) => {
+      if (done) return;
+      done = true;
+      clearInterval(timer);
+      process.stdin.off("keypress", onKey);
+      process.stdin.setRawMode(false);
+      process.stdin.pause();
+      erase();
+      resolve(key);
+    };
+    const onKey = (_text: string, key: { name?: string; ctrl?: boolean } | undefined) => {
+      const name = key?.ctrl && key.name === "c" ? "ctrl-c" : key?.name;
+      if (name && keys.includes(name)) finish(name);
+      else if (name === "ctrl-c") {
+        finish(null);
+        process.exit(130);
+      }
+    };
+    draw();
+    const timer = setInterval(draw, REDRAW_MS);
+    until.then(
+      () => finish(null),
+      () => finish(null),
+    );
+    emitKeypressEvents(process.stdin);
+    process.stdin.setRawMode(true);
+    process.stdin.resume();
+    process.stdin.on("keypress", onKey);
+  });
+
 // clack types an option per primitive value; a Choice has the same fields.
 const asOptions = <Value extends string>(choices: Choice<Value>[]) =>
   choices as unknown as Option<Value>[];
@@ -143,6 +199,12 @@ export const terminalPrompter = (display: Display = NO_MASCOT): Prompter => {
       hold(async () => {
         if (interactive) return waitForKey(display, label, ms, keys);
         await sleep(ms);
+        return null;
+      }),
+    follow: (lines, until, keys) =>
+      hold(async () => {
+        if (interactive && process.stdout.isTTY) return followLive(lines, until, keys);
+        await until.catch(() => undefined);
         return null;
       }),
   };

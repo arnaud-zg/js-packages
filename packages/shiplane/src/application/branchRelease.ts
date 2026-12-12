@@ -145,7 +145,8 @@ const dispatchTest = async (
     },
   ]);
   if (!done) return false;
-  return watchRuns(context, { workflow: ciPipeline.shipWorkflow, since, count: 1 });
+  const names = [plan.publish.map(({ unit, version }) => `${unit.name}@${version}`).join(", ")];
+  return watchRuns(context, { workflow: ciPipeline.shipWorkflow, since, names });
 };
 
 /** What the person is asked before a test version, and how it goes. */

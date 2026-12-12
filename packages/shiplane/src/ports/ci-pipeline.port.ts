@@ -48,6 +48,22 @@ export interface PipelineRun {
 /** Where a run is: still going, or how it ended. */
 export type RunState = "running" | "succeeded" | "failed";
 
+/** Where a job or a step is: not started, going, or how it ended. */
+export type StepState = "waiting" | "running" | "succeeded" | "failed" | "skipped";
+
+/** One job of a run, with its steps in order, as the pipeline names them. */
+export interface RunJob {
+  name: string;
+  state: StepState;
+  steps: readonly { name: string; state: StepState }[];
+}
+
+/** Where a run is now, with each of its jobs. */
+export interface RunDetail {
+  state: RunState;
+  jobs: readonly RunJob[];
+}
+
 /** Where workflows run: dispatched on a ref, their runs read back, the minutes they cost. */
 export interface CiPipelinePort {
   /**
@@ -84,8 +100,8 @@ export interface CiPipelinePort {
    * just started. Runs are not followed when unset.
    */
   startedRuns?: (workflow: string, since: Date) => Promise<PipelineRun[]>;
-  /** Where a run is now, read once; runs are not followed when unset. */
-  runState?: (run: PipelineRun) => Promise<RunState>;
+  /** Where a run is now, its jobs and their steps, read once; runs are not followed when unset. */
+  runDetail?: (run: PipelineRun) => Promise<RunDetail>;
   /** The command that follows a run live, as a person would type it. */
   watchLine?: (run: PipelineRun) => string;
   /** The page of the run this process is part of; undefined off the pipeline, or when unset. */

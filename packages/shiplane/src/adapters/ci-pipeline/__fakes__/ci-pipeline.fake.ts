@@ -4,6 +4,8 @@ import type {
   CiPipelinePort,
   MinutesBlocked,
   PipelineRun,
+  RunDetail,
+  RunJob,
   RunState,
 } from "../../../ports/ci-pipeline.port";
 import type { Deploy } from "../../../ports/code-host.port";
@@ -16,6 +18,8 @@ interface PipelineState {
   showsRuns: boolean;
   /** Where each run is, by id; succeeded unless seeded. */
   outcomes: Record<string, RunState>;
+  /** Each run's jobs, by id; one job, `ship`, in the run's own state unless seeded. */
+  jobs: Record<string, RunJob[]>;
   /** The page of the run this process is part of; none unless seeded. */
   runUrl?: string;
 }
@@ -35,6 +39,7 @@ export class CiPipelineFake implements CiPipelinePort {
     measured: {},
     showsRuns: true,
     outcomes: {},
+    jobs: {},
   };
 
   readonly received: Dispatched[] = [];
@@ -84,9 +89,13 @@ export class CiPipelineFake implements CiPipelinePort {
         : [],
     );
 
-  runState = (run: PipelineRun) => {
+  runDetail = (run: PipelineRun): Promise<RunDetail> => {
     if (!this.watched.includes(run.id)) this.watched.push(run.id);
-    return Promise.resolve(this.state.outcomes[run.id] ?? "succeeded");
+    const state = this.state.outcomes[run.id] ?? "succeeded";
+    const jobs = this.state.jobs[run.id] ?? [
+      { name: "ship", state, steps: [{ name: "Ship", state }] },
+    ];
+    return Promise.resolve({ state, jobs });
   };
 
   watchLine = (run: PipelineRun) => `fake-ci watch ${run.id}`;
