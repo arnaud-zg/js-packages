@@ -1,0 +1,49 @@
+flow:
+  sourceControl: git
+  codeHost: github
+  ciPipeline: github-actions
+  versioning: changesets
+deployApps:
+  promote:
+    - { from: preview, to: production }
+modules:
+  - use: backend-service
+    with:
+      serverHosting: shell
+features:
+  - use: project-board
+    with:
+      board: acme/1
+      onMismatch: block
+
+      # Each status: a name of your own, then its label, color and meaning on the board
+      statuses:
+        backlog:
+          label: 📥 Backlog
+          color: gray
+          means: Not planned yet
+        building:
+          label: 🔵 Building
+          color: blue
+          means: In an iteration, being built
+        review:
+          label: 🔧 Review
+          color: pink
+          means: On preview, check it works
+        approved:
+          label: 🛫 Approved
+          color: green
+          means: Review passed on preview, waiting for the promote
+        done:
+          label: 🏁 Done
+          color: purple
+          means: Live, the issue closes
+
+      # After a ship to an environment deployApps names, which issues move where
+      onShip:
+        preview:
+          to: review # every open issue the version carries
+        production:
+          from: approved # only what the review approved
+          to: done
+          close: true # once every pull request naming it is live

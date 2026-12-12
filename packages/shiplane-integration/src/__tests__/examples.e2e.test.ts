@@ -88,6 +88,14 @@ const EXAMPLES: Example[] = [
     shows: ["shiplane.config.ts"],
     runs: [["ship", "--dry-run"]],
   },
+  // Loads packages/shiplane-github/examples/project-board/shiplane.yml: its onShip names environments deployApps has.
+  {
+    name: "shiplane-github project board",
+    package: "packages/shiplane-github",
+    folder: "examples/project-board",
+    shows: ["shiplane.yml"],
+    runs: [["status"]],
+  },
   {
     name: "shiplane-changesets",
     package: "packages/shiplane-changesets",

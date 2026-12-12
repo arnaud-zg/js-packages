@@ -910,6 +910,10 @@
                   {
                     "const": "release-comments",
                     "description": "Comments on each pull request and issue a ship releases"
+                  },
+                  {
+                    "const": "project-board",
+                    "description": "Moves each issue a ship carries on a GitHub project, and keeps its statuses in step"
                   }
                 ]
               },
@@ -1096,6 +1100,269 @@
                         }
                       },
                       "required": []
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "use": {
+                      "const": "project-board"
+                    }
+                  },
+                  "required": [
+                    "use"
+                  ]
+                },
+                "then": {
+                  "required": [
+                    "with"
+                  ],
+                  "properties": {
+                    "with": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "board": {
+                          "type": "string",
+                          "pattern": "^[\\w.-]+\\/\\d+$",
+                          "description": "The project: its owner and number"
+                        },
+                        "onMismatch": {
+                          "default": "block",
+                          "description": "When the board's statuses differ: block stops the ship, warn ships and says so",
+                          "type": "string",
+                          "enum": [
+                            "block",
+                            "warn"
+                          ]
+                        },
+                        "statuses": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string",
+                            "pattern": "^[a-z][A-Za-z0-9]*$",
+                            "description": "A status's name of your own, used by onShip"
+                          },
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "label": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "The option's name on the board"
+                              },
+                              "color": {
+                                "type": "string",
+                                "enum": [
+                                  "gray",
+                                  "blue",
+                                  "green",
+                                  "yellow",
+                                  "orange",
+                                  "red",
+                                  "pink",
+                                  "purple"
+                                ],
+                                "description": "One of GitHub's eight colors"
+                              },
+                              "means": {
+                                "type": "string",
+                                "minLength": 1,
+                                "description": "The option's description on the board"
+                              },
+                              "was": {
+                                "description": "Its label before a rename, so a sync keeps its option and the issues on it",
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "label",
+                              "color",
+                              "means"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "The Status options, in board order"
+                        },
+                        "onShip": {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "Only issues in these statuses move; every open issue when absent",
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^[a-z][A-Za-z0-9]*$",
+                                    "description": "A status's name of your own, used by onShip"
+                                  },
+                                  {
+                                    "minItems": 1,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[a-z][A-Za-z0-9]*$",
+                                      "description": "A status's name of your own, used by onShip"
+                                    }
+                                  }
+                                ]
+                              },
+                              "to": {
+                                "type": "string",
+                                "pattern": "^[a-z][A-Za-z0-9]*$",
+                                "description": "The status the issues move to"
+                              },
+                              "close": {
+                                "default": false,
+                                "description": "Closes each issue once every pull request naming it is merged and live",
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "to"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "description": "After a ship to an environment, which issues move where"
+                        },
+                        "codeHost": {
+                          "description": "The codeHost adapter: a name, or use: the name with with: its options",
+                          "anyOf": [
+                            {
+                              "const": "github",
+                              "description": "Pull requests, releases and deploy records on GitHub, through the gh CLI"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "use"
+                              ],
+                              "properties": {
+                                "use": {
+                                  "anyOf": [
+                                    {
+                                      "const": "github",
+                                      "description": "Pull requests, releases and deploy records on GitHub, through the gh CLI"
+                                    }
+                                  ]
+                                },
+                                "with": {
+                                  "type": "object"
+                                }
+                              },
+                              "allOf": [
+                                {
+                                  "if": {
+                                    "properties": {
+                                      "use": {
+                                        "const": "github"
+                                      }
+                                    },
+                                    "required": [
+                                      "use"
+                                    ]
+                                  },
+                                  "then": {
+                                    "properties": {
+                                      "with": {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {},
+                                        "required": []
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        "sourceControl": {
+                          "description": "The sourceControl adapter: a name, or use: the name with with: its options",
+                          "anyOf": [
+                            {
+                              "const": "git",
+                              "description": "Branches, commits and tags, through the git CLI"
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "use"
+                              ],
+                              "properties": {
+                                "use": {
+                                  "anyOf": [
+                                    {
+                                      "const": "git",
+                                      "description": "Branches, commits and tags, through the git CLI"
+                                    }
+                                  ]
+                                },
+                                "with": {
+                                  "type": "object"
+                                }
+                              },
+                              "allOf": [
+                                {
+                                  "if": {
+                                    "properties": {
+                                      "use": {
+                                        "const": "git"
+                                      }
+                                    },
+                                    "required": [
+                                      "use"
+                                    ]
+                                  },
+                                  "then": {
+                                    "properties": {
+                                      "with": {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "main": {
+                                            "description": "The branch releases start from; origin's default branch, main or master, when absent",
+                                            "type": "string"
+                                          },
+                                          "format": {
+                                            "description": "Run on the files of a commit before it is made, such as a formatter",
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "retryDelays": {
+                                            "description": "How long to wait before each new try of a push the network dropped, in ms",
+                                            "type": "array",
+                                            "items": {
+                                              "type": "number"
+                                            }
+                                          }
+                                        },
+                                        "required": []
+                                      }
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "board",
+                        "statuses",
+                        "onShip"
+                      ]
                     }
                   }
                 }
