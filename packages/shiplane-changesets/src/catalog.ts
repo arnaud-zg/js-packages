@@ -49,9 +49,11 @@ export const catalog: readonly CatalogEntry[] = [
     description: "Versions from the changesets in .changeset/, written with each change",
     options: z.object({
       version: z
-        .array(z.string())
+        .union([z.array(z.string()).min(1), z.array(z.array(z.string()).min(1)).min(1)])
         .optional()
-        .describe("What versions the repository: changeset version by default"),
+        .describe(
+          "What versions the repository: one command, or a list of commands run in order that stops at the first failure. Unset: changeset version",
+        ),
       ...Notes,
     }),
     make: (options) => changesetsVersioning(options),

@@ -63,12 +63,33 @@ It fills a flow port, so unit files take no key from it. Its factory takes:
 
 | Option     | Default                                    | Means                                                                |
 | ---------- | ------------------------------------------ | -------------------------------------------------------------------- |
-| `version`  | `["pnpm", "exec", "changeset", "version"]` | The command that versions the release                                |
+| `version`  | `["pnpm", "exec", "changeset", "version"]` | The command that versions the release, or a list of them             |
 | `line`     | unset: changesets' own line                | A template for each change, such as `lines.whatsChanged`             |
 | `thanks`   | unset: changesets thanks on each line      | A template that thanks contributors once, such as `presets.sentence` |
 | `headings` | unset: `Major/Minor/Patch Changes`         | Each bump's section name, such as `headings.impact`                  |
 
 Source: `ChangesetsOptions` in `src/changesets-versioning.adapter.ts`.
+
+## 🪜 Run steps before versioning
+
+`version` also takes a list of commands. They run in order, each with the same GitHub sign-in, and
+the first that fails stops the release and names its step:
+
+```yaml
+versioning:
+  use: changesets
+  with:
+    version:
+      - [pnpm, docs:pin]
+      - [pnpm, data:refresh]
+      - [pnpm, exec, changeset, version]
+```
+
+```text
+version step 2 of 3 (pnpm data:refresh) exited with 1
+```
+
+Each step is a command of its own, not a shell line, so `&&` is never needed.
 
 ## 📝 Shape each change
 
