@@ -78,9 +78,10 @@ export class ScriptedPrompter implements Prompter {
   secret = (message: string) => Promise.resolve(this.next(message) as string | null);
 
   /** No key is ever pressed: every wait times out, unless keys were queued with `press`. */
-  private keys: string[] = [];
+  private keys: (string | null)[] = [];
 
-  press(...keys: string[]) {
+  /** Keys answered in order, one per wait; null lets that wait end with no key. */
+  press(...keys: (string | null)[]) {
     this.keys.push(...keys);
     return this;
   }

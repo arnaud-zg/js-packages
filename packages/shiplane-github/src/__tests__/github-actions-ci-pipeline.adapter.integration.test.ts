@@ -253,7 +253,8 @@ describe("following the runs a ship dispatched", () => {
 
     await expect(view("in_progress", null)).resolves.toBe("running");
     await expect(view("completed", "success")).resolves.toBe("succeeded");
-    await expect(view("completed", "cancelled")).resolves.toBe("failed");
+    await expect(view("completed", "cancelled")).resolves.toBe("cancelled");
+    await expect(view("completed", "timed_out")).resolves.toBe("failed");
     const gh = fakeGh().seed("run view", JSON.stringify({ status: "queued", conclusion: null }));
     await pipelineOn(gh).runDetail?.(run);
     expect(gh.args).toContainEqual(["run", "view", "42", "--json", "status,conclusion,jobs"]);
@@ -313,6 +314,14 @@ describe("following the runs a ship dispatched", () => {
       "error TS2307: Cannot find module",
     ]);
     expect(gh.args).toContainEqual(["run", "view", "42", "--log-failed"]);
+  });
+
+  it("given a run going, when it is cancelled, then gh cancels it", async () => {
+    const gh = fakeGh().seed("run cancel", "");
+
+    await pipelineOn(gh).cancelRun?.({ id: "42", title: "Ship" });
+
+    expect(gh.args).toContainEqual(["run", "cancel", "42"]);
   });
 
   it("given a run, when its page is opened, then gh opens it in the browser", async () => {

@@ -97,13 +97,20 @@ export class CiPipelineFake implements CiPipelinePort {
   runDetail = (run: PipelineRun): Promise<RunDetail> => {
     if (!this.watched.includes(run.id)) this.watched.push(run.id);
     const state = this.state.outcomes[run.id] ?? "succeeded";
+    // A cancelled run's job stopped where it was: its step never ran on.
+    const step = state === "cancelled" ? "skipped" : state;
     const jobs = this.state.jobs[run.id] ?? [
-      { name: "ship", state, steps: [{ name: "Ship", state }] },
+      { name: "ship", state: step, steps: [{ name: "Ship", state: step }] },
     ];
     return Promise.resolve({ state, jobs });
   };
 
   failedLog = (run: PipelineRun) => Promise.resolve(this.state.logs[run.id] ?? []);
+
+  cancelRun = (run: PipelineRun) => {
+    this.state.outcomes[run.id] = "cancelled";
+    return Promise.resolve();
+  };
 
   openRun = (run: PipelineRun) => {
     this.opened.push(run.id);

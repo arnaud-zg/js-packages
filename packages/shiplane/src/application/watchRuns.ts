@@ -1,9 +1,11 @@
 import type { PipelineRun, RunDetail, StepState } from "../ports/ci-pipeline.port";
 import type { ReleaseContext } from "./context";
+import { reachesUsers } from "../domain/environment";
 import { elapsed, runProgress } from "../domain/runProgress";
 import { plural } from "../domain/words";
 import { ciLabel } from "./askPath";
-import { keyHints, link, paint } from "./say";
+import { keyHints, link, paint, reasonOf } from "./say";
+import { flowOf } from "./targets";
 
 /** How often the pipeline is read while runs go on. */
 const POLL_MS = 5_000;
@@ -15,7 +17,7 @@ const LOOKS = 5;
 const LEAVE = ["q", "return", "ctrl-c"];
 
 /** The keys that pick a run, show its steps and open its page. */
-const KEYS = [...LEAVE, "up", "down", "d", "o"];
+const KEYS = [...LEAVE, "up", "down", "d", "o", "c"];
 
 /** The lines of a failed run's log said under it. */
 const LOG_LINES = 20;
@@ -49,6 +51,9 @@ const rowLine = (row: Row, width: number, now: Date, since: Date): string => {
   if (row.detail.state === "succeeded") {
     return `  ${paint("green", "✓")} ${name}  ${steps}  ${paint("green", "succeeded")}  ${time}`;
   }
+  if (row.detail.state === "cancelled") {
+    return `  ${paint("dim", "■")} ${name}  ${steps}  ${paint("dim", "cancelled")}  ${time}`;
+  }
   if (row.detail.state === "failed") {
     const where = failedAt ? `failed at ${failedAt}` : "failed";
     return `  ${paint("red", "✗")} ${name}  ${steps}  ${paint("red", where)}  ${time}`;
@@ -81,6 +86,7 @@ const board = (context: ReleaseContext, rows: readonly Row[], since: Date, view:
     ...(rows.length > 1 ? [{ key: "↑↓", label: "pick" }] : []),
     { key: "d", label: view.steps ? "hide steps" : "steps" },
     ...(context.services.ciPipeline.openRun ? [{ key: "o", label: "open" }] : []),
+    ...(context.services.ciPipeline.cancelRun ? [{ key: "c", label: "cancel" }] : []),
     { key: "q", label: "leave them running" },
   ];
   return [
@@ -109,6 +115,13 @@ const sayEnded = async (context: ReleaseContext, row: Row, since: Date) => {
     );
     return;
   }
+  if (row.detail?.state === "cancelled") {
+    context.progress.say(
+      "worried",
+      `${paint(["bold", "dim"], "■")} ${row.name} cancelled  ${paint("dim", time)}${page}`,
+    );
+    return;
+  }
   const failedAt = row.detail ? runProgress(row.detail.jobs).failedAt : undefined;
   const where = failedAt ? `failed at ${failedAt}` : "did not succeed";
   context.progress.say(
@@ -121,14 +134,43 @@ const sayEnded = async (context: ReleaseContext, row: Row, since: Date) => {
   log.slice(-LOG_LINES).forEach((line) => context.output.line(`    ${paint("dim", "│")} ${line}`));
 };
 
+/**
+ * Stops the picked run once the person says so: where users are, by typing the environment's name,
+ * as before a ship. The next read says it cancelled.
+ */
+const cancel = async (context: ReleaseContext, row: Row, environment: string | undefined) => {
+  const { cancelRun } = context.services.ciPipeline;
+  if (!cancelRun || !row.run || ended(row)) return;
+  const { prompter, output } = context;
+  const sure =
+    environment !== undefined && reachesUsers(flowOf(context), environment)
+      ? await prompter.typed(`Type "${environment}" to cancel ${row.name}'s run:`, environment)
+      : await prompter.confirm(
+          `Cancel ${row.name}'s run${environment === undefined ? "" : ` on ${environment}`}?`,
+          false,
+        );
+  if (!sure) return;
+  await cancelRun(row.run).catch((error: unknown) =>
+    output.line(
+      `  ${paint("yellow", "!")} ${row.name} not cancelled  ${paint("dim", reasonOf(error))}`,
+    ),
+  );
+};
+
 /** What a key does to the view, or to the picked run. */
-const press = async (context: ReleaseContext, key: string, rows: readonly Row[], view: View) => {
+const press = async (
+  context: ReleaseContext,
+  key: string,
+  { rows, view, environment }: { rows: readonly Row[]; view: View; environment?: string },
+) => {
   if (key === "up") view.picked = Math.max(0, view.picked - 1);
   if (key === "down") view.picked = Math.min(rows.length - 1, view.picked + 1);
   if (key === "d") view.steps = !view.steps;
   const run = rows[view.picked]?.run;
   const { openRun } = context.services.ciPipeline;
   if (key === "o" && run && openRun) await openRun(run).catch(() => undefined);
+  const row = rows[view.picked];
+  if (key === "c" && row) await cancel(context, row, environment);
 };
 
 /** The command to follow each run later, or to list the latest when the pipeline has none. */
@@ -143,11 +185,12 @@ const printFollowLines = ({ services, output }: ReleaseContext, runs: readonly P
  * at once, a row each, until they end: `--watch`/`--no-watch` say whether for this run, else the
  * config's `watch`, else it follows in a terminal or with `--yes`. Each run is said in the feed as it
  * ends. q, Enter or Ctrl-C stop following, and each run still going gets its page and the command to
- * follow it. False when a run followed failed.
+ * follow it; c cancels the picked run once the person says so. False when a run followed failed or
+ * was cancelled.
  */
 export const watchRuns = async (
   context: ReleaseContext,
-  started: { workflow: string; since: Date; names: readonly string[] },
+  started: { workflow: string; since: Date; names: readonly string[]; environment?: string },
 ) => {
   const { ciPipeline } = context.services;
   const { prompter, options, release, output, clock } = context;
@@ -197,7 +240,7 @@ export const watchRuns = async (
       await sayEnded(context, row, started.since);
     }
     if (key !== null && LEAVE.includes(key)) break;
-    if (key !== null) await press(context, key, rows, view);
+    if (key !== null) await press(context, key, { rows, view, environment: started.environment });
     if (rows.every((row) => ended(row) || (!row.run && looks >= LOOKS))) break;
   }
   const unseen = rows.filter(({ run }) => !run);
@@ -216,5 +259,5 @@ export const watchRuns = async (
       going.flatMap(({ run }) => (run ? [run] : [])),
     );
   if (unseen.length > 0) printFollowLines(context, []);
-  return rows.every(({ detail }) => detail?.state !== "failed");
+  return rows.every(({ detail }) => detail?.state !== "failed" && detail?.state !== "cancelled");
 };

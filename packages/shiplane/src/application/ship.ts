@@ -745,7 +745,8 @@ export const shipTo = async (
       ? [toDispatch.map(({ input }) => input.tag).join(", ")]
       : []),
   ];
-  const watched = names.length === 0 || (await watchRuns(context, { workflow, since, names }));
+  const watched =
+    names.length === 0 || (await watchRuns(context, { workflow, since, names, environment }));
   if (!watched) {
     offerAgain(
       context,
