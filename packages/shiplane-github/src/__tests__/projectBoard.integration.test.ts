@@ -110,6 +110,20 @@ describe("moving each shipped issue on a GitHub project", () => {
     expect(board.writes).toEqual([]);
   });
 
+  it("given an issue already past review, when the version ships to preview again, then it is never moved back", async () => {
+    const { context, prompter, board } = setUp({
+      issues: {
+        [`${REPO}#101`]: { open: true, status: "o-approved" },
+        [`${REPO}#102`]: { open: true, status: "o-building" },
+      },
+    });
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(board.writes).toEqual([`move ${REPO}#102 to o-review`]);
+  });
+
   it("given approved issues whose PRs are all in the version, when it is promoted to production, then each moves to done and closes", async () => {
     const { context, prompter, board, host } = setUp({
       issues: {

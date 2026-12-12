@@ -135,10 +135,17 @@ export const projectBoard = ({
     const from = new Set(
       [move.from ?? []].flat().flatMap((key) => statusOf(current, labelOf(key))?.id ?? []),
     );
+    // The config lists statuses in progress order: a ship moves an issue forward, never back.
+    const rank = (id: string | null) =>
+      Object.values(statuses).findIndex(
+        ({ label }) => label === current.find((option) => option.id === id)?.name,
+      );
+    const targetRank = rank(target.id);
     const followUps: FollowUp[] = [];
     for (const { issue, open, status } of await boardPort.issues(issues)) {
       if (!open || status === target.id) continue;
       if (move.from && (status === null || !from.has(status))) continue;
+      if (rank(status) > targetRank) continue;
       if (
         move.close &&
         !(await everyPullRequestLive(boardPort, host, issue, numbers, environment))

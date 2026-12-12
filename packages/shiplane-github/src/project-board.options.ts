@@ -38,7 +38,9 @@ export const projectBoardOptions = z
       .describe("The project: its owner and number"),
     statuses: z
       .record(statusKey, statusSchema)
-      .describe("The statuses onShip moves to; the board's other statuses are left as they are"),
+      .describe(
+        "The statuses onShip names, in progress order: a ship never moves an issue back. Others are left as they are",
+      ),
     onShip: z
       .record(z.string(), moveSchema)
       .describe("After a ship to an environment, which issues move where"),

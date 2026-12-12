@@ -183,12 +183,12 @@ features:
 → Next: tag what was versioned and ship it: shiplane
 ```
 
-| Key                    | Default  | Means                                                                    |
-| ---------------------- | -------- | ------------------------------------------------------------------------ |
-| `board`                | required | The project, as `owner/number`                                           |
-| `statuses.<name>`      | required | The statuses `onShip` names: `label`, `color` (one of eight) and `means` |
-| `statuses.<name>.was`  | none     | Its label before a rename, so the option and its issues are kept         |
-| `onShip.<environment>` | none     | `to` a status; `from` some only; `close` once every PR naming it is live |
+| Key                    | Default  | Means                                                                     |
+| ---------------------- | -------- | ------------------------------------------------------------------------- |
+| `board`                | required | The project, as `owner/number`                                            |
+| `statuses.<name>`      | required | The statuses `onShip` names, in progress order: `label`, `color`, `means` |
+| `statuses.<name>.was`  | none     | Its label before a rename, so the option and its issues are kept          |
+| `onShip.<environment>` | none     | `to` a status; `from` some only; `close` once every PR naming it is live  |
 
 For packages, `onShip` names the channels `publishPackages` lists. A test release, `nightly` to
 `rc`, moves the issues its changes carry since the last release; `latest` is the release. An
@@ -217,6 +217,7 @@ Before a ship or a test release, `shiplane-project-board check` compares the boa
 and prints what differs, such as a status to create; its fix, `shiplane-project-board sync`, writes
 them, keeping every option's id: after a yes at a terminal, on its own on a CI runner or with
 `--yes`. A status the config does not name is never touched: people keep the ones they set by hand.
+A ship moves an issue forward only: one whose status comes later in `statuses` stays where it is.
 
 On a CI runner, a runner's token cannot write a project, so the feature does nothing unless the
 `SHIPLANE_PROJECT_TOKEN` secret holds a classic token with the `project` scope, and `public_repo` to
