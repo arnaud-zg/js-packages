@@ -243,6 +243,11 @@ export interface Requirement {
    */
   fixAlone?: boolean;
   /**
+   * Whether the release goes on when it still fails: a side effect, such as a project board, is said
+   * with its fix and skipped, never in the way of what ships.
+   */
+  optional?: boolean;
+  /**
    * Why a runner cannot ship while the check fails, when its fix is a person's, on their own machine.
    * Checked as it ships, before anything is written, never as a tool to install.
    */

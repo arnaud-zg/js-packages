@@ -47,18 +47,20 @@ const pr = (number: number, issue: number, merged = true) => ({
 });
 
 const setUp = ({
+  boardOptions = BOARD_OPTIONS,
   config = {},
   onRunner = false,
   issues = {},
   naming = {},
 }: {
+  boardOptions?: readonly (typeof BOARD_OPTIONS)[number][];
   config?: Partial<Record<keyof ProjectBoardOptions, unknown>>;
   onRunner?: boolean;
   issues?: Record<string, { open: boolean; status: string | null }>;
   naming?: Record<string, ReturnType<typeof pr>[]>;
 } = {}) => {
   const board = projectBoardFake({
-    options: BOARD_OPTIONS.map((option) => ({ ...option })),
+    options: boardOptions.map((option) => ({ ...option })),
     issues,
     naming,
   });
@@ -122,6 +124,20 @@ describe("moving each shipped issue on a GitHub project", () => {
     await shipTo(context, "preview", {});
 
     expect(board.writes).toEqual([`move ${REPO}#102 to o-review`]);
+  });
+
+  it("given the board has no status to move to, when the version ships to preview, then the release says so with its fix and moves nothing", async () => {
+    const { context, prompter, board, output } = setUp({
+      boardOptions: BOARD_OPTIONS.filter(({ id }) => id !== "o-review"),
+    });
+    prompter.answer(true);
+
+    await shipTo(context, "preview", {});
+
+    expect(board.writes).toEqual([]);
+    expect(output.text).toContain(
+      "acme/1 has no Review: issues not moved  to fix it: shiplane-project-board sync",
+    );
   });
 
   it("given approved issues whose PRs are all in the version, when it is promoted to production, then each moves to done and closes", async () => {
@@ -212,6 +228,7 @@ describe("moving each shipped issue on a GitHub project", () => {
     expect(requirement?.check.args).toEqual(["check"]);
     expect(requirement?.fix?.args).toEqual(["sync"]);
     expect(requirement?.fixAlone).toBe(true);
+    expect(requirement?.optional).toBe(true);
     expect(JSON.parse(requirement?.check.env?.SHIPLANE_PROJECT_BOARD ?? "{}")).toEqual({
       board: "acme/1",
       statuses: projectBoardOptions.parse(CONFIG).statuses,

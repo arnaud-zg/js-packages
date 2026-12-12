@@ -8,14 +8,17 @@ const CHECK = { command: "board", args: ["check"] };
 const SYNC = { command: "board", args: ["sync"] };
 
 /** A feature that keeps what each ship hands it, and needs a board in step with its config. */
-const boardFeature = ({ fixAlone = false }: { fixAlone?: boolean } = {}) => {
+const boardFeature = ({
+  fixAlone = false,
+  optional = false,
+}: { fixAlone?: boolean; optional?: boolean } = {}) => {
   const handed: Shipped[][] = [];
   const feature: Feature = {
     type: "feature",
     name: "board",
     adapters: [],
     requirements: () => [
-      { label: "board statuses match the config", check: CHECK, fix: SYNC, fixAlone },
+      { label: "board statuses match the config", check: CHECK, fix: SYNC, fixAlone, optional },
     ],
     afterShip: (_context, shipped) => {
       handed.push([...shipped]);
@@ -120,5 +123,39 @@ describe("the features after a test release", () => {
     );
     expect(world.output.text).not.toContain("Not signed in");
     expect(publishes(world.shell)).toEqual([]);
+  });
+
+  it("given an optional board not ready and the person says no, when beta is asked for, then it says so with its fix and still publishes", async () => {
+    const world = branchWorld({ yes: false, interactive: true });
+    const { feature, handed } = boardFeature({ optional: true });
+    world.shell.seed("board check", { status: 1, stdout: "  + create 🧪 Prerelease, blue\n" });
+    world.prompter.answer(false);
+
+    const done = await branchRelease(withFeature(world, feature), {
+      onDefault: "publish",
+      channel: "beta",
+    });
+
+    expect(done).toBe(true);
+    expect(world.output.text).toContain(
+      "board statuses match the config: not yet  the release goes on; to fix it: board sync",
+    );
+    expect(publishes(world.shell)).toEqual(["publish @acme/lib 1.3.0-beta.0"]);
+    expect(handed).toHaveLength(1);
+  });
+
+  it("given an optional board whose command is not installed, when beta is asked for, then it says so and still publishes", async () => {
+    const world = branchWorld();
+    const { feature } = boardFeature({ optional: true });
+    world.shell.seed("board check", { status: 127 });
+
+    const done = await branchRelease(withFeature(world, feature), {
+      onDefault: "publish",
+      channel: "beta",
+    });
+
+    expect(done).toBe(true);
+    expect(world.output.text).not.toContain("Command not found");
+    expect(publishes(world.shell)).toEqual(["publish @acme/lib 1.3.0-beta.0"]);
   });
 });

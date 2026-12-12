@@ -116,6 +116,8 @@ export const projectBoard = ({
     fix: boardCommand("sync"),
     // A sync only writes the statuses the config names: a runner makes it with nobody to ask.
     fixAlone: true,
+    // The board is a side effect: not ready, it is said and the release still ships.
+    optional: true,
   };
 
   const movesFor = async (
@@ -131,7 +133,14 @@ export const projectBoard = ({
     if (issues.length === 0) return [];
     const current = await boardPort.statuses();
     const target = statusOf(current, labelOf(move.to));
-    if (!target) return [];
+    if (!target) {
+      return [
+        {
+          label: `${board} has no ${labelOf(move.to)}: issues not moved`,
+          run: () => Promise.reject(new Error(`to fix it: ${BOARD_COMMAND} sync`)),
+        },
+      ];
+    }
     const from = new Set(
       [move.from ?? []].flat().flatMap((key) => statusOf(current, labelOf(key))?.id ?? []),
     );

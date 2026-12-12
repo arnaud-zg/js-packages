@@ -259,6 +259,7 @@ export const gitHubProject = ({
           ...(token ? { env: { GH_TOKEN: token } } : {}),
         },
         fix: { command: "gh", args: ["auth", "refresh", "--scopes", "project"] },
+        optional: true,
       },
     ],
     create: ({ root, shell }) => githubProject(board, root, shell, token),

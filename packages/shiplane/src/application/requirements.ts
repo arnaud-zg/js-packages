@@ -78,12 +78,13 @@ export const signIn = async (
   const { shell, prompter, release } = context;
   const failing: Requirement[] = [];
   const missing: Requirement[] = [];
+  const skipped: Requirement[] = [];
   for (const requirement of requirements) {
     const { status, stdout } = await checkRun(shell, release.root, requirement);
     if (status === 0) continue;
     // Its check could not run at all: no sign-in fixes that, so nothing is offered.
     if (status === 127) {
-      missing.push(requirement);
+      (requirement.optional ? skipped : missing).push(requirement);
       continue;
     }
     // What the check found, such as a status missing on a board, before its fix is offered.
@@ -104,7 +105,13 @@ export const signIn = async (
       });
       if ((await checkStatus(shell, release.root, requirement)) === 0) continue;
     }
-    failing.push(requirement);
+    (requirement.optional ? skipped : failing).push(requirement);
+  }
+  // A side effect not ready: said with its fix, and the release goes on.
+  for (const { label, fix } of skipped) {
+    context.output.line(
+      `  ${paint("yellow", "!")} ${label}: not yet  ${paint("dim", `the release goes on${fix ? `; to fix it: ${commandLine(fix)}` : ""}`)}`,
+    );
   }
   if (missing.length > 0) {
     fail(

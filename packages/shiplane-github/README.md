@@ -217,7 +217,9 @@ Before a ship or a test release, `shiplane-project-board check` compares the boa
 and prints what differs, such as a status to create; its fix, `shiplane-project-board sync`, writes
 them, keeping every option's id: after a yes at a terminal, on its own on a CI runner or with
 `--yes`. A status the config does not name is never touched: people keep the ones they set by hand.
-A ship moves an issue forward only: one whose status comes later in `statuses` stays where it is.
+A board still not ready, after a no or a failed sync or token, never stops a release: it says so
+with its fix, ships, and says it again at the end. A ship moves an issue forward only: one whose
+status comes later in `statuses` stays where it is.
 
 On a CI runner, a runner's token cannot write a project, so the feature does nothing unless the
 `SHIPLANE_PROJECT_TOKEN` secret holds a classic token with the `project` scope, and `public_repo` to
