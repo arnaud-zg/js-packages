@@ -355,7 +355,9 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
           ? ("running" as const)
           : view.conclusion === "success"
             ? ("succeeded" as const)
-            : ("failed" as const);
+            : view.conclusion === "cancelled"
+              ? ("cancelled" as const)
+              : ("failed" as const);
       const jobs = view.jobs.map((job) => ({
         name: job.name,
         state: stepState(job),
@@ -369,6 +371,9 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
         .filter((line) => line.trim() !== "")
         // Each line is `<job>\t<step>\t<time> <text>`: only the text is read.
         .map((line) => (line.split("\t").at(-1) ?? line).replace(LOG_TIME, "")),
+    cancelRun: async ({ id }) => {
+      await must(["run", "cancel", id]);
+    },
     openRun: async ({ id }) => {
       await shell.capture("gh", ["run", "view", id, "--web"], { cwd: root });
     },

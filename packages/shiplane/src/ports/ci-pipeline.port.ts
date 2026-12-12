@@ -46,7 +46,7 @@ export interface PipelineRun {
 }
 
 /** Where a run is: still going, or how it ended. */
-export type RunState = "running" | "succeeded" | "failed";
+export type RunState = "running" | "succeeded" | "failed" | "cancelled";
 
 /** Where a job or a step is: not started, going, or how it ended. */
 export type StepState = "waiting" | "running" | "succeeded" | "failed" | "skipped";
@@ -104,6 +104,8 @@ export interface CiPipelinePort {
   runDetail?: (run: PipelineRun) => Promise<RunDetail>;
   /** The last lines of the log of a failed run's failed steps; the pipeline serves a job's log once it ended. */
   failedLog?: (run: PipelineRun) => Promise<string[]>;
+  /** Stops a run still going; its state reads cancelled once the pipeline stopped it. */
+  cancelRun?: (run: PipelineRun) => Promise<void>;
   /** Opens a run's page in the browser. */
   openRun?: (run: PipelineRun) => Promise<void>;
   /** The command that follows a run live, as a person would type it. */
