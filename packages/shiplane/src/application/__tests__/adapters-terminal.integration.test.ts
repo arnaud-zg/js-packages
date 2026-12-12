@@ -279,4 +279,19 @@ describe("talking to the person who runs the release", () => {
     ).toEqual([false, false, null, null, null, null, null]);
     expect(Date.now() - started).toBeGreaterThanOrEqual(25);
   });
+
+  it("given no terminal, when runs are followed, then nothing is drawn and it waits for the read, even a failed one", async () => {
+    const prompter = terminalPrompter();
+    let drawn = 0;
+    const lines = () => {
+      drawn += 1;
+      return ["row"];
+    };
+
+    await expect(prompter.follow(lines, Promise.resolve(), ["q"])).resolves.toBeNull();
+    await expect(
+      prompter.follow(lines, Promise.reject(new Error("gone")), ["q"]),
+    ).resolves.toBeNull();
+    expect(drawn).toBe(0);
+  });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { testContext, testUnit } from "../../testing/releaseContext";
 import { watchRuns } from "../watchRuns";
 
-// After a ship dispatches runs, they are followed together, each said as it ends, until Enter.
+// After a ship dispatches runs, they are followed together, a row each, each said as it ends.
 
 const SINCE = new Date("2026-10-12T09:00:00Z");
 
@@ -18,7 +18,11 @@ const dispatched = (units: string[], options: Partial<Parameters<typeof testCont
       }),
   );
   const watch = () =>
-    watchRuns(world.context, { workflow: "ship.yml", since: SINCE, count: units.length });
+    watchRuns(world.context, {
+      workflow: "ship.yml",
+      since: SINCE,
+      names: units.map((unit) => `${unit}@0.1.0`),
+    });
   return { ...world, watch };
 };
 
@@ -34,23 +38,24 @@ describe("Feature: following the runs a ship started", () => {
     expect(ok).toBe(true);
     expect(prompter.asked).toEqual([]);
     expect(ci.watched).toEqual(["run-1", "run-2"]);
-    expect(output.lines).toContain("✓ Ship api to fake/preview succeeded.");
-    expect(output.lines).toContain("✓ Ship web to fake/preview succeeded.");
+    expect(output.lines).toContain("✓ api@0.1.0 succeeded  0m00s  https://ci.example/runs/1");
+    expect(output.lines).toContain("✓ web@0.1.0 succeeded  0m00s  https://ci.example/runs/2");
     expect(output.lines).not.toContain("    fake-ci runs");
   });
 
-  it("given one run ends while the other goes on, when Enter is pressed, then following stops and the command to follow the other is shown", async () => {
+  it("given one run ends while the other goes on, when q is pressed, then following stops and the other's page and command are shown", async () => {
     // given
     const { watch, prompter, ci, output } = dispatched(["api", "web"]);
     ci.seed({ outcomes: { "run-2": "running" } });
-    prompter.press("return");
+    prompter.press("q");
 
     // when
     const ok = await watch();
 
     // then
     expect(ok).toBe(true);
-    expect(output.lines).toContain("✓ Ship api to fake/preview succeeded.");
+    expect(output.lines).toContain("✓ api@0.1.0 succeeded  0m00s  https://ci.example/runs/1");
+    expect(output.lines).toContain("  · web@0.1.0 still running  https://ci.example/runs/2");
     expect(output.lines).toContain("    fake-ci watch run-2");
     expect(output.lines).not.toContain("    fake-ci watch run-1");
   });
@@ -60,8 +65,8 @@ describe("Feature: following the runs a ship started", () => {
     const { watch, ci, output } = dispatched(["api"]);
     ci.seed({ outcomes: { "run-1": "running" } });
     let reads = 0;
-    const read = ci.runState;
-    ci.runState = (run) => {
+    const read = ci.runDetail;
+    ci.runDetail = (run) => {
       reads += 1;
       if (reads === 3) ci.seed({ outcomes: { "run-1": "succeeded" } });
       return read(run);
@@ -72,7 +77,53 @@ describe("Feature: following the runs a ship started", () => {
 
     // then
     expect(reads).toBe(3);
-    expect(output.lines).toContain("✓ Ship api to fake/preview succeeded.");
+    expect(output.lines).toContain("✓ api@0.1.0 succeeded  0m00s  https://ci.example/runs/1");
+  });
+
+  it("given runs dispatched, when followed, then a row per run shows its tag, steps done, the step going now and its time", async () => {
+    // given
+    const { watch, ci, prompter } = dispatched(["api", "web"]);
+    ci.seed({
+      outcomes: { "run-1": "running" },
+      jobs: {
+        "run-1": [
+          {
+            name: "ship",
+            state: "running",
+            steps: [
+              { name: "Checkout", state: "succeeded" },
+              { name: "Deploy", state: "running" },
+              { name: "Record", state: "waiting" },
+            ],
+          },
+        ],
+      },
+    });
+    prompter.press(...Array.from({ length: 2 }, () => "x"), "q");
+
+    // when
+    await watch();
+
+    // then
+    expect(prompter.frames.at(-1)).toEqual([
+      "  Following 2 runs on Fake CI",
+      "  q leave them running",
+      "",
+      "  ◐ api@0.1.0    1/3  ship › Deploy  0m00s",
+      "  ✓ web@0.1.0    1/1  succeeded  0m00s",
+    ]);
+  });
+
+  it("given runs dispatched, when the pipeline has not listed them yet, then each shows as queued", async () => {
+    // given
+    const { watch, ci, prompter } = dispatched(["api"]);
+    ci.seed({ showsRuns: false });
+
+    // when
+    await watch();
+
+    // then
+    expect(prompter.frames[0]).toContain("  · api@0.1.0  queued");
   });
 
   it("given a run that fails, when followed, then the ship fails and its page is shown", async () => {
@@ -86,9 +137,9 @@ describe("Feature: following the runs a ship started", () => {
     // then
     expect(ok).toBe(false);
     expect(output.lines).toContain(
-      "✗ Ship api to fake/preview did not succeed: https://ci.example/runs/1",
+      "✗ api@0.1.0 failed at ship › Ship  0m00s  https://ci.example/runs/1",
     );
-    expect(output.lines).toContain("✓ Ship web to fake/preview succeeded.");
+    expect(output.lines).toContain("✓ web@0.1.0 succeeded  0m00s  https://ci.example/runs/2");
   });
 
   it("given the config says watch: false, when runs started in a terminal, then nothing is followed and the command to list runs is shown", async () => {
