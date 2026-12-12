@@ -8,13 +8,15 @@ const CHECK = { command: "board", args: ["check"] };
 const SYNC = { command: "board", args: ["sync"] };
 
 /** A feature that keeps what each ship hands it, and needs a board in step with its config. */
-const boardFeature = () => {
+const boardFeature = ({ fixAlone = false }: { fixAlone?: boolean } = {}) => {
   const handed: Shipped[][] = [];
   const feature: Feature = {
     type: "feature",
     name: "board",
     adapters: [],
-    requirements: () => [{ label: "board statuses match the config", check: CHECK, fix: SYNC }],
+    requirements: () => [
+      { label: "board statuses match the config", check: CHECK, fix: SYNC, fixAlone },
+    ],
     afterShip: (_context, shipped) => {
       handed.push([...shipped]);
       return Promise.resolve([]);
@@ -83,5 +85,40 @@ describe("the features after a test release", () => {
     expect(publishes(world.shell)).toEqual([]);
     expect(handed).toEqual([]);
     expect(world.output.text).toContain("+ create 🧪 Prerelease, blue");
+  });
+
+  it("given a status missing and a fix that needs no person, when beta publishes with nobody to ask, then the fix runs on its own and it publishes", async () => {
+    const world = branchWorld();
+    const { feature } = boardFeature({ fixAlone: true });
+    world.shell.seedOnce("board check", { status: 1, stdout: "  + create 🧪 Prerelease, blue\n" });
+
+    const done = await branchRelease(withFeature(world, feature), {
+      onDefault: "publish",
+      channel: "beta",
+    });
+
+    expect(world.shell.calls.map(({ command, args }) => [command, ...args].join(" "))).toContain(
+      "board sync",
+    );
+    expect(done).toBe(true);
+    expect(publishes(world.shell)).toEqual(["publish @acme/lib 1.3.0-beta.0"]);
+  });
+
+  it("given the board check's command is not installed, when beta is asked for, then it names the command, offers nothing and publishes nothing", async () => {
+    const world = branchWorld({ yes: false, interactive: true });
+    const { feature } = boardFeature();
+    world.shell.seed("board check", { status: 127 });
+
+    const done = await branchRelease(withFeature(world, feature), {
+      onDefault: "publish",
+      channel: "beta",
+    });
+
+    expect(done).toBe(false);
+    expect(world.output.text).toContain(
+      "Command not found: board (board statuses match the config)",
+    );
+    expect(world.output.text).not.toContain("Not signed in");
+    expect(publishes(world.shell)).toEqual([]);
   });
 });

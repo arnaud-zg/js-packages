@@ -116,6 +116,8 @@ export const projectBoard = ({
     label: `${board} statuses match the config`,
     check: boardCommand("check"),
     fix: boardCommand("sync"),
+    // A sync only writes the statuses the config names: a runner makes it with nobody to ask.
+    fixAlone: true,
   };
 
   const movesFor = async (

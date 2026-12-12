@@ -225,7 +225,8 @@ Source: `projectBoardOptions` in `src/project-board.options.ts`, `projectBoard` 
 
 Before a ship or a test release, `shiplane-project-board check` compares the board with `statuses`
 and prints what differs, such as a status to create; its fix, `shiplane-project-board sync`, writes
-them after a yes, keeping every option's id.
+them, keeping every option's id: after a yes at a terminal, on its own on a CI runner or with
+`--yes`.
 
 On a CI runner, a runner's token cannot write a project, so the feature does nothing unless the
 `SHIPLANE_PROJECT_TOKEN` secret holds a classic token with the `project` scope, and `public_repo` to

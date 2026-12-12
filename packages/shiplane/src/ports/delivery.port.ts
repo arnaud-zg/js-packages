@@ -238,6 +238,11 @@ export interface Requirement {
   /** What fixes it, offered to run. */
   fix?: Command;
   /**
+   * Whether its fix needs no person, so it runs on its own where nobody answers: on a CI runner, or
+   * with --yes. A person at a terminal is still asked first.
+   */
+  fixAlone?: boolean;
+  /**
    * Why a runner cannot ship while the check fails, when its fix is a person's, on their own machine.
    * Checked as it ships, before anything is written, never as a tool to install.
    */

@@ -197,9 +197,10 @@ describe("moving each shipped issue on a GitHub project", () => {
     expect(requirement?.check.command).toBe("shiplane-project-board");
     expect(requirement?.check.args).toEqual(["check"]);
     expect(requirement?.fix?.args).toEqual(["sync"]);
+    expect(requirement?.fixAlone).toBe(true);
     expect(JSON.parse(requirement?.check.env?.SHIPLANE_PROJECT_BOARD ?? "{}")).toEqual({
       board: "acme/1",
-      statuses: CONFIG.statuses,
+      statuses: projectBoardOptions.parse(CONFIG).statuses,
     });
   });
 
@@ -285,7 +286,7 @@ describe("a project board written in a TypeScript config", () => {
       sourceControl: { name: "git", create: () => ({}) as never },
       project: board.adapter,
       board: "acme/1",
-      statuses: CONFIG.statuses,
+      statuses: projectBoardOptions.parse(CONFIG).statuses,
       onShip: { preview: { to: "review" } },
     });
 
