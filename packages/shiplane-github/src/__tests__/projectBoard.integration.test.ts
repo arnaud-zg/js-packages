@@ -182,7 +182,7 @@ describe("moving each shipped issue on a GitHub project", () => {
     const { feature } = setUp({ config: { onShip: { prodution: { to: "done" } } } });
 
     expect(feature?.check?.({ environments: ["preview", "production"] })).toBe(
-      "project-board onShip names prodution: deployApps has preview, production",
+      "project-board onShip names prodution: the release ships to preview, production",
     );
   });
 

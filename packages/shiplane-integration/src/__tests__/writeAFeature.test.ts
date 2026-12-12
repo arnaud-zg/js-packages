@@ -9,7 +9,7 @@ describe("the feature the Plugins page writes", () => {
     const notify = notifyFeature({ on: ["prodution"] });
 
     expect(notify.check?.({ environments })).toBe(
-      "notify names prodution: deployApps has preview, production",
+      "notify names prodution: the release ships to preview, production",
     );
   });
 

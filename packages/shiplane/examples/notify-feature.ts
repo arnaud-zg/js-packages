@@ -10,7 +10,7 @@ export const notifyFeature = ({ on }: { on: readonly string[] }): Feature => ({
     const unknown = on.find((name) => !environments.includes(name));
     return unknown === undefined
       ? null
-      : `notify names ${unknown}: deployApps has ${environments.join(", ")}`;
+      : `notify names ${unknown}: the release ships to ${environments.join(", ")}`;
   },
   afterShip: (_context, shipped) =>
     Promise.resolve(

@@ -187,7 +187,7 @@ const checkModules = (modules: readonly ReleaseModule[], features: readonly Feat
   }
 };
 
-/** Each feature's options, read against the environments apps deploy to. */
+/** Each feature's options, read against where the release ships: app environments, package channels. */
 const checkFeatures = (features: readonly Feature[], environments: readonly Environment[]) => {
   for (const feature of features) {
     const problem = feature.check?.({ environments });
@@ -225,7 +225,9 @@ const checkConfig = (loaded: unknown): Composed => {
     : undefined;
   const display = isRecord(loaded.display) ? loaded.display : {};
   const deployApps = deployAppsOf(loaded.deployApps);
-  checkFeatures(features, deployApps.appFlow?.path ?? []);
+  const path = deployApps.appFlow?.path ?? [];
+  const publishPackages = publishPackagesOf(loaded.publishPackages, path);
+  checkFeatures(features, [...path, ...(publishPackages.channels ?? [])]);
   const flag = (value: unknown) => (typeof value === "boolean" ? value : undefined);
   return {
     flow: loaded.flow,
@@ -240,7 +242,7 @@ const checkConfig = (loaded: unknown): Composed => {
     watch: watchOf(loaded.watch),
     ...runtimeOf(loaded.runtime),
     ...deployApps,
-    ...publishPackagesOf(loaded.publishPackages, deployApps.appFlow?.path ?? []),
+    ...publishPackages,
     ...prepareOf(loaded.prepare),
     ...prLabelsOf(loaded.prLabels),
   };

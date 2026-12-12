@@ -144,10 +144,13 @@ export interface Feature {
   readonly options?: object;
   readonly requirements?: () => Requirement[];
   /**
-   * Why its options do not fit this repository, such as an environment `deployApps` does not name,
-   * or null when they do. Read once the config loads.
+   * Why its options do not fit this repository, such as an environment or channel the release never
+   * ships to, or null when they do. Read once the config loads.
    */
-  readonly check?: (release: { environments: readonly Environment[] }) => string | null;
+  readonly check?: (release: {
+    /** The environments `deployApps` names, then the channels `publishPackages` names. */
+    environments: readonly Environment[];
+  }) => string | null;
   /** What to do once apps ship: it only reads, a ship runs each one, a plan lists them. */
   readonly afterShip: (
     context: AfterShipContext,

@@ -141,7 +141,7 @@ export const catalog = [
         const unknown = on.find((name) => !environments.includes(name));
         return unknown === undefined
           ? null
-          : \`notify names \${unknown}: deployApps has \${environments.join(", ")}\`;
+          : \`notify names \${unknown}: the release ships to \${environments.join(", ")}\`;
       },
     }),
   }),

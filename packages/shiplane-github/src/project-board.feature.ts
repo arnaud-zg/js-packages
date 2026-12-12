@@ -158,7 +158,7 @@ export const projectBoard = ({
       const unknown = Object.keys(onShip).find((name) => !environments.includes(name));
       return unknown === undefined
         ? null
-        : `project-board onShip names ${unknown}: deployApps has ${environments.join(", ")}`;
+        : `project-board onShip names ${unknown}: the release ships to ${environments.join(", ")}`;
     },
     requirements: () =>
       onRunner
