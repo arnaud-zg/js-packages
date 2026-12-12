@@ -1,0 +1,75 @@
+# 🐙 @starlight-importer/github
+
+<div align="center">
+
+<img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+<img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+
+<table>
+<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer-github/README.md"><code>@starlight-importer/github</code></a></td><td><a href="https://www.npmjs.com/package/@starlight-importer/github"><img src="https://img.shields.io/npm/v/@starlight-importer/github.svg?label=npm" alt="@starlight-importer/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@starlight-importer/github"><img src="https://img.shields.io/npm/dm/@starlight-importer/github.svg?label=downloads" alt="@starlight-importer/github npm downloads"></a></td></tr>
+</table>
+
+</div>
+
+The GitHub source for
+[`starlight-importer`](https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer/README.md):
+it imports a repository's Markdown docs and READMEs into Astro Starlight, and points every link that
+is not a page at GitHub.
+
+```sh
+npm install --save-dev starlight-importer @starlight-importer/github
+starlight-importer --source github --root ../my-repo --out src/content/docs --sidebar sidebar.json --base /docs
+```
+
+## 🗂️ What it reads
+
+| In the repository                         | On the site                                        |
+| ----------------------------------------- | -------------------------------------------------- |
+| `docs/README.md`                          | The home page                                      |
+| Each folder listed in `doc-compass.json`  | A sidebar group, named after the folder            |
+| `packages/<name>/README.md`               | That group's overview                              |
+| Every `.md` in the folder, subfolders too | A page; `README.md` becomes its folder's index     |
+| `packages/<name>-<plugin>/README.md`      | `<name>/plugins/<plugin>/`, unless it is `private` |
+
+## 🔗 Where links go
+
+| A link to                    | Becomes                                                    |
+| ---------------------------- | ---------------------------------------------------------- |
+| A page of the site           | Its site address, `#anchor` kept                           |
+| A file                       | `https://github.com/<owner>/<repo>/blob/<ref>/<file>`      |
+| A folder                     | `.../tree/<ref>/<folder>`                                  |
+| An image                     | `https://raw.githubusercontent.com/<owner>/<repo>/<ref>/…` |
+| A page, as a full GitHub URL | Its site address                                           |
+| "Edit page"                  | `.../edit/main/<file>`                                     |
+
+`<owner>/<repo>` comes from the `repository` field of the root `package.json`, such as
+`"repository": "github:owner/repo"`.
+
+## 🧩 Options, from code
+
+```ts
+import { source } from "@starlight-importer/github";
+import { importDocs } from "starlight-importer";
+
+const imported = importDocs({ source: source({ root: ".", ref: "v1.2.0", repo: "owner/repo" }) });
+```
+
+| Option       | Default                       | What it does                   |
+| ------------ | ----------------------------- | ------------------------------ |
+| `root`       |                               | The checkout to read           |
+| `ref`        | `main`                        | What links to GitHub point at  |
+| `repo`       | the root `package.json` field | `owner/name`                   |
+| `editBranch` | `main`                        | Where "Edit page" opens a file |
+
+## 🧪 This repository's own check
+
+`site/` is a plain Starlight site, with the same Starlight as arnaud-zg.github.io and
+`starlight-links-validator`. From the repository root:
+
+| Command           | Does                                                                  |
+| ----------------- | --------------------------------------------------------------------- |
+| `pnpm docs:dev`   | This repository's docs as a local site that follows every save        |
+| `pnpm docs:check` | Imports them and builds the site: fails on a broken link or `#anchor` |
+
+It is not published: npm gets `dist/` only.

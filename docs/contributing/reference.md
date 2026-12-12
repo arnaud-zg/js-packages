@@ -16,6 +16,8 @@ packages/
   shiplane-integration/     private: tests across several plugins
   maturity-score/           the maturity game, src/cli.ts (the `maturity-score` command)
   maturity-score-<source>/  one plugin per source of quests: changesets, github, npm
+  starlight-importer/       docs into Starlight, src/cli.ts (the `starlight-importer` command)
+  starlight-importer-<src>/ one source of docs: github, plus site/, the Starlight check of these docs
 .maturity-score/                  the leaderboard, badges and save file, written on each release PR
 docs/                       this documentation
 ```
@@ -43,7 +45,9 @@ source maps map back to the source. `expo-pnpm-catalog` and `agent-context-budge
 | `pnpm test`                    | `vitest run` in every package                                                   |
 | `pnpm test:mutate`             | Stryker mutation testing, one package at a time; fails under 70%, by hand only  |
 | `pnpm build`                   | builds every package with `tsdown`, minified                                    |
-| `pnpm verify`                  | typecheck, lint, lint:md, format:check, test, build                             |
+| `pnpm verify`                  | typecheck, lint, lint:md, format:check, test, build, docs:check                 |
+| `pnpm docs:dev`                | the docs as a local website that follows every save                             |
+| `pnpm docs:check`              | builds the docs as a Starlight site; fails on a broken link or `#anchor`        |
 | `pnpm changeset`               | records a pending version bump, see [How-to](./how-to.md#release-a-new-version) |
 | `pnpm release`                 | `pnpm build && shiplane`, see [How-to](./how-to.md#release-a-new-version)       |
 | `pnpm shiplane status`         | what each package would release next                                            |
@@ -125,3 +129,20 @@ A reader goes from one page to the next without landing on a folder listing.
 | In a published README    | An absolute `https://github.com/arnaud-zg/js-packages/blob/main/...` URL, so it also works on npm |
 | Top of every `docs` page | The nav bar: 🏠 Home, 📚 Docs, then every sibling page of that package                            |
 | To an example            | The file to read first (`examples/shiplane.config.ts`), not the `examples/` folder                |
+
+## Docs on the website
+
+The docs are also served at `arnaud-zg.github.io/js-packages/`.
+[`starlight-importer`](../../packages/starlight-importer/README.md) copies them for Starlight,
+through its [GitHub source](../../packages/starlight-importer-github/README.md); the files here stay
+as they are, written for GitHub. `pnpm docs:check` holds every rule below.
+
+| What                              | Rule                                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------------------- |
+| Main heading                      | One `# Title` per page, after the nav bar: it becomes the page title                         |
+| First paragraph after the title   | Plain prose: it becomes the page summary in search results. A table or a list there has none |
+| Links between docs and READMEs    | Relative, to the `.md` file: the site turns them into its own addresses                      |
+| `#anchor`                         | Must match a heading of the target page                                                      |
+| Links to anything else            | Relative is fine: the site points them at GitHub                                             |
+| A new docs folder                 | Listed in `doc-compass.json`, or the site never sees it                                      |
+| A plugin package (`<pkg>-<name>`) | Its README becomes the page `<pkg>/plugins/<name>/`, unless the package is private           |

@@ -4,7 +4,8 @@
   "commit": false,
   "fixed": [
     ["shiplane", "@shiplane/*"],
-    ["maturity-score", "@maturity-score/*"]
+    ["maturity-score", "@maturity-score/*"],
+    ["starlight-importer", "@starlight-importer/*"]
   ],
   "linked": [],
   "access": "public",

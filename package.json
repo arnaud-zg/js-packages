@@ -1,12 +1,15 @@
 {
   "name": "arnaud-zg-packages",
   "private": true,
+  "repository": "github:arnaud-zg/js-packages",
   "type": "module",
   "scripts": {
     "build": "pnpm -r run build",
     "changeset": "changeset",
     "changeset:version": "pnpm maturity-score && changeset version",
     "clean": "pnpm -r run clean",
+    "docs:check": "pnpm --filter @starlight-importer/github... build && pnpm --filter @starlight-importer/github check",
+    "docs:dev": "pnpm --filter @starlight-importer/github... build && pnpm --filter @starlight-importer/github dev",
     "format": "prettier --write . --cache --cache-location .cache/.prettiercache",
     "format:check": "prettier --check . --cache --cache-location .cache/.prettiercache",
     "lint": "eslint . --cache --cache-location .cache/.eslintcache",
@@ -20,7 +23,7 @@
     "test": "pnpm -r run test",
     "test:mutate": "pnpm -r --workspace-concurrency=1 run test:mutate",
     "typecheck": "pnpm -r run typecheck",
-    "verify": "pnpm typecheck && pnpm lint && pnpm lint:md && pnpm format:check && pnpm test && pnpm build"
+    "verify": "pnpm typecheck && pnpm lint && pnpm lint:md && pnpm format:check && pnpm test && pnpm build && pnpm docs:check"
   },
   "prettier": "@arnaud-zg/configs/prettier",
   "devDependencies": {

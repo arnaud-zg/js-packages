@@ -3,3 +3,4 @@ node_modules
 **/CHANGELOG.md
 .claude/worktrees
 .maturity-score
+packages/starlight-importer-github/site

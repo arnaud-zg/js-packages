@@ -155,3 +155,9 @@ stryker-setup-*.js
 # Vitest typecheck output, written by `vitest run` when typecheck is on
 .vitest/
 
+
+# The docs as Starlight pages, checked by packages/starlight-importer-github: written by `pnpm docs`.
+packages/starlight-importer-github/site/src/content/docs
+packages/starlight-importer-github/site/sidebar.json
+packages/starlight-importer-github/site/.astro
+packages/starlight-importer-github/site/dist

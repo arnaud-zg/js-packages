@@ -15,6 +15,7 @@ export default tseslint.config(
       "maturity-score.config.ts",
       "packages/shiplane*/*.config.ts",
       ".claude/worktrees/**",
+      "packages/starlight-importer-github/site/.astro/**",
     ],
   },
   ...base,

@@ -1,0 +1,65 @@
+{
+  "name": "@starlight-importer/github",
+  "version": "0.0.0",
+  "description": "GitHub source for starlight-importer: imports a repository's Markdown docs and READMEs into Astro Starlight, links rewritten to site pages.",
+  "keywords": [
+    "starlight-importer",
+    "starlight",
+    "astro",
+    "github",
+    "documentation"
+  ],
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/starlight-importer-github#readme",
+  "bugs": {
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arnaud-zg/js-packages.git",
+    "directory": "packages/starlight-importer-github"
+  },
+  "license": "MIT",
+  "author": "Arnaud Zheng <arnaud-zg@users.noreply.github.com>",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "check": "pnpm run docs && astro build --root site",
+    "clean": "git clean -xdf .cache .turbo dist site/.astro site/dist site/src/content/docs site/sidebar.json node_modules",
+    "dev": "node scripts/dev.mjs",
+    "docs": "node ../starlight-importer/dist/cli.js --source github --root ../.. --out site/src/content/docs --sidebar site/sidebar.json --base /js-packages",
+    "format": "prettier --write . --cache --cache-location .cache/.prettiercache",
+    "lint": "eslint --cache --cache-location .cache/.eslintcache",
+    "prepack": "pnpm build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.typecheck.json"
+  },
+  "devDependencies": {
+    "@arnaud-zg/configs": "catalog:",
+    "@astrojs/starlight": "0.43.1",
+    "@types/node": "catalog:node",
+    "astro": "7.4.13",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "starlight-importer": "workspace:*",
+    "starlight-links-validator": "0.27.2",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "peerDependencies": {
+    "starlight-importer": "workspace:*"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}
