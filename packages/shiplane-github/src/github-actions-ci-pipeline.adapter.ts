@@ -64,6 +64,9 @@ const StartedSchema = z.array(
   }),
 );
 
+/** The time GitHub stamps on each line of a job's log. */
+const LOG_TIME = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z /;
+
 /** How far GitHub's clock may be behind this machine's when it stamps a run it just started. */
 const CLOCK_SKEW_MS = 60_000;
 
@@ -359,6 +362,15 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
         steps: job.steps.map((step) => ({ name: step.name, state: stepState(step) })),
       }));
       return { state, jobs };
+    },
+    failedLog: async ({ id }) =>
+      (await must(["run", "view", id, "--log-failed"]))
+        .split("\n")
+        .filter((line) => line.trim() !== "")
+        // Each line is `<job>\t<step>\t<time> <text>`: only the text is read.
+        .map((line) => (line.split("\t").at(-1) ?? line).replace(LOG_TIME, "")),
+    openRun: async ({ id }) => {
+      await shell.capture("gh", ["run", "view", id, "--web"], { cwd: root });
     },
     watchLine: ({ id }) => `gh run watch ${id}`,
     // GitHub sets these on every Actions run: together they name its page.

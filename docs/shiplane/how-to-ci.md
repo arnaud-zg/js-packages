@@ -56,19 +56,24 @@ tags (a link to the run's page), the steps it ended of all, the step going now, 
 
 ```
   Following 3 runs on GitHub Actions
-  q leave them running
+  ↑↓ pick   d steps   o open   q leave them running
 
-  ◐ api@0.3.1      3/5  ship › Deploy  2m14s
+› ◐ api@0.3.1      3/5  ship › Deploy  2m14s
+      ship  ✓ Checkout   ✓ Install   ◐ Deploy   · Record
   ✓ admin@0.4.0    5/5  succeeded  1m48s
   ✗ landing@0.2.2  2/5  failed at build › pnpm build  0m52s
 ```
 
-Each run is said in your terminal as it ends, with its time and page; a run that fails fails the
-ship:
+↑ and ↓ pick a run, d shows or hides its steps, and o opens its page. Each run is said in your
+terminal as it ends, with its time and page; a run that fails fails the ship, and the last 20 lines
+of its failed step's log show under it. GitHub serves a job's log once that job ended: for a live
+one, open its page.
 
 ```
 ✓ admin@0.4.0 succeeded  1m48s  https://github.com/…/runs/102
 ✗ landing@0.2.2 failed at build › pnpm build  0m52s  https://github.com/…/runs/103
+    │ src/main.ts:3:1  Cannot find module '@/lib/env'
+    │ ELIFECYCLE  Command failed with exit code 1.
 ```
 
 Press q, Enter or Ctrl-C to stop following and get your shell back: each run still going goes on,

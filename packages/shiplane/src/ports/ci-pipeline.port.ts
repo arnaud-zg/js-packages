@@ -102,6 +102,10 @@ export interface CiPipelinePort {
   startedRuns?: (workflow: string, since: Date) => Promise<PipelineRun[]>;
   /** Where a run is now, its jobs and their steps, read once; runs are not followed when unset. */
   runDetail?: (run: PipelineRun) => Promise<RunDetail>;
+  /** The last lines of the log of a failed run's failed steps; the pipeline serves a job's log once it ended. */
+  failedLog?: (run: PipelineRun) => Promise<string[]>;
+  /** Opens a run's page in the browser. */
+  openRun?: (run: PipelineRun) => Promise<void>;
   /** The command that follows a run live, as a person would type it. */
   watchLine?: (run: PipelineRun) => string;
   /** The page of the run this process is part of; undefined off the pipeline, or when unset. */
