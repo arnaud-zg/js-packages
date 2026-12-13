@@ -2,7 +2,7 @@
 [🚀 Tutorial](./tutorial.md) · **🛠️ How-to** · [📖 Reference](./reference.md) ·
 [💡 Explanation](./explanation.md)
 
-# 🛠️ How-to guides: `maturity-score`
+# 🛠️ How-to guides
 
 - [Play a round after each release](#play-a-round-after-each-release)
 - [Play a round locally](#play-a-round-locally)

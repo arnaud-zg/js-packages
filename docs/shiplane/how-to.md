@@ -2,7 +2,9 @@
 [`shiplane`](../../packages/shiplane/README.md) · [🚀 Tutorial](./tutorial.md) · **🛠️ How-to** ·
 [📖 Reference](./reference.md) · [🔌 Plugins](./plugins.md) · [💡 Explanation](./explanation.md)
 
-# 🛠️ How-to
+# 🛠️ How-to guides
+
+**How-to.**
 
 One page per area, one task per section. New here? Start with the [Tutorial](./tutorial.md).
 

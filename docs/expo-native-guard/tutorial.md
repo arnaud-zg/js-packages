@@ -1,7 +1,9 @@
 [🏠 Home](../../README.md) · [📚 Docs](../README.md) · `expo-native-guard`: **🚀 Tutorial** ·
 [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · [💡 Explanation](./explanation.md)
 
-# 🚀 `expo-native-guard`: Stop a native-only import from crashing Expo Go
+# 🚀 Tutorial
+
+**Stop a native-only import from crashing Expo Go.**
 
 Expo Go only bundles Expo's own native modules. Any package with its own native binding (a Nitro
 module, a TurboModule, a custom Expo module) throws at import or resolution time when it isn't

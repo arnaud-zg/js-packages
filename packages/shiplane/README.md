@@ -178,16 +178,12 @@ Features, after the ship
 The adapters come from separate packages:
 **[the adapters you can inject](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/plugins.md)**.
 
-## 📚 Docs
+## 📚 Documentation
 
-- 🚀 **[Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/tutorial.md)**:
-  release your first package
-- 🛠️ **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to.md)**: add
-  an app, promote, ship from CI, write a plugin
-- 📖 **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md)**:
-  commands, flags, the config and unit files
-- 🔌 **[Plugins](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/plugins.md)**: the
-  adapters you can inject, and how to write one
-- 💡
-  **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/explanation.md)**:
-  why it works this way
+| If you want to…                  | Read                                                                                              |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| learn by doing, from scratch     | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/tutorial.md)       |
+| get a specific task done         | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to.md)    |
+| look up a command, field or rule | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md)     |
+| understand why it works this way | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/explanation.md) |
+| inject an adapter, or write one  | 🔌 [Plugins](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/plugins.md)         |

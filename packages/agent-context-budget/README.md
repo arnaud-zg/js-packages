@@ -138,17 +138,11 @@ pre-commit:
 Exit code `2` means advisory findings only; treat it as a pass if you only want to block on budgets:
 `npx agent-context-budget check || [ $? -eq 2 ]`.
 
-## 📚 Docs
+## 📚 Documentation
 
-- 🚀
-  **[Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/tutorial.md)**:
-  keep your context files under a token budget
-- 🛠️
-  **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/how-to.md)**:
-  block a commit, explain one file, read the result in CI
-- 📖
-  **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/reference.md)**:
-  CLI, exit codes, every config field, exports
-- 💡
-  **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/explanation.md)**:
-  what the score measures
+| If you want to…                  | Read                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| learn by doing, from scratch     | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/tutorial.md)       |
+| get a specific task done         | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/how-to.md)    |
+| look up a command, field or rule | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/reference.md)     |
+| understand why it works this way | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/explanation.md) |

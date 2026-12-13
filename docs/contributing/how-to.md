@@ -1,7 +1,15 @@
 [🏠 Home](../../README.md) · [📚 Docs](../README.md) · Contributing: **🛠️ How-to** ·
 [📖 Reference](./reference.md) · [💡 Explanation](./explanation.md)
 
-# 🛠️ How-to guides: Contributing
+# 🛠️ How-to guides
+
+- [Run this repo's own tests](#run-this-repos-own-tests)
+- [Release a new version](#release-a-new-version)
+- [Publish from GitHub Actions](#publish-from-github-actions)
+- [Make a package stable](#make-a-package-stable)
+- [Move a mature package to its own repo](#move-a-mature-package-to-its-own-repo)
+- [See where each package stands](#see-where-each-package-stands)
+- [Keep a package findable](#keep-a-package-findable)
 
 ## Run this repo's own tests
 

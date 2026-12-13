@@ -98,14 +98,18 @@ update:
       gh workflow run ship.yml --ref mobile@1.0.0 -f units=mobile -f destination=eas/preview
 ```
 
-At release time EAS decides: a build when the fingerprint moved, an update when it did not. Either
-ships from this machine or through the ship workflow: the first environment from its tag, the next
-ones from the default branch, where promotion moved their version. Builds return at once
-(`--no-wait`). An update script with `--rollout-percentage` starts a staged rollout that
-`shiplane promote` widens. Off a terminal, such as on a runner, `eas update` needs a message:
-shiplane passes the tag (`pnpm run eas:update:preview --message mobile@1.0.0`) unless the script
-already has `--message`, `-m` or `--auto`. `setup` offers this adapter for a folder with an
-`eas.json`.
+At release time EAS decides: **a build when the fingerprint moved, an update when it did not.**
+Either ships from this machine or through the ship workflow: the first environment from its tag, the
+next ones from the default branch, where promotion moved their version.
+
+- Builds return at once (`--no-wait`).
+- An update script with `--rollout-percentage` starts a staged rollout that `shiplane promote`
+  widens.
+- Off a terminal, such as on a runner, `eas update` needs a message: shiplane passes the tag
+  (`pnpm run eas:update:preview --message mobile@1.0.0`) unless the script already has `--message`,
+  `-m` or `--auto`.
+
+`setup` offers this adapter for a folder with an `eas.json`.
 
 A preview build that failed after main moved on is offered again as released: each platform builds
 or submits only what EAS shows missing, from the tag's commit

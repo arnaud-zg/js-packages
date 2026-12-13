@@ -1,7 +1,9 @@
 [🏠 Home](../../README.md) · [📚 Docs](../README.md) · `expo-pnpm-catalog`: **🚀 Tutorial** ·
 [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · [💡 Explanation](./explanation.md)
 
-# 🚀 `expo-pnpm-catalog`: Keep Expo SDK versions in sync across a pnpm catalog
+# 🚀 Tutorial
+
+**Keep Expo SDK versions in sync across a pnpm catalog.**
 
 If your Expo app's dependencies are pinned through a [pnpm catalog](https://pnpm.io/catalogs)
 (`catalog:` or `catalog:expo`), `expo-doctor` and `expo install --fix` can't read those references

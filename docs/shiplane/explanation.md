@@ -5,6 +5,12 @@ Explanation**
 
 # 💡 Explanation
 
+One command releases your whole repository, the API, the site, the mobile app and the npm packages,
+in the right order, so nobody has to remember what changed or what goes first. shiplane works out
+what changed, versions it, tags it and starts each deploy, then hands back instead of waiting:
+`shiplane status` reads the outcome later, from any machine. The core holds the release steps and
+plugins hold the hosts, so adding a host never touches the core.
+
 ## A ship triggers each deploy and returns
 
 A deploy finishes on its own platform, in minutes nobody can act on. So shiplane starts it and
@@ -75,14 +81,19 @@ there instead.
 
 shiplane records every ship in GitHub Deployments, from a laptop and from GitHub Actions alike: in
 progress, then succeeded or failed, also when you stop it with Ctrl-C, linked to the Actions run
-when there is one. Each record names the release tag, or the commit a test release came from, under
-its destination, `<provider>/<environment>` such as `fly/production` (a package's reads
-`npm/<channel>`, such as `npm/latest`). That one name is also the GitHub Environment each platform's
-run takes: a ship through CI dispatches one run per destination, so Fly's run reads only
-`fly/production`'s secrets and branch rules, and EAS's only `eas/production`'s. Records written
-before under the plain name still count when shiplane reads them back, and a run in a plain
-environment still ships every app. The job sets `deployment: false`, so GitHub adds no record of its
-own beside shiplane's.
+when there is one.
+
+**Each record is filed under one name, its destination**: `<provider>/<environment>`, such as
+`fly/production`, or `npm/<channel>` for a package, such as `npm/latest`. The record names the
+release tag, or the commit a test release came from.
+
+That one name is also the GitHub Environment each platform's run takes. A ship through CI dispatches
+one run per destination, so Fly's run reads only `fly/production`'s secrets and branch rules, and
+EAS's only `eas/production`'s. The job sets `deployment: false`, so GitHub adds no record of its own
+beside shiplane's.
+
+Older setups keep working: records written under the plain name still count when shiplane reads them
+back, and a run in a plain environment still ships every app.
 
 An npm record is for people: npm says what is live, so a record GitHub refuses only warns. A record
 a stopped run left in progress for over an hour is marked failed by the next ship, so it never

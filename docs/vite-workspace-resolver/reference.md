@@ -2,7 +2,7 @@
 [🚀 Tutorial](./tutorial.md) · [🛠️ How-to](./how-to.md) · **📖 Reference** ·
 [💡 Explanation](./explanation.md)
 
-# 📖 Reference: `vite-workspace-resolver`
+# 📖 Reference
 
 ## Exports
 

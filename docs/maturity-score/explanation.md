@@ -2,7 +2,13 @@
 [🚀 Tutorial](./tutorial.md) · [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · **💡
 Explanation**
 
-# 💡 Explanation: `maturity-score`
+# 💡 Explanation
+
+Each package always shows the one thing to do next, like a video game level with its next quest,
+instead of a score of 73/100 that says nothing. Levels and quests are yours to choose, and each
+quest is a yes or no backed by one line of evidence. The core decides only the level: npm, GitHub
+and Changesets are quest plugins, so a project can score services instead of packages by swapping
+one part.
 
 ## Why a game
 

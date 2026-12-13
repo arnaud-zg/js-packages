@@ -8,7 +8,7 @@
 [Commands](#commands) · [Flags](#flags) · [Exit codes](#exit-codes) ·
 [`shiplane.config.ts`](#shiplaneconfigts) · [`shiplane.unit.yml`](#shiplaneunityml) ·
 [Modules](#modules) · [Safety](#safety) · [Mascot and `status --json`](./reference-output.md) ·
-[`shiplane.yml`](./reference-yaml.md) · [GitHub Actions workflow](#github-actions-workflow)
+[`shiplane.yml`](./reference-yaml.md) · [GitHub Actions workflow](./reference-ci.md)
 
 ## Commands
 
@@ -26,8 +26,8 @@
 | `shiplane setup`                            | Find what ships, write the config and unit files, rehearse a release; `--format yaml` writes `shiplane.yml`                                                                                                |
 | `shiplane init`, `add`                      | Deprecated: they still run; use `setup` instead                                                                                                                                                            |
 | `shiplane remove <unit>`                    | Stop shipping a unit; it stays versioned                                                                                                                                                                   |
-| `shiplane doctor`                           | Check the config, tools, sign-ins and [`ship.yml`](#shipyml), offer each fix                                                                                                                               |
-| `shiplane doctor --ci [unit...]`            | On a runner: units, `--channel`, tools, secrets. Stops at the first problem ([workflow](#github-actions-workflow))                                                                                         |
+| `shiplane doctor`                           | Check the config, tools, sign-ins and [`ship.yml`](./reference-ci.md#shipyml), offer each fix                                                                                                              |
+| `shiplane doctor --ci [unit...]`            | On a runner: units, `--channel`, tools, secrets. Stops at the first problem ([workflow](./reference-ci.md))                                                                                                |
 | `shiplane plugins`                          | The flow, the modules in release order with their apps, the features                                                                                                                                       |
 | `shiplane docs <name>`                      | Every key a module's or an adapter's unit files take                                                                                                                                                       |
 | `shiplane migrate`                          | Write `shiplane.yml` from `shiplane.config.ts` and remove the TS config once both release the same; what YAML cannot hold is listed, nothing written ([how-to](./how-to-yaml.md#move-a-ts-config-to-yaml)) |
@@ -267,196 +267,6 @@ Each takes an optional `name`, for two modules of one kind:
 
 Source: `src/application/steps.ts`, `src/application/requirements.ts`, `src/application/targets.ts`,
 `src/application/toolVersions.ts`, `src/application/ship.ts`, `src/application/chooseVersion.ts`.
-
-## GitHub Actions workflow
-
-On a runner (`GITHUB_ACTIONS=true`) the workflow runs
-`shiplane doctor --ci <units> --channel <env>`, then
-`shiplane ship <units> --channel <env> --yes --no-mascot`: a log reads plainer without the mascot,
-whatever `display.mascot` says. `ship` there ships every unit even when one fails, each in its own
-log group, writes a plan table and a result table (`Prepare`, `Ship`: success, failed or skipped) to
-`GITHUB_STEP_SUMMARY`, and exits 1 when any failed. A test release writes there each package and
-version, then its result (success, failed or skipped); it stops at the first failure, and its dry
-run writes the plan only.
-
-| Check             | Supported                                                                                                                    | Fails with                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Package manager   | pnpm, npm, yarn, from `packageManager` in package.json, else the lockfile                                                    | `unsupported package manager "bun": pnpm, npm or yarn`, or `no package manager: add packageManager to package.json, or a lockfile` |
-| Node version      | the `node-version` input, else `.nvmrc`, `.node-version`, `engines.node`, first found                                        | `no Node version: add .nvmrc or set node-version`                                                                                  |
-| Units             | Names from the config; none means every unit                                                                                 | `unknown units [x]: known [a, b]`                                                                                                  |
-| Destination       | Each app platform's destinations, and the plain environments of `deployApps.promote`; with packages, also their channels     | `unknown environment "qa": preview, production`                                                                                    |
-| Prepare           | `prepare` with `{unit}` and `{dir}`, run before each unit                                                                    | `unknown placeholder {app} in prepare`                                                                                             |
-| Deploy tools      | Each picked unit's tools; a missing one runs its Linux install, its folder added to `PATH` and `GITHUB_PATH`                 | `flyctl missing and no install for linux`                                                                                          |
-| Secrets           | Each picked unit's: `FLY_API_TOKEN`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`; the flow's `GH_TOKEN` | `api ships with fly: FLY_API_TOKEN missing in "preview"`                                                                           |
-| Working directory | The repository root, or the `working-directory` input naming a folder holding `shiplane.config.ts` or `shiplane.yml`         | `no shiplane.config.ts or shiplane.yml in apps/x`                                                                                  |
-
-### Channels and npm tags
-
-A channel is the npm tag it publishes under:
-
-| Channel               | Installed with                    | Starts with                               |
-| --------------------- | --------------------------------- | ----------------------------------------- |
-| `nightly`             | `npm i <pkg>@nightly`             | `shiplane test-release nightly`           |
-| `alpha`, `beta`, `rc` | `npm i <pkg>@beta`                | `shiplane test-release beta`              |
-| a word of your own    | `npm i <pkg>@canary`              | `shiplane test-release canary`            |
-| `snapshot`            | the exact version, no tag is kept | `shiplane test-release snapshot`          |
-| **`latest`**          | `npm i <pkg>`                     | `shiplane`, once its release PR is merged |
-
-`latest` is the real release, never a test release's. A package whose unit file sets its own
-[`tag`](../../packages/shiplane-npm/README.md#-unit-file-keys) publishes under that one instead.
-
-### What each destination does
-
-Three words name where a ship goes, each for one thing only:
-
-| Word            | Is                                                          | Such as                         |
-| --------------- | ----------------------------------------------------------- | ------------------------------- |
-| **environment** | a stage apps go through, named in `deployApps.promote`      | `preview`, `production`         |
-| **destination** | one platform in one environment: `<provider>/<environment>` | `fly/preview`, `eas/production` |
-| **channel**     | where npm packages publish                                  | `latest`, `nightly`, `beta`     |
-
-A ship goes to a destination or a channel. A destination is also the name of the GitHub Environment
-its run takes, so that one platform's secrets and branch rules apply. A plain environment
-(`production`) still ships every app, for a `ship.yml` written before destinations.
-
-`shiplane ship --channel <name>`, or the same name in `ship.yml`:
-
-|               | An environment                                   | `latest`                           | A test channel                         |
-| ------------- | ------------------------------------------------ | ---------------------------------- | -------------------------------------- |
-| Ships         | tagged apps, and packages released with them     | packages whose version is released | packages with pending changesets       |
-| Version       | the tag's                                        | the one the release PR wrote       | the next one, plus `-<channel>.<n>`    |
-| Needs first   | the version on the environment before            | the release PR merged              | a pending changeset                    |
-| Writes to git | nothing                                          | the tags and the release notes     | nothing                                |
-| Asks          | where users are: its name typed, `--yes` refused | to tag, then to publish            | which packages, and CI or this machine |
-| Already there | skipped                                          | skipped, or only the npm tag moves | takes the next number                  |
-| Stops when    | not on the environment before yet                | `main` moved past the tag          | uncommitted changes                    |
-
-**An environment.** For each tagged app: skip it if that version is already deployed there, refuse
-it if the environment before does not run it, run `prepare`, deploy, then record the deploy.
-`shiplane promote` is the same on the next environment, after showing how the one before runs.
-
-**`latest`.** Tags each released version on the commit that brought it and publishes its notes, then
-for each package: skip it if npm has it under the tag, move the tag if npm has the version, else
-publish. With
-[staged publishing](../../packages/shiplane-npm/README.md#%EF%B8%8F-staged-publishing-recommended)
-it is uploaded, and public once a person approves it on npm. The git tags and notes do not wait for
-that.
-
-**A test channel.** Takes the next free number, writes it to `package.json`, builds, publishes under
-the channel's tag, puts `package.json` back even when it fails, and comments on the branch's pull
-request. `snapshot` uses the branch and commit instead of a number, under the branch's tag; with
-`deployApps.onBranch` it also
-[deploys the branch's apps](./how-to-test-versions.md#deploy-a-branch).
-
-With packages, a channel publishes them: `latest` the released ones, any other as
-`shiplane test-release <name> <units>`. The caller lists the names as choices and allows
-`contents: write` and `id-token: write`. `ref` is then ignored: the run publishes the ref it is on,
-so the channel's branch rule holds. `dry-run: true` shows what would ship and records no deployment.
-Apps ship one run per destination (`fly/production`): the job takes the GitHub Environment of that
-name, with `deployment: false`, so `doctor --ci` checks only that platform's units and secrets, its
-branch rules apply, and shiplane alone records each deploy, under the same destination. A plain
-environment (`production`) still ships every app, for a `ship.yml` written before. GitHub fails such
-a job when the environment has custom deployment protection rules; required reviewers and branch
-rules still apply. A `ship.yml` written before, with `deployment: ${{ !inputs.dry-run }}`, also lets
-GitHub record each run under the plain environment name: set `deployment: false` there to keep one
-record per ship.
-
-`doctor --ci` stops at the first problem and prints this section's link. Source:
-`src/application/doctorCi.ts`, `src/application/shipSteps.ts`.
-
-### `ship.yml`
-
-`shiplane setup` writes `.github/workflows/ship.yml` when it is missing, never over one there: a
-manual run (`units`, `environment`, `ref`) using shiplane's ship action, pinned to the commit of the
-installed shiplane's tag:
-`uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<sha> # shiplane@x.y.z`. A
-`ship.yml` pinned at `arnaud-zg/js-packages/.github/actions/ship@<sha>`, as setup wrote before
-shiplane 0.6, still runs that commit; `shiplane doctor` rewrites it to the new path. A test version
-(`x.y.z-<branch>.<short sha>`) has no tag: it pins the commit its short sha names, or says
-`no commit <short sha> for shiplane@x.y.z-…: pin ship.yml by hand` when GitHub does not know it. A
-pre-release with no tag (`x.y.z-nightly.n`, `x.y.z-rc.n`) pins the commit its npm provenance names,
-when that provenance comes from `arnaud-zg/js-packages`. Otherwise:
-`no release tag shiplane@x.y.z: pin ship.yml by hand`.
-
-A tag holds the `ship.yml` of the day it was cut. So that a ship, or its retry, runs today's
-workflow, `shiplane ship --via ci` starts the run on the default branch and passes the tag as `ref`:
-`gh workflow run ship.yml --ref main -f units=api -f destination=fly/preview -f ref=api@1.2.0`. It
-checks out `ref`, so what deploys is the tag's code, never main's.
-
-Its `destination` input lists where the repository ships: each app platform's destinations
-(`<provider>/<environment>`), then packages' `channels`, as the config says. Writing one that lists
-a channel, setup also gives it the permissions npm needs and a `dry-run` input. With neither key
-set, doctor leaves an existing list as it is.
-
-It passes, by name, only the secrets the configured adapters and apps read (their requirements'
-`secrets`, the secrets an adapter's jobs pass, such as Fly's `buildSecrets`, and each unit file's
-`secrets`, sorted, but `GH_TOKEN`, which the action sets itself). Its `permissions:` are
-`contents: read`, `deployments: write`, `actions: read`, plus `issues: write` and
-`pull-requests: write` when `features` holds `releaseComments`. An adapter can ask for more, such as
-`contents: write` and `pages: write` for GitHub Pages. The variables a unit's build reads are in the
-job's `env:`, by name.
-
-The action declares the secrets it accepts, and gives them, with `GH_TOKEN`, only to its
-`Check what ships` and `Ship` steps' `env:`; nothing goes to `$GITHUB_ENV`:
-
-| Secret                   | Read by                        |
-| ------------------------ | ------------------------------ |
-| `FLY_API_TOKEN`          | `flyServerHosting`             |
-| `CLOUDFLARE_API_TOKEN`   | `cloudflarePagesStaticHosting` |
-| `CLOUDFLARE_ACCOUNT_ID`  | `cloudflarePagesStaticHosting` |
-| `EXPO_TOKEN`             | `easMobileDistribution`        |
-| `SHIPLANE_PROJECT_TOKEN` | `projectBoard`                 |
-
-A third-party plugin's secret goes in the job's `env:`: every step then sees it.
-
-With ship.yml using shiplane, setup adds the preset
-`github>arnaud-zg/js-packages//renovate/shiplane` to `extends` in a JSON Renovate config
-(`renovate.json`, `.github/`, `.gitlab/`, `.renovaterc`, `.renovaterc.json`) that lacks it, names
-the entry to add for a JSON5 or `package.json` config, and creates none.
-
-`shiplane doctor` checks it on a laptop, not on a runner:
-
-| Found                                                         | Fix offered                                                                  |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `ship.yml missing`                                            | Write it (yes by default; `--yes` writes it). Not said when `via` is `local` |
-| `ship.yml does not ship with shiplane`                        | Replace it (no by default; never with `--yes` or unattended)                 |
-| `ship.yml pins shiplane@0.5.2, installed 0.6.0`               | Re-pin: the `uses:` line                                                     |
-| `ship.yml passes no EXPO_TOKEN, and apps/expo ships with eas` | Add the missing secrets and `permissions:` (`--yes` adds them)               |
-| `ship.yml passes SENTRY_TOKEN, which no adapter needs`        | Stop passing it (no by default; never with `--yes` or unattended)            |
-
-A secret only an app's own scripts read belongs under `secrets:` in its unit file: then it is
-needed, and never offered for removal. The secrets check also says
-`ship.yml passes every secret (inherit), not only FLY_API_TOKEN`. Its fixes keep the rest of the
-file as written.
-
-Pinned to the installed version and passing the secrets its adapters read, it prints one
-`✓ ship.yml` line. Source: `src/application/callerWorkflow.ts`.
-
-### Setup Node project action
-
-`.github/actions/setup-node-project` is a composite action holding the steps the ship action runs
-before it ships: detect the package manager and Node version, set up pnpm, Node or yarn, restore
-`node_modules`, and install. `actions/cache` saves `node_modules` at the end of the job, in its post
-step, after a miss and only when the job succeeded. It fails on the same checks, except that it
-needs no `shiplane.config.ts`: any Node repository can use it. It checks nothing out and reads no
-secret. Pin it like the workflow, to a release commit:
-`uses: arnaud-zg/js-packages/.github/actions/setup-node-project@<sha> # shiplane@x.y.z`.
-
-| Input               | Default | Meaning                                                                                    |
-| ------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| `node-version`      | `""`    | Last resort: a Node version, when there is no `.nvmrc`, `.node-version`, or `engines.node` |
-| `install-command`   | `""`    | Last resort: the install command; skips the `node_modules` cache                           |
-| `working-directory` | `.`     | Last resort: the folder holding `package.json`                                             |
-
-| Output            | Value                                                                             |
-| ----------------- | --------------------------------------------------------------------------------- |
-| `package-manager` | `pnpm`, `npm` or `yarn`                                                           |
-| `exec`            | The prefix that runs an installed binary: `pnpm exec`, `npx --no-install`, `yarn` |
-| `cache-hit`       | `true` when `node_modules` came from the cache, and the install was skipped       |
-
-The workflow keeps its own copy of these steps, since a reusable workflow cannot use an action from
-its own commit; a test fails when the two differ. Source:
-`.github/actions/setup-node-project/action.yml`. The Renovate preset updates its pin too.
 
 ## Example
 

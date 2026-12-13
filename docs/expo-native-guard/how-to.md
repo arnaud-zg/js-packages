@@ -2,7 +2,12 @@
 [🚀 Tutorial](./tutorial.md) · **🛠️ How-to** · [📖 Reference](./reference.md) ·
 [💡 Explanation](./explanation.md)
 
-# 🛠️ How-to guides: `expo-native-guard`
+# 🛠️ How-to guides
+
+- [Fix a native module error in Expo Go](#fix-a-native-module-error-in-expo-go)
+- [Guard a native-only component](#guard-a-native-only-component)
+- [Render on the first frame with `require()` loaders](#render-on-the-first-frame-with-require-loaders)
+- [Guard a single native lookup instead of two full implementations](#guard-a-single-native-lookup-instead-of-two-full-implementations)
 
 ## Fix a native module error in Expo Go
 

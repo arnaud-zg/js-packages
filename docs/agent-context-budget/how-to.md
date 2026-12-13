@@ -2,7 +2,11 @@
 [🚀 Tutorial](./tutorial.md) · **🛠️ How-to** · [📖 Reference](./reference.md) ·
 [💡 Explanation](./explanation.md)
 
-# 🛠️ How-to guides: `agent-context-budget`
+# 🛠️ How-to guides
+
+- [Block a commit when CLAUDE.md goes over budget](#block-a-commit-when-claudemd-goes-over-budget)
+- [Explain one file](#explain-one-file)
+- [Read the result in CI](#read-the-result-in-ci)
 
 ## Block a commit when CLAUDE.md goes over budget
 

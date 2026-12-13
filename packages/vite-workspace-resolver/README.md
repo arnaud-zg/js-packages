@@ -80,17 +80,11 @@ workspaceExports(root, { groups: ["packages", "tooling", "apps"] });
 
 Source: `src/workspaceExports.ts`.
 
-## 📚 Docs
+## 📚 Documentation
 
-- 🚀
-  **[Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/tutorial.md)**:
-  resolve workspace imports in Vitest
-- 🛠️
-  **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/how-to.md)**:
-  resolve packages outside `packages/`
-- 📖
-  **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/reference.md)**:
-  `workspaceExports` and its options
-- 💡
-  **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/explanation.md)**:
-  why `resolve.exports`, deep `src/` imports, a built package
+| If you want to…                  | Read                                                                                                             |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| learn by doing, from scratch     | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/tutorial.md)       |
+| get a specific task done         | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/how-to.md)    |
+| look up a command, field or rule | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/reference.md)     |
+| understand why it works this way | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/explanation.md) |

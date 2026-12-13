@@ -21,13 +21,17 @@ Ship from GitHub Actions, from this machine, or from a script. Every option name
 pnpm shiplane ship --via ci         # or --via local
 ```
 
-`ci` is the flow's CI pipeline, GitHub Actions by default; `--via github` still works and means the
-same. Without `--via`, it asks per app and shows this month's CI minutes. When gh may not read them,
-for a person or an organization, it warns, links to the numbers and shows the command that grants
-the right, if one does; you can ship anyway. To stop asking, set `via: "ci"` (your CI pipeline) or
-`via: "local"` in `shiplane.config.ts`; `--via` still wins for one run. An app only one way can ship
-is not asked, and it says why. Through GitHub Actions, each run goes on a release tag, so a merge to
-`main` while it waits cannot change what ships; see
+`ci` is the flow's CI pipeline, GitHub Actions by default; `--via github` means the same. Without
+`--via`, it asks per app and shows this month's CI minutes. If gh may not read them, it warns, links
+to the numbers and shows the command that grants the right; you can ship anyway.
+
+| You want                | Do                                                        |
+| ----------------------- | --------------------------------------------------------- |
+| to stop being asked     | set `via: "ci"` or `via: "local"` in `shiplane.config.ts` |
+| another way for one run | pass `--via`: it wins over the config                     |
+
+An app only one way can ship is not asked, and it says why. Through GitHub Actions each run goes on
+a release tag, so a merge to `main` while it waits cannot change what ships; see
 [Explanation](./explanation.md#ci-and-your-laptop-run-the-same-jobs).
 
 Once `main` moved past a tag, this machine is still offered:
@@ -233,9 +237,8 @@ config. Renovate alone cannot do it: it reads only `prefix-1.2.3` or `prefix/1.2
 shiplane's are `shiplane@1.2.3`. Dependabot reads neither, so rely on `shiplane doctor`.
 
 **Not supported, or a repo that differs.** The first step checks everything and fails before
-anything ships, with what to change: see
-[GitHub Actions workflow](./reference.md#github-actions-workflow). Only as a last resort, pass
-`node-version`, `install-command` or `working-directory` under `with:`.
+anything ships, with what to change: see [GitHub Actions workflow](./reference-ci.md). Only as a
+last resort, pass `node-version`, `install-command` or `working-directory` under `with:`.
 
 ## Set up any Node project in your workflow
 
@@ -251,7 +254,7 @@ steps:
 It runs in your own job the same setup steps as shiplane's ship workflow: it detects the package
 manager and Node version, sets them up and installs, reusing `node_modules` from the same lockfile
 and Node. Check out first; pin it like the workflow, to the commit of a shiplane release. Its inputs
-and outputs: [Setup Node project action](./reference.md#setup-node-project-action).
+and outputs: [Setup Node project action](./reference-ci.md#setup-node-project-action).
 
 ## Ship with no laptop
 

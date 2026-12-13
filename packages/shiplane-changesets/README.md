@@ -148,10 +148,14 @@ Or write your own template, or extend a preset. It's always one string:
 | `{list}`         | one `- @login` per line                 |
 | `{avatars}`      | a 32×32 linked GitHub avatar per person |
 
-Put your text before `{changes}` to thank people first. Without `{changes}`, the thanks go under the
-changes. Leave `thanks` out to keep changesets' own `Thanks @x!` on each line. It reads the thanks
-`@changesets/changelog-github` writes, only in the section a release just wrote, and
-`commitsVersioning()` takes it too. Every preset rendered on a real release:
+| You want the thanks                      | Write                          |
+| ---------------------------------------- | ------------------------------ |
+| before the changes                       | your text before `{changes}`   |
+| under the changes                        | your text, with no `{changes}` |
+| as changesets' own `Thanks @x!` per line | leave `thanks` out             |
+
+It reads the thanks `@changesets/changelog-github` writes, only in the section a release just wrote,
+and `commitsVersioning()` takes it too. Every preset rendered on a real release:
 [How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-versions.md#shape-release-notes).
 Source: `src/thanks.ts`.
 

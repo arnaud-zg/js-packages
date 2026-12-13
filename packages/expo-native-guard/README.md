@@ -48,10 +48,12 @@ export const CameraView = createExpoGoAwareComponent("CameraView", {
 });
 ```
 
-Use `import()` loaders first. Both loaders are functions, so Expo Go never loads the native module.
-`import()` types both components from their modules. A fallback whose props drift from the native
-ones is a type error. The `expoGo` result is wrapped with `withExpoGoIndicator` using the given
-name.
+Use `import()` loaders first:
+
+- **Expo Go never loads the native module**, because both loaders are functions.
+- **Both components are typed from their modules**, so a fallback whose props drift from the native
+  ones is a type error.
+- **The `expoGo` result is marked**: it is wrapped with `withExpoGoIndicator`, using the given name.
 
 Need the component on the first frame, or synchronous tests? See
 [choose a loader](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md#choose-a-loader).
@@ -108,17 +110,12 @@ dependencies: `expo >=50.0.0`, `react-native >=0.73.0`.
 
 Source: `src/index.ts`.
 
-## 📚 Docs
+## 📚 Documentation
 
-- 🚀
-  **[Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/tutorial.md)**:
-  stop a native-only import from crashing Expo Go
-- 🛠️
-  **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to.md)**:
-  guard a component, guard a single native lookup, use the logic without React
-- 📖
-  **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/reference.md)**:
-  every export and its signature, peer dependency ranges
-- 💡
-  **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md)**:
-  why `require()` loaders, why the badge, why the implementation layer stays thin
+| If you want to…                      | Read                                                                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| learn by doing, from scratch         | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/tutorial.md)                                        |
+| get a specific task done             | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to.md)                                     |
+| look up a command, field or rule     | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/reference.md)                                      |
+| understand why it works this way     | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md)                                  |
+| fix a native module error in Expo Go | 🩹 [Fix native module errors](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to-fix-native-module-errors.md) |
