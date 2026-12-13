@@ -1,6 +1,6 @@
 {
   "name": "@starlight-importer/github",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "GitHub source for starlight-importer: imports a repository's Markdown docs and READMEs into Astro Starlight, links rewritten to site pages.",
   "keywords": [
     "starlight-importer",
