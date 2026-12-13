@@ -18,6 +18,7 @@ export default defineGame({
     families: {
       shiplane: ["shiplane", "@shiplane/*"],
       "maturity-score": ["maturity-score", "@maturity-score/*"],
+      "starlight-importer": ["starlight-importer", "@starlight-importer/*"],
     },
     ignore: ["@shiplane/integration"],
   }),
