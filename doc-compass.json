@@ -3,21 +3,25 @@
     {
       "folder": "docs/agent-context-budget",
       "index": "../README.md",
-      "readme": "packages/agent-context-budget/README.md"
+      "readme": "packages/agent-context-budget/README.md",
+      "examples": "packages/agent-context-budget/examples"
     },
     {
       "folder": "docs/contributing",
-      "index": "../README.md"
+      "index": "../README.md",
+      "examples": "packages/maturity-score/examples"
     },
     {
       "folder": "docs/expo-native-guard",
       "index": "../README.md",
-      "readme": "packages/expo-native-guard/README.md"
+      "readme": "packages/expo-native-guard/README.md",
+      "examples": "packages/expo-native-guard/examples"
     },
     {
       "folder": "docs/expo-pnpm-catalog",
       "index": "../README.md",
-      "readme": "packages/expo-pnpm-catalog/README.md"
+      "readme": "packages/expo-pnpm-catalog/README.md",
+      "examples": "packages/expo-pnpm-catalog/examples"
     },
     {
       "folder": "docs/maturity-score",
@@ -34,7 +38,8 @@
     {
       "folder": "docs/vite-workspace-resolver",
       "index": "../README.md",
-      "readme": "packages/vite-workspace-resolver/README.md"
+      "readme": "packages/vite-workspace-resolver/README.md",
+      "examples": "packages/vite-workspace-resolver/examples"
     }
   ]
 }

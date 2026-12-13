@@ -34,3 +34,10 @@ npx agent-context-budget check --json > agent-context-budget.json
 ```
 
 The JSON run exits with the same code as the human report.
+
+## Example
+
+[`examples/agent-context-budget.config.json`](../../packages/agent-context-budget/examples/agent-context-budget.config.json)
+is a config with a 4000-token root budget, and
+[`examples/score-a-file.ts`](../../packages/agent-context-budget/examples/score-a-file.ts) scores a
+file against it from code. `src/__tests__/examples.integration.test.ts` runs both.

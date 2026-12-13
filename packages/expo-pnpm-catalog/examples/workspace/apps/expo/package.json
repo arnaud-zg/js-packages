@@ -1,0 +1,7 @@
+{
+  "name": "@acme/app",
+  "private": true,
+  "dependencies": {
+    "expo-camera": "catalog:expo"
+  }
+}

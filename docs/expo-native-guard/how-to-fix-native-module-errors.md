@@ -86,3 +86,10 @@ Go. The guarded code needs no change: outside Expo Go it loads the native implem
 
 - [Explanation § Why `import()` loaders](./explanation.md#why-import-loaders)
 - [Explanation § Static vs dynamic import](./explanation.md#static-vs-dynamic-import)
+
+## Example
+
+[`examples/camera/index.ts`](../../packages/expo-native-guard/examples/camera/index.ts) is the fix
+for a camera module: Expo Go renders its
+[placeholder](../../packages/expo-native-guard/examples/camera/CameraView.expoGo.tsx) instead of
+crashing. `src/__tests__/examples.integration.test.tsx` renders both sides.

@@ -146,3 +146,9 @@ as they are, written for GitHub. `pnpm docs:check` holds every rule below.
 | Links to anything else            | Relative is fine: the site points them at GitHub                                             |
 | A new docs folder                 | Listed in `doc-compass.json`, or the site never sees it                                      |
 | A plugin package (`<pkg>-<name>`) | Its README becomes the page `<pkg>/plugins/<name>/`, unless the package is private           |
+
+## Example
+
+[`maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts) in
+maturity-score's examples is a game like this repository's own, with a built-in quest, a plugin and
+a custom one; maturity-score's `src/__tests__/examples.integration.test.ts` plays it.

@@ -64,3 +64,11 @@ export default function MyView(props: Props) {
   return <View {...props} />;
 }
 ```
+
+## Example
+
+[`examples/camera/index.ts`](../../packages/expo-native-guard/examples/camera/index.ts) guards a
+camera with `import()` loaders, beside its
+[native module](../../packages/expo-native-guard/examples/camera/CameraView.tsx) and its
+[Expo Go placeholder](../../packages/expo-native-guard/examples/camera/CameraView.expoGo.tsx).
+`src/__tests__/examples.integration.test.tsx` renders it in a development build and in Expo Go.

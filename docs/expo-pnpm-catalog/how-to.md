@@ -78,3 +78,10 @@ await runSync(paths, { dryRun: false, yes: true });
 
 See [Reference § Programmatic](./reference.md#programmatic) for `CatalogPaths`, `CheckOptions`, and
 `SyncOptions`.
+
+## Example
+
+[`examples/workspace/`](../../packages/expo-pnpm-catalog/examples/workspace/pnpm-workspace.yaml) is
+a pnpm workspace whose app and UI package share the `expo` catalog, and
+[`examples/check-the-catalog.ts`](../../packages/expo-pnpm-catalog/examples/check-the-catalog.ts)
+previews its check from code. `src/__tests__/examples.integration.test.ts` runs it.

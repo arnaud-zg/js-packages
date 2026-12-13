@@ -11,3 +11,10 @@ List every directory whose direct children are workspace packages:
 ```ts
 workspaceExports(root, { groups: ["packages", "tooling", "apps"] });
 ```
+
+## Example
+
+[`examples/workspace/apps/web/vitest.config.ts`](../../packages/vite-workspace-resolver/examples/workspace/apps/web/vitest.config.ts)
+adds the plugin to an app of a workspace with `packages/`, `tooling/` and `apps/` groups.
+`src/__tests__/examples.integration.test.ts` resolves an `exports` subpath, a deep `src/` file and a
+`tooling/` package through it.
