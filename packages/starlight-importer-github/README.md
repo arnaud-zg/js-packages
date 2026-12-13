@@ -24,13 +24,28 @@ starlight-importer --source github --root ../my-repo --out src/content/docs --si
 
 ## 🗂️ What it reads
 
-| In the repository                         | On the site                                        |
-| ----------------------------------------- | -------------------------------------------------- |
-| `docs/README.md`                          | The home page                                      |
-| Each folder listed in `doc-compass.json`  | A sidebar group, named after the folder            |
-| `packages/<name>/README.md`               | That group's overview                              |
-| Every `.md` in the folder, subfolders too | A page; `README.md` becomes its folder's index     |
-| `packages/<name>-<plugin>/README.md`      | `<name>/plugins/<plugin>/`, unless it is `private` |
+Two layouts, named as Shiplane names them. A repository with a `pnpm-workspace.yaml`, or
+`workspaces` in its `package.json`, is a **workspace**; any other a **single** package. `layout`
+says it outright.
+
+**Workspace**: one docs folder per package.
+
+| In the repository                                                  | On the site                                        |
+| ------------------------------------------------------------------ | -------------------------------------------------- |
+| `docs/README.md`                                                   | The home page                                      |
+| Each folder listed in `doc-compass.json`, else each one of `docs/` | A sidebar group, named after the folder            |
+| `packages/<name>/README.md`                                        | That group's overview                              |
+| Every `.md` in the folder, subfolders too                          | A page; `README.md` becomes its folder's index     |
+| `packages/<name>-<plugin>/README.md`                               | `<name>/plugins/<plugin>/`, unless it is `private` |
+
+**Single**: one package at the root, named by `name`, else by the root `package.json` (`@acme/tool`
+is `tool`).
+
+| In the repository                            | On the site                                |
+| -------------------------------------------- | ------------------------------------------ |
+| `docs/README.md`                             | The home page                              |
+| `README.md`                                  | `<name>/`, the overview                    |
+| Every other `.md` in `docs/`, subfolders too | `<name>/<page>/`, a folder becomes a group |
 
 ## 🔗 Where links go
 
@@ -55,12 +70,14 @@ import { importDocs } from "starlight-importer";
 const imported = importDocs({ source: source({ root: ".", ref: "v1.2.0", repo: "owner/repo" }) });
 ```
 
-| Option       | Default                       | What it does                   |
-| ------------ | ----------------------------- | ------------------------------ |
-| `root`       |                               | The checkout to read           |
-| `ref`        | `main`                        | What links to GitHub point at  |
-| `repo`       | the root `package.json` field | `owner/name`                   |
-| `editBranch` | `main`                        | Where "Edit page" opens a file |
+| Option       | Default                                   | What it does                          |
+| ------------ | ----------------------------------------- | ------------------------------------- |
+| `root`       |                                           | The checkout to read                  |
+| `ref`        | `main`                                    | What links to GitHub point at         |
+| `repo`       | the root `package.json` field             | `owner/name`                          |
+| `editBranch` | `main`                                    | Where "Edit page" opens a file        |
+| `layout`     | `workspace` in a workspace, else `single` | How the repository is laid out        |
+| `name`       | the root `package.json` name, unscoped    | A single package's folder on the site |
 
 ## 🧪 This repository's own check
 

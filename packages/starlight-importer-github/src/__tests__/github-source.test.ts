@@ -9,10 +9,20 @@ import { source } from "..";
 let root: string | undefined;
 afterEach(() => root && fs.rmSync(root, { recursive: true, force: true }));
 
-/** A repository checkout in a temporary folder, from `{ path: text }`. */
-const repository = (files: Record<string, string>) => {
+/** A checkout in a temporary folder holding exactly `{ path: text }`. */
+const checkout = (files: Record<string, string>) => {
   root = fs.mkdtempSync(path.join(os.tmpdir(), "starlight-importer-github-"));
-  const all: Record<string, string> = {
+  for (const [file, text] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    fs.writeFileSync(path.join(root, file), text);
+  }
+  return root;
+};
+
+/** A workspace checkout, laid out the doc-compass way, with `files` added. */
+const repository = (files: Record<string, string>) =>
+  checkout({
+    "pnpm-workspace.yaml": "packages:\n  - packages/*\n",
     "package.json": JSON.stringify({
       repository: { type: "git", url: "git+https://github.com/acme/tools.git" },
     }),
@@ -23,13 +33,7 @@ const repository = (files: Record<string, string>) => {
     "packages/kit/package.json": JSON.stringify({ name: "kit" }),
     "packages/other/package.json": JSON.stringify({ name: "other" }),
     ...files,
-  };
-  for (const [file, text] of Object.entries(all)) {
-    fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    fs.writeFileSync(path.join(root, file), text);
-  }
-  return root;
-};
+  });
 
 describe("a repository's docs on GitHub", () => {
   it("given links of every kind, when imported at a commit, then pages become site addresses and the rest points at GitHub at that commit", () => {
@@ -101,6 +105,75 @@ describe("a repository's docs on GitHub", () => {
 
     expect(() => source({ root: checkout })).toThrow(/no GitHub repository field/);
     expect(source({ root: checkout, repo: "acme/tools" }).name).toBe("github");
+  });
+});
+
+describe("a repository with one package, or a workspace", () => {
+  const single = {
+    "package.json": JSON.stringify({ name: "@acme/tool", repository: "github:acme/tool" }),
+    "README.md": "# tool\n\nDoes one thing. See the [how-to](./docs/how-to.md).\n",
+    "docs/how-to.md":
+      "# How-to\n\nBack to the [README](../README.md) or [the code](../src/index.ts).\n",
+    "docs/guides/deploy.md": "# Deploy\n",
+    "src/index.ts": "",
+  };
+
+  it("given no workspace, when imported, then the README leads and every docs page follows under the package's name", () => {
+    const { pages, sidebar, problems } = importDocs({
+      source: source({ root: checkout(single) }),
+      base: "/packages",
+    });
+
+    expect(problems).toEqual([]);
+    expect([...pages.keys()].sort()).toEqual([
+      "tool/guides/deploy.md",
+      "tool/how-to.md",
+      "tool/index.md",
+    ]);
+    expect(pages.get("tool/index.md")).toContain("[how-to](/packages/tool/how-to/)");
+    expect(pages.get("tool/how-to.md")).toContain(
+      "[README](/packages/tool/) or [the code](https://github.com/acme/tool/blob/main/src/index.ts)",
+    );
+    expect(sidebar).toEqual([
+      {
+        label: "tool",
+        items: [
+          { label: "Overview", slug: "tool" },
+          { label: "How-to", slug: "tool/how-to" },
+          { label: "Guides", items: [{ label: "Deploy", slug: "tool/guides/deploy" }] },
+        ],
+      },
+    ]);
+  });
+
+  it("given a layout and a name, when imported, then they win over what the checkout suggests", () => {
+    const { pages } = importDocs({
+      source: source({
+        root: checkout({ ...single, "pnpm-workspace.yaml": "packages: []\n" }),
+        layout: "single",
+        name: "acme-tool",
+      }),
+    });
+
+    expect([...pages.keys()]).toContain("acme-tool/index.md");
+  });
+
+  it("given a workspace without doc-compass.json, when imported, then each folder of docs is a package", () => {
+    const { pages, problems } = importDocs({
+      source: source({
+        root: checkout({
+          "package.json": JSON.stringify({
+            repository: "github:acme/tools",
+            workspaces: ["packages/*"],
+          }),
+          "docs/kit/how-to.md": "# How-to\n",
+          "packages/kit/README.md": "# kit\n",
+        }),
+      }),
+    });
+
+    expect(problems).toEqual([]);
+    expect([...pages.keys()].sort()).toEqual(["kit/how-to.md", "kit/index.md"]);
   });
 });
 

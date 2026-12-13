@@ -1,6 +1,9 @@
-// Docs as written for GitHub, in a repository laid out the doc-compass way: `doc-compass.json` lists
-// the docs folders, `packages/<name>/README.md` is each one's overview, and every published
-// `packages/<name>-<plugin>` is one of its plugins.
+// Docs as written for GitHub, in one of two layouts.
+// workspace: one docs folder per package, listed in `doc-compass.json` (or every folder of `docs/`),
+//   `packages/<name>/README.md` is each one's overview, every published `packages/<name>-<plugin>`
+//   one of its plugins.
+// single: one package at the root: `README.md` is its overview, every page of `docs/` its pages.
+// Both: `docs/README.md`, when there is one, is the home page.
 import fs from "node:fs";
 import path from "node:path";
 import type { DocPage, DocSource, Entry, SourceOptions } from "starlight-importer";
@@ -10,6 +13,13 @@ export interface GitHubSourceOptions extends SourceOptions {
   repo?: string;
   /** Where "Edit page" opens a file. Default: `main`. */
   editBranch?: string;
+  /**
+   * `workspace`: several packages, `single`: one, as Shiplane names them. Unset: `workspace` when
+   * the repository has a `pnpm-workspace.yaml` or `workspaces` in its package.json.
+   */
+  layout?: "workspace" | "single";
+  /** The single package's folder on the site. Default: the root package.json name, unscoped. */
+  name?: string;
 }
 
 const COMPASS = "doc-compass.json";
@@ -54,6 +64,8 @@ export const source = ({
   ref = "main",
   repo,
   editBranch = "main",
+  layout,
+  name,
 }: GitHubSourceOptions): DocSource => {
   const owner = repo ?? repoOf(root);
   const github = `https://github.com/${owner}`;
@@ -62,7 +74,35 @@ export const source = ({
   );
   const at = (file: string) => path.join(root, file);
 
+  /** A pnpm workspace, else `package.json` workspaces: where Shiplane looks for units too. */
+  const isWorkspace = () => {
+    if (fs.existsSync(at("pnpm-workspace.yaml"))) return true;
+    const manifest = at("package.json");
+    return fs.existsSync(manifest) && "workspaces" in (readJson(manifest) as object);
+  };
+  const single = (layout ?? (isWorkspace() ? "workspace" : "single")) === "single";
+
+  /** The single package's name: as given, else the root package.json's, else the repository's. */
+  const singleName = () => {
+    if (name) return name;
+    const manifest = at("package.json");
+    const own = fs.existsSync(manifest)
+      ? (readJson(manifest) as { name?: unknown }).name
+      : undefined;
+    return typeof own === "string" ? own.replace(/^@[^/]+\//, "") : posix.basename(owner);
+  };
+
+  /** A workspace's docs folders: `doc-compass.json`'s, else every folder of `docs/`. */
   const folders = (): string[] => {
+    if (!fs.existsSync(at(COMPASS))) {
+      return fs.existsSync(at("docs"))
+        ? fs
+            .readdirSync(at("docs"), { withFileTypes: true })
+            .filter((entry) => entry.isDirectory())
+            .map((entry) => `docs/${entry.name}`)
+            .sort()
+        : [];
+    }
     const compass = readJson(at(COMPASS));
     const docs = isRecord(compass) && Array.isArray(compass.docs) ? compass.docs : [];
     return docs.flatMap((entry) =>
@@ -88,9 +128,23 @@ export const source = ({
 
   return {
     name: "github",
-    groups: () => folders().map((folder) => posix.basename(folder)),
+    groups: () => (single ? [singleName()] : folders().map((folder) => posix.basename(folder))),
     pages: (only) => {
-      const pages: DocPage[] = [{ file: "docs/README.md", out: "index.md", kind: "home" }];
+      const pages: DocPage[] = fs.existsSync(at("docs/README.md"))
+        ? [{ file: "docs/README.md", out: "index.md", kind: "home" }]
+        : [];
+      if (single) {
+        const group = singleName();
+        if (only && !only.has(group)) return pages;
+        if (fs.existsSync(at("README.md"))) {
+          pages.push({ file: "README.md", out: `${group}/index.md`, group, kind: "overview" });
+        }
+        for (const file of markdownIn("docs").filter((file) => file !== "docs/README.md")) {
+          const out = `${group}/${outName(posix.relative("docs", file))}`;
+          pages.push({ file, out, group, kind: "page" });
+        }
+        return pages;
+      }
       const packages = fs.existsSync(at("packages")) ? fs.readdirSync(at("packages")).sort() : [];
       for (const folder of folders()) {
         const group = posix.basename(folder);
