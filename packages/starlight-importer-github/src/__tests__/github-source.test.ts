@@ -212,6 +212,37 @@ describe("a doc-compass.json listing a folder of folders", () => {
   });
 });
 
+describe("a package's changelog", () => {
+  it("given a workspace where Changesets wrote one package's changelog, when imported, then that package's changelog is found beside its package.json", () => {
+    const { changelogs } = importDocs({
+      source: source({
+        root: repository({
+          "docs/kit/how-to.md": "# How-to\n",
+          "docs/other/how-to.md": "# How-to\n",
+          "packages/kit/CHANGELOG.md": "# kit\n\n## 0.2.0\n",
+        }),
+      }),
+    });
+
+    expect(changelogs).toEqual(new Map([["kit", "packages/kit/CHANGELOG.md"]]));
+  });
+
+  it("given a single package with a changelog at the root, when imported, then the root changelog is its own", () => {
+    const { changelogs } = importDocs({
+      source: source({
+        root: checkout({
+          "package.json": JSON.stringify({ name: "@acme/tool", repository: "github:acme/tool" }),
+          "README.md": "# tool\n",
+          "docs/how-to.md": "# How-to\n",
+          "CHANGELOG.md": "# @acme/tool\n\n## 1.0.0\n",
+        }),
+      }),
+    });
+
+    expect(changelogs).toEqual(new Map([["tool", "CHANGELOG.md"]]));
+  });
+});
+
 describe("this repository's own docs", () => {
   it("given every docs folder and README, when imported, then nothing stops a page", () => {
     const { pages, problems } = importDocs({

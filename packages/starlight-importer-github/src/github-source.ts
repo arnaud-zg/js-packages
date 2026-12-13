@@ -198,5 +198,7 @@ export const source = ({
       const match = own.exec(url);
       return match ? { file: match[1] ?? "", hash: match[2] ?? "" } : undefined;
     },
+    // Changesets writes each package's changelog beside its package.json.
+    changelog: (group) => (single ? "CHANGELOG.md" : `packages/${group}/CHANGELOG.md`),
   };
 };

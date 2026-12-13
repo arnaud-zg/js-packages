@@ -38,6 +38,7 @@ says it outright.
 | `packages/<name>/README.md`                                                | That group's overview                              |
 | Every `.md` in the folder, subfolders too                                  | A page; `README.md` becomes its folder's index     |
 | `packages/<name>-<plugin>/README.md`                                       | `<name>/plugins/<plugin>/`, unless it is `private` |
+| `packages/<name>/CHANGELOG.md`                                             | That group's changelog, in `changelogs`            |
 
 **Single**: one package at the root, named by `name`, else by the root `package.json` (`@acme/tool`
 is `tool`).
@@ -47,6 +48,7 @@ is `tool`).
 | `docs/README.md`                             | The home page                              |
 | `README.md`                                  | `<name>/`, the overview                    |
 | Every other `.md` in `docs/`, subfolders too | `<name>/<page>/`, a folder becomes a group |
+| `CHANGELOG.md`                               | Its changelog, in `changelogs`             |
 
 ## 🔗 Where links go
 

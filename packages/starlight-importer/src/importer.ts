@@ -10,6 +10,19 @@ export interface ImportOptions {
   base?: string;
   /** The groups to publish, such as `expo-native-guard`. Unset: every one. */
   only?: readonly string[];
+  /**
+   * Imports an older version of the docs beside the latest: each group's pages are served under
+   * `<group>/<name>/`, show `banner` at the top, and stay out of search. No home page, no edit link.
+   */
+  version?: Version;
+}
+
+/** An older version of the docs, such as `{ name: "v0.3", banner: "You are reading v0.3." }`. */
+export interface Version {
+  /** Its folder in each group, such as `v0.3`. */
+  name: string;
+  /** What the top of each page says, in HTML: usually a link to the latest docs. */
+  banner?: string;
 }
 
 export interface SidebarLink {
@@ -37,6 +50,8 @@ export interface Imported {
   pages: Map<string, string>;
   /** Starlight's `sidebar` option: one group per docs group. */
   sidebar: SidebarItem[];
+  /** Each group's changelog, by group: the source's file, such as `packages/kit/CHANGELOG.md`. */
+  changelogs: Map<string, string>;
   problems: Problem[];
 }
 
@@ -284,8 +299,12 @@ const sidebarOf = (pages: readonly DocPage[], labels: ReadonlyMap<string, string
 
 const yamlString = (value: string) => JSON.stringify(value);
 
+/** `kit/how-to.md` of version `v0.3` is served at `kit/v0.3/how-to.md`. */
+const versioned = ({ out, group = "" }: DocPage, { name }: Version) =>
+  `${group}/${name}/${out.slice(group.length + 1)}`;
+
 /** Every page of the docs, ready for Starlight, with what stops any of them. */
-export const importDocs = ({ source, base = "", only }: ImportOptions): Imported => {
+export const importDocs = ({ source, base = "", only, version }: ImportOptions): Imported => {
   const prefix = base.replace(/\/+$/, "");
   const problems: Problem[] = [];
   const wanted = only ? new Set(only) : undefined;
@@ -301,7 +320,10 @@ export const importDocs = ({ source, base = "", only }: ImportOptions): Imported
       });
     }
   }
-  const all = source.pages(wanted);
+  const all = source
+    .pages(wanted)
+    .filter(({ kind }) => !version || kind !== "home")
+    .map((page) => (version && page.group ? { ...page, out: versioned(page, version) } : page));
   const outOf = new Map(all.map(({ file, out }) => [file, out]));
   const rewrite = rewriter(source, prefix, outOf);
   const pages = new Map<string, string>();
@@ -328,7 +350,16 @@ export const importDocs = ({ source, base = "", only }: ImportOptions): Imported
       "---",
       `title: ${yamlString(title)}`,
       ...(description ? [`description: ${yamlString(description)}`] : []),
-      `editUrl: ${yamlString(source.editAddress(page.file))}`,
+      // An older version is read, not edited, and search finds only the latest.
+      // Starlight would turn `v0.3` into `v03`: the slug keeps the folder as written.
+      ...(version
+        ? [
+            `slug: ${yamlString(slugOf(page.out))}`,
+            "editUrl: false",
+            "pagefind: false",
+            ...(version.banner ? ["banner:", `  content: ${yamlString(version.banner)}`] : []),
+          ]
+        : [`editUrl: ${yamlString(source.editAddress(page.file))}`]),
       "---",
       "",
     ];
@@ -337,12 +368,19 @@ export const importDocs = ({ source, base = "", only }: ImportOptions): Imported
     labels.set(page.out, groupSuffix ? title.replace(groupSuffix, "") : title);
   }
 
+  const changelogs = new Map<string, string>();
+  for (const group of new Set(all.flatMap(({ group }) => (group ? [group] : [])))) {
+    const file = source.changelog?.(group);
+    if (file && source.entry(file) === "file") changelogs.set(group, file);
+  }
+
   return {
     pages,
     sidebar: sidebarOf(
       all.filter(({ out }) => pages.has(out)),
       labels,
     ),
+    changelogs,
     problems,
   };
 };

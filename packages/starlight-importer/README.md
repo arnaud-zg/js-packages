@@ -104,3 +104,30 @@ if (imported.problems.length === 0) writeImport(imported, "src/content/docs", "s
 ```
 
 A new source implements `DocSource` from this package, and exports it as `source`.
+
+## 🗂️ Older versions and changelogs
+
+A reader on an older release needs the docs of that release. Check out the repository at its tag and
+import it again with `version`: the pages land beside the latest ones, under the version's folder.
+
+```ts
+const old = importDocs({
+  source: source({ root: "../my-repo@0.3.2", ref: "kit@0.3.2" }),
+  base: "/docs",
+  only: ["kit"],
+  version: { name: "v0.3", banner: 'You are reading v0.3. <a href="/docs/kit/">Latest</a>' },
+});
+```
+
+| With `version`  | On the site                                             |
+| --------------- | ------------------------------------------------------- |
+| `kit/how-to.md` | `kit/v0.3/how-to.md`, its links kept inside `v0.3`      |
+| The home page   | Left out: the latest one stays                          |
+| Every page      | The `banner` on top, no "Edit page", left out of search |
+
+Every import also returns `changelogs`: each group's changelog file, when the source names one and
+it is there. `@starlight-importer/github` names the one Changesets writes beside each package. Hand
+it to [`starlight-changelogs`](https://github.com/HiDeoo/starlight-changelogs) to show it on the
+site.
+
+`version` is for code only: the command imports the latest docs.
