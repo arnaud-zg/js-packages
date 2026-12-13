@@ -35,6 +35,8 @@ export interface DocSource {
   editAddress(file: string): string;
   /** A full host address that points into the source: its path and `#hash`. */
   pathOf(url: string): { file: string; hash: string } | undefined;
+  /** Where a group's changelog is, such as `packages/kit/CHANGELOG.md`. Unset or none: it has none. */
+  changelog?(group: string): string | undefined;
 }
 
 /** What every source takes: the checkout to read, and the version its addresses point at. */

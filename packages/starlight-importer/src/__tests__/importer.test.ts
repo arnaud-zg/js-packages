@@ -213,3 +213,76 @@ describe("the sidebar", () => {
     ]);
   });
 });
+
+describe("an older version", () => {
+  const files = {
+    "docs/README.md": "# Docs\n",
+    "docs/kit/how-to.md": "# How-to\n\nSee the [reference](./reference.md#options).\n",
+    "docs/kit/reference.md": "# Reference\n\n## Options\n",
+  };
+  const pages: DocPage[] = [
+    { file: "docs/README.md", out: "index.md", kind: "home" },
+    page("docs/kit/how-to.md", "kit/how-to.md"),
+    page("docs/kit/reference.md", "kit/reference.md"),
+  ];
+
+  it("given a version, when imported, then its pages sit under the version and link to each other there", () => {
+    const imported = importDocs({
+      source: memory(files, pages),
+      base: "/docs",
+      version: { name: "v0.3", banner: 'You are reading v0.3. <a href="/docs/kit/">Latest</a>' },
+    });
+
+    expect(imported.problems).toEqual([]);
+    expect([...imported.pages.keys()]).toEqual(["kit/v0.3/how-to.md", "kit/v0.3/reference.md"]);
+    expect(imported.pages.get("kit/v0.3/how-to.md")).toBe(
+      [
+        "---",
+        'title: "How-to"',
+        'description: "See the reference."',
+        "editUrl: false",
+        "pagefind: false",
+        "banner:",
+        '  content: "You are reading v0.3. <a href=\\"/docs/kit/\\">Latest</a>"',
+        "---",
+        "See the [reference](/docs/kit/v0.3/reference/#options).",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("given no version, when imported, then the home page stays and pages keep their edit link", () => {
+    const imported = importDocs({ source: memory(files, pages), base: "/docs" });
+
+    expect([...imported.pages.keys()]).toEqual(["index.md", "kit/how-to.md", "kit/reference.md"]);
+    expect(imported.pages.get("kit/reference.md")).toContain(
+      'editUrl: "host:edit/docs/kit/reference.md"',
+    );
+  });
+});
+
+describe("the changelogs", () => {
+  const pages = [page("docs/kit/how-to.md", "kit/how-to.md")];
+  const files = { "docs/kit/how-to.md": "# How-to\n" };
+
+  it("given a group whose changelog the source names and holds, when imported, then the changelog comes back for that group", () => {
+    const { changelogs } = importDocs({
+      source: {
+        ...memory({ ...files, "packages/kit/CHANGELOG.md": "# kit\n\n## 0.1.0\n" }, pages),
+        changelog: (group) => `packages/${group}/CHANGELOG.md`,
+      },
+    });
+
+    expect(changelogs).toEqual(new Map([["kit", "packages/kit/CHANGELOG.md"]]));
+  });
+
+  it("given a changelog the source names but does not hold, or a source that names none, when imported, then no changelog comes back", () => {
+    const named = importDocs({
+      source: { ...memory(files, pages), changelog: () => "packages/kit/CHANGELOG.md" },
+    });
+    const unnamed = importDocs({ source: memory(files, pages) });
+
+    expect(named.changelogs.size).toBe(0);
+    expect(unnamed.changelogs.size).toBe(0);
+  });
+});
