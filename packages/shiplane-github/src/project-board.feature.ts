@@ -208,7 +208,23 @@ export const projectBoard = ({
             boardRequirement,
           ],
     afterShip: async (context, shipped) => {
-      if (onRunner) return [];
+      if (onRunner) {
+        // Said where the run's log shows it, and only when this ship would have moved something.
+        const would = shipped.some(({ environment }) => environment in onShip);
+        return would
+          ? [
+              {
+                label: `${board} not moved on this runner: ${PROJECT_TOKEN_VARIABLE} is not set`,
+                run: () =>
+                  Promise.reject(
+                    new Error(
+                      `to fix it: pass the workflow a ${PROJECT_TOKEN_VARIABLE} secret, a classic token with the project scope`,
+                    ),
+                  ),
+              },
+            ]
+          : [];
+      }
       const followUps: FollowUp[] = [];
       for (const [environment, move] of Object.entries(onShip)) {
         const picked = shipped.filter((ship) => ship.environment === environment);

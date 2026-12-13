@@ -283,14 +283,17 @@ describe("moving each shipped issue on a GitHub project", () => {
     expect(requirement?.optional).toBe(true);
   });
 
-  it("given a CI runner, when a version ships, then the board is neither checked nor moved", async () => {
-    const { context, prompter, board, feature } = setUp({ onRunner: true });
+  it("given a CI runner without the project token, when a version ships, then the board is neither checked nor moved, and the log says why", async () => {
+    const { context, prompter, board, feature, output } = setUp({ onRunner: true });
     prompter.answer(true);
 
     await shipTo(context, "preview", {});
 
     expect(feature?.requirements?.()).toEqual([]);
     expect(board.writes).toEqual([]);
+    expect(output.text).toContain(
+      "acme/1 not moved on this runner: SHIPLANE_PROJECT_TOKEN is not set  to fix it: pass the workflow a SHIPLANE_PROJECT_TOKEN secret, a classic token with the project scope",
+    );
   });
 });
 
