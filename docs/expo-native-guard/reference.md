@@ -74,3 +74,11 @@ Wraps a component with a visible reminder that it's a stand-in: a dotted red bor
 `<name> · Expo Go` badge, built from plain `react-native` `View`/`Text`/`StyleSheet`, no other
 dependency. `createExpoGoAwareComponent` applies this automatically; only needed directly when
 composing `loadExpoGoAwareModule` by hand.
+
+## Example
+
+[`examples/camera/index.ts`](../../packages/expo-native-guard/examples/camera/index.ts) guards a
+camera with `import()` loaders, beside its
+[native module](../../packages/expo-native-guard/examples/camera/CameraView.tsx) and its
+[Expo Go placeholder](../../packages/expo-native-guard/examples/camera/CameraView.expoGo.tsx).
+`src/__tests__/examples.integration.test.tsx` renders it in a development build and in Expo Go.

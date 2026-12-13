@@ -1,0 +1,7 @@
+{
+  "name": "@acme/sse",
+  "exports": {
+    ".": "./src/index.ts",
+    "./core": "./src/core.ts"
+  }
+}

@@ -26,3 +26,10 @@ to Vite's default resolver.
 
 A `package.json` that is not valid JSON makes `workspaceExports` throw
 `Malformed package.json at <path>`, naming the file; the parse error is kept as its `cause`.
+
+## Example
+
+[`examples/workspace/apps/web/vitest.config.ts`](../../packages/vite-workspace-resolver/examples/workspace/apps/web/vitest.config.ts)
+adds the plugin to an app of a workspace with `packages/`, `tooling/` and `apps/` groups.
+`src/__tests__/examples.integration.test.ts` resolves an `exports` subpath, a deep `src/` file and a
+`tooling/` package through it.

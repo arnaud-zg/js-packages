@@ -96,3 +96,10 @@ const pairs = findSimilarFiles([
 `analyzeFile` is path-agnostic and returns `path: ""` — attaching a real path and deciding whether a
 `"bad"` health upgrades `"warn"` to a hard `"error"` is the caller's policy, matching how the CLI's
 `check` command wires it up per file kind (root vs. reference vs. subdirectory).
+
+## Example
+
+[`examples/agent-context-budget.config.json`](../../packages/agent-context-budget/examples/agent-context-budget.config.json)
+is a config with a 4000-token root budget, and
+[`examples/score-a-file.ts`](../../packages/agent-context-budget/examples/score-a-file.ts) scores a
+file against it from code. `src/__tests__/examples.integration.test.ts` runs both.

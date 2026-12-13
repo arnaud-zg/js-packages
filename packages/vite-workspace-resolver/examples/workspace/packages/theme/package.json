@@ -1,0 +1,6 @@
+{
+  "name": "@acme/theme",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

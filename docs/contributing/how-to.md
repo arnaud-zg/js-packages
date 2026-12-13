@@ -184,3 +184,9 @@ npm view <pkg> description keywords
 ```
 
 For a new ecosystem, add a repo topic: `gh repo edit arnaud-zg/js-packages --add-topic <topic>`.
+
+## Example
+
+[`maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts) in
+maturity-score's examples is a game like this repository's own, with a built-in quest, a plugin and
+a custom one; maturity-score's `src/__tests__/examples.integration.test.ts` plays it.

@@ -1,12 +1,21 @@
 {
   "files": [],
-  "include": ["src/**/*.ts", "src/**/*.tsx", "*.config.ts", "vitest.setup.ts"],
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "examples/**/*.ts",
+    "examples/**/*.tsx",
+    "*.config.ts",
+    "vitest.setup.ts"
+  ],
   "extends": [
     "@arnaud-zg/configs/tsconfig/base.json",
     "@arnaud-zg/configs/tsconfig/react-native.json",
     "../../tsconfig.base.json"
   ],
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // The examples import the package by name, as an app does.
+    "paths": { "expo-native-guard": ["./src/index.ts"] }
   }
 }
