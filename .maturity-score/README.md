@@ -7,9 +7,9 @@ Played on 2026-12-13 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 | Subject | Level | XP | Next quest |
 | ------- | ----- | -- | ---------- |
 | expo-native-guard | 🥚 Egg | ▰▰▱ 2/3 | Well explained: your call: list it in maturity-score.config.ts |
+| expo-pnpm-catalog | 🥚 Egg | ▰▰▱ 2/3 | Well explained: your call: list it in maturity-score.config.ts |
 | agent-context-budget | 🥚 Egg | ▰▱▱ 1/3 | Calm API: out for 3 months on 2027-01-31 |
-| expo-pnpm-catalog | 🥚 Egg | ▰▱▱ 1/3 | Calm API: 1 more release (2 in 3 months) |
-| maturity-score | 🥚 Egg | ▰▱▱ 1/3 | Calm API: first release |
+| maturity-score | 🥚 Egg | ▰▱▱ 1/3 | Calm API: out for 3 months on 2027-03-13 |
 | shiplane | 🥚 Egg | ▰▱▱ 1/3 | Calm API: out for 3 months on 2027-02-01 |
 | starlight-importer | 🥚 Egg | ▰▱▱ 1/3 | Calm API: first release |
 | vite-workspace-resolver | 🥚 Egg | ▰▱▱ 1/3 | Calm API: out for 3 months on 2027-01-30 |
@@ -18,11 +18,22 @@ Played on 2026-12-13 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 
 <details><summary>expo-native-guard</summary>
 
-- ✅ 🐣 **Calm API**: 4 releases in 3 months, none breaking
+- ✅ 🐣 **Calm API**: 5 releases in 3 months, none breaking
+- ✅ 🐣 **Bug free**: no serious bug in 3 months
+- ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.2.1)
+- ⬜ 🦅 **Popular**: 542 · 107 · 1,914 a month, needs 5,000 each
+- ⬜ 🦅 **Has friends**: 0 of 5 outside people
+
+</details>
+
+<details><summary>expo-pnpm-catalog</summary>
+
+- ✅ 🐣 **Calm API**: 3 releases in 3 months, none breaking
 - ✅ 🐣 **Bug free**: no serious bug in 3 months
 - ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
 - ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.2.0)
-- ⬜ 🦅 **Popular**: 542 · 107 · 1,914 a month, needs 5,000 each
+- ⬜ 🦅 **Popular**: 542 · 95 · 1,198 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 
 </details>
@@ -32,29 +43,18 @@ Played on 2026-12-13 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ⬜ 🐣 **Calm API**: out for 3 months on 2027-01-31
 - ✅ 🐣 **Bug free**: no serious bug in 3 months
 - ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
-- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.1.3)
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.2.0)
 - ⬜ 🦅 **Popular**: 0 · 291 · 1,477 a month, needs 5,000 each
-- ⬜ 🦅 **Has friends**: 0 of 5 outside people
-
-</details>
-
-<details><summary>expo-pnpm-catalog</summary>
-
-- ⬜ 🐣 **Calm API**: 1 more release (2 in 3 months)
-- ✅ 🐣 **Bug free**: no serious bug in 3 months
-- ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
-- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.1.3)
-- ⬜ 🦅 **Popular**: 542 · 95 · 1,198 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 
 </details>
 
 <details><summary>maturity-score</summary>
 
-- ⬜ 🐣 **Calm API**: first release
+- ⬜ 🐣 **Calm API**: out for 3 months on 2027-03-13
 - ✅ 🐣 **Bug free**: no serious bug in 3 months
 - ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
-- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.0.0)
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.1.0)
 - ⬜ 🦅 **Popular**: 0 · 0 · 254 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 
@@ -87,7 +87,7 @@ Played on 2026-12-13 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ⬜ 🐣 **Calm API**: out for 3 months on 2027-01-30
 - ✅ 🐣 **Bug free**: no serious bug in 3 months
 - ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
-- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.1.2)
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.1.3)
 - ⬜ 🦅 **Popular**: 0 · 286 · 1,292 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 
