@@ -1,6 +1,6 @@
 # 🏆 Maturity leaderboard
 
-Played on 2026-12-09 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, not this file.
+Played on 2026-12-13 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, not this file.
 
 🥚 Egg → 🐣 Hatchling (release 1.0.0) → 🦅 Ready to fly (open the move-out issue)
 
@@ -11,6 +11,7 @@ Played on 2026-12-09 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 | expo-pnpm-catalog | 🥚 Egg | ▰▱▱ 1/3 | Calm API: 1 more release (2 in 3 months) |
 | maturity-score | 🥚 Egg | ▰▱▱ 1/3 | Calm API: first release |
 | shiplane | 🥚 Egg | ▰▱▱ 1/3 | Calm API: out for 3 months on 2027-02-01 |
+| starlight-importer | 🥚 Egg | ▰▱▱ 1/3 | Calm API: first release |
 | vite-workspace-resolver | 🥚 Egg | ▰▱▱ 1/3 | Calm API: out for 3 months on 2027-01-30 |
 
 ## Quests
@@ -21,7 +22,7 @@ Played on 2026-12-09 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ✅ 🐣 **Bug free**: no serious bug in 3 months
 - ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
 - ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.2.0)
-- ⬜ 🦅 **Popular**: 542 · 99 · 1,914 a month, needs 5,000 each
+- ⬜ 🦅 **Popular**: 542 · 107 · 1,914 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 
 </details>
@@ -43,7 +44,7 @@ Played on 2026-12-09 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ✅ 🐣 **Bug free**: no serious bug in 3 months
 - ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
 - ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.1.3)
-- ⬜ 🦅 **Popular**: 542 · 88 · 1,198 a month, needs 5,000 each
+- ⬜ 🦅 **Popular**: 542 · 95 · 1,198 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 
 </details>
@@ -66,6 +67,17 @@ Played on 2026-12-09 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
 - ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.5.2)
 - ⬜ 🦅 **Popular**: 0 · 281 · 8,698 a month, needs 5,000 each
+- ⬜ 🦅 **Has friends**: 0 of 5 outside people
+
+</details>
+
+<details><summary>starlight-importer</summary>
+
+- ⬜ 🐣 **Calm API**: first release
+- ✅ 🐣 **Bug free**: no serious bug in 3 months
+- ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.0.0)
+- ⬜ 🦅 **Popular**: 0 · 0 · 0 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 
 </details>

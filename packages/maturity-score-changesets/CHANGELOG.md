@@ -1,0 +1,12 @@
+# @maturity-score/changesets
+
+## 0.1.0
+
+### Features
+
+- On npm: `npm install --save-dev maturity-score` and the quest plugins you use. The family shares one version, like `shiplane` and its plugins. (https://github.com/arnaud-zg/js-packages/pull/280)
+
+### Fixes
+
+- Updated dependencies [[`b0431ee`](https://github.com/arnaud-zg/js-packages/commit/b0431ee60e1993f86f3fd1b0cba89ff3aad43c72), [`d33fa84`](https://github.com/arnaud-zg/js-packages/commit/d33fa84c547a97196f0976941762cef7aaefc09c), [`abf3eea`](https://github.com/arnaud-zg/js-packages/commit/abf3eea67295f0257100cb2bbf1b2796fd7d5d22), [`03a0a92`](https://github.com/arnaud-zg/js-packages/commit/03a0a92c2df8275d0e2cbb18a2651973657710f0)]:
+  - maturity-score@0.1.0

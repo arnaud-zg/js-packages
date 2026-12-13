@@ -1,0 +1,15 @@
+# maturity-score
+
+## 0.1.0
+
+### Features
+
+- Breaking: everything is named after the package. The command is `maturity-score`, the config `maturity-score.config.ts`, and a round writes `.maturity-score/`. Rename `maturity.config.ts`, move `.maturity/` (or set `folder`), call `maturity-score` in your scripts, then update the badge URLs. (https://github.com/arnaud-zg/js-packages/pull/273)
+
+- On npm: `npm install --save-dev maturity-score` and the quest plugins you use. The family shares one version, like `shiplane` and its plugins. (https://github.com/arnaud-zg/js-packages/pull/280)
+
+### Fixes
+
+- The README links its docs the same way as every other package, with one table of the four pages, and reads more easily. (https://github.com/arnaud-zg/js-packages/pull/307)
+
+- The README and docs say how a quest is set up: a name in a level's `quests`, then a built-in quest, a plugin's or your own, with its options. The example config uses all three. (https://github.com/arnaud-zg/js-packages/pull/274)
