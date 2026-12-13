@@ -32,12 +32,15 @@ in the first table, then pick the page that matches what you need right now.
 | Expo SDK dependency versions drifting out of sync across a pnpm catalog                  | `expo-pnpm-catalog`       | Runs `expo-doctor` / `expo install --fix` against resolved catalog versions, syncs drift back  |
 | Not knowing when a package is stable enough to leave a monorepo                          | `maturity-score`          | Gives each package a level, a badge and its next quest, from plugins (Changesets, npm, GitHub) |
 | Releasing several apps from one repo is a pile of scripts                                | `shiplane`                | Versions, tags and ships each app through plugins (npm, Fly.io, EAS, Cloudflare Pages)         |
+| Docs written for GitHub that should also be a Starlight website, links and all           | `starlight-importer`      | Imports them into Starlight: titles, summaries, sidebar, site links and edit links             |
 | Vitest failing to resolve another workspace package's subpath export or `src/` file      | `vite-workspace-resolver` | Vite plugin that resolves workspace exports maps and deep `src/` imports                       |
 
 Each is a dependency of your project, not of the others: installing one never pulls in another.
 
 maturity-score plugins (`@maturity-score/changesets`, `npm`, `github`): each README has its options;
 [maturity-score § Reference](./maturity-score/reference.md#quests) lists them all.
+
+starlight-importer sources (`@starlight-importer/github`): each README has its options.
 
 shiplane plugins (`@shiplane/git`, `github`, `changesets`, `fly`, `cloudflare-pages`,
 `github-pages`, `eas`, `npm`): each README has its install, options and an example;

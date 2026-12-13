@@ -1,0 +1,63 @@
+{
+  "name": "starlight-importer",
+  "version": "0.0.0",
+  "description": "Imports Markdown docs written for GitHub into Astro Starlight: titles, summaries, site links, sidebar and edit links, from a source adapter.",
+  "keywords": [
+    "starlight",
+    "astro",
+    "documentation",
+    "markdown",
+    "docs-as-code"
+  ],
+  "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/starlight-importer#readme",
+  "bugs": {
+    "url": "https://github.com/arnaud-zg/js-packages/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arnaud-zg/js-packages.git",
+    "directory": "packages/starlight-importer"
+  },
+  "license": "MIT",
+  "author": "Arnaud Zheng <arnaud-zg@users.noreply.github.com>",
+  "sideEffects": false,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "starlight-importer": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "!dist/*.tsbuildinfo",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsdown",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "format": "prettier --write . --cache --cache-location .cache/.prettiercache",
+    "lint": "eslint --cache --cache-location .cache/.eslintcache",
+    "prepack": "pnpm build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.typecheck.json"
+  },
+  "devDependencies": {
+    "@arnaud-zg/configs": "catalog:",
+    "@types/node": "catalog:node",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

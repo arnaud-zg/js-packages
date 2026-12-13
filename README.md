@@ -55,6 +55,12 @@
 <td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/shiplane.svg" alt="shiplane maturity"></a></td>
 </tr>
 <tr>
+<td><a href="./packages/starlight-importer/README.md"><code>starlight-importer</code></a></td>
+<td><a href="https://www.npmjs.com/package/starlight-importer"><img src="https://img.shields.io/npm/v/starlight-importer.svg?label=npm" alt="starlight-importer npm version"></a></td>
+<td><a href="https://npm-stat.com/charts.html?package=starlight-importer"><img src="https://img.shields.io/npm/dm/starlight-importer.svg?label=downloads" alt="starlight-importer npm downloads"></a></td>
+<td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/starlight-importer.svg" alt="starlight-importer maturity"></a></td>
+</tr>
+<tr>
 <td><a href="./packages/vite-workspace-resolver/README.md"><code>vite-workspace-resolver</code></a></td>
 <td><a href="https://www.npmjs.com/package/vite-workspace-resolver"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=npm" alt="vite-workspace-resolver npm version"></a></td>
 <td><a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=downloads" alt="vite-workspace-resolver npm downloads"></a></td>
@@ -91,6 +97,7 @@ Once a package is stable (`1.0.0`) and has outgrown this repo, it moves to a ded
 | [`expo-pnpm-catalog`](./packages/expo-pnpm-catalog/README.md)             | Check and sync **Expo SDK** versions in **pnpm catalogs**, like `expo-doctor` and `expo install --fix` for a whole workspace       | `npm install --save-dev expo-pnpm-catalog`       |
 | [`maturity-score`](./packages/maturity-score/README.md)                   | Give each package a **maturity level**, a **badge** and its next quest, so you know when it is ready to leave the monorepo         | `npm install --save-dev maturity-score`          |
 | [`shiplane`](./packages/shiplane/README.md)                               | Detect what changed, **version** it and **deploy** each app through plugins; `npx shiplane setup` sets it up in one command        | `npm install --save-dev shiplane`                |
+| [`starlight-importer`](./packages/starlight-importer/README.md)           | Import **Markdown docs written for GitHub** into **Astro Starlight**: titles, sidebar, site links and edit links, from a source    | `npm install --save-dev starlight-importer`      |
 | [`vite-workspace-resolver`](./packages/vite-workspace-resolver/README.md) | Resolve workspace packages' **exports-map subpaths** and deep `src/` imports in **Vite/Vitest**, without per-package aliases       | `npm install --save-dev vite-workspace-resolver` |
 
 More packages will land here over time. ⭐ Star or watch the repo to hear about them.
@@ -107,6 +114,8 @@ More packages will land here over time. ⭐ Star or watch the repo to hear about
   [`maturity-score`](./packages/maturity-score/README.md)
 - **"Releasing several apps from one repo is a pile of scripts."** →
   [`shiplane`](./packages/shiplane/README.md)
+- **"I want my GitHub docs on a Starlight website without rewriting every link."** →
+  [`starlight-importer`](./packages/starlight-importer/README.md)
 - **"Vitest can't resolve `@my/pkg/subpath` from another workspace package."** →
   [`vite-workspace-resolver`](./packages/vite-workspace-resolver/README.md)
 
