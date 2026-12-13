@@ -30,13 +30,14 @@ says it outright.
 
 **Workspace**: one docs folder per package.
 
-| In the repository                                                  | On the site                                        |
-| ------------------------------------------------------------------ | -------------------------------------------------- |
-| `docs/README.md`                                                   | The home page                                      |
-| Each folder listed in `doc-compass.json`, else each one of `docs/` | A sidebar group, named after the folder            |
-| `packages/<name>/README.md`                                        | That group's overview                              |
-| Every `.md` in the folder, subfolders too                          | A page; `README.md` becomes its folder's index     |
-| `packages/<name>-<plugin>/README.md`                               | `<name>/plugins/<plugin>/`, unless it is `private` |
+| In the repository                                                          | On the site                                        |
+| -------------------------------------------------------------------------- | -------------------------------------------------- |
+| `docs/README.md`                                                           | The home page                                      |
+| Each folder listed in `doc-compass.json`, else each one of `docs/`         | A sidebar group, named after the folder            |
+| A listed folder whose pages all sit in subfolders, such as `docs/<skill>/` | One group per subfolder, led by its `README.md`    |
+| `packages/<name>/README.md`                                                | That group's overview                              |
+| Every `.md` in the folder, subfolders too                                  | A page; `README.md` becomes its folder's index     |
+| `packages/<name>-<plugin>/README.md`                                       | `<name>/plugins/<plugin>/`, unless it is `private` |
 
 **Single**: one package at the root, named by `name`, else by the root `package.json` (`@acme/tool`
 is `tool`).

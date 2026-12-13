@@ -177,6 +177,41 @@ describe("a repository with one package, or a workspace", () => {
   });
 });
 
+describe("a doc-compass.json listing a folder of folders", () => {
+  it("given a folder whose pages live in one subfolder each, when imported, then each subfolder is a group led by its README", () => {
+    const { pages, sidebar, problems } = importDocs({
+      source: source({
+        root: checkout({
+          "package.json": JSON.stringify({ repository: "github:acme/skills" }),
+          "pnpm-workspace.yaml": "packages: []\n",
+          "doc-compass.json": JSON.stringify({
+            docs: ["docs", { folder: "plugins/acme/docs", index: "../README.md" }],
+          }),
+          "docs/README.md": "# Docs\n\nEvery skill.\n",
+          "docs/how-to.md":
+            "# Write a skill\n\nSee [audit](../plugins/acme/docs/audit/how-to.md).\n",
+          "plugins/acme/docs/README.md": "# Skills\n",
+          "plugins/acme/docs/audit/README.md": "# audit\n\nAudits a plan.\n",
+          "plugins/acme/docs/audit/how-to.md": "# How-to\n",
+          "plugins/acme/docs/ship/README.md": "# ship\n",
+        }),
+      }),
+      base: "/skills",
+    });
+
+    expect(problems).toEqual([]);
+    expect([...pages.keys()].sort()).toEqual([
+      "audit/how-to.md",
+      "audit/index.md",
+      "docs/how-to.md",
+      "index.md",
+      "ship/index.md",
+    ]);
+    expect(pages.get("docs/how-to.md")).toContain("[audit](/skills/audit/how-to/)");
+    expect(sidebar.map(({ label }) => label)).toEqual(["docs", "audit", "ship"]);
+  });
+});
+
 describe("this repository's own docs", () => {
   it("given every docs folder and README, when imported, then nothing stops a page", () => {
     const { pages, problems } = importDocs({

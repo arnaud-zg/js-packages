@@ -92,22 +92,38 @@ export const source = ({
     return typeof own === "string" ? own.replace(/^@[^/]+\//, "") : posix.basename(owner);
   };
 
-  /** A workspace's docs folders: `doc-compass.json`'s, else every folder of `docs/`. */
+  const subfolders = (folder: string): string[] =>
+    fs.existsSync(at(folder))
+      ? fs
+          .readdirSync(at(folder), { withFileTypes: true })
+          .filter((entry) => entry.isDirectory())
+          .map((entry) => `${folder}/${entry.name}`)
+          .sort()
+      : [];
+
+  /** A folder of folders, such as `docs/<skill>/` for each skill: no page of its own but its README. */
+  const holdsGroups = (folder: string) =>
+    subfolders(folder).length > 0 &&
+    fs
+      .readdirSync(at(folder), { withFileTypes: true })
+      .every(
+        (entry) => !entry.isFile() || !entry.name.endsWith(".md") || entry.name === "README.md",
+      );
+
+  /**
+   * A workspace's docs folders, one per group: `doc-compass.json`'s, a folder or `{ folder }` each,
+   * else every folder of `docs/`. A listed folder of folders gives one group per subfolder.
+   */
   const folders = (): string[] => {
-    if (!fs.existsSync(at(COMPASS))) {
-      return fs.existsSync(at("docs"))
-        ? fs
-            .readdirSync(at("docs"), { withFileTypes: true })
-            .filter((entry) => entry.isDirectory())
-            .map((entry) => `docs/${entry.name}`)
-            .sort()
-        : [];
-    }
+    if (!fs.existsSync(at(COMPASS))) return subfolders("docs");
     const compass = readJson(at(COMPASS));
     const docs = isRecord(compass) && Array.isArray(compass.docs) ? compass.docs : [];
-    return docs.flatMap((entry) =>
-      isRecord(entry) && typeof entry.folder === "string" ? [entry.folder] : [],
-    );
+    return docs
+      .flatMap((entry) => {
+        if (typeof entry === "string") return [entry];
+        return isRecord(entry) && typeof entry.folder === "string" ? [entry.folder] : [];
+      })
+      .flatMap((folder) => (holdsGroups(folder) ? subfolders(folder) : [folder]));
   };
 
   const markdownIn = (folder: string): string[] =>
@@ -153,7 +169,8 @@ export const source = ({
         if (fs.existsSync(at(overview))) {
           pages.push({ file: overview, out: `${group}/index.md`, group, kind: "overview" });
         }
-        for (const file of markdownIn(folder)) {
+        // The home page stays the home page, even when its folder is listed as a group.
+        for (const file of markdownIn(folder).filter((file) => file !== "docs/README.md")) {
           const out = `${group}/${outName(posix.relative(folder, file))}`;
           pages.push({ file, out, group, kind: "page" });
         }
