@@ -185,4 +185,10 @@ describe("a GitHub project signed in with a project token, as on a CI runner", (
       GH_TOKEN: "ghp_project",
     });
   });
+
+  it("given a ship workflow, when shiplane reads what the project needs, then it asks the workflow to pass SHIPLANE_PROJECT_TOKEN", () => {
+    const [, write] = gitHubProject({ board: "acme/1" }).requirements?.() ?? [];
+
+    expect(write?.secrets).toEqual(["SHIPLANE_PROJECT_TOKEN"]);
+  });
 });
