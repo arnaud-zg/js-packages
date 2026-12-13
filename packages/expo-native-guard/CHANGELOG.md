@@ -1,5 +1,17 @@
 # expo-native-guard
 
+## 0.2.1
+
+### Fixes
+
+- The README centers its badges, now with the Node version, and the table of the family's packages, and drops the downloads chart: the table already shows the downloads. (https://github.com/arnaud-zg/js-packages/pull/280)
+
+- The README links its docs the same way as every other package, with one table of the four pages, and reads more easily. (https://github.com/arnaud-zg/js-packages/pull/307)
+
+- Links point at the renamed repository, `arnaud-zg/js-packages`: the npm homepage and issues, the README links and `shiplane setup`'s hint to share a plugin. (https://github.com/arnaud-zg/js-packages/pull/280)
+
+- The README opens with its license, TypeScript and ESM badges, and lists the package with its family's packages: version and downloads. (https://github.com/arnaud-zg/js-packages/pull/276)
+
 ## 0.2.0
 
 ### Minor Changes

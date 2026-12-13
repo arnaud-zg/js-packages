@@ -1,5 +1,29 @@
 # agent-context-budget
 
+## 0.2.0
+
+### Features
+
+- [`d0103f7`](https://github.com/arnaud-zg/js-packages/commit/d0103f79df0ed047e8abc8539a48b6e671c750ec) - Ships ES modules only. On Node `>=22.12.0`, now the minimum and the version the dependencies already
+  required, `import` and `require()` both load `dist/index.js`. Tools that cannot `require()` an ES
+  module, such as Jest without its ESM mode or TypeScript with `moduleResolution: "node"`, need
+  `import` instead.
+
+### Fixes
+
+- The README centers its badges, now with the Node version, and the table of the family's packages, and drops the downloads chart: the table already shows the downloads. (https://github.com/arnaud-zg/js-packages/pull/280)
+
+- The README links its docs the same way as every other package, with one table of the four pages, and reads more easily. (https://github.com/arnaud-zg/js-packages/pull/307)
+
+- Links point at the renamed repository, `arnaud-zg/js-packages`: the npm homepage and issues, the README links and `shiplane setup`'s hint to share a plugin. (https://github.com/arnaud-zg/js-packages/pull/280)
+
+- [`50b6b87`](https://github.com/arnaud-zg/js-packages/commit/50b6b876f03ac1f8cb6319c2be9025c734be33fd) - The published JavaScript is 32% to 52% smaller, minified, and still tree-shakes as before, with
+  names and source maps kept.
+
+- The README opens with its license, TypeScript and ESM badges, and lists the package with its family's packages: version and downloads. (https://github.com/arnaud-zg/js-packages/pull/276)
+
+- [`72f5b8e`](https://github.com/arnaud-zg/js-packages/commit/72f5b8e2234f046041f39c48e12d184aa90f1d0b) - `repository` names the repository each package is published from, which npm provenance checks.
+
 ## 0.1.3
 
 ### Patch Changes
