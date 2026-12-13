@@ -93,8 +93,9 @@ The quests and their thresholds are set in `maturity-score.config.ts`, at the re
 - **A breaking change** starts its changeset with `Breaking:`, so Calm API can see it. After
   `1.0.0`, a major release is breaking too.
 - **A family is one player**: `shiplane` and its `@shiplane/*` plugins (and `maturity-score` with
-  `@maturity-score/*`) share one version, so they share one level. Its lead package speaks for its
-  releases and downloads; any member's issues and commits count.
+  `@maturity-score/*`, `starlight-importer` with `@starlight-importer/*`) share one version, so they
+  share one level. Its lead package speaks for its releases and downloads; any member's issues and
+  commits count.
 - **A quest that cannot be checked** (no network, a rate limit) keeps its last answer, marked ⚠️ on
   the leaderboard: a failed check never changes a level.
 
