@@ -351,8 +351,10 @@ export const importDocs = ({ source, base = "", only, version }: ImportOptions):
       `title: ${yamlString(title)}`,
       ...(description ? [`description: ${yamlString(description)}`] : []),
       // An older version is read, not edited, and search finds only the latest.
+      // Starlight would turn `v0.3` into `v03`: the slug keeps the folder as written.
       ...(version
         ? [
+            `slug: ${yamlString(slugOf(page.out))}`,
             "editUrl: false",
             "pagefind: false",
             ...(version.banner ? ["banner:", `  content: ${yamlString(version.banner)}`] : []),

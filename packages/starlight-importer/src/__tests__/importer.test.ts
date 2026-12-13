@@ -240,6 +240,7 @@ describe("an older version", () => {
         "---",
         'title: "How-to"',
         'description: "See the reference."',
+        'slug: "kit/v0.3/how-to"',
         "editUrl: false",
         "pagefind: false",
         "banner:",
