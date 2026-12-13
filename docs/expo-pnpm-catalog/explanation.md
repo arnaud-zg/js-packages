@@ -2,7 +2,13 @@
 [🚀 Tutorial](./tutorial.md) · [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · **💡
 Explanation**
 
-# 💡 Explanation: `expo-pnpm-catalog`
+# 💡 Explanation
+
+Your Expo app and every package that shares its pnpm catalog stay on the versions the Expo SDK
+expects, without hand-editing a single version. The tool turns each `catalog:` reference into a real
+version, runs Expo's own `expo-doctor` and `expo install --fix` on the result, then puts your
+`package.json` back as it was. It trusts Expo's tooling instead of copying its rules, so it never
+drifts from what Expo decides, at the cost of a temporary rewrite of the manifest.
 
 ## Why `expo-pnpm-catalog check` resolves the whole workspace, not just the Expo app
 
@@ -25,14 +31,17 @@ by construction.
 ## Why the Expo app's `package.json` is always restored, even on `Ctrl-C`
 
 Both `check` and `sync` temporarily rewrite the Expo app's `package.json`, replacing every
-`catalog:*` reference with its resolved concrete version, because `expo-doctor` and
-`expo install --fix` can't read a catalog reference directly. Leaving that rewritten file in place
-would silently convert catalog references into hardcoded pins, defeating the point of using a
-catalog. A `finally` block around the mutation puts the original file back on a clean exit or an
-error. `expo-doctor` runs synchronously, so a `finally` never runs on `Ctrl-C`: the CLI also wraps
-`check`'s run in `SIGINT`/`SIGTERM` handlers that restore the file before exiting. The handlers live
-in `cli.ts`, not in `runCheck`, so a program calling `runCheck` keeps control of its own signals
-(see [Reference § Programmatic](./reference.md#programmatic)).
+`catalog:*` reference with its resolved version, because `expo-doctor` and `expo install --fix`
+cannot read a catalog reference. **Left in place, that file would quietly turn catalog references
+into hard pins**, defeating the catalog. So the original comes back on every way out:
+
+| The run ends              | What restores the file                                                                                  |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| cleanly, or with an error | a `finally` block around the change                                                                     |
+| on `Ctrl-C`               | `SIGINT` and `SIGTERM` handlers, since `expo-doctor` runs synchronously and a `finally` never runs then |
+
+The handlers live in `cli.ts`, not in `runCheck`, so a program calling `runCheck` keeps control of
+its own signals (see [Reference § Programmatic](./reference.md#programmatic)).
 
 ## Why `pnpm-workspace.yaml` updates are a targeted string replace, not a full YAML round-trip
 

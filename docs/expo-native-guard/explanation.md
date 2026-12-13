@@ -2,7 +2,13 @@
 [🚀 Tutorial](./tutorial.md) · [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · **💡
 Explanation**
 
-# 💡 Explanation: `expo-native-guard`
+# 💡 Explanation
+
+Your app keeps opening in Expo Go even when it uses a library with its own native code, like a spare
+tyre that gets you home instead of a breakdown. The idea is to load that library only when it is
+needed, through a function, so Expo Go never runs the import that crashes it, and to show a badge so
+the fallback is never mistaken for the real thing. The cost is a loader to choose: `require()` is
+synchronous but untyped, `import()` is typed but asynchronous.
 
 ## Static vs dynamic import
 

@@ -2,6 +2,9 @@
 
 # 📚 Documentation
 
+**Get any package here working in minutes, then find the one answer you came for, in the same place
+for every package.**
+
 Every package has the same four pages, following [Diátaxis](https://diataxis.fr/). Find your package
 in the first table, then pick the page that matches what you need right now.
 

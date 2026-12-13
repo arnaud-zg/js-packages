@@ -158,3 +158,12 @@ questContract("onCall", () => onCall({ team: "core" }), {
 - **Throw when you cannot tell**: the core keeps the last answer.
 - **Evidence is one line a person acts on**: "1 more release (2 in 3 months)", not "false".
 - Wrong options fail when the config loads, with what to fix.
+
+## 📚 Documentation
+
+| If you want to…                  | Read                                                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| learn by doing, from scratch     | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/tutorial.md)       |
+| get a specific task done         | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md)    |
+| look up a command, field or rule | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/reference.md)     |
+| understand why it works this way | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/explanation.md) |

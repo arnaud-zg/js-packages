@@ -10,7 +10,7 @@ first, and nothing reaches them by accident.
 
 Apps go through **environments** (`preview`, `production`); each platform in one is a
 **destination** (`fly/preview`); packages publish on **channels** (`latest`, `nightly`). The
-[Reference](./reference.md#what-each-destination-does) defines each.
+[Reference](./reference-ci.md#what-each-destination-does) defines each.
 
 - [Which setting do I need?](#which-setting-do-i-need)
 - [Deploy apps through your environments](#deploy-apps-through-your-environments)
@@ -77,7 +77,7 @@ publishPackages: { channels: ["nightly", "latest"], onBranch: "snapshot" },
 
 A channel is the npm tag it publishes under, so `npm i <pkg>@nightly` installs the nightly and plain
 `npm i <pkg>` only ever gets `latest`, the real release. `onBranch: false` turns snapshots off.
-[Every channel, and what each does](./reference.md#channels-and-npm-tags).
+[Every channel, and what each does](./reference-ci.md#channels-and-npm-tags).
 
 List the channels you use: with no list, any word is a channel, a typo included.
 

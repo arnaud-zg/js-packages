@@ -2,7 +2,13 @@
 [🚀 Tutorial](./tutorial.md) · [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · **💡
 Explanation**
 
-# 💡 Explanation: `vite-workspace-resolver`
+# 💡 Explanation
+
+Your tests import a workspace package the way your app does, with no `resolve.alias` entry to keep
+by hand for each package and subpath. One Vite plugin scans every workspace package once and
+resolves its `exports` subpaths and its unexported `src/` files, the two cases Vite's test resolver
+leaves out. The exports logic itself comes from `resolve.exports`, a small library that follows
+Node's own rules, so this package owns only the scan and the wiring.
 
 ## Why Vite needs this plugin
 

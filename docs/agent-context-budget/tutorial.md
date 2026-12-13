@@ -1,7 +1,9 @@
 [🏠 Home](../../README.md) · [📚 Docs](../README.md) · `agent-context-budget`: **🚀 Tutorial** ·
 [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · [💡 Explanation](./explanation.md)
 
-# 🚀 `agent-context-budget`: Keep agent context files under a token budget
+# 🚀 Tutorial
+
+**Keep agent context files under a token budget.**
 
 CLAUDE.md, AGENTS.md and the docs they link load on every agent session, so every extra token is
 paid again and again. `agent-context-budget` estimates each file's tokens, compares it to a budget,

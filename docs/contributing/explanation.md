@@ -1,7 +1,12 @@
 [🏠 Home](../../README.md) · [📚 Docs](../README.md) · Contributing: [🛠️ How-to](./how-to.md) ·
 [📖 Reference](./reference.md) · **💡 Explanation**
 
-# 💡 Explanation: Contributing
+# 💡 Explanation
+
+Every package here gets a working toolchain and a release process on its first day, so a new idea
+costs a folder, not a new repository. The packages share tooling, never code: installing one never
+pulls in another, and each releases on its own. A package that grows its own users moves to its own
+repository once its API is stable; this page says why, and when.
 
 ## Why independent packages share one repo
 

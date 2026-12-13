@@ -70,7 +70,7 @@ In the package's `shiplane.unit.yml`, next to `module: published-package`.
 Source: `NpmOptions` in `src/npm-package-registry.adapter.ts`.
 
 A release moves this tag; a test release uses its channel's. See
-[every channel and its npm tag](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md#channels-and-npm-tags).
+[every channel and its npm tag](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference-ci.md#channels-and-npm-tags).
 
 ## 🛡️ Staged publishing (recommended)
 

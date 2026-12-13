@@ -1,7 +1,7 @@
 [🏠 Home](../../README.md) · [📚 Docs](../README.md) · `maturity-score`: **🚀 Tutorial** ·
 [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · [💡 Explanation](./explanation.md)
 
-# 🚀 `maturity-score`: Play your first round
+# 🚀 Tutorial
 
 **In 3 steps your packages get a level, a badge and their next quest.** You need a pnpm, npm or yarn
 workspace and Node 22.18 or later, which loads a `.ts` config as it is.

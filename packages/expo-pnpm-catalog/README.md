@@ -104,17 +104,11 @@ await runSync(paths, { dryRun: false, yes: true });
 - An Expo app whose `package.json` declares Expo-managed dependencies via `catalog:` references
   (e.g. `"expo-camera": "catalog:expo"`)
 
-## 📚 Docs
+## 📚 Documentation
 
-- 🚀
-  **[Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/tutorial.md)**:
-  keep Expo SDK versions in sync across a pnpm catalog
-- 🛠️
-  **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/how-to.md)**:
-  check, sync, exclude a package, use it from code
-- 📖
-  **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/reference.md)**:
-  CLI flags, exported functions, how workspace packages are discovered
-- 💡
-  **[Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/explanation.md)**:
-  why the whole workspace, why `expo install --fix`, why the manifest is always restored
+| If you want to…                  | Read                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| learn by doing, from scratch     | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/tutorial.md)       |
+| get a specific task done         | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/how-to.md)    |
+| look up a command, field or rule | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/reference.md)     |
+| understand why it works this way | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/explanation.md) |

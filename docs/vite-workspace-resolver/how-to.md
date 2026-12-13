@@ -2,7 +2,7 @@
 [🚀 Tutorial](./tutorial.md) · **🛠️ How-to** · [📖 Reference](./reference.md) ·
 [💡 Explanation](./explanation.md)
 
-# 🛠️ How-to guides: `vite-workspace-resolver`
+# 🛠️ How-to guides
 
 ## Resolve packages outside `packages/`
 

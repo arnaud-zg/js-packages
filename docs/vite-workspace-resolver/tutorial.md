@@ -1,7 +1,9 @@
 [🏠 Home](../../README.md) · [📚 Docs](../README.md) · `vite-workspace-resolver`: **🚀 Tutorial** ·
 [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · [💡 Explanation](./explanation.md)
 
-# 🚀 `vite-workspace-resolver`: Resolve workspace imports in Vitest
+# 🚀 Tutorial
+
+**Resolve workspace imports in Vitest.**
 
 Vite's test resolver won't follow a workspace package's `package.json` `exports` map for non-`"."`
 subpaths, and can't reach into a package's `src/` for files that aren't exported at all.

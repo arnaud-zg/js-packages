@@ -38,13 +38,17 @@ the last release. Two kinds of channel:
 
 `<n>` is the next number npm never took for that version and channel, from 0: an unpublished version
 keeps its number, as npm refuses it twice. The packages of a changesets `fixed` group share one
-`<n>`, the highest any of them needs. Nothing is written to git: no tag, no commit; versions are
-written to `package.json` for the publish and put back after, even when it fails. `latest` stays the
-real release's channel: no test release can use it. See
-[every channel and its npm tag](./reference.md#channels-and-npm-tags). A snapshot goes out under its
-branch's tag (`feat-x` for `feat/x`), in one write to npm, and keeps it until
-[`prune-snapshots`](#clean-up-old-snapshots) finds it old. The install lines give the exact version;
-`npm i <package>@feat-x` follows the branch's newest snapshot.
+`<n>`, the highest any of them needs.
+
+- **Nothing is written to git**: no tag, no commit. Versions go into `package.json` for the publish
+  and are put back after, even when it fails.
+- **`latest` stays the real release's channel**: no test release can use it. See
+  [every channel and its npm tag](./reference-ci.md#channels-and-npm-tags).
+- **A snapshot goes out under its branch's tag** (`feat-x` for `feat/x`), in one write to npm, and
+  keeps it until [`prune-snapshots`](#clean-up-old-snapshots) finds it old.
+
+The install lines give the exact version; `npm i <package>@feat-x` follows the branch's newest
+snapshot.
 
 The run shows one line per phase and a summary; a command's own output shows only when it fails:
 

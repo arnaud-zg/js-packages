@@ -2,7 +2,13 @@
 [🚀 Tutorial](./tutorial.md) · [🛠️ How-to](./how-to.md) · [📖 Reference](./reference.md) · **💡
 Explanation**
 
-# 💡 Explanation: `agent-context-budget`
+# 💡 Explanation
+
+Every token in CLAUDE.md is paid again in every agent session, like a fee charged at each visit, so
+a smaller file saves on every run. The score tells you which file to cut and where: it estimates
+each file's tokens, finds the sections that weigh most, and flags repeated text and near-duplicate
+files. Each number is an estimate tuned per kind of content, not a model's own count, so treat it as
+a guide for where to cut, not an exact bill.
 
 ## What the score measures
 

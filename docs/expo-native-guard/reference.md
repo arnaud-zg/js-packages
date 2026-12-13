@@ -2,7 +2,7 @@
 [🚀 Tutorial](./tutorial.md) · [🛠️ How-to](./how-to.md) · **📖 Reference** ·
 [💡 Explanation](./explanation.md)
 
-# 📖 Reference: `expo-native-guard`
+# 📖 Reference
 
 ## Exports
 

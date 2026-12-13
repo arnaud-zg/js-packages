@@ -2,7 +2,9 @@
 [`shiplane`](../../packages/shiplane/README.md) · **🚀 Tutorial** · [🛠️ How-to](./how-to.md) ·
 [📖 Reference](./reference.md) · [🔌 Plugins](./plugins.md) · [💡 Explanation](./explanation.md)
 
-# 🚀 Release your first package
+# 🚀 Tutorial
+
+**Release your first package.**
 
 You will set shiplane up in a pnpm workspace of npm packages, then release one of them. Every output
 below is copied from a run on a copy of
