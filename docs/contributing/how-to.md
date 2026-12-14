@@ -99,8 +99,9 @@ The environment is also the GitHub Environment, so each run shows under **Deploy
 | `nightly`, `alpha`, `beta`, `rc` | `main` | `0.6.0-<channel>.<n>` under that tag                                               |
 | `latest`                         | `main` | the merged release PR's versions under `latest`, staged: approve each on npmjs.com |
 
-A test release publishes what the pending changesets release: with none, nothing. `latest` refuses
-when `main` moved past the release.
+A test release publishes what the pending changesets release: with none, nothing. When `main` moved
+past the release, such as after npm refused a staged version, `latest` publishes it from a fresh
+checkout of its tag: start it again from `main`, then approve it.
 
 **One-time setup, per package**, from your own terminal (npm asks for 2FA; accept skipping it for a
 few minutes). A package must already be on npm. Add a new one to this list:

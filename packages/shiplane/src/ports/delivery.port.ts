@@ -137,6 +137,8 @@ export type Decision =
       kind: ShipKind;
       jobs: Job[];
       notLocal?: string;
+      /** Main moved past its tag: it ships from a fresh checkout of the tag, never this one. */
+      fromTag?: boolean;
       /** A person already said go, such as by picking a retry: no "Ship …?" follows. */
       confirmed?: boolean;
     }

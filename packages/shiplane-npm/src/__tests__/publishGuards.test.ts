@@ -70,16 +70,19 @@ describe("whether npm already holds the version", () => {
 });
 
 describe("publishing a checkout main moved past", () => {
-  it("given code changed since the tag, when it ships, then it fails with the way back to the tag and nothing publishes", async () => {
-    const { context, shell, source, output, publishes } = setUp();
+  it("given code changed since the tag, when it ships, then it publishes from a fresh checkout of the tag", async () => {
+    const { context, shell, source, prompter, publishes } = setUp();
     shell.seed(VIEW, { status: 1, stderr: "npm error code E404" });
     source.seed({ diffs: { "head-1..head": ["packages/kit/src/index.ts"] } });
+    prompter.answer(true);
 
-    expect(await shipTo(context, "preview", {})).toBe(false);
+    expect(await shipTo(context, "preview", {})).toBe(true);
 
-    expect(publishes()).toBe(false);
-    expect(output.text).toContain("main moved past kit@0.2.0");
-    expect(output.text).toContain("git switch --detach kit@0.2.0");
+    expect(publishes()).toBe(true);
+    const publish = shell.calls.find(({ command, args }) =>
+      [command, ...args].join(" ").startsWith("npm publish"),
+    );
+    expect(publish?.cwd).toBe("/checkouts/kit@0.2.0/packages/kit");
   });
 });
 
@@ -165,7 +168,7 @@ describe("what npm decides for a tag", () => {
     });
   });
 
-  it("given code changed since the tag's commit, when it decides, then it refuses to publish this checkout", async () => {
+  it("given code changed since the tag's commit, when it decides, then it publishes from the tag, not this checkout", async () => {
     const { context, input, port, shell, source } = decideWorld(["packages/kit/package.json"]);
     source.seed({
       tags: { "kit@0.2.0": "head-1" },
@@ -174,8 +177,9 @@ describe("what npm decides for a tag", () => {
     shell.seed(VIEW, { status: 1, stderr: "npm error code E404" });
 
     await expect(port.decide(context, input)).resolves.toMatchObject({
-      action: "fail",
-      commands: ["git switch --detach kit@0.2.0", "shiplane ship"],
+      action: "ship",
+      kind: "publish",
+      fromTag: true,
     });
   });
 });
