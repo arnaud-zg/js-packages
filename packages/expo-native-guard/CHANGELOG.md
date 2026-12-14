@@ -1,5 +1,13 @@
 # expo-native-guard
 
+## 0.2.2
+
+### Fixes
+
+- The fix for a native module error in Expo Go is now the first task of the how-to guides, in place of its own page. (https://github.com/arnaud-zg/js-packages/pull/314)
+
+- The README leads with one bold sentence: what you get, then what does it. (https://github.com/arnaud-zg/js-packages/pull/316)
+
 ## 0.2.1
 
 ### Fixes

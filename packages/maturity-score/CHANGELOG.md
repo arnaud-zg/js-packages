@@ -1,5 +1,11 @@
 # maturity-score
 
+## 0.1.1
+
+### Fixes
+
+- The README opens with the same badges and family table as every package, and ends with its documentation and changelog. (https://github.com/arnaud-zg/js-packages/pull/315)
+
 ## 0.1.0
 
 ### Features

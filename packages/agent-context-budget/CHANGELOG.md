@@ -1,5 +1,13 @@
 # agent-context-budget
 
+## 0.2.1
+
+### Fixes
+
+- The README leads with one bold sentence: what you get, then what does it. (https://github.com/arnaud-zg/js-packages/pull/316)
+
+- The README opens with the same badges and family table as every package, and ends with its documentation and changelog. (https://github.com/arnaud-zg/js-packages/pull/315)
+
 ## 0.2.0
 
 ### Features
