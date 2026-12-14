@@ -15,9 +15,10 @@
 
 </div>
 
-Publishes a package to npm: fills
-[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)'s
-**package registry** port with `pnpm pack`, `npm publish` and `npm dist-tag`.
+**Publish your packages to npm with
+[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md): each
+release is packed with `pnpm pack`, then published and tagged with `npm publish` and
+`npm dist-tag`.** It fills shiplane's **package registry** port.
 
 ```mermaid
 flowchart LR

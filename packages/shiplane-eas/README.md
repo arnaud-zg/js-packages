@@ -15,10 +15,10 @@
 
 </div>
 
-Ships an Expo app with EAS: fills
-[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)'s
-**mobile distribution** port. Each release is a store build or an over-the-air update, picked from
-the native fingerprint.
+**Ship an Expo app with
+[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md): each
+release is a store build or an over-the-air update, picked from the native fingerprint.** It fills
+shiplane's **mobile distribution** port, through EAS.
 
 ```mermaid
 flowchart LR

@@ -15,10 +15,10 @@
 
 </div>
 
-Versions from `.changeset` files, through the changesets CLI: fills
-[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)'s
-**versioning** port. A changeset is the intent to release; shiplane turns the pending ones into
-versions and changelogs on the release PR.
+**Release from changesets with
+[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md): each
+pending changeset becomes a version and a changelog entry on the release PR.** It fills shiplane's
+**versioning** port, through the changesets CLI.
 
 ```mermaid
 flowchart LR

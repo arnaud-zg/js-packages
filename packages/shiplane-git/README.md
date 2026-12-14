@@ -15,9 +15,9 @@
 
 </div>
 
-Reads and writes the repository through the git CLI: fills
-[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)'s
-**source control** port. Versions, tags, the release branch and every push go through it.
+**Let [shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)
+version, tag and push through plain git: the release branch, the tags and every push go through the
+git CLI.** It fills shiplane's **source control** port.
 
 ```mermaid
 flowchart LR

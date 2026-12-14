@@ -15,6 +15,9 @@
 
 </div>
 
+**Put the docs you wrote for GitHub in an [Astro Starlight](https://starlight.astro.build) site
+without rewriting them: links, page titles and the sidebar are made for you.**
+
 Your docs read well on GitHub: relative `.md` links, a nav bar on top, a README per package. Put
 them in an [Astro Starlight](https://starlight.astro.build) site and every link breaks, every page
 needs a title in frontmatter, and the sidebar is yours to write. `starlight-importer` copies them

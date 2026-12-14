@@ -15,9 +15,10 @@
 
 </div>
 
-Ships a static site to Cloudflare Pages: fills
-[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)'s
-**static hosting** port. Each release builds against its environment, then uploads with wrangler.
+**Ship a static site to Cloudflare Pages with
+[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md): each
+release builds against its environment, then uploads with wrangler.** It fills shiplane's **static
+hosting** port.
 
 ```mermaid
 flowchart LR
