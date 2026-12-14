@@ -14,9 +14,9 @@
 
 </div>
 
-CLAUDE.md, AGENTS.md and per-package context docs load on every agent session, so every extra token
-is a recurring tax. `agent-context-budget` scores a repo's context files against configurable token
-thresholds and shows where to cut.
+**Keep your agent's context files lean: CLAUDE.md, AGENTS.md and the docs they pull in are scored
+against a token budget that shows where to cut.** They load on every agent session, so every extra
+token is a recurring tax.
 
 ```mermaid
 flowchart LR

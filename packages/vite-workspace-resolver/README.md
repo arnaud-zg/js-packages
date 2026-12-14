@@ -14,6 +14,9 @@
 
 </div>
 
+**Import any file of a workspace package in your Vite tests without one `resolve.alias` per subpath:
+one plugin follows every package's `exports` map and its `src/`.**
+
 Vite's test resolver won't follow a workspace package's `exports` map for non-`"."` subpaths, and
 can't reach into a package's `src/` for files that aren't exported at all.
 `workspaceExports(rootDir)` scans every workspace package once and resolves both cases as a Vite

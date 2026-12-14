@@ -15,10 +15,9 @@
 
 </div>
 
-The GitHub source for
-[`starlight-importer`](https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer/README.md):
-it imports a repository's Markdown docs and READMEs into Astro Starlight, and points every link that
-is not a page at GitHub.
+**Publish a GitHub repository's docs as an Astro Starlight site: its Markdown docs and READMEs come
+in, and every link that is not a page points at GitHub.** It is the GitHub source for
+[`starlight-importer`](https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer/README.md).
 
 ```sh
 npm install --save-dev starlight-importer @starlight-importer/github

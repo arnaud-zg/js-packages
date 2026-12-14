@@ -15,9 +15,9 @@
 
 </div>
 
-Ships a backend to Fly.io: fills
-[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)'s
-**server hosting** port with `flyctl deploy`. Any app with a Dockerfile works.
+**Ship a backend to Fly.io with
+[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md): any app
+with a Dockerfile goes out with `flyctl deploy`.** It fills shiplane's **server hosting** port.
 
 ```mermaid
 flowchart LR

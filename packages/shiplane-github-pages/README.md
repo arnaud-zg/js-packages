@@ -15,10 +15,10 @@
 
 </div>
 
-Ships a static site to GitHub Pages: fills
-[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)'s
-**static hosting** port. Each environment has its own folder on one branch, users' the rest, and
-none removes another.
+**Ship a static site to GitHub Pages with
+[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md): each
+environment gets its own folder on one branch, and none removes another.** It fills shiplane's
+**static hosting** port.
 
 ```mermaid
 flowchart LR

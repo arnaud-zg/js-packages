@@ -22,9 +22,9 @@
 
 </div>
 
-Releasing a monorepo by hand means remembering what changed, in which order to ship it, and what
-each environment runs. shiplane does it in one command, for your API, your site, your mobile app and
-your npm packages.
+**Release a whole workspace in one command: your API, your site, your mobile app and your npm
+packages, each shipped in order.** Releasing by hand means remembering what changed, in which order
+to ship it, and what each environment runs; shiplane remembers it for you.
 
 - **Users only get what you checked:** an app reaches them after running on the environment before,
   and its name is typed first.

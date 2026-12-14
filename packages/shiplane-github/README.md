@@ -15,9 +15,9 @@
 
 </div>
 
-GitHub for
-[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md), through
-the `gh` CLI. Two adapters and two features, one sign-in:
+**Run [shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md) on
+GitHub with one sign-in: the release PR, the ship workflow, comments on what shipped and the project
+board, all through the `gh` CLI.** Two adapters and two features:
 
 | Factory                     | Fills            | Does                                                         |
 | --------------------------- | ---------------- | ------------------------------------------------------------ |

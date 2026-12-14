@@ -14,6 +14,9 @@
 
 </div>
 
+**Open every screen in Expo Go without a crash: a component that needs its own native module shows a
+fallback there, and the real thing in a dev build.**
+
 Expo Go only bundles Expo's own native modules, so any package with its own native binding (Nitro
 modules like `react-native-vision-camera`, TurboModules like `react-native-onesignal`, a custom Expo
 module like `expo-mascot`) throws at import or resolution time. This package makes that a

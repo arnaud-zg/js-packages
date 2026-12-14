@@ -14,10 +14,11 @@
 
 </div>
 
-`expo-doctor` and `expo install --fix` can't read `catalog:` references from a
-[pnpm catalog](https://pnpm.io/catalogs): they expect concrete version strings. `expo-pnpm-catalog`
-resolves the catalog references across your whole pnpm workspace, runs the real Expo tooling against
-the resolved manifest, and restores the original `package.json` afterwards.
+**Run `expo-doctor` and `expo install --fix` in a pnpm workspace that uses
+[catalogs](https://pnpm.io/catalogs): the `catalog:` versions are resolved first, and your
+`package.json` is restored after.** Expo's tools expect concrete version strings and can't read
+`catalog:` references, so `expo-pnpm-catalog` runs the real Expo tooling against the resolved
+manifest.
 
 ```text
 $ npx expo-pnpm-catalog check
