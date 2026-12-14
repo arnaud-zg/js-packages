@@ -35,3 +35,14 @@ A release is breaking when its CHANGELOG entry starts with `Breaking:`, or when 
 `1.0.0`. Evidence reads `1 more release (2 in 3 months)`, `out for 3 months on 2027-01-31` or
 `breaking 0.3.0 on 2026-11-14: calm again on 2027-02-14`. The release job needs the tags:
 `actions/checkout` with `fetch-depth: 0`.
+
+## 📚 Documentation
+
+| If you want to…                    | Read                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| learn the game this quest plays in | 🏆 [maturity-score](https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score/README.md)          |
+| learn by doing, from scratch       | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/tutorial.md)                  |
+| get a specific task done           | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md)               |
+| look up a command, field or rule   | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/reference.md)                |
+| understand why it works this way   | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/explanation.md)            |
+| see what changed in each release   | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score-changesets/CHANGELOG.md) |

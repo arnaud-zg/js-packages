@@ -10,6 +10,7 @@
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
 <tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer/README.md"><code>starlight-importer</code></a></td><td><a href="https://www.npmjs.com/package/starlight-importer"><img src="https://img.shields.io/npm/v/starlight-importer.svg?label=npm" alt="starlight-importer npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=starlight-importer"><img src="https://img.shields.io/npm/dm/starlight-importer.svg?label=downloads" alt="starlight-importer npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer-github/README.md"><code>@starlight-importer/github</code></a></td><td><a href="https://www.npmjs.com/package/@starlight-importer/github"><img src="https://img.shields.io/npm/v/@starlight-importer/github.svg?label=npm" alt="@starlight-importer/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@starlight-importer/github"><img src="https://img.shields.io/npm/dm/@starlight-importer/github.svg?label=downloads" alt="@starlight-importer/github npm downloads"></a></td></tr>
 </table>
 
 </div>
@@ -131,3 +132,10 @@ it to [`starlight-changelogs`](https://github.com/HiDeoo/starlight-changelogs) t
 site.
 
 `version` is for code only: the command imports the latest docs.
+
+## 📚 Documentation
+
+| If you want to…                      | Read                                                                                                                             |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| read the docs of a GitHub repository | 🐙 [@starlight-importer/github](https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer-github/README.md) |
+| see what changed in each release     | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer/CHANGELOG.md)                      |

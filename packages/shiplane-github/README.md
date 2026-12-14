@@ -249,13 +249,12 @@ Source: `projectBoardOptions` in `src/project-board.options.ts`, `projectBoard` 
 Source: `requirements` in both adapters and in `gitHubProject()`. `pnpm shiplane doctor` runs the
 check and offers the fix.
 
-## 📚 Docs
+## 📚 Documentation
 
-- 🔌 **[Plugins](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/plugins.md)**: how
-  shiplane plugins work, and how to write one
-- 🚢 **[shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)**:
-  the release tool this plugin fills a port of
-- 🛠️ **[How-to](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to.md)**: add
-  an app, promote, ship from CI
-- 📖 **[Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md)**:
-  commands, flags, the config and unit files
+| If you want to…                                    | Read                                                                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| write or understand a plugin                       | 🔌 [Plugins](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/plugins.md)                |
+| learn the release tool this plugin fills a port of | 🚢 [shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md)            |
+| get a specific task done                           | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to.md)           |
+| look up a command, field or rule                   | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md)            |
+| see what changed in each release                   | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-github/CHANGELOG.md) |

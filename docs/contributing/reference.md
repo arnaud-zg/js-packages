@@ -106,15 +106,17 @@ After `1.0.0`, two majors within 6 months mean it hatched too early.
 For every published package. Why: see
 [Explanation](./explanation.md#why-every-package-is-written-to-be-found).
 
-| Where                         | Rule                                                                                                                   |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `description`                 | One plain sentence, under 160 characters: what it does and the tool it works with. No error messages                   |
-| `keywords`                    | 3 to 7 tags with a big community (`expo`, `vite`, `monorepo`, `claude-code`...). Plugins: `shiplane` + the host's tags |
-| `homepage`, `repository`      | The package's README on GitHub, and `directory: packages/<dir>`                                                        |
-| README, top                   | The problem in the reader's words, then one picture of the result (screenshot, diagram or terminal output)             |
-| README, "Fixes" section       | The exact error text, when the package fixes one                                                                       |
-| README, first code example    | Complete, `import` line included                                                                                       |
-| Root README and `docs/README` | One symptom line per top-level package, linking to its README. Details stay in the package README                      |
+| Where                         | Rule                                                                                                                                                                                                                                                  |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`                 | One plain sentence, under 160 characters: what it does and the tool it works with. No error messages                                                                                                                                                  |
+| `keywords`                    | 3 to 7 tags with a big community (`expo`, `vite`, `monorepo`, `claude-code`...). Plugins: `shiplane` + the host's tags                                                                                                                                |
+| `homepage`, `repository`      | The package's README on GitHub, and `directory: packages/<dir>`                                                                                                                                                                                       |
+| README, header                | `# <emoji> <name>`, then one centred block: the License, TypeScript, ESM and Node badges, then a Library / Version / Downloads table. The main package lists its whole family, a plugin the main package and itself. No other picture, no stats chart |
+| README, top                   | The problem in the reader's words, then one picture of the result (screenshot, diagram or terminal output)                                                                                                                                            |
+| README, "Fixes" section       | The exact error text, when the package fixes one                                                                                                                                                                                                      |
+| README, first code example    | Complete, `import` line included                                                                                                                                                                                                                      |
+| README, end                   | `## 📚 Documentation` is the last section: an "If you want to… / Read" table linking the docs, then `📜 Changelog`                                                                                                                                    |
+| Root README and `docs/README` | One symptom line per top-level package, linking to its README. Details stay in the package README                                                                                                                                                     |
 
 A private package needs no search work, but still a README: what it is for, how to run it, and when
 to add to it.
