@@ -4,9 +4,12 @@
 
 <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
 <img src="https://img.shields.io/badge/TypeScript-007ACC?logo=typescript&logoColor=white" alt="TypeScript">
+<img src="https://img.shields.io/badge/ESM-Ready-green" alt="ESM Ready">
+<img src="https://img.shields.io/badge/node-%3E%3D22.12.0-339933?logo=node.js&logoColor=white" alt="Node >=22.12.0">
 
 <table>
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer/README.md"><code>starlight-importer</code></a></td><td><a href="https://www.npmjs.com/package/starlight-importer"><img src="https://img.shields.io/npm/v/starlight-importer.svg?label=npm" alt="starlight-importer npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=starlight-importer"><img src="https://img.shields.io/npm/dm/starlight-importer.svg?label=downloads" alt="starlight-importer npm downloads"></a></td></tr>
 <tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer-github/README.md"><code>@starlight-importer/github</code></a></td><td><a href="https://www.npmjs.com/package/@starlight-importer/github"><img src="https://img.shields.io/npm/v/@starlight-importer/github.svg?label=npm" alt="@starlight-importer/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@starlight-importer/github"><img src="https://img.shields.io/npm/dm/@starlight-importer/github.svg?label=downloads" alt="@starlight-importer/github npm downloads"></a></td></tr>
 </table>
 
@@ -93,3 +96,10 @@ const imported = importDocs({ source: source({ root: ".", ref: "v1.2.0", repo: "
 | `pnpm docs:check` | Imports them and builds the site: fails on a broken link or `#anchor` |
 
 It is not published: npm gets `dist/` only.
+
+## 📚 Documentation
+
+| If you want to…                           | Read                                                                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| learn the importer this source plugs into | 🌐 [starlight-importer](https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer/README.md)  |
+| see what changed in each release          | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/starlight-importer-github/CHANGELOG.md) |

@@ -88,3 +88,4 @@ Source: `src/workspaceExports.ts`.
 | get a specific task done         | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/how-to.md)    |
 | look up a command, field or rule | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/reference.md)     |
 | understand why it works this way | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/vite-workspace-resolver/explanation.md) |
+| see what changed in each release | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/vite-workspace-resolver/CHANGELOG.md) |

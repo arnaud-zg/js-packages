@@ -35,3 +35,14 @@ quests: {
 Both take `repo` (`owner/name`; default `GITHUB_REPOSITORY`, else the `origin` remote). Set
 `GITHUB_TOKEN` or `GH_TOKEN`: without one GitHub allows 60 requests an hour. Locally:
 `GH_TOKEN=$(gh auth token) pnpm maturity-score`.
+
+## 📚 Documentation
+
+| If you want to…                    | Read                                                                                                           |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| learn the game this quest plays in | 🏆 [maturity-score](https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score/README.md)      |
+| learn by doing, from scratch       | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/tutorial.md)              |
+| get a specific task done           | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md)           |
+| look up a command, field or rule   | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/reference.md)            |
+| understand why it works this way   | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/explanation.md)        |
+| see what changed in each release   | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score-github/CHANGELOG.md) |

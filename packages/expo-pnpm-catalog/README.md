@@ -112,3 +112,4 @@ await runSync(paths, { dryRun: false, yes: true });
 | get a specific task done         | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/how-to.md)    |
 | look up a command, field or rule | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/reference.md)     |
 | understand why it works this way | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-pnpm-catalog/explanation.md) |
+| see what changed in each release | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/expo-pnpm-catalog/CHANGELOG.md) |

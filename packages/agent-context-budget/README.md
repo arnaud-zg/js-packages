@@ -146,3 +146,4 @@ Exit code `2` means advisory findings only; treat it as a pass if you only want 
 | get a specific task done         | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/how-to.md)    |
 | look up a command, field or rule | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/reference.md)     |
 | understand why it works this way | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/agent-context-budget/explanation.md) |
+| see what changed in each release | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/agent-context-budget/CHANGELOG.md) |
