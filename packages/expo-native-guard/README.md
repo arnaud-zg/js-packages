@@ -68,7 +68,7 @@ Error: Cannot find native module 'MyNativeModule'
 ```
 
 Step by step:
-[Fix native module errors in Expo Go](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to-fix-native-module-errors.md).
+[Fix native module errors in Expo Go](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to.md#fix-a-native-module-error-in-expo-go).
 
 ## ⚙️ Usage
 
@@ -112,10 +112,11 @@ Source: `src/index.ts`.
 
 ## 📚 Documentation
 
-| If you want to…                      | Read                                                                                                                                        |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| learn by doing, from scratch         | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/tutorial.md)                                        |
-| get a specific task done             | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to.md)                                     |
-| look up a command, field or rule     | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/reference.md)                                      |
-| understand why it works this way     | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md)                                  |
-| fix a native module error in Expo Go | 🩹 [Fix native module errors](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to-fix-native-module-errors.md) |
+| If you want to…                      | Read                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| learn by doing, from scratch         | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/tutorial.md)                                                    |
+| get a specific task done             | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to.md)                                                 |
+| look up a command, field or rule     | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/reference.md)                                                  |
+| understand why it works this way     | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/explanation.md)                                              |
+| fix a native module error in Expo Go | 🩹 [Fix native module errors](https://github.com/arnaud-zg/js-packages/blob/main/docs/expo-native-guard/how-to.md#fix-a-native-module-error-in-expo-go) |
+| see what changed in each release     | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/expo-native-guard/CHANGELOG.md)                                              |
