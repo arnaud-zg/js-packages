@@ -121,8 +121,9 @@ tag:
 ```
 
 A ship asks npm first: a version not published yet is published, one already out only has its tag
-moved, so nothing publishes twice. It publishes this checkout, so it stops when main moved past the
-tag; a later environment waits for a version the one before published. `setup` offers this adapter
+moved, so nothing publishes twice. When main moved past the tag, such as when a staged version was
+refused and shipped again later, it publishes from a fresh checkout of the tag, never main's newer
+code; a later environment waits for a version the one before published. `setup` offers this adapter
 for a public package with a `bin`, `exports` or `main`.
 
 Each publish and tag move is recorded on the code host under `npm/<environment or channel>`, as an

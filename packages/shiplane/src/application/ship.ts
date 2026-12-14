@@ -239,7 +239,8 @@ const decideAll = async (
       decided: module.decide !== undefined,
       notLocal: decision.notLocal ?? null,
       movedPast:
-        module.decide === undefined && choosesPath(decision) && (await movedPast(context, input)),
+        decision.fromTag === true ||
+        (module.decide === undefined && choosesPath(decision) && (await movedPast(context, input))),
       confirmed: decision.confirmed === true,
     });
   }

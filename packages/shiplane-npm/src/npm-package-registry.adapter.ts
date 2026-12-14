@@ -297,13 +297,14 @@ const decide = async (
   input: JobInput<Options>,
   staged: boolean,
 ): Promise<Decision> => {
-  const { tag, environment, options } = input;
+  const { environment, options } = input;
   const ship = await registryDecision({
     environment,
     flow: input.flow,
     facts: registryFacts(context, input),
   });
-  if (staged && ship === "publish" && (await waitsForApproval(context, input))) {
+  const releases = ship === "publish" || ship === "moved-past";
+  if (staged && releases && (await waitsForApproval(context, input))) {
     return { action: "none", status: "staged on npm: approve it on npmjs.com" };
   }
   const releaseJob = staged ? stageJob : publishJob;
@@ -313,11 +314,12 @@ const decide = async (
       action: "none",
       status: `not on npm yet: ship it to ${previousOf(input.flow, environment)} first`,
     }),
+    // npm gets the code the tag named, from a fresh checkout of it, not main's newer code.
     "moved-past": () => ({
-      action: "fail",
-      title: `main moved past ${tag}`,
-      detail: "npm publishes this checkout, which now holds code no release named.",
-      commands: [`git switch --detach ${tag}`, "shiplane ship"],
+      action: "ship",
+      kind: "publish",
+      jobs: [releaseJob(input)],
+      fromTag: true,
     }),
     publish: () => ({ action: "ship", kind: "publish", jobs: [releaseJob(input)] }),
     "on-tag": () => ({ action: "none", status: `on npm under ${options.tag}` }),
