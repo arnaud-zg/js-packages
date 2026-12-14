@@ -1,5 +1,13 @@
 # @maturity-score/npm
 
+## 0.1.1
+
+### Fixes
+
+- The README opens with the same badges and family table as every package, and ends with its documentation and changelog. (https://github.com/arnaud-zg/js-packages/pull/315)
+- Updated dependencies [[`7b06609`](https://github.com/arnaud-zg/js-packages/commit/7b06609e79653732bd263e9a5c096ba2bd6309fd)]:
+  - maturity-score@0.1.1
+
 ## 0.1.0
 
 ### Features
