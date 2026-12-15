@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "build": "pnpm -r run build",
-    "build:tools": "pnpm --silent --filter 'arnaud-zg-packages^...' build",
     "changeset": "changeset",
     "changeset:version": "pnpm maturity-score && changeset version",
     "clean": "pnpm -r run clean",
@@ -18,7 +17,7 @@
     "lint:md": "remark . --frail --quiet",
     "maturity-score": "maturity-score",
     "prepare": "lefthook install",
-    "release": "pnpm build:tools && shiplane",
+    "release": "pnpm build && shiplane",
     "shiplane": "shiplane",
     "sync-issues": "node scripts/sync-issues.mjs",
     "test": "pnpm -r run test",
