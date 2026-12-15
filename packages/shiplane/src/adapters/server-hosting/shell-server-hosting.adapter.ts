@@ -20,6 +20,7 @@ export const shellServerHosting = (): ShellServerHostingAdapter =>
     name: "shell",
     settings: ShellOptions,
     describe: ({ options }) => options.deploy.join(" "),
+    target: ({ options }) => ({ name: options.deploy.join(" "), url: options.url ?? null }),
     jobs: ({ tag, environment, options }) => {
       const [command = "true", ...args] = options.deploy;
       return [

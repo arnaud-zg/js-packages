@@ -100,6 +100,8 @@ export interface CiPipelinePort {
    * just started. Runs are not followed when unset.
    */
   startedRuns?: (workflow: string, since: Date) => Promise<PipelineRun[]>;
+  /** The run a page shows, as a deploy record links it; undefined when the page is none of its runs. */
+  runAt?: (url: string) => PipelineRun | undefined;
   /** Where a run is now, its jobs and their steps, read once; runs are not followed when unset. */
   runDetail?: (run: PipelineRun) => Promise<RunDetail>;
   /** The last lines of the log of a failed run's failed steps; the pipeline serves a job's log once it ended. */

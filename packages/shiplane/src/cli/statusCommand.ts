@@ -1,7 +1,7 @@
 import type { ReleaseContext } from "../application/context";
 import type { Environment } from "../domain/environment";
 import { readStatus } from "../application/readStatus";
-import { paint } from "../application/say";
+import { hostLabel, paint } from "../application/say";
 import { environmentLabel } from "../application/targets";
 import { out } from "./output";
 
@@ -43,6 +43,12 @@ export const statusCommand = async (
   const label = environmentLabel(context, [], environment);
   out(`  ${paint("bold", "Release status")}  ${dot}  ${label}`);
   out();
+  if (status.unread) {
+    out(
+      `  ${paint("yellow", "!")} Can't read ${hostLabel(context)} deployments: what runs where is not shown.`,
+    );
+    out();
+  }
   const width = Math.max(8, ...status.units.map(({ unit }) => unit.length)) + 2;
   out(
     paint(

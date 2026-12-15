@@ -147,16 +147,17 @@ describe("publishing a package to npm under next, then latest", () => {
     });
   });
 
-  it("given the code host refuses the record, when it publishes, then the ship still succeeds and says so", async () => {
+  it("given the code host refuses the record, when it publishes, then nothing publishes and the ship fails", async () => {
     const { context, shell, prompter, host, output } = setUp();
     host.failRecord(new Error("HTTP 403: Resource not accessible"));
     shell.seed("npm view @acme/context-budget@0.2.0 version", notOnRegistry);
     prompter.answer(true);
 
-    expect(await shipTo(context, "preview", {})).toBe(true);
+    expect(await shipTo(context, "preview", {})).toBe(false);
 
+    expect(shell.calls.some(({ args }) => args[0] === "publish")).toBe(false);
     expect(output.text).toContain(
-      "context-budget@0.2.0 on preview: deploy record not saved: HTTP 403: Resource not accessible",
+      "context-budget@0.2.0 on preview: deploy record not saved, so nothing shipped: HTTP 403: Resource not accessible",
     );
   });
 

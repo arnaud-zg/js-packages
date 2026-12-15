@@ -291,6 +291,27 @@ Each takes an optional `name`, for two modules of one kind:
 Source: `src/application/steps.ts`, `src/application/requirements.ts`, `src/application/targets.ts`,
 `src/application/toolVersions.ts`, `src/application/ship.ts`, `src/application/chooseVersion.ts`.
 
+## Deploy records
+
+One GitHub deployment per ship, on the `<provider>/<environment>` environment. GitHub keeps its tag,
+commit, status and date; its payload holds the rest:
+
+| Field         | Holds                                                           | Example                    |
+| ------------- | --------------------------------------------------------------- | -------------------------- |
+| `format`      | The format's version, so later versions read old records        | `1`                        |
+| `unit`        | The unit's name                                                 | `api`                      |
+| `version`     | What shipped                                                    | `1.3.0`                    |
+| `branch`      | The branch it came from                                         | `main`                     |
+| `environment` | Where it went                                                   | `production`               |
+| `provider`    | The platform                                                    | `fly`                      |
+| `target`      | Its name there: the Fly app, the Pages project, the npm package | `acme-api`                 |
+| `url`         | Where to open it, `null` when there is nowhere                  | `https://acme-api.fly.dev` |
+| `via`         | What ran it: `ci` or `local`                                    | `ci`                       |
+| `awaits`      | What a person still approves, only when there is something      | `approve sdk@1.0.0 on npm` |
+
+How the next run checks each one:
+[What runs where](./explanation.md#what-runs-where-is-read-from-the-platform).
+
 ## Example
 
 [`examples/render-server-hosting.ts`](../../packages/shiplane/examples/render-server-hosting.ts)

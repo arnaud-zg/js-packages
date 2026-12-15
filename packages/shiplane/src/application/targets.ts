@@ -1,5 +1,7 @@
 import path from "node:path";
 
+import type { RecordDetails } from "../domain/deployRecord";
+import type { DeployPath } from "../domain/deploys";
 import type { DeployFlow, Environment } from "../domain/environment";
 import type { ReleaseUnit } from "../domain/unit";
 import type { AfterShipContext, AppInput, ReleaseModule, Shipped } from "../modules/module";
@@ -269,70 +271,109 @@ const askBeforeStopping = async <T>(
   }
 };
 
-/** What a deploy record names, and whether shiplane reads it back. */
-export interface DeployRecord {
+/** What a ship is recorded as. */
+export interface ShipRecord {
   /** The release tag, or the commit a test release published. */
   ref: string;
   environment: Environment;
   /** The provider that ships it, whose name the record's environment starts with; none: plain. */
   provider?: string;
-  /**
-   * False when the unit's own platform says what is live, such as a registry: the record is then
-   * only for people to read. True when unset: the record is how shiplane knows what runs there.
-   */
-  readBack?: boolean;
+  /** What shipped, for the next run to read back. */
+  details?: RecordDetails;
 }
 
 /** The environment a record is kept under: its provider's own, so each platform has its row. */
-export const recordedAs = ({ provider, environment }: DeployRecord) =>
+export const recordedAs = ({
+  provider,
+  environment,
+}: Pick<ShipRecord, "provider" | "environment">) =>
   provider ? destinationOf(provider, environment) : environment;
 
-/** Whether shiplane reads a module's deploy records back: not when its platform says what is live. */
-export const readsRecordsBack = (module: Pick<ReleaseModule, "live">) => module.live === undefined;
+/** What a unit's record says of this ship. */
+export const detailsOf = (
+  context: ReleaseContext,
+  module: ReleaseModule,
+  input: AppInput,
+  {
+    via,
+    jobs,
+    branch = input.defaultBranch,
+  }: { via: DeployPath; jobs: readonly Job[]; branch?: string },
+): RecordDetails => {
+  const target = module.target?.(decideContext(context), input) ?? {
+    name: input.unit.name,
+    url: null,
+  };
+  const awaits = jobs.find(({ awaitsApproval }) => awaitsApproval)?.awaitsApproval;
+  return {
+    format: 1,
+    unit: input.unit.name,
+    version: input.unit.version,
+    branch,
+    environment: input.environment,
+    provider: module.provider,
+    target: target.name,
+    url: target.url,
+    via,
+    ...(awaits ? { awaits } : {}),
+  };
+};
 
 /**
- * One call on a deploy record. A record shiplane reads back is part of the ship, so its failure
- * fails it; a record only people read just warns, and the ship goes on without it.
+ * Opens the record of a ship, before anything runs: no ship without one. On a runner, the machine
+ * that dispatched it opened it already, so it is taken over and linked to this run.
  */
-const onRecord = async <T>(
-  { output }: ReleaseContext,
-  { ref, environment, readBack = true }: DeployRecord,
-  call: () => Promise<T>,
-): Promise<T | undefined> => {
-  if (readBack) return call();
+const openRecord = async (context: ReleaseContext, record: ShipRecord): Promise<string> => {
+  const { codeHost, ciPipeline } = context.services;
+  const destination = recordedAs(record);
+  const logUrl = ciPipeline.runUrl?.();
+  const linked = logUrl ? { logUrl } : {};
+  const { ref, details } = record;
   try {
-    return await call();
+    const dispatched = context.options.ci
+      ? (await codeHost.deployments([destination])).find(
+          ({ saved }) =>
+            saved?.status === "in-progress" &&
+            saved.ref === ref &&
+            saved.destination === destination &&
+            saved.details?.via === "ci",
+        )?.saved
+      : undefined;
+    if (dispatched) {
+      await codeHost.resumeDeployment({ id: dispatched.id, ...linked });
+      return dispatched.id;
+    }
+    return await codeHost.startDeployment({
+      ref,
+      destination,
+      ...linked,
+      ...(details ? { details } : {}),
+    });
   } catch (error) {
-    output.line(
-      `  ${paint("yellow", "!")} ${ref} on ${environment}: deploy record not saved: ${reasonOf(error)}`,
+    throw new Error(
+      `${ref} on ${record.environment}: deploy record not saved, so nothing shipped: ${reasonOf(error)}`,
+      { cause: error },
     );
-    return undefined;
   }
 };
 
 /**
  * Runs a job's commands here in order, from this checkout. A job that asks for it is
  * recorded as a deploy: in progress first, then succeeded or failed (Ctrl-C included), linked to the
- * CI run doing it. Throws on the first failed command.
+ * CI run doing it. One a person still has to approve stays in progress until a later run sees it
+ * out. Throws on the first failed command.
  */
-export const runHere = async (context: ReleaseContext, job: Job, record: DeployRecord) => {
+export const runHere = async (context: ReleaseContext, job: Job, record: ShipRecord) => {
   const { codeHost, ciPipeline } = context.services;
   const logUrl = ciPipeline.runUrl?.();
-  const linked = logUrl ? { logUrl } : {};
-  const id = job.record
-    ? await onRecord(context, record, () =>
-        codeHost.startDeployment({ ref: record.ref, destination: recordedAs(record), ...linked }),
-      )
-    : undefined;
+  const id = job.record ? await openRecord(context, record) : undefined;
   let finishing: Promise<void> | undefined;
   // Once only, whichever comes first: the job's end, or an interrupt that would leave it in progress.
   const finish = (outcome: DeployOutcome) =>
     (finishing ??=
       id === undefined
         ? Promise.resolve()
-        : onRecord(context, record, () =>
-            codeHost.finishDeployment({ id, outcome, ...linked }),
-          ).then(() => undefined));
+        : codeHost.finishDeployment({ id, outcome, ...(logUrl ? { logUrl } : {}) }));
   try {
     // A stopped release closes its open record as failed, or it would stay in progress for good.
     await askBeforeStopping(
@@ -345,19 +386,42 @@ export const runHere = async (context: ReleaseContext, job: Job, record: DeployR
     await finish("failure").catch(() => undefined);
     throw error;
   }
-  await finish("success");
+  if (job.awaitsApproval) return;
+  // It shipped: a record left open is checked and closed by the next run.
+  await finish("success").catch((error: unknown) =>
+    context.output.line(
+      `  ${paint("yellow", "!")} ${record.ref} on ${record.environment}: shipped, its record stays open until the next run: ${reasonOf(error)}`,
+    ),
+  );
 };
 
-/** Dispatches the ship workflow on a ref for its units, at their destination, and returns at once. */
+/**
+ * Records each ship, then dispatches the ship workflow for them and returns at once: the runner takes
+ * the records over. A dispatch the pipeline refuses closes them as failed.
+ */
 export const dispatchShip = async (
-  { services }: ReleaseContext,
-  { ref, units, provider }: { ref: string; units: readonly string[]; provider: string },
-  environment: Environment,
-) =>
-  services.ciPipeline.dispatch(services.ciPipeline.shipWorkflow, ref, {
-    units: units.join(" "),
-    destination: destinationOf(provider, environment),
-  });
+  context: ReleaseContext,
+  {
+    ref,
+    destination,
+    records,
+  }: { ref: string; destination: string; records: readonly ShipRecord[] },
+) => {
+  const { ciPipeline, codeHost } = context.services;
+  const opened: string[] = [];
+  try {
+    for (const record of records) opened.push(await openRecord(context, record));
+    await ciPipeline.dispatch(ciPipeline.shipWorkflow, ref, {
+      units: records.flatMap(({ details }) => details?.unit ?? []).join(" "),
+      destination,
+    });
+  } catch (error) {
+    for (const id of opened) {
+      await codeHost.finishDeployment({ id, outcome: "failure" }).catch(() => undefined);
+    }
+    throw error;
+  }
+};
 
 /** Which changed files can reach what a unit ships. */
 const reaching = async (context: ReleaseContext, unit: ReleaseUnit) => {

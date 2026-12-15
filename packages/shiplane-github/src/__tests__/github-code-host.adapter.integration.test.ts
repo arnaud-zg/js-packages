@@ -357,19 +357,48 @@ describe("publishing GitHub Releases for shipped tags", () => {
 
 describe("knowing what GitHub Deployments already shipped", () => {
   it("given deployments of every kind, when they are read, then only finished preview and production ones become deploys", async () => {
+    const details = {
+      format: 1,
+      unit: "api",
+      version: "1.0.0",
+      branch: "main",
+      environment: "production",
+      provider: "fly",
+      target: "acme-api",
+      url: "https://acme-api.fly.dev",
+      via: "ci",
+    };
+    const node = (id: number, environment: string, state: string | null, name: string | null) => ({
+      databaseId: id,
+      createdAt: "2026-12-07T08:00:00Z",
+      environment,
+      state,
+      commitOid: "ae08284",
+      payload: null as string | null,
+      ref: name === null ? null : { name },
+      latestStatus: null as { logUrl: string } | null,
+    });
     const gh = fakeGh().seed(
       "api graphql",
       JSON.stringify({
         data: {
           repository: {
-            deployments: {
+            d0: {
               nodes: [
-                { environment: "fly/preview", state: "SUCCESS", ref: { name: "api@1.0.0" } },
-                { environment: "fly/production", state: "IN_PROGRESS", ref: { name: "api@1.0.0" } },
-                { environment: "elsewhere", state: "SUCCESS", ref: { name: "api@1.0.0" } },
-                { environment: "fly/preview", state: null, ref: { name: "web@1.0.0" } },
-                { environment: "fly/preview", state: "SUCCESS", ref: null },
-                { environment: "fly/production", state: "FAILURE", ref: { name: "web@1.0.0" } },
+                node(1, "fly/preview", "SUCCESS", "api@1.0.0"),
+                node(2, "fly/preview", null, "web@1.0.0"),
+                node(3, "fly/preview", "SUCCESS", null),
+              ],
+            },
+            d1: {
+              nodes: [
+                {
+                  ...node(4, "fly/production", "IN_PROGRESS", "api@1.0.0"),
+                  // GitHub answers a payload as JSON text holding JSON text.
+                  payload: JSON.stringify(JSON.stringify(details)),
+                  latestStatus: { logUrl: "https://github.com/acme/repo/actions/runs/9" },
+                },
+                node(5, "fly/production", "FAILURE", "web@1.0.0"),
               ],
             },
           },
@@ -377,10 +406,45 @@ describe("knowing what GitHub Deployments already shipped", () => {
       }),
     );
 
-    await expect(hostOn(gh).deployments(["fly/preview", "fly/production"])).resolves.toEqual([
-      { title: "Deploy api@1.0.0 to fly/preview", state: "done" },
-      { title: "Deploy api@1.0.0 to fly/production", state: "running" },
-      { title: "Deploy web@1.0.0 to fly/production", state: "none" },
+    const read = await hostOn(gh).deployments(["fly/preview", "fly/production"]);
+
+    const saved = { commit: "ae08284", at: "2026-12-07T08:00:00Z", details: null };
+    expect(read).toEqual([
+      {
+        title: "Deploy api@1.0.0 to fly/preview",
+        state: "done",
+        saved: {
+          ...saved,
+          id: "1",
+          ref: "api@1.0.0",
+          destination: "fly/preview",
+          status: "success",
+        },
+      },
+      {
+        title: "Deploy api@1.0.0 to fly/production",
+        state: "running",
+        saved: {
+          ...saved,
+          id: "4",
+          ref: "api@1.0.0",
+          destination: "fly/production",
+          status: "in-progress",
+          logUrl: "https://github.com/acme/repo/actions/runs/9",
+          details,
+        },
+      },
+      {
+        title: "Deploy web@1.0.0 to fly/production",
+        state: "none",
+        saved: {
+          ...saved,
+          id: "5",
+          ref: "web@1.0.0",
+          destination: "fly/production",
+          status: "failed",
+        },
+      },
     ]);
     const [args = []] = gh.args;
     expect(args.slice(0, 7)).toEqual([
@@ -392,9 +456,9 @@ describe("knowing what GitHub Deployments already shipped", () => {
       "name={repo}",
       "-f",
     ]);
-    expect(graphqlQuery(args)).toContain(
-      'deployments(environments: ["fly/preview", "fly/production"]',
-    );
+    const query = graphqlQuery(args);
+    expect(query).toContain('d0: deployments(environments: ["fly/preview"]');
+    expect(query).toContain('d1: deployments(environments: ["fly/production"]');
   });
 
   const statusArgs = (state: string, extra: string[] = []) => [
@@ -438,38 +502,36 @@ describe("knowing what GitHub Deployments already shipped", () => {
     ]);
   });
 
-  it("given deployments left in progress, when abandoned ones are closed, then only shiplane's older than the cutoff are marked failed", async () => {
-    const node = (id: number, task: string, createdAt: string, state = "IN_PROGRESS") => ({
-      databaseId: id,
-      task,
-      createdAt,
-      state,
-      environment: "fly/production",
-      commitOid: "ae08284",
-      ref: { name: `api@1.0.${id}` },
+  it("given what a ship holds, when its deployment opens, then it is kept as the payload", async () => {
+    const gh = fakeGh().seed("api repos/{owner}/{repo}/deployments --method", '{"id":77}');
+    const details = {
+      format: 1 as const,
+      unit: "api",
+      version: "1.0.0",
+      branch: "main",
+      environment: "production",
+      provider: "fly",
+      target: "acme-api",
+      url: null,
+      via: "local" as const,
+    };
+
+    await hostOn(gh).startDeployment({ ref: "api@1.0.0", destination: "fly/production", details });
+
+    expect(JSON.parse(gh.calls[0]?.input ?? "{}")).toMatchObject({ payload: details });
+  });
+
+  it("given a deployment its dispatch opened, when the runner takes it over, then it links the run", async () => {
+    const gh = fakeGh();
+
+    await hostOn(gh).resumeDeployment({
+      id: "77",
+      logUrl: "https://github.com/a/b/actions/runs/9",
     });
-    const gh = fakeGh().seed(
-      "api graphql",
-      JSON.stringify({
-        data: {
-          repository: {
-            deployments: {
-              nodes: [
-                node(77, "shiplane", "2026-12-07T08:00:00Z"),
-                node(78, "shiplane", "2026-12-07T09:30:00Z"),
-                node(79, "deploy", "2026-12-07T08:00:00Z"),
-                node(80, "shiplane", "2026-12-07T08:00:00Z", "SUCCESS"),
-              ],
-            },
-          },
-        },
-      }),
-    );
 
-    const closed = await hostOn(gh).closeAbandonedDeployments?.(new Date("2026-12-07T09:00:00Z"));
-
-    expect(closed).toEqual([{ ref: "api@1.0.77", destination: "fly/production" }]);
-    expect(gh.args.slice(1)).toEqual([statusArgs("failure")]);
+    expect(gh.args).toEqual([
+      statusArgs("in_progress", ["-f", "log_url=https://github.com/a/b/actions/runs/9"]),
+    ]);
   });
 
   it("given an open deployment, when it ends, then its outcome is its next status", async () => {

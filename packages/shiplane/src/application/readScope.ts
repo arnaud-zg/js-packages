@@ -11,6 +11,7 @@ import { previousOf } from "../domain/environment";
 import { deployedUsers } from "../domain/scope";
 import { cameWithRelease, firstRelease, tagName } from "../domain/tags";
 import { manifestVersion } from "./manifest";
+import { readDeploys } from "./settleDeploys";
 import { checkout, decideContext, flowOf, hasNoEnvironment, jobInput, moduleOf } from "./targets";
 
 export const MANIFEST = "package.json";
@@ -71,11 +72,13 @@ export const deployedOn = (
 
 /**
  * Each unit as the first question sees it: git for what is new, the host's deploy records for what
- * each environment runs (offline, nothing counts as deployed).
+ * each environment runs. Throws when the host cannot say: nothing is guessed.
  */
 export const readScope = async (
   context: ReleaseContext,
   environment: Environment,
+  // Status only shows: it says what it could not read, and goes on as if nothing was deployed.
+  { unreadable }: { unreadable?: (error: unknown) => void } = {},
 ): Promise<ScopeInfo[]> => {
   const { release, services } = context;
   const previous = previousOf(flowOf(context), environment);
@@ -83,7 +86,11 @@ export const readScope = async (
   const refs = unitRefs(release.units);
   const named = pending.map(({ text }) => changesetApps(text, refs));
   const [deployed, tags, dependencies] = await Promise.all([
-    services.codeHost.deployments(recordedPath(release)).catch(() => []),
+    readDeploys(context, recordedPath(release)).catch((error: unknown) => {
+      if (!unreadable) throw error;
+      unreadable(error);
+      return [];
+    }),
     services.sourceControl.tags(),
     services.versioning.dependencies(),
   ]);

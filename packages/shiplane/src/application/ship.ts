@@ -8,7 +8,8 @@ import type { Decision, Job, ShipKind } from "../ports/delivery.port";
 import type { Shipment } from "./askPath";
 import type { ReleaseContext } from "./context";
 import type { Outcomes, ShipStep } from "./shipSteps";
-import { abandonedBefore, onlyVersionFiles, recordedNames, webShip } from "../domain/deploys";
+import type { ShipRecord } from "./targets";
+import { destinationOf, onlyVersionFiles, recordedNames, webShip } from "../domain/deploys";
 import { previousOf, reachesUsers, RELEASE_CHANNEL } from "../domain/environment";
 import { yesAllowed } from "../domain/governance";
 import { choosesPath, forcedPath, routeChoice, shipRuns } from "../domain/shipRoute";
@@ -25,17 +26,18 @@ import { pullRequestFirst } from "./pullRequestFirst";
 import { deployedOn, recordedPath } from "./readScope";
 import { signIn, signInsOf } from "./requirements";
 import { confirm, fail, paint } from "./say";
+import { readDeploys, settleDeploys } from "./settleDeploys";
 import { offerAgain, runShipSteps, writePlan, writeResult } from "./shipSteps";
 import {
   checkout,
   decideContext,
   destination,
+  detailsOf,
   dispatchShip,
   entry,
   environmentLabel,
   flowOf,
   jobInput,
-  readsRecordsBack,
   runCommands,
   runHere,
   shippedOf,
@@ -140,6 +142,20 @@ const chosen = async (
 const CHECKS_AT_ONCE = 4;
 
 /**
+ * What the deploy records say, once the ships left in progress are checked; null when one cannot be
+ * told. A runner ships what its dispatch recorded, so a record in progress there is its own.
+ */
+const recordsOf = async (
+  context: ReleaseContext,
+  environment: Environment,
+  units: readonly ReleaseUnit[],
+) => {
+  const recorded = await readDeploys(context, recordedPath(context.release));
+  if (context.options.ci) return recorded.filter(({ state }) => state !== "running");
+  return settleDeploys(context, recorded, { environment, units });
+};
+
+/**
  * What every picked unit needs on the environment, in dispatch order, said as it goes. Every unit is
  * checked at once, then each is settled in order. A module may first need a small PR merged (a
  * version moving): it opens, merges, and that unit and every one after it decide again. Null when
@@ -151,14 +167,17 @@ const decideAll = async (
   scope: ReadonlySet<string> | undefined,
 ): Promise<Ready[] | null> => {
   const { release, services, output } = context;
-  const recorded = await services.codeHost
-    .deployments(recordedPath(context.release))
-    .catch(() => []);
   const picked = release.units.flatMap((unit) => {
     const found = unitTag(context, unit);
     if ((scope && !scope.has(unit.name)) || !found) return [];
     return [{ unit, ...found }];
   });
+  const recorded = await recordsOf(
+    context,
+    environment,
+    picked.map(({ unit }) => unit),
+  );
+  if (recorded === null) return null;
   const tagged = await mapLimit(
     picked,
     CHECKS_AT_ONCE,
@@ -479,17 +498,19 @@ const prepareStep = (
   ];
 };
 
+/** What a unit's deploy record holds. */
+const recordOf = (context: ReleaseContext, entry: Ready, via: DeployPath): ShipRecord => ({
+  ref: entry.input.tag,
+  environment: entry.input.environment,
+  provider: entry.module.provider,
+  details: detailsOf(context, entry.module, entry.input, { via, jobs: entry.jobs }),
+});
+
 /** Each job of a unit run from `context`'s root, its deploy recorded. */
 const jobSteps = (context: ReleaseContext, entry: Ready): ShipStep[] =>
   entry.jobs.map((job) => ({
     label: job.label,
-    run: () =>
-      runHere(context, job, {
-        ref: entry.input.tag,
-        environment: entry.input.environment,
-        provider: entry.module.provider,
-        readBack: readsRecordsBack(entry.module),
-      }),
+    run: () => runHere(context, job, recordOf(context, entry, "local")),
     tags: [entry.input.tag],
     unit: entry.unit.name,
     stage: "ship",
@@ -550,26 +571,6 @@ const sayTriggered = (context: ReleaseContext, going: Ready[], environment: Envi
 };
 
 /**
- * Ships every picked unit its environment does not run yet, and returns once each one is
- * triggered: EAS builds and workflows go on on their own, a Fly deploy from here once rolled out.
- * Where users are asks for its name first. False on a failure.
- */
-/**
- * Closes the deploy records a stopped run left in progress, so none blocks this ship as deploying
- * already; each is said. A host that fails to answer does not stop the ship.
- */
-const closeAbandoned = async ({ services, clock, output }: ReleaseContext) => {
-  const closed = await services.codeHost
-    .closeAbandonedDeployments?.(abandonedBefore(clock.now()))
-    .catch(() => []);
-  for (const { ref, destination } of closed ?? []) {
-    output.line(
-      `  ${paint("yellow", "!")} ${ref} on ${destination}: left in progress by a run that stopped, marked failed`,
-    );
-  }
-};
-
-/**
  * A unit shipped through the CI pipeline is followed up by the runner, once its deploy succeeded:
  * this machine only dispatched it, so a comment from here would say it is out before it is.
  */
@@ -581,6 +582,11 @@ const sayRunnerFollowsUp = (context: ReleaseContext, dispatched: number) => {
   );
 };
 
+/**
+ * Ships every picked unit its environment does not run yet, and returns once each one is
+ * triggered: EAS builds and workflows go on on their own, a Fly deploy from here once rolled out.
+ * Where users are asks for its name first. False on a failure.
+ */
 export const shipTo = async (
   context: ReleaseContext,
   environment: Environment,
@@ -606,7 +612,6 @@ export const shipTo = async (
   }
   const { output, prompter, options, services } = context;
   if (!(await mayStart(context, environment))) return false;
-  await closeAbandoned(context);
   const ready = await decideAll(context, environment, scope);
   if (!ready) return false;
   if (ready.length === 0) {
@@ -703,7 +708,14 @@ export const shipTo = async (
     ),
     ...runs.map((run) => ({
       label: `ship ${run.units.join(", ")} from ${run.ref} (${workflow})`,
-      run: () => dispatchShip(context, run, environment),
+      run: () =>
+        dispatchShip(context, {
+          ref: run.ref,
+          destination: destinationOf(run.provider, environment),
+          records: going
+            .filter(({ unit }) => run.units.includes(unit.name))
+            .map((entry) => recordOf(context, entry, "ci")),
+        }),
       tags: going.filter(({ unit }) => run.units.includes(unit.name)).map(({ input }) => input.tag),
       unit: run.units.join(", "),
       stage: "ship" as const,
@@ -714,9 +726,10 @@ export const shipTo = async (
     steps.push({
       label: `publish ${names.join(", ")} from ${defaultBranch} (${workflow})`,
       run: () =>
-        services.ciPipeline.dispatch(workflow, defaultBranch, {
-          units: names.join(" "),
+        dispatchShip(context, {
+          ref: defaultBranch,
           destination: RELEASE_CHANNEL,
+          records: toDispatch.map((entry) => recordOf(context, entry, "ci")),
         }),
       tags: toDispatch.map(({ input }) => input.tag),
       unit: names.join(", "),

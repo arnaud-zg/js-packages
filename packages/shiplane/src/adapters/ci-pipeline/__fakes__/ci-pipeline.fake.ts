@@ -94,6 +94,11 @@ export class CiPipelineFake implements CiPipelinePort {
         : [],
     );
 
+  runAt = (url: string): PipelineRun | undefined => {
+    const id = /\/runs\/(\d+)$/.exec(url)?.[1];
+    return id === undefined ? undefined : { id: `run-${id}`, title: `run ${id}`, url };
+  };
+
   runDetail = (run: PipelineRun): Promise<RunDetail> => {
     if (!this.watched.includes(run.id)) this.watched.push(run.id);
     const state = this.state.outcomes[run.id] ?? "succeeded";

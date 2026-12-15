@@ -72,6 +72,10 @@ export const githubPagesStaticHosting = (): GithubPagesStaticHostingAdapter =>
     typicalMinutes: 2,
     describe: ({ options, environment, flow }) =>
       `${addressOf(options.url, flow, environment)} (GitHub Pages)`,
+    target: ({ options, environment, flow }) => {
+      const address = addressOf(options.url, flow, environment);
+      return { name: address, url: address };
+    },
     detect: (folder) => {
       const built = folder.files.find((file) => BUILT.test(file));
       if (!built) return null;

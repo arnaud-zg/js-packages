@@ -1,5 +1,5 @@
-import type { CodeHostPort, ServiceAdapter, Shell } from "shiplane/plugin";
-import { deployRunTitle, deployState, z } from "shiplane/plugin";
+import type { CodeHostPort, Deploy, DeployStatus, ServiceAdapter, Shell } from "shiplane/plugin";
+import { deployRunTitle, deployState, readDetails, z } from "shiplane/plugin";
 
 import { GH_REQUIREMENT, ghCli, sleep } from "./gh-cli";
 
@@ -36,19 +36,20 @@ const RepoMergeSchema = z.object({
 });
 const ReleaseListSchema = z.array(z.object({ tagName: z.string() }));
 const RepoSchema = z.object({ url: z.string() });
+const DeploymentSchema = z.object({
+  databaseId: z.number(),
+  createdAt: z.string(),
+  environment: z.string().nullish(),
+  state: z.string().nullish(),
+  commitOid: z.string(),
+  payload: z.string().nullish(),
+  ref: z.object({ name: z.string() }).nullish(),
+  latestStatus: z.object({ logUrl: z.string().nullish() }).nullish(),
+});
+// One alias per destination: a busy one never pushes another's records out of the answer.
 const DeploymentsSchema = z.object({
   data: z.object({
-    repository: z.object({
-      deployments: z.object({
-        nodes: z.array(
-          z.object({
-            environment: z.string().nullish(),
-            state: z.string().nullish(),
-            ref: z.object({ name: z.string() }).nullish(),
-          }),
-        ),
-      }),
-    }),
+    repository: z.record(z.string(), z.object({ nodes: z.array(DeploymentSchema) })),
   }),
 });
 const LinkedPrSchema = z.object({
@@ -89,43 +90,59 @@ const deploymentsQuery = (
   destinations: readonly string[],
 ) => `query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
-    deployments(environments: [${destinations.map((name) => JSON.stringify(name)).join(", ")}], first: 100, orderBy: {field: CREATED_AT, direction: DESC}) {
-      nodes { environment state ref { name } }
-    }
+    ${destinations
+      .map(
+        (name, index) =>
+          `d${index}: deployments(environments: [${JSON.stringify(name)}], first: 100, orderBy: {field: CREATED_AT, direction: DESC}) {
+      nodes { databaseId createdAt environment state commitOid payload ref { name } latestStatus { logUrl } }
+    }`,
+      )
+      .join("\n    ")}
   }
 }`;
 
-/** The task shiplane gives the deployments it opens, so it only ever closes its own. */
+/** The task shiplane gives the deployments it opens. */
 const SHIPLANE_TASK = "shiplane";
 
-/** shiplane's recent deployments, each with its latest state and when it opened. */
-const OWN_DEPLOYMENTS = `query($owner: String!, $name: String!) {
-  repository(owner: $owner, name: $name) {
-    deployments(first: 100, orderBy: {field: CREATED_AT, direction: DESC}) {
-      nodes { databaseId task createdAt state environment commitOid ref { name } }
-    }
-  }
-}`;
+const STATUSES: Record<Deploy["state"], DeployStatus> = {
+  running: "in-progress",
+  done: "success",
+  none: "failed",
+};
 
-const OwnDeploymentsSchema = z.object({
-  data: z.object({
-    repository: z.object({
-      deployments: z.object({
-        nodes: z.array(
-          z.object({
-            databaseId: z.number(),
-            task: z.string().nullish(),
-            createdAt: z.string(),
-            state: z.string().nullish(),
-            environment: z.string().nullish(),
-            commitOid: z.string(),
-            ref: z.object({ name: z.string() }).nullish(),
-          }),
-        ),
-      }),
-    }),
-  }),
-});
+/** GitHub hands a payload back as JSON, at times as JSON text inside JSON. */
+const payloadOf = (payload: string | null | undefined): unknown => {
+  if (!payload) return null;
+  try {
+    const once: unknown = JSON.parse(payload);
+    return typeof once === "string" ? JSON.parse(once) : once;
+  } catch {
+    return null;
+  }
+};
+
+const savedDeploy = (node: z.infer<typeof DeploymentSchema>): Deploy[] => {
+  const { environment, state, ref, latestStatus } = node;
+  // No state: GitHub is still writing it, or whoever opened it never said more.
+  if (!ref || !environment || !state) return [];
+  const read = deployState([state]);
+  return [
+    {
+      title: deployRunTitle(ref.name, environment),
+      state: read,
+      saved: {
+        id: String(node.databaseId),
+        ref: ref.name,
+        destination: environment,
+        commit: node.commitOid,
+        status: STATUSES[read],
+        at: node.createdAt,
+        ...(latestStatus?.logUrl ? { logUrl: latestStatus.logUrl } : {}),
+        details: readDetails(payloadOf(node.payload)),
+      },
+    },
+  ];
+};
 
 export const githubHost = (root: string, shell: Shell): CodeHostPort => {
   const { must, json } = ghCli({ root, shell });
@@ -249,14 +266,13 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
       ]);
     },
     deployments: async (destinations) => {
+      if (destinations.length === 0) return [];
       const { data } = DeploymentsSchema.parse(await repoQuery(deploymentsQuery(destinations)));
-      return data.repository.deployments.nodes.flatMap(({ environment, state, ref }) =>
-        ref && state && environment && destinations.some((name) => name === environment)
-          ? [{ title: deployRunTitle(ref.name, environment), state: deployState([state]) }]
-          : [],
-      );
+      return Object.values(data.repository)
+        .flatMap(({ nodes }) => nodes)
+        .flatMap(savedDeploy);
     },
-    startDeployment: async ({ ref, destination, logUrl }) => {
+    startDeployment: async ({ ref, destination, logUrl, details }) => {
       const created = z.object({ id: z.number() }).parse(
         JSON.parse(
           await must(
@@ -267,6 +283,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
               task: SHIPLANE_TASK,
               auto_merge: false,
               required_contexts: [],
+              ...(details ? { payload: details } : {}),
             }),
           ),
         ),
@@ -276,18 +293,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
       return id;
     },
     finishDeployment: ({ id, outcome, logUrl }) => deploymentStatus(id, outcome, logUrl),
-    closeAbandonedDeployments: async (before) => {
-      const { data } = OwnDeploymentsSchema.parse(await repoQuery(OWN_DEPLOYMENTS));
-      const abandoned = data.repository.deployments.nodes.filter(
-        ({ task, state, createdAt }) =>
-          task === SHIPLANE_TASK && state === "IN_PROGRESS" && new Date(createdAt) < before,
-      );
-      for (const { databaseId } of abandoned) await deploymentStatus(String(databaseId), "failure");
-      return abandoned.map(({ ref, commitOid, environment }) => ({
-        ref: ref?.name ?? commitOid,
-        destination: environment ?? "",
-      }));
-    },
+    resumeDeployment: ({ id, logUrl }) => deploymentStatus(id, "in_progress", logUrl),
     pullRequests: async (numbers) => {
       const fields = numbers.map(
         (number, index) => `a${index}: pullRequest(number: ${number}) { ${LINKED_PR_FIELDS} }`,

@@ -1,0 +1,208 @@
+import type { SavedDeploy } from "../domain/deployRecord";
+import type { Environment } from "../domain/environment";
+import type { ReleaseUnit } from "../domain/unit";
+import type { Deploy, DeployOutcome } from "../ports/code-host.port";
+import type { ReleaseContext } from "./context";
+import { recordedNames } from "../domain/deploys";
+import { versionIn } from "../domain/tags";
+import { ago } from "../domain/words";
+import { ciLabel } from "./askPath";
+import { fail, hostLabel, paint, reasonOf } from "./say";
+import { checkout, decideContext, moduleOf, unitTarget } from "./targets";
+
+/** How long the CI pipeline may take to list a run it was just asked for. */
+const LISTED_WITHIN_MS = 2 * 60 * 1000;
+
+/** What an unfinished record turned out to be, once its run and its platform were asked. */
+type Finding = "deployed" | "running" | "failed" | "unknown";
+
+/** The records could not be read: what each step runs is unknown, so nothing may ship. */
+export class RecordsUnreadable extends Error {}
+
+/** The deploys of these destinations, or an error that says nothing ships without them. */
+export const readDeploys = async (
+  context: ReleaseContext,
+  destinations: readonly Environment[],
+): Promise<Deploy[]> => {
+  try {
+    return await context.services.codeHost.deployments(destinations);
+  } catch (error) {
+    throw new RecordsUnreadable(
+      `Can't read ${hostLabel(context)} deployments, so it can't tell what ${destinations.length === 1 ? (destinations[0] ?? "") : "each environment"} runs. Nothing shipped: ${reasonOf(error)}`,
+    );
+  }
+};
+
+/** The version a record shipped for a unit, or null when it is another unit's. */
+export const versionOf = (
+  { details, ref }: Pick<SavedDeploy, "details" | "ref">,
+  unit: string,
+  tagFormat: string,
+) => (details ? (details.unit === unit ? details.version : null) : versionIn(ref, unit, tagFormat));
+
+/** How the CI run of a record ended, from the run it links, or from those started since. */
+const askPipeline = async (
+  { services, clock }: ReleaseContext,
+  { logUrl, at }: SavedDeploy,
+): Promise<Finding> => {
+  const { runAt, runDetail, startedRuns, shipWorkflow } = services.ciPipeline;
+  if (!runDetail) return "unknown";
+  const linked = logUrl === undefined ? undefined : runAt?.(logUrl);
+  if (linked) {
+    const { state } = await runDetail(linked);
+    if (state === "running") return "running";
+    // The run closes its record itself: one that ended without doing so was stopped on the way.
+    return state === "succeeded" ? "deployed" : "failed";
+  }
+  if (!startedRuns) return "unknown";
+  const runs = await startedRuns(shipWorkflow, new Date(at));
+  const states = await Promise.all(runs.map(async (run) => (await runDetail(run)).state));
+  // No run took the record over yet: one still going may be about to.
+  if (states.includes("running")) return "running";
+  return clock.now().getTime() - new Date(at).getTime() < LISTED_WITHIN_MS ? "running" : "failed";
+};
+
+/** What the unit's own platform says: npm, EAS. Null when it has none to ask. */
+const askPlatform = async (
+  context: ReleaseContext,
+  unit: ReleaseUnit,
+  { version, environment }: { version: string; environment: Environment },
+) => {
+  const live = moduleOf(context, unit)?.live;
+  if (!live) return null;
+  const target = unitTarget(context, {
+    unit: { ...unit, version },
+    environment,
+    ...(await checkout(context)),
+  });
+  return target ? live(decideContext(context), target.input) : null;
+};
+
+const findingOf = async (
+  context: ReleaseContext,
+  unit: ReleaseUnit,
+  saved: SavedDeploy,
+  at: { version: string; environment: Environment },
+): Promise<Finding> => {
+  try {
+    const live = await askPlatform(context, unit, at);
+    if (live === true) return "deployed";
+    // An upload waits for its approval for as long as the person likes.
+    if (saved.details?.awaits) return "running";
+    const onPipeline = saved.details?.via === "ci" || saved.logUrl !== undefined;
+    const run = onPipeline ? await askPipeline(context, saved) : "unknown";
+    // The platform has the last word on a run that ended: npm says what it holds.
+    return live === false && run !== "running" ? "failed" : run;
+  } catch {
+    return "unknown";
+  }
+};
+
+/** The person says whether a ship nobody can check went through; null when there is nobody to ask. */
+const askPerson = async (
+  context: ReleaseContext,
+  unit: ReleaseUnit,
+  saved: SavedDeploy,
+  environment: Environment,
+): Promise<Finding | null> => {
+  const { output, prompter, clock, services } = context;
+  const provider = moduleOf(context, unit)?.provider ?? "its platform";
+  const since = ago(new Date(saved.at), clock.now());
+  const where =
+    saved.details?.via === "ci" ? `on ${ciLabel(services.ciPipeline)}` : "on this machine";
+  const what = `${saved.ref} was cut off ${where} ${since}, and ${provider} can't say if it finished.`;
+  if (!prompter.interactive) {
+    fail(context, `Is ${saved.ref} running on ${environment}?`, what, ["shiplane"]);
+    return null;
+  }
+  output.line(`  ${paint("yellow", "?")} ${what}`);
+  const answer = await prompter.select(
+    `Is it running on ${environment}?`,
+    [
+      { value: "failed" as const, label: "No, ship the same version again" },
+      { value: "deployed" as const, label: "Yes, mark it done" },
+    ],
+    "failed",
+  );
+  return answer;
+};
+
+const OUTCOMES: Partial<Record<Finding, DeployOutcome>> = {
+  deployed: "success",
+  failed: "failure",
+};
+
+const say = (
+  { output, clock }: ReleaseContext,
+  finding: Finding,
+  { ref, at, details }: SavedDeploy,
+  environment: Environment,
+) => {
+  const since = ago(new Date(at), clock.now());
+  const lines: Partial<Record<Finding, string>> = {
+    deployed: `${paint("green", "✓")} ${ref} is on ${environment}`,
+    running: details?.awaits
+      ? `${paint("dim", "○")} ${ref} waits for you: ${details.awaits}`
+      : `${paint("dim", "○")} ${ref} is still shipping to ${environment}, started ${since}. Run it again once it is done.`,
+    failed: `${paint("red", "✗")} ${ref} failed on ${environment} ${since}`,
+  };
+  if (lines[finding]) output.line(`  ${lines[finding]}`);
+};
+
+/** Closes a record as it turned out; the caller reads the new state from the same deploy. */
+const close = async (
+  context: ReleaseContext,
+  deploy: Deploy,
+  saved: SavedDeploy,
+  outcome: DeployOutcome,
+): Promise<Deploy> => {
+  await context.services.codeHost.finishDeployment({ id: saved.id, outcome });
+  const done = outcome === "success";
+  return {
+    title: deploy.title,
+    state: done ? "done" : "none",
+    saved: { ...saved, status: done ? "success" : "failed" },
+  };
+};
+
+/**
+ * Checks the ships an earlier run left in progress on an environment, each unit's latest one: the CI
+ * run first, then the unit's platform, else the person. Each record is closed as it turned out, and
+ * the deploys come back as they are now. Null when one cannot be told and nobody is there to say.
+ */
+export const settleDeploys = async (
+  context: ReleaseContext,
+  deploys: readonly Deploy[],
+  { environment, units }: { environment: Environment; units: readonly ReleaseUnit[] },
+): Promise<Deploy[] | null> => {
+  const settled = new Map<Deploy, Deploy>();
+  for (const unit of units) {
+    const names = recordedNames(moduleOf(context, unit)?.provider ?? "", environment);
+    const latest = deploys.find(
+      ({ saved }) =>
+        saved !== undefined &&
+        names.includes(saved.destination) &&
+        versionOf(saved, unit.name, context.release.tagFormat) !== null,
+    );
+    const saved = latest?.saved;
+    if (!latest || !saved || saved.status !== "in-progress") continue;
+    const version = versionOf(saved, unit.name, context.release.tagFormat) ?? unit.version;
+    const found = await findingOf(context, unit, saved, { version, environment });
+    const finding =
+      found === "unknown" ? await askPerson(context, unit, saved, environment) : found;
+    if (finding === null) return null;
+    say(context, finding, saved, environment);
+    const outcome = OUTCOMES[finding];
+    if (outcome) settled.set(latest, await close(context, latest, saved, outcome));
+    else if (
+      saved.details?.awaits &&
+      context.prompter.interactive &&
+      // Never answered by --yes: the upload may still be approved.
+      !context.options.yes &&
+      (await context.prompter.confirm(`Was ${saved.ref} refused? Ship it again`, false))
+    ) {
+      settled.set(latest, await close(context, latest, saved, "failure"));
+    }
+  }
+  return deploys.map((deploy) => settled.get(deploy) ?? deploy);
+};

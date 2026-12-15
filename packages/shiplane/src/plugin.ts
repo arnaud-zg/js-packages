@@ -16,9 +16,12 @@ export type {
   Resolved,
   ToolVersion,
   ShipKind,
+  Target,
   VersionChoice,
 } from "./ports/delivery.port";
 export type { Deploy } from "./ports/code-host.port";
+export type { DeployStatus, RecordDetails, SavedDeploy } from "./domain/deployRecord";
+export { readDetails, stateOf } from "./domain/deployRecord";
 export type { ToolSource } from "./ports/tool-releases.port";
 export type { PerPlatform } from "./domain/toolVersions";
 export { readToolVersion } from "./domain/toolVersions";

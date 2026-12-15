@@ -346,6 +346,10 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
       ].join(" "),
     workflowRuns: runs,
     startedRuns,
+    runAt: (url) => {
+      const id = /\/actions\/runs\/(\d+)/.exec(url)?.[1];
+      return id === undefined ? undefined : { id, title: `run ${id}`, url };
+    },
     runDetail: async ({ id }) => {
       const view = RunViewSchema.parse(
         await json(["run", "view", id, "--json", "status,conclusion,jobs"]),

@@ -47,25 +47,6 @@ describe("Feature: skipping apps the deploy records say need nothing", () => {
     expect(ci.received).toEqual([]);
   });
 
-  it("given a record a stopped run left in progress, when shipping, then it is marked failed first and said, so it blocks nothing", async () => {
-    // given
-    const { context, host, output } = shipWorld(["api"], { yes: true });
-    host.leaveInProgress({ ref: "api@0.0.9", destination: "fake/preview" });
-
-    // when
-    await shipTo(context, "preview", { via: "ci" });
-
-    // then
-    expect(host.received).toContainEqual({
-      type: "record-failure",
-      ref: "api@0.0.9",
-      destination: "fake/preview",
-    });
-    expect(output.lines).toContain(
-      "  ! api@0.0.9 on fake/preview: left in progress by a run that stopped, marked failed",
-    );
-  });
-
   it("given api's deploy done on preview, recorded under its provider's name, when shipping to preview, then api is already there", async () => {
     // given
     const { context, host, ci, output } = shipWorld(["api"], { yes: true });
@@ -106,17 +87,19 @@ describe("Feature: skipping apps the deploy records say need nothing", () => {
     expect(output.lines).toContain("Nothing to ship to production.");
   });
 
-  it("given the deploy records cannot be read, when shipping to preview, then api ships as if never deployed", async () => {
+  it("given the deploy records cannot be read, when shipping to preview, then nothing ships: what runs there is unknown", async () => {
     // given
     const { context, host, ci } = shipWorld(["api"], { yes: true });
     host.deployments = () => Promise.reject(new Error("offline"));
 
     // when
-    const ok = await shipTo(context, "preview", { via: "ci" });
+    const shipping = shipTo(context, "preview", { via: "ci" });
 
     // then
-    expect(ok).toBe(true);
-    expect(ci.received).toHaveLength(1);
+    await expect(shipping).rejects.toThrow(
+      "Can't read Fake Host deployments, so it can't tell what each environment runs. Nothing shipped: offline",
+    );
+    expect(ci.received).toEqual([]);
   });
 
   it("given web not tagged yet, when shipping api and web, then only api is checked", async () => {
