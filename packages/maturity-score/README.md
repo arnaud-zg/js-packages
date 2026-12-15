@@ -100,6 +100,18 @@ It prints the board and writes `.maturity-score/`: one `<id>.svg` badge per subj
 [![maturity](https://raw.githubusercontent.com/<owner>/<repo>/main/.maturity-score/<id>.svg)](https://github.com/<owner>/<repo>/blob/main/.maturity-score/README.md)
 ```
 
+### Read the scores elsewhere
+
+Another project, such as a website, reads `save.json` with `maturity-score/save`. It plays nothing:
+
+```ts
+import { parseSave, subjectsMeeting } from "maturity-score/save";
+
+const url = "https://raw.githubusercontent.com/<owner>/<repo>/main/.maturity-score/save.json";
+const save = parseSave(await (await fetch(url)).json());
+subjectsMeeting(save, { anyOf: ["Calm API", "Popular"] }); // ["my-lib"]
+```
+
 ### On each release
 
 Play the round in the command that versions the release, so the release PR carries it. With shiplane

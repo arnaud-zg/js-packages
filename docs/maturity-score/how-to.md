@@ -6,6 +6,7 @@
 
 - [Play a round after each release](#play-a-round-after-each-release)
 - [Play a round locally](#play-a-round-locally)
+- [Read the scores from another project](#read-the-scores-from-another-project)
 - [Score a family as one subject](#score-a-family-as-one-subject)
 - [Add a quest from a plugin](#add-a-quest-from-a-plugin)
 - [Write your own quest](#write-your-own-quest)
@@ -34,6 +35,23 @@ shiplane gives the command a GitHub token, which the GitHub quests read. Without
 ```sh
 GH_TOKEN=$(gh auth token) pnpm maturity-score   # the token lifts GitHub's limit of 60 requests an hour
 ```
+
+## Read the scores from another project
+
+1. Commit `.maturity-score/`, so `save.json` has an address.
+2. In the other project, add `maturity-score` and read the file:
+
+```ts
+import { parseSave, subjectsMeeting } from "maturity-score/save";
+
+const url = "https://raw.githubusercontent.com/<owner>/<repo>/main/.maturity-score/save.json";
+const save = parseSave(await (await fetch(url)).json());
+
+subjectsMeeting(save, { anyOf: ["Calm API", "Popular"] }); // ["my-lib"]
+```
+
+Name the quests as the config does: an unknown name meets nothing. An answer kept from an earlier
+round does not count. Both functions: [reference](./reference.md#maturity-scoresave).
 
 ## Score a family as one subject
 
