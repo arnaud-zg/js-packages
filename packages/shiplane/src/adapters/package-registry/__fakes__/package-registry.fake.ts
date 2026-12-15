@@ -30,6 +30,8 @@ export class PackageRegistryFake implements PackageRegistryPort {
   /** `<package>@<version>` already published. */
   private published = new Set<string>();
   private needs: Requirement[] = [];
+  /** Whether a publish is recorded as a deploy, as a real registry's is. */
+  private recorded = false;
   /** Each package's dist-tags, by package name. */
   private tagged = new Map<string, TaggedVersion[]>();
   /** What each published package holds, by package name. */
@@ -41,6 +43,7 @@ export class PackageRegistryFake implements PackageRegistryPort {
     requirements = [],
     tags = {},
     contents = {},
+    recorded = false,
   }: {
     published?: string[];
     requirements?: Requirement[];
@@ -48,9 +51,11 @@ export class PackageRegistryFake implements PackageRegistryPort {
     tags?: Record<string, TaggedVersion[]>;
     /** What each package holds once published, by package name. */
     contents?: Record<string, PublishedContents>;
+    recorded?: boolean;
   }) {
     this.published = new Set(published);
     this.needs = requirements;
+    this.recorded = recorded;
     this.tagged = new Map(Object.entries(tags));
     this.held = new Map(Object.entries(contents));
     return this;
@@ -72,6 +77,7 @@ export class PackageRegistryFake implements PackageRegistryPort {
           },
         ],
         needsBuild: true,
+        ...(this.recorded ? { record: true } : {}),
       },
     ];
   };

@@ -40,7 +40,10 @@ export const versionIn = (tag: string, unit: string, format: string = DEFAULT_TA
   return /^\d/.test(version) ? version : null;
 };
 
-/** The tag a unit had before this version, by version order. Null for its first release. */
+/**
+ * The tag a unit had before this version, by version order. Null for its first release. Before a
+ * version users get, test versions do not count: they never had them.
+ */
 export const previousTag = ({
   tags,
   unit,
@@ -54,6 +57,7 @@ export const previousTag = ({
 }) => {
   const [newest] = [...tags]
     .flatMap((tag) => versionIn(tag, unit, format) ?? [])
+    .filter((candidate) => version.includes("-") || !candidate.includes("-"))
     .filter((candidate) => compareVersions(candidate, version) < 0)
     .sort((left, right) => compareVersions(right, left));
   return newest === undefined ? null : tagName(unit, newest, format);
@@ -75,7 +79,7 @@ export interface TagCandidate {
 }
 
 /**
- * No tag names any version of the unit yet: the version it holds is its first release. 0.0.0 is a
+ * No tag names any version of the unit users got: the version it holds is its first release. 0.0.0 is a
  * unit never versioned, waiting for its first changeset.
  */
 export const firstRelease = (
@@ -84,8 +88,8 @@ export const firstRelease = (
   tags: ReadonlySet<string>,
   format: string = DEFAULT_TAG_FORMAT,
 ) => {
-  const prefix = tagName(app, "", format);
-  return version !== "0.0.0" && ![...tags].some((tag) => tag.startsWith(prefix));
+  const released = [...tags].some((tag) => versionIn(tag, app, format)?.includes("-") === false);
+  return version !== "0.0.0" && !released;
 };
 
 export interface ReleaseTag {

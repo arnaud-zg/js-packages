@@ -291,6 +291,25 @@ Each takes an optional `name`, for two modules of one kind:
 Source: `src/application/steps.ts`, `src/application/requirements.ts`, `src/application/targets.ts`,
 `src/application/toolVersions.ts`, `src/application/ship.ts`, `src/application/chooseVersion.ts`.
 
+## Test versions
+
+With `releasePath`, every step before the last ships a test version, `1.3.0-<step>.<n>`:
+
+| Rule              | What happens                                                                              |
+| ----------------- | ----------------------------------------------------------------------------------------- |
+| Its version       | What the pending changesets would release, the step's name, then a number from 0          |
+| Its number        | Read from git tags, and from npm for a package, so none is used twice                     |
+| Packages together | A `fixed` group of changesets shares one number                                           |
+| Its tag           | `api@1.3.0-staging.0`, pushed before anything ships                                       |
+| On npm            | Published at once under the step's name: `npm i sdk@staging`. The last step uses `latest` |
+| Your files        | `package.json` holds it for the build only, then is put back                              |
+| Changesets        | Stay pending until the last step                                                          |
+| Through the CI    | `ship.yml` runs on the tag, to `<provider>/<step>`                                        |
+| GitHub Releases   | None: release notes compare with the last version your users got                          |
+
+A package's very first version on npm also becomes `latest`, whatever its tag: npm always gives a
+package one.
+
 ## Deploy records
 
 One GitHub deployment per ship, on the `<provider>/<environment>` environment. GitHub keeps its tag,

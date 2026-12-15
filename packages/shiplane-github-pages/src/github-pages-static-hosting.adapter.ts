@@ -4,14 +4,16 @@ import { defineStaticHosting, perEnv, reachesUsers, z } from "shiplane/plugin";
 
 const GH_PAGES = "gh-pages@6.3.0";
 
-/** The folder of the branch an environment lives in; users' is the rest of it. */
+/**
+ * The folder of the branch an environment lives in; users' is the rest of it. Two underscores, so it
+ * never clashes with a page of the site, nor with what builders write, such as `_next`.
+ */
 const folderOf = (flow: DeployFlow, environment: string) =>
-  reachesUsers(flow, environment) ? null : environment;
+  reachesUsers(flow, environment) ? null : `__${environment}`;
 
-/** Everything at the branch root but CNAME and the other environments' folders, as a glob. It starts
- * with a brace where it is used: a leading `!` would negate the whole pattern. */
-const keptBy = ({ path: names, users }: DeployFlow) =>
-  `!(${["CNAME", ...names.filter((name) => name !== users)].join("|")})`;
+/** Everything at the branch root but CNAME and the `__*` folders, as a glob. It starts with a brace
+ * where it is used: a leading `!` would negate the whole pattern. */
+const KEPT = "!(CNAME|__*)";
 
 const BUILT = /^(vite|astro|next|nuxt|svelte)\.config\.(ts|js|mjs|cjs)$/;
 
@@ -118,7 +120,6 @@ export const githubPagesStaticHosting = (): GithubPagesStaticHostingAdapter =>
       }
       const address = addressOf(options.url, flow, environment);
       const folder = folderOf(flow, environment);
-      const kept = keptBy(flow);
       return [
         {
           label: `build ${tag} and publish it to ${address}`,
@@ -141,7 +142,7 @@ export const githubPagesStaticHosting = (): GithubPagesStaticHostingAdapter =>
                 "--nojekyll",
                 ...(domain ? [`--cname=${domain}`] : []),
                 // Each environment replaces its own files only; CNAME outlives both.
-                folder === null ? `--remove={${kept},${kept}/**}` : `--dest=${folder}`,
+                folder === null ? `--remove={${KEPT},${KEPT}/**}` : `--dest=${folder}`,
               ],
             },
             { command: "sh", args: ["-c", ASK] },

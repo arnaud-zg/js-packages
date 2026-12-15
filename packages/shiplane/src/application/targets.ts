@@ -57,9 +57,11 @@ export const unitFlow = (
 
 /** The steps each unit's per-environment values are keyed by. */
 export const pathsOf =
-  (context: { release: Pick<Release, "appFlow" | "modules"> }): PathOf =>
-  (unit) =>
-    unitFlow(context, unit).path;
+  (context: { release: Pick<Release, "appFlow" | "modules" | "step"> }): PathOf =>
+  (unit) => {
+    const paths = context.release.step?.paths ?? unitFlow(context, unit).path;
+    return typeof paths === "function" ? paths(unit) : paths;
+  };
 
 /** Where a release deploys. */
 export const entry = (context: { release: Pick<Release, "appFlow"> }) => entryOf(flowOf(context));
@@ -93,6 +95,10 @@ export const jobInput = (
   defaultBranch,
   options: resolvedOptions(module, unit, environment, context.release.units, pathsOf(context)),
   flow: unitFlow(context, unit),
+  // A step before the last publishes under its own name: `latest` is what users install.
+  ...(context.release.step?.test && module.capability === "package-registry"
+    ? { distTag: environment }
+    : {}),
 });
 
 /** The module that ships a unit and the tag it ships, or null when no module claims it. */
@@ -485,7 +491,7 @@ export const environmentLabel = (
   units: Iterable<string>,
   environment: string,
 ) => {
-  if (environment !== entry(context)) return environment;
+  if (environment !== entry(context) || context.release.step) return environment;
   const named = [...units];
   const names = named.length > 0 ? named : context.release.units.map(({ name }) => name);
   const noneHasOne =
@@ -523,5 +529,7 @@ export const shippedOf = (
     environment,
     name: module.publishedName?.(decide, input) ?? unit.name,
     ...(page ? { page } : {}),
+    // Its changes are still pending: a feature reads them up to this commit.
+    ...(context.release.step?.test ? { commit: input.commit } : {}),
   };
 };

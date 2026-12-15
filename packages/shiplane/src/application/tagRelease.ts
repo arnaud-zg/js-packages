@@ -40,7 +40,10 @@ export const tagRelease = async (context: ReleaseContext, tags: readonly Release
   const { output, release, services } = context;
   const names = tags.map(({ tag }) => tag).join(", ");
   output.line(`  ${paint("bold", "Tags and release notes")}  ${paint("dim", names)}`);
-  if (!(await confirm(context, `Tag ${names} and publish their release notes?`, true))) {
+  if (
+    !context.options.agreed &&
+    !(await confirm(context, `Tag ${names} and publish their release notes?`, true))
+  ) {
     output.line(paint("dim", "Nothing ran."));
     return false;
   }

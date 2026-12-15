@@ -112,6 +112,37 @@ describe("staging a package on npm", () => {
   });
 });
 
+describe("publishing a step's test version with staged on", () => {
+  const atStep = (step: string, users: string | null) => {
+    const world = setUp();
+    world.context.release.appFlow = { path: [step], users };
+    world.context.release.step = { name: step, test: users === null, paths: [step, "public"] };
+    world.shell.seed(LIST, { stdout: "[]" });
+    return world;
+  };
+
+  it("given a step before the last, when a package ships there, then npm gets it at once, under the step's name", async () => {
+    const { context, prompter, ran } = atStep("staging", null);
+    prompter.answer(true);
+
+    expect(await shipTo(context, "staging", {})).toBe(true);
+
+    expect(ran()).toContainEqual(
+      expect.stringMatching(/^npm publish .*--access public --tag staging$/),
+    );
+    expect(ran().some((line) => line.startsWith(STAGE))).toBe(false);
+  });
+
+  it("given the last step, when a package ships there, then npm stages it under latest for a person to approve", async () => {
+    const { context, prompter, ran } = atStep("public", "public");
+    prompter.answer("public", true);
+
+    expect(await shipTo(context, "public", {})).toBe(true);
+
+    expect(ran()).toContainEqual(expect.stringMatching(/ stage publish .*--tag latest$/));
+  });
+});
+
 describe("what staging asks of a runner", () => {
   it("given staged, when its requirements are read, then the runner may mint an OIDC token", () => {
     expect(npmPackageRegistry({ staged: true }).requirements?.(kitWith())).toMatchObject([

@@ -115,6 +115,7 @@ export const composeContext = (
     clock: systemClock,
     shell,
     files: nodeFiles(release.root),
+    filesAt: nodeFiles,
     runtime: release.runtime ?? nodeRuntime(),
     toolReleases: webToolReleases(),
     options: {

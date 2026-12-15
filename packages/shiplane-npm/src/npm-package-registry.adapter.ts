@@ -77,6 +77,9 @@ const ManifestSchema = z.object({
   main: z.unknown().optional(),
 });
 
+/** The dist-tag this ship moves: a test version's own, or the one the config names. */
+const tagOf = ({ distTag, options }: JobInput<Options>) => distTag ?? options.tag;
+
 const nameOf = ({ unit, options }: JobInput<Options>) => options.publishAs ?? unit.packageName;
 
 const pageOf = (input: JobInput<Options>) =>
@@ -268,11 +271,11 @@ const publishJob = (input: JobInput<Options>): Job => {
 };
 
 const moveTagJob = (input: JobInput<Options>): Job => ({
-  label: `move ${input.options.tag} to ${nameOf(input)}@${input.unit.version}`,
+  label: `move ${tagOf(input)} to ${nameOf(input)}@${input.unit.version}`,
   local: [
     {
       command: "npm",
-      args: ["dist-tag", "add", `${nameOf(input)}@${input.unit.version}`, input.options.tag],
+      args: ["dist-tag", "add", `${nameOf(input)}@${input.unit.version}`, tagOf(input)],
       asksForCode: CODE_ASKED,
     },
   ],
@@ -281,7 +284,7 @@ const moveTagJob = (input: JobInput<Options>): Job => ({
 
 /** Each fact the decision may read, each read at most once and only when it is asked for. */
 const registryFacts = (context: DecideContext, input: JobInput<Options>): RegistryFacts => {
-  const { unit, tag, options } = input;
+  const { unit, tag } = input;
   const name = nameOf(input);
   const tagged = context.sourceControl.tagCommit(tag);
   return {
@@ -293,16 +296,18 @@ const registryFacts = (context: DecideContext, input: JobInput<Options>): Regist
         await context.sourceControl.diffNames((await tagged) ?? tag, input.commit),
         context.versionFiles,
       ),
-    onDistTag: async () => (await distTags(context, name))[options.tag] === unit.version,
+    onDistTag: async () => (await distTags(context, name))[tagOf(input)] === unit.version,
   };
 };
 
 const decide = async (
   context: DecideContext,
   input: JobInput<Options>,
-  staged: boolean,
+  stages: boolean,
 ): Promise<Decision> => {
-  const { environment, options } = input;
+  // Only what users get waits for a person: a test version publishes at once.
+  const staged = stages && input.distTag === undefined;
+  const { environment } = input;
   const ship = await registryDecision({
     environment,
     flow: input.flow,
@@ -327,7 +332,7 @@ const decide = async (
       fromTag: true,
     }),
     publish: () => ({ action: "ship", kind: "publish", jobs: [releaseJob(input)] }),
-    "on-tag": () => ({ action: "none", status: `on npm under ${options.tag}` }),
+    "on-tag": () => ({ action: "none", status: `on npm under ${tagOf(input)}` }),
     "move-tag": () => ({ action: "ship", kind: "publish", jobs: [moveTagJob(input)] }),
   };
   return decisions[ship]();
@@ -336,7 +341,7 @@ const decide = async (
 const live = async (context: DecideContext, input: JobInput<Options>) => {
   const name = nameOf(input);
   if (!(await published(context, name, input.unit.version))) return false;
-  return (await distTags(context, name))[input.options.tag] === input.unit.version;
+  return (await distTags(context, name))[tagOf(input)] === input.unit.version;
 };
 
 /**

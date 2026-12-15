@@ -280,17 +280,17 @@ describe("the tag before a version", () => {
     ).toBe("api@1.0.0");
   });
 
-  it("given betas numbered past 9, when the tag before 1.0.0 is read, then it is beta.10 by number", () => {
+  it("given betas numbered past 9, when the tag before 1.0.0 is read, then it is the last one users got", () => {
     expect(
       previousTag({
         tags: new Set(["api@0.9.0", "api@1.0.0-beta.2", "api@1.0.0-beta.10", "api@1.0.0-beta.9"]),
         unit: "api",
         version: "1.0.0",
       }),
-    ).toBe("api@1.0.0-beta.10");
+    ).toBe("api@0.9.0");
   });
 
-  it("given a prerelease, when the tag before it is read, then only the prereleases before it count", () => {
+  it("given a prerelease, when the tag before it is read, then the prerelease before it by number is it", () => {
     expect(
       previousTag({
         tags: new Set(["api@0.9.0", "api@1.0.0-beta.2", "api@1.0.0-beta.12"]),
@@ -322,7 +322,7 @@ describe("the tag before a version", () => {
     ).toBe("v1.0.1");
   });
 
-  it("given an alpha, a beta and a release candidate, when the tag before 1.0.0 is read, then it is the release candidate", () => {
+  it("given an alpha, a beta and a release candidate, when the tag before 1.0.0 is read, then there is none: users never got one", () => {
     expect(
       previousTag({
         tags: new Set([
@@ -334,7 +334,7 @@ describe("the tag before a version", () => {
         unit: "api",
         version: "1.0.0",
       }),
-    ).toBe("api@1.0.0-rc.1");
+    ).toBeNull();
   });
 
   it("given another unit's newer tag, when the tag before api's 1.1.0 is read, then only api's own tags count", () => {
