@@ -74,7 +74,7 @@ describe("Feature: starting to ship one more app", () => {
     expect(files.read(SCHEMA)).toContain('"backend-service"');
   });
 
-  it("given a config that already ships that kind of app, when the person adds one, then shiplane.config.ts only says how apps go to their users", async () => {
+  it("given a config that already ships that kind of app, when the person adds one, then shiplane.config.ts only gains the release path", async () => {
     const { context, prompter, files } = given({ ...WORKSPACE, "shiplane.config.ts": CONFIG });
     prompter.answer(true);
 
@@ -83,10 +83,25 @@ describe("Feature: starting to ship one more app", () => {
     expect(files.read("shiplane.config.ts")).toBe(
       CONFIG.replace(
         /^ {2}modules:/m,
-        (found) => `  deployApps: { promote: [{ from: "preview", to: "production" }] },\n${found}`,
+        (found) => `  releasePath: ["preview", "production"],\n${found}`,
       ),
     );
     expect(files.read(SCHEMA)).toContain('"web-app"');
+  });
+
+  it("given a release that has its path, when the person adds a first app, then the steps are not asked again", async () => {
+    const repo = given({ ...WORKSPACE, "shiplane.config.ts": CONFIG });
+    const context = {
+      ...repo.context,
+      environments: undefined,
+      load: async () => ({ ...(await repo.context.load()), stepped: true }),
+    };
+    repo.prompter.answer(true);
+
+    expect(await addUnit(context, "apps/api")).toBe(true);
+
+    expect(repo.prompter.asked).toEqual(["Write apps/api/shiplane.unit.yml?"]);
+    expect(repo.files.read("shiplane.config.ts")).toBe(CONFIG);
   });
 
   it("given an app an adapter only thinks likely, when the person adds it, then that adapter is recommended and its options are asked", async () => {

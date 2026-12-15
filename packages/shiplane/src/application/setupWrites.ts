@@ -12,9 +12,9 @@ import {
   DEFAULT_FLOW,
   folderView,
   renderConfig,
-  withPromote,
+  withReleasePath,
 } from "./setupFiles";
-import { addToYamlConfig, renderYamlConfig, withYamlPromote } from "./setupYaml";
+import { addToYamlConfig, renderYamlConfig, withYamlReleasePath } from "./setupYaml";
 
 /** A file setup writes: its text, and whether it is new. */
 export interface Write {
@@ -71,6 +71,6 @@ export const configWrites = (
   const added = entries.reduce(add, before);
   const named =
     environments &&
-    (yaml ? withYamlPromote(added, environments) : withPromote(added, environments));
+    (yaml ? withYamlReleasePath(added, environments) : withReleasePath(added, environments));
   return [{ file, text: named ?? added, created: false }];
 };

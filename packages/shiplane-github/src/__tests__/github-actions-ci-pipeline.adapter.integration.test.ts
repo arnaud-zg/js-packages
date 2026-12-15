@@ -522,7 +522,7 @@ on:
         type: string
         default: ""
       destination:
-        description: "Where to ship the ref this runs on: <provider>/<environment> for apps, a channel for npm packages"
+        description: "Where to ship the ref this runs on: <provider>/<step>, or <provider>/try for a branch"
         type: choice
         options: [cloudflare-pages/preview, cloudflare-pages/production]
         default: cloudflare-pages/preview
@@ -556,7 +556,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: \${{ contains(fromJSON('["cloudflare-pages/preview", "cloudflare-pages/production"]'), inputs.destination) && inputs.ref || '' }}
+          ref: \${{ inputs.ref }}
           fetch-depth: 0
       - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@${COMMIT} # shiplane@0.6.0
         with:
@@ -675,6 +675,23 @@ describe("writing the workflow a repository ships from", () => {
 
     expect(made).toMatchObject({
       content: CALLER.replace("  issues: write\n  pull-requests: write\n", ""),
+    });
+  });
+
+  it("given a release path, when the caller workflow is made, then every destination checks out the tag it ships", async () => {
+    const gh = fakeGh().seed(REF, JSON.stringify({ object: { sha: COMMIT, type: "commit" } }));
+    const destinations = ["npm/staging", "npm/live", "npm/try"];
+
+    const made = await pipelineOn(gh).callerWorkflow?.("0.6.0", {
+      ...NEEDS,
+      apps: destinations,
+      destinations,
+    });
+
+    expect(made).toMatchObject({
+      content: expect.stringMatching(
+        /options: \[npm\/staging, npm\/live, npm\/try\]\n +default: npm\/staging[\s\S]*\n +ref: \$\{\{ inputs\.ref \}\}\n/,
+      ) as string,
     });
   });
 

@@ -6,7 +6,7 @@ import type { Release } from "./config/loadRelease";
 import type { SetupContext } from "./setupContext";
 import { RELEASE_CHANNEL } from "../domain/environment";
 import { channelProblem } from "../domain/testChannel";
-import { atDestination, destinations } from "./destinations";
+import { atDestination, destinations, tryDestinations } from "./destinations";
 import { checkStatus, requirementsOf, signInsOf } from "./requirements";
 import { paint } from "./say";
 import { commandLine, flowOf } from "./targets";
@@ -121,6 +121,7 @@ export const doctorCi = async (
   const platform = atDestination(release, channel);
   // Anything but an environment publishes packages: live, or a test release's channel.
   const publishes =
+    !release.stepped &&
     packages.length > 0 &&
     (channel === RELEASE_CHANNEL || (!path.includes(channel) && channelProblem(channel) === null));
   const named = unitsSchema(known).safeParse(
@@ -130,7 +131,11 @@ export const doctorCi = async (
   const apps = publishes ? named.data.filter((name) => !packages.includes(name)) : [];
   if (apps.length > 0) return stop(`${channel} publishes packages only: not ${apps.join(", ")}`);
   passed("units", named.data.join(", "));
-  const destination = environmentSchema([...path, ...destinations(release)]).safeParse(channel);
+  const destination = environmentSchema([
+    ...(release.stepped ? [] : path),
+    ...destinations(release),
+    ...tryDestinations(release),
+  ]).safeParse(channel);
   if (!publishes && !destination.success) return stop(problemOf(destination.error));
   passed("destination", channel);
   const picked = new Set(named.data);

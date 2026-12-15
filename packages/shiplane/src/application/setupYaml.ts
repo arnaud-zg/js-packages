@@ -1,11 +1,10 @@
 import { isSeq, parseDocument } from "yaml";
 
 import type { FlowChoice, FlowPort, ModuleEntry } from "./setupFiles";
-import { stepsOf } from "./chooseEnvironments";
 import { SCHEMA_MODELINE } from "./config/configSchema";
 import { oneLineLists, YAML_WRITE, yamlText } from "./config/yamlText";
 import { CUSTOM_PORTS, customFiles, kebab } from "./customAdapter";
-import { adapterNameOf, FLOW_PORTS } from "./setupFiles";
+import { adapterNameOf, FLOW_PORTS, NAMES_PATH } from "./setupFiles";
 
 /** A module as a shiplane.yml lists it: its kind, its name when not its kind, its adapter. */
 const moduleItem = ({ factory, port, adapter, name, from }: ModuleEntry) => ({
@@ -30,16 +29,19 @@ export const renderYamlConfig = (
     "# How this repository releases. Your editor completes every key from the schema above.",
     body({ flow: Object.fromEntries(FLOW_PORTS.map((port) => [port, flow[port].name])) }),
     ...(units ? [body({ units: [...units] })] : []),
-    ...(path ? [body({ deployApps: { promote: stepsOf(path) } })] : []),
+    ...(path ? [body({ releasePath: [...path] })] : []),
     "# What gets released, in this order. The first app is the repository's Latest release.",
     body({ modules: entries.map(moduleItem) }),
     "",
   ].join("\n");
 
-/** An existing shiplane.yml saying how apps go to their users, its comments kept. */
-export const withYamlPromote = (text: string, path: readonly string[]) => {
+/** An existing shiplane.yml with its release path, its comments kept; null when it has one. */
+export const withYamlReleasePath = (text: string, path: readonly string[]) => {
+  if (NAMES_PATH.test(text)) return null;
   const document = parseDocument(text);
-  document.set("deployApps", document.createNode({ promote: stepsOf(path) }));
+  const steps = document.createNode([...path]);
+  oneLineLists(steps);
+  document.set("releasePath", steps);
   return document.toString(YAML_WRITE);
 };
 

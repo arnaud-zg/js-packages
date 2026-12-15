@@ -83,6 +83,7 @@ describe("Feature: setup says what it found", () => {
       "",
       "  Apps",
       "  ✓ apps/api          Backend service → cloud   proof: cloud.toml",
+      "  Release path: preview → production (users)",
       "",
       "  Rehearsal  · nothing is pushed, published or deployed",
       "  ✓ build 1 app",
@@ -324,7 +325,7 @@ describe("Feature: what setup asks when nothing proves the flow", () => {
       "",
       "  Apps",
       "  ? apps/web          not sure what this is",
-      "",
+      "  Release path: preview → production (users)",
     ]);
     expect(output.lines.slice(-6)).toEqual([
       "  + shiplane.config.ts",
@@ -594,18 +595,17 @@ describe("Feature: naming the environments apps go through", () => {
     return { ...repo, context: { ...repo.context, environments: undefined } };
   };
   const QUESTION =
-    "Which environments do your apps go through, in order, where users are last? (comma separated)";
+    "Which steps does a release go through, in order, your users last? (comma separated)";
 
   it("given an app and no name, when setup runs, then it asks and writes the steps in that order", async () => {
-    const { context, prompter, files } = unnamed();
+    const { context, prompter, files, output } = unnamed();
     prompter.answer(true, "dev, review, public", true);
 
     expect(await setup(context, { yes: false })).toBe(true);
 
     expect(prompter.asked).toContain(QUESTION);
-    expect(files.read("shiplane.config.ts")).toContain(
-      'deployApps: { promote: [{ from: "dev", to: "review" }, { from: "review", to: "public" }] },',
-    );
+    expect(files.read("shiplane.config.ts")).toContain('releasePath: ["dev", "review", "public"],');
+    expect(output.text).toContain("Release path: dev → review → public (users)");
   });
 
   it("given names a file per environment shows, when setup asks, then they are offered to edit", async () => {
@@ -634,9 +634,7 @@ describe("Feature: naming the environments apps go through", () => {
 
     expect(await setup(context, { yes: false })).toBe(true);
 
-    expect(files.read("shiplane.config.ts")).toContain(
-      'deployApps: { promote: [{ to: "public" }] },',
-    );
+    expect(files.read("shiplane.config.ts")).toContain('releasePath: ["public"],');
   });
 
   it("given --yes and no name, when setup runs, then it invents none and says what to add", async () => {
@@ -657,6 +655,6 @@ describe("Feature: naming the environments apps go through", () => {
     expect(await setup({ ...context, environments: undefined }, { yes: false })).toBe(true);
 
     expect(prompter.asked).not.toContain(QUESTION);
-    expect(files.read("shiplane.config.ts")).not.toContain("deployApps");
+    expect(files.read("shiplane.config.ts")).not.toContain("releasePath");
   });
 });

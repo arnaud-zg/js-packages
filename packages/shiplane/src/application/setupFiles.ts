@@ -8,7 +8,6 @@ import type { FolderView } from "../ports/delivery.port";
 import type { Files } from "../ports/files.port";
 import type { Release } from "./config/loadRelease";
 import { suggestedModule } from "../modules/suggest";
-import { stepsOf } from "./chooseEnvironments";
 import { UNIT_FILE } from "./config/readUnitFile";
 import { unitJsonSchema } from "./config/unitSchema";
 import { readManifest } from "./manifest";
@@ -155,21 +154,17 @@ export const changesetsConfig = (baseBranch: string) =>
 
 export const CHANGESETS_CLI = { name: "@changesets/cli", version: "^3.0.1" };
 
-/** The config's line saying how apps go to their users. */
-const promoteLine = (path: readonly string[]) => {
-  const steps = stepsOf(path).map(
-    (step) =>
-      `{ ${Object.entries(step)
-        .map(([key, name]) => `${key}: ${JSON.stringify(name)}`)
-        .join(", ")} }`,
-  );
-  return `  deployApps: { promote: [${steps.join(", ")}] },`;
-};
+/** The config's line saying which steps a release goes through. */
+const pathLineOf = (path: readonly string[]) =>
+  `  releasePath: [${path.map((step) => JSON.stringify(step)).join(", ")}],`;
 
-/** An existing config saying how apps go to their users, or null when its shape is not ours. */
-export const withPromote = (config: string, path: readonly string[]): string | null =>
-  /^ {2}modules:/m.test(config) && !config.includes("deployApps")
-    ? config.replace(/^ {2}modules:/m, (found) => `${promoteLine(path)}\n${found}`)
+/** What says already how a release reaches its users: `releasePath` never goes next to it. */
+export const NAMES_PATH = /\b(?:releasePath|deployApps|publishPackages|testRelease)\b/;
+
+/** An existing config with its release path, or null when it has one or its shape is not ours. */
+export const withReleasePath = (config: string, path: readonly string[]): string | null =>
+  /^ {2}modules:/m.test(config) && !NAMES_PATH.test(config)
+    ? config.replace(/^ {2}modules:/m, (found) => `${pathLineOf(path)}\n${found}`)
     : null;
 
 /** A root config with this flow (today's by default) and these modules, in the order given. */
@@ -206,7 +201,7 @@ export const renderConfig = (
     ...FLOW_PORTS.map((port) => `    ${port}: ${flow[port].factory}(),`),
     "  }),",
     ...(units ? [`  units: [${units.map((unit) => JSON.stringify(unit)).join(", ")}],`] : []),
-    ...(path ? [promoteLine(path)] : []),
+    ...(path ? [pathLineOf(path)] : []),
     "  // What gets released, in this order. The first app is the repository's Latest release.",
     "  modules: [",
     ...entries.map((entry) => `    ${moduleCall(entry)},`),

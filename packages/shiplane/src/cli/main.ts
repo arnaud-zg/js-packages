@@ -79,7 +79,7 @@ const HELP = `${paint("bold", "shiplane")}: detect what changed, version it, tri
   shiplane plugins [--json]       the flow, the modules in release order and who uses each, the features
 
   shiplane setup [--yes]          set up, check, or add an app: asks only what it can't tell, rehearses, then writes
-                                  --environments a,b names what apps go through, in order, unasked
+                                  --environments a,b names the steps of the release path, unasked
                                   --format yaml writes shiplane.yml instead of shiplane.config.ts
                                   (shiplane init and shiplane add are now setup; both still run for now)
   shiplane remove <unit>          stop shipping a unit; it stays versioned

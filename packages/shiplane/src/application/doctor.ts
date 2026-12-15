@@ -15,6 +15,7 @@ import {
 import { paint, sayProblems } from "./say";
 import { refreshEditorSchema } from "./setupFiles";
 import { doctorTools } from "./toolVersions";
+import { triesOverAStep } from "./tries";
 
 /**
  * `shiplane doctor`: the config as written, the editor schema refreshed, the release order, a warning
@@ -50,6 +51,14 @@ export const doctor = async (
       `${paint("dim", "│")}  ${paint("yellow", "!")} ${paint("dim", `rename ${from} to ${to}: the old name still works for now`)}`,
     ),
   );
+  if (release.stepped && context.compose) {
+    const over = await triesOverAStep(context.compose(release)).catch(() => []);
+    over.forEach(({ unit, step }) =>
+      output.line(
+        `${paint("dim", "│")}  ${paint("yellow", "!")} ${unit}  ${paint("dim", `its try is the same place as ${step}: give it one of its own`)}`,
+      ),
+    );
+  }
   const unique = requirementsOf(release);
   const toolsFit = await doctorTools(context, unique);
   const failing: Requirement[] = [];
