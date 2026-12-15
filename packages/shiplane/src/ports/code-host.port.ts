@@ -89,5 +89,9 @@ export interface CodeHostPort {
    * Edits the pull request's comment holding `marker`, or posts `body` when none does. A function
    * body is given that comment's text, or null, to write what it keeps of it.
    */
-  upsertComment: (comment: { on: OpenPr; marker: string; body: CommentBody }) => Promise<void>;
+  upsertComment: (comment: {
+    on: Pick<OpenPr, "number" | "url">;
+    marker: string;
+    body: CommentBody;
+  }) => Promise<void>;
 }

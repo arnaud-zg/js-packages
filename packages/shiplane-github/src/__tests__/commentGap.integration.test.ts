@@ -38,4 +38,27 @@ describe("posting comments a second apart", () => {
 
     expect(started.map((at) => at - (started[0] ?? 0))).toEqual([0, 1000]);
   });
+
+  it("given two pull requests' comments to keep up to date, when both are written, then the second starts one second after the first", async () => {
+    const writes: number[] = [];
+    const shell: Shell = {
+      capture: (_command, args) => {
+        if (args.includes("-X")) writes.push(Date.now());
+        return Promise.resolve({ status: 0, stdout: "", stderr: "" });
+      },
+      attach: () => Promise.resolve(0),
+      env: () => undefined,
+    };
+    const host = githubHost("/repo", shell);
+    const on = (number: number) => ({ number, url: `https://github.com/acme/app/pull/${number}` });
+
+    const edits = (async () => {
+      await host.upsertComment({ on: on(1), marker: "<!-- m -->", body: "one" });
+      await host.upsertComment({ on: on(2), marker: "<!-- m -->", body: "two" });
+    })();
+    await vi.advanceTimersByTimeAsync(5000);
+    await edits;
+
+    expect(writes.map((at) => at - (writes[0] ?? 0))).toEqual([0, 1000]);
+  });
 });

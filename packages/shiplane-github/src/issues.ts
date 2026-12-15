@@ -1,6 +1,8 @@
 import type { Environment, IssueRef, LinkedPr, ReleasePage } from "shiplane/plugin";
 import { isReleaseSubject, issueName } from "shiplane/plugin";
 
+import { nameOf, othersOf, releaseFamilies } from "./release-families";
+
 /** The pull requests squash-merged as these subjects (`... (#1912)`), release PRs aside. */
 export const pullRequestNumbers = (subjects: readonly string[]): number[] => [
   ...new Set(
@@ -64,7 +66,11 @@ export interface Release {
  * A release comment's text, one for the PR and one for each issue it relates to. Placeholders:
  * `{versions}` `**expo-native-guard 0.2.0**`, `{environment}` ` on **<environment>**` (empty on the
  * release channel), `{prs}` `#198` (an issue's PRs), `{links}` its release notes and the page its
- * module names, such as npm (one release only). A line left empty by a placeholder is dropped.
+ * module names, such as npm (one release or one family only), `{packages}` a collapsed list of what
+ * shipped with a family's root. A line left empty by a placeholder is dropped.
+ *
+ * A family, such as `shiplane` and every `shiplane-*` at its version, reads `**shiplane 0.6.0** (+8 more)`.
+ * A test version never reads this text: it has a table of its own.
  */
 export interface CommentTemplate {
   pr: string;
@@ -73,20 +79,23 @@ export interface CommentTemplate {
 
 /** Ready-made release comments. Use one as it is, or copy it and edit. */
 export const releaseCommentPresets = {
-  /** `🎉 Included in **expo-native-guard 0.2.0**`, then its release notes and page links. */
+  /** `🎉 Released in **expo-native-guard 0.2.0**`, then its release notes and page links. */
   standard: {
-    pr: "🎉 Included in {versions}{environment}\n\n{links}",
-    issue: "✅ Shipped in {versions}{environment} by {prs}\n\n{links}",
+    pr: "🎉 Released in {versions}{environment}\n\n{links}\n\n{packages}",
+    issue: "✅ Shipped in {versions}{environment} by {prs}\n\n{links}\n\n{packages}",
   },
   /** The same first line, no links. */
   compact: {
-    pr: "🎉 Included in {versions}{environment}",
+    pr: "🎉 Released in {versions}{environment}",
     issue: "✅ Shipped in {versions}{environment} by {prs}",
   },
 } as const satisfies Record<string, CommentTemplate>;
 
 const versionsOf = (releases: readonly Release[]) => {
-  const named = releases.map(({ unit, version }) => `**${version}** (${unit})`);
+  const named = releaseFamilies(releases).map(({ lead, members }) => {
+    const others = members.length === 0 ? "" : ` and ${members.length} more`;
+    return `**${lead.version}** (${lead.unit}${others})`;
+  });
   const last = named.pop() ?? "";
   return named.length === 0 ? last : `${named.join(", ")} and ${last}`;
 };
@@ -112,15 +121,15 @@ export const releaseComment = ({
   if (template) return fromTemplate({ about, releases, environment, mention, template });
   const links = mentions(about, mention.kind, mention.refs);
   const [only] = releases;
+  const many = releaseFamilies(releases).length > 1;
   const line =
     releases.length === 1 && only
       ? `in version **${only.version}** (${only.unit}${links}).`
-      : `in versions ${versionsOf(releases)}${links}.`;
+      : `in ${many ? "versions" : "version"} ${versionsOf(releases)}${links}.`;
   const markers = releases.map(({ tag }) => releaseMarker(tag, environment)).join("\n");
   return `🚀 Released to **${environment}** ${line}\n\n${markers}`;
 };
 
-const nameOf = (release: Release) => `${release.name ?? release.unit} ${release.version}`;
 const notesOf = (about: IssueRef, release: Release) =>
   `https://github.com/${release.repository ?? about.repository}/releases/tag/${encodeURIComponent(release.tag)}`;
 
@@ -142,9 +151,15 @@ const fromTemplate = ({
   mention: { kind: "pr" | "issue"; refs: readonly IssueRef[] };
   template: CommentTemplate;
 }) => {
-  const [only] = releases;
+  const families = releaseFamilies(releases);
+  const only = families.length === 1 ? families[0]?.lead : undefined;
+  const together = families.flatMap(({ members }) => members);
   const values: Record<string, string> = {
-    "{versions}": listed(releases.map((release) => `**${nameOf(release)}**`)),
+    "{versions}": listed(
+      families.map(
+        (family) => `**${nameOf(family.lead)} ${family.lead.version}**${othersOf(family)}`,
+      ),
+    ),
     "{environment}": ` on **${environment}**`,
     "{prs}": listed(
       mention.kind === "pr"
@@ -153,14 +168,17 @@ const fromTemplate = ({
           )
         : [],
     ),
-    // Links only for one release: with several, the names say it all.
-    "{links}":
-      releases.length === 1 && only
-        ? [
-            ...(only.test ? [] : [`[Release notes](${notesOf(about, only)})`]),
-            ...(only.page ? [`[${only.page.label}](${only.page.url})`] : []),
-          ].join(" · ")
-        : "",
+    // Links only for one release or one family's root: with several, the names say it all.
+    "{links}": only
+      ? [
+          `[Release notes](${notesOf(about, only)})`,
+          ...(only.page ? [`[${only.page.label}](${only.page.url})`] : []),
+        ].join(" · ")
+      : "",
+    "{packages}":
+      together.length === 0
+        ? ""
+        : `<details><summary>Released with it</summary>${together.map((release) => `${nameOf(release)} ${release.version}`).join("<br>")}</details>`,
   };
   const text = Object.entries(values).reduce(
     (out, [key, value]) => out.replaceAll(key, () => value),

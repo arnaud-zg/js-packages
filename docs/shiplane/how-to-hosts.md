@@ -71,13 +71,16 @@ releaseComments({ codeHost, sourceControl, comment: releaseCommentPresets.standa
 | `comment`                        | A PR reads                                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------------------------------ |
 | unset                            | `🚀 Released to **production** in version **0.2.0** (expo-native-guard).`                        |
-| `releaseCommentPresets.standard` | `🎉 Included in **expo-native-guard 0.2.0** on **production**`, then release notes and npm links |
-| `releaseCommentPresets.compact`  | `🎉 Included in **expo-native-guard 0.2.0** on **production**`                                   |
-| `{ pr, issue }`                  | Your own text, with `{versions}`, `{environment}`, `{prs}` and `{links}`                         |
+| `releaseCommentPresets.standard` | `🎉 Released in **expo-native-guard 0.2.0** on **production**`, then release notes and npm links |
+| `releaseCommentPresets.compact`  | `🎉 Released in **expo-native-guard 0.2.0** on **production**`                                   |
+| `{ pr, issue }`                  | Your own text, with `{versions}`, `{environment}`, `{prs}`, `{links}` and `{packages}`           |
 
 An issue reads the `issue` text:
-`✅ Shipped in **expo-native-guard 0.2.0** on **production** by #198`. `{links}` only shows for a
-single release.
+`✅ Shipped in **expo-native-guard 0.2.0** on **production** by #198`.
+
+A package and every `<its name>-*` shipped at the same version read as one:
+`**shiplane 0.6.0** (+8 more)`. `{packages}` lists the others, collapsed. `{links}` shows for a
+single release or a single such family.
 
 ### Choose which releases comment
 
@@ -88,19 +91,31 @@ comment earlier, name every step that should:
 releaseComments({
   codeHost,
   sourceControl,
-  // One public comment per PR when it first reaches rc, then one at production. No other step.
+  // One comment per PR for rc, then a new one at production. No other step.
   commentOnReleasesTo: ["rc", "production"],
 });
 ```
 
-| What it implies               |                                                                       |
-| ----------------------------- | --------------------------------------------------------------------- |
-| Who is notified               | Everyone following the PR, once per step you name                     |
-| A step you leave out          | Comments nowhere, the last one included                               |
-| The next test version, `rc.1` | Comments only on the PRs merged since `rc.0`                          |
-| A test version that fails     | Comments nowhere. The next number does not go back to the PRs it held |
-| Issues                        | Only hear at the last step, when you name it                          |
-| A step that does not exist    | Is refused when the config loads                                      |
+A PR's test versions share one comment, edited at each step you name, with the newest on top:
+
+> 🧪 Ready to test in **shiplane 0.6.0-rc.0** (+8 more) on **rc**
+>
+> | Step     | Version                         | Shipped     |     |
+> | -------- | ------------------------------- | ----------- | --- |
+> | **rc**   | shiplane 0.6.0-rc.0 (+8 more)   | 15 Dec 2026 | npm |
+> | **beta** | shiplane 0.6.0-beta.0 (+8 more) | 10 Dec 2026 | npm |
+
+The release to your users then gets a comment of its own, in the text `comment` picks. `comment`
+never changes the test versions' table.
+
+| What it implies               |                                                                         |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| Who is notified               | Everyone following the PR, at its first test version and at the release |
+| A step you leave out          | Comments nowhere, the last one included                                 |
+| The next test version, `rc.1` | Comments only on the PRs merged since `rc.0`                            |
+| A test version that fails     | Comments nowhere. The next number does not go back to the PRs it held   |
+| Issues                        | Only hear at the last step, when you name it                            |
+| A step that does not exist    | Is refused when the config loads                                        |
 
 ## Set up the sign-ins
 

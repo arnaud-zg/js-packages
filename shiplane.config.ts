@@ -47,8 +47,8 @@ export default defineRelease({
       sourceControl,
       comment: releaseCommentPresets.standard,
       // Post comments when a version is released to these steps, and no other. What it implies:
-      // - One public comment per PR and per step, and GitHub notifies everyone following the PR: a PR
-      //   that goes through all five steps gets five comments.
+      // - One comment per PR for nightly to rc, edited at each step, then a new one at production: GitHub
+      //   notifies everyone following the PR twice, however many steps it goes through.
       // - The next version on a step (rc.15 after rc.14) only comments on the PRs merged since.
       // - Issues only hear at production, whatever the other steps: their fix is not out before.
       // Remove a step to silence it, production included. Without this line: production only.

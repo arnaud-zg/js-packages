@@ -13,6 +13,7 @@ import { issueName, previousOnStep, previousTag } from "shiplane/plugin";
 
 import type { CommentTemplate, Release } from "./issues";
 import { pullRequestNumbers, relatedIssues, releaseComment, releaseMarker } from "./issues";
+import { TEST_VERSIONS_MARKER, testVersionsComment } from "./test-versions-comment";
 
 export interface ReleaseCommentsOptions {
   /** Where the pull requests and issues live, and where the comments go. */
@@ -30,8 +31,9 @@ export interface ReleaseCommentsOptions {
    * The steps of `releasePath` whose releases post comments: these and no other.
    * Unset, only the last step does, where users are.
    *
-   * - Each pull request gets one public comment per step named, with the first version there that
-   *   holds it, and GitHub notifies everyone who follows it. Three steps: up to three comments.
+   * - Each pull request gets one comment for all its test versions, with a row per step and the first
+   *   version there that holds it. GitHub notifies its followers when it is posted, not when a later
+   *   step edits it. The release then gets a comment of its own, in the text `comment` picks.
    * - The next test version on a step only comments on the pull requests merged since.
    * - Issues only hear at the last step, when it is named: before it, their fix is not out yet.
    * - Leaving out the last step silences it too.
@@ -148,10 +150,31 @@ const followUpsOf = async (
       {
         label: `comment on ${issueName(about)}: ${pending.map(({ tag }) => tag).join(", ")} on ${environment}`,
         run: () =>
-          codeHost.comment(
-            about,
-            releaseComment({ about, releases: pending, environment, mention, template: comment }),
-          ),
+          pending.some(({ test }) => test)
+            ? codeHost.upsertComment({
+                on: {
+                  number: about.number,
+                  url: `https://github.com/${about.repository}/pull/${about.number}`,
+                },
+                marker: TEST_VERSIONS_MARKER,
+                body: (previous) =>
+                  testVersionsComment({
+                    releases: pending,
+                    environment,
+                    previous,
+                    now: new Date(),
+                  }),
+              })
+            : codeHost.comment(
+                about,
+                releaseComment({
+                  about,
+                  releases: pending,
+                  environment,
+                  mention,
+                  template: comment,
+                }),
+              ),
       },
     ];
   });
@@ -166,7 +189,7 @@ const TOLD_LATER: FollowUp = {
 /**
  * Tells every PR the shipped versions hold, and every issue they relate to, that they are out: one
  * comment per PR or issue, each tag and environment once. Only versions users get do, unless
- * `commentOnReleasesTo` names the steps.
+ * `commentOnReleasesTo` names the steps: a PR's test versions then share one comment, edited.
  */
 export const releaseComments = ({
   codeHost,
