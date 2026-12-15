@@ -62,6 +62,7 @@ describe("Feature: a unit that would reach users untested", () => {
       { name: "sdk", package: true, path: ["production"] },
     ]);
     world.drags("sdk", "api");
+    world.prompter.answer(["sdk"]);
 
     // when
     const ok = await startRelease(world.context, { ...ON, to: "production" });

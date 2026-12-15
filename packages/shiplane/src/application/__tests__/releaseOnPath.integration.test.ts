@@ -287,7 +287,7 @@ describe("Feature: apps and packages together", () => {
         { name: "sdk", package: true, path: ["production"] },
       ],
     );
-    world.prompter.answer(["api", "mobile"], true, ["api", "mobile", "sdk"], "production");
+    world.prompter.answer(["api"], ["api", "mobile"], true, ["api", "mobile", "sdk"], "production");
 
     // when
     await startRelease(world.context, ON);
@@ -344,8 +344,8 @@ describe("Feature: main moved on", () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }, { name: "web", bump: null }]);
     await startRelease(world.context, ON);
-    world.merge(["web"]);
-    world.prompter.answer("production");
+    world.merge(["web"], "feat: new (#48)", "minor");
+    world.prompter.answer(["api"], "production");
 
     // when
     await promoteRelease(world.context, ON);
@@ -425,6 +425,101 @@ describe("Feature: run it again", () => {
     // then
     expect(world.asked).toEqual(["Where should lib 1.3.0 go?"]);
     expect(world.shipped()).toEqual(["lib@1.3.0-rc.14 fake/rc success"]);
+  });
+});
+
+describe("Feature: the units are asked first, and one never holds back another", () => {
+  const MANY = [optional("beta"), optional("rc"), "production"];
+  /** score is on rc; cli and its plugin release together, and the plugin failed there. */
+  const halfShipped = async () => {
+    const world = pathWorld(MANY, [{ name: "score" }, { name: "cli" }, { name: "plugin" }]);
+    world.context.services.versioning.fixedGroups = () =>
+      Promise.resolve([["@acme/cli", "@acme/plugin"]]);
+    world.prompter.answer(["score"], "rc");
+    await startRelease(world.context, ON);
+    world.prompter.answer(["cli"], "rc");
+    world.shell.seedOnce("echo deploy acme-plugin", { status: 1 });
+    expect(await startRelease(world.context, ON)).toBe(false);
+    expect(world.shipped()).toEqual([
+      "score@1.3.0-rc.0 fake/rc success",
+      "cli@1.3.0-rc.0 fake/rc success",
+      "plugin@1.3.0-rc.0 fake/rc failed",
+    ]);
+    world.asked.length = 0;
+    return world;
+  };
+
+  it("given several steps possible, when shiplane runs, then it asks what to release before where, and greys what rc runs", async () => {
+    // given
+    const world = await halfShipped();
+    world.prompter.answer(null);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.asked).toEqual(["What do you want to release?"]);
+    const choices = world.prompter.choices["What do you want to release?"] ?? [];
+    expect(choices.map(({ value, disabled }) => [value, disabled])).toEqual([
+      ["cli", false],
+      ["plugin", false],
+      ["score", true],
+    ]);
+    expect(choices[2]?.hint).toBe("1.3.0 · rc runs it, next: pnpm shiplane promote");
+  });
+
+  it("given the plugin failed on rc, when score is promoted, then users get score and cli is greyed", async () => {
+    // given
+    const world = await halfShipped();
+    world.prompter.answer(["score"], "production");
+
+    // when
+    const ok = await promoteRelease(world.context, ON);
+
+    // then
+    expect(ok).toBe(true);
+    expect(world.asked).toEqual([
+      "Promote to production?",
+      "Promote score 1.3.0 to production? Type production:",
+    ]);
+    const choices = world.prompter.choices["Promote to production?"] ?? [];
+    expect(choices.filter(({ disabled }) => disabled).map(({ value }) => value)).toEqual([
+      "cli",
+      "plugin",
+    ]);
+    expect(world.shipped().at(-1)).toBe("score@1.3.0 fake/production success");
+  });
+
+  it("given the plugin failed on rc, when shiplane runs again, then only the plugin ships, at the same version", async () => {
+    // given
+    const world = await halfShipped();
+    world.prompter.answer(["cli", "plugin"], "rc", true);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.asked.at(-1)).toBe("Ship plugin 1.3.0 to rc again?");
+    expect(world.shipped().slice(2)).toEqual([
+      "plugin@1.3.0-rc.0 fake/rc failed",
+      "plugin@1.3.0-rc.0 fake/rc success",
+    ]);
+  });
+
+  it("given the plugin failed on rc and its fix merged, when shiplane runs again, then both ship at the next number", async () => {
+    // given
+    const world = await halfShipped();
+    world.merge(["plugin"]);
+    world.prompter.answer(["cli", "plugin"], "rc", true);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.shipped().slice(3)).toEqual([
+      "cli@1.3.0-rc.1 fake/rc success",
+      "plugin@1.3.0-rc.1 fake/rc success",
+    ]);
   });
 });
 

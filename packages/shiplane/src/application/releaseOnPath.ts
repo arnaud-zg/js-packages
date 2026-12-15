@@ -14,7 +14,7 @@ import { pickUnits } from "./pickUnits";
 import { planShips } from "./planShips";
 import { prepareRelease } from "./prepareRelease";
 import { previousLooksWell } from "./previousLooksWell";
-import { readUnits, tagOf } from "./readUnits";
+import { readUnits, sameCode, tagOf } from "./readUnits";
 import { releaseToEntry } from "./releaseToEntry";
 import { preflight } from "./requirements";
 import { confirm, fail, listed, paint } from "./say";
@@ -203,20 +203,41 @@ const groupsOf = async ({ services }: ReleaseContext, units: readonly UnitView[]
   return [...groups.values()];
 };
 
+/** Why a unit with something new is not offered, and the command that moves it. */
+const whyHeld = (unit: UnitView, command: Command) => {
+  const on = standsOn(unit);
+  if (command === "start") {
+    return on ? `${on} runs it, next: ${PROMOTE}` : `starts at ${unit.flow.path[0]}`;
+  }
+  const before = unit.reached.at(-1);
+  return before
+    ? `${before} does not run it all yet, next: ${START}`
+    : `on no step yet, next: ${START}`;
+};
+
 /**
- * Which of the units go, asked when they are not one thing. A merged release PR settled it already.
- * Null when cancelled.
+ * Which of the units go, asked first. Those with something new that cannot go are greyed out with
+ * why. Not asked when there is one thing and nothing held back, or when a merged release PR settled
+ * it. Null when cancelled.
  */
 const pick = async (
   context: ReleaseContext,
-  units: readonly UnitView[],
-  { step, command }: { step: Environment; command: Command },
+  view: PathView,
+  {
+    units,
+    step,
+    command,
+  }: { units: readonly UnitView[]; step: Environment | undefined; command: Command },
 ): Promise<UnitView[] | null> => {
   const groups = await groupsOf(context, units);
+  // A version tagged already only waits for its own publish: nothing holds it back.
+  const held = view.units.filter(
+    (unit) => unit.next !== null && !unit.finishing && !units.includes(unit),
+  );
   const merged = units.some(({ finishing }) => finishing === "untagged");
-  const asks = groups.length > 1 && !merged;
+  const asks = (groups.length > 1 || held.length > 0) && !merged;
   if (!asks || unattended(context)) return [...units];
-  const choices = units.map((unit) => {
+  const offered = units.map((unit) => {
     const on = standsOn(unit);
     const origin = on ? `from ${on}` : command === "promote" ? "starts here" : "";
     return {
@@ -226,15 +247,38 @@ const pick = async (
       hint: [unit.next, origin].filter(Boolean).join(" · "),
     };
   });
+  const greyed = held.map((unit) => ({
+    app: unit.unit,
+    pending: false,
+    kind: "held back",
+    hint: `${unit.next} · ${whyHeld(unit, command)}`,
+  }));
+  const where = step ? ` to ${step}` : "";
   const picked = await pickUnits(
     context,
-    command === "start" ? `What do you want to release to ${step}?` : `Promote to ${step}?`,
-    choices,
+    command === "start" ? `What do you want to release${where}?` : `Promote${where}?`,
+    [...offered, ...greyed],
     units.map(({ unit }) => unit),
   );
   if (picked === null || picked.length === 0) return null;
   const together = groups.filter((group) => group.some((name) => picked.includes(name))).flat();
   return units.filter(({ unit }) => together.includes(unit));
+};
+
+/** The moves of the picked units only. One that only joins others keeps the move it joined. */
+const movesOf = (
+  moves: Moves,
+  picked: readonly UnitView[],
+  find: typeof startMoves,
+  flow: PathView["flow"],
+): Moves => {
+  const own = find(picked, flow);
+  if (own.choices.length > 0) return own;
+  const names = new Set(picked.map(({ unit }) => unit));
+  const choices = moves.choices
+    .map((choice) => ({ ...choice, units: choice.units.filter((unit) => names.has(unit)) }))
+    .filter(({ units }) => units.length > 0);
+  return { choices, selected: moves.selected };
 };
 
 /** What the last try at this step left, when it failed. */
@@ -341,6 +385,54 @@ const withCommits = async (context: ReleaseContext, units: readonly UnitView[]) 
   });
 };
 
+/** Units to ship, each on its commit, and the views they come from. */
+interface Going {
+  units: readonly UnitView[];
+  ships: Awaited<ReturnType<typeof withCommits>>;
+}
+
+/**
+ * What a step still misses. A fixed group whose ship stopped part way goes on at the same version:
+ * only the units it left out ship, on the commit the others shipped from.
+ */
+const leftFor = async (
+  context: ReleaseContext,
+  units: readonly UnitView[],
+  step: Environment,
+): Promise<Going> => {
+  const ships = await withCommits(context, units);
+  const done = new Set<string>();
+  const commits = new Map<string, string>();
+  for (const names of await groupsOf(context, units)) {
+    const group = units.filter(({ unit }) => names.includes(unit));
+    const there = group.filter(({ own }) => own.includes(step));
+    const left = group.filter((unit) => !there.includes(unit));
+    const runs = there.map((unit) => unit.runs.get(step));
+    const [{ version, commit } = { version: "", commit: null }] = runs.flatMap((run) => run ?? []);
+    if (left.length === 0 || !commit) continue;
+    if (runs.some((run) => run?.version !== version || run.commit !== commit)) continue;
+    const same = await Promise.all(left.map(({ source }) => sameCode(context, source, commit)));
+    if (same.includes(false)) continue;
+    const again = ships
+      .filter(({ unit }) => left.some(({ source }) => source === unit))
+      .map((ship) => ({ ...ship, commit }));
+    // Its number may be spent, such as a publish cut off after npm took it: the group starts anew.
+    const planned = await planTestVersions(context, step, again);
+    if (planned.some((ship) => ship.version !== version)) continue;
+    there.forEach(({ unit }) => done.add(unit));
+    left.forEach(({ unit }) => commits.set(unit, commit));
+    context.output.line(
+      `  ${paint("green", "✓")} ${step} has ${version} of ${plural(there.length, "unit")} already: ${listed(left.map(({ unit }) => unit))} left`,
+    );
+  }
+  return {
+    units: units.filter(({ unit }) => !done.has(unit)),
+    ships: ships
+      .filter(({ unit }) => !done.has(unit.name))
+      .map((ship) => ({ ...ship, commit: commits.get(ship.unit.name) ?? ship.commit })),
+  };
+};
+
 /** How to install each package a step just got. */
 const sayInstalls = async (
   context: ReleaseContext,
@@ -364,7 +456,7 @@ const rehearse = async (
 ) => {
   const versions = users
     ? units.map(({ unit, next, source }) => ({ name: unit, version: next ?? source.version }))
-    : (await planTestVersions(context, step, await withCommits(context, units))).map(
+    : (await planTestVersions(context, step, (await leftFor(context, units, step)).ships)).map(
         ({ unit, version }) => ({ name: unit.name, version }),
       );
   const named = new Map(versions.map(({ name, version }) => [name, version]));
@@ -387,16 +479,14 @@ const go = async (
   view: PathView,
   {
     step,
-    units,
+    units: picked,
     command,
     via,
     dryRun = false,
   }: PathOptions & { step: Environment; units: readonly UnitView[]; command: Command },
 ): Promise<boolean> => {
   const users = step === lastOf(view);
-  if (dryRun) return rehearse(context, units, { step, users });
-  const picked = await pick(context, units, { step, command });
-  if (picked === null) return nothing(context);
+  if (dryRun) return rehearse(context, picked, { step, users });
   const dragged = users ? await draggedUntested(context, view, picked) : [];
   if (dragged.length > 0) {
     const [{ missing } = { missing: view.flow.path[0] }] = dragged;
@@ -411,20 +501,21 @@ const go = async (
   }
   sayStands(context, picked);
   if (!(await looksWell(context, picked))) return nothing(context);
-  if (!(await agree(context, picked, { step, users, command }))) {
+  const going = users ? { units: picked, ships: [] } : await leftFor(context, picked, step);
+  if (!(await agree(context, going.units, { step, users, command }))) {
     // Refused with nobody to ask is a failure a script should see.
     return unattended(context) ? false : nothing(context);
   }
   const agreed = { ...context, options: { ...context.options, agreed: true } };
-  const names = new Set(picked.map(({ unit }) => unit));
+  const names = new Set(going.units.map(({ unit }) => unit));
   if (users) {
     const done = await releaseToEntry(atStep(agreed, step), { via, scope: names });
     return done;
   }
   if (!(await preflight(context, names))) return false;
-  const shipped = await shipTest(agreed, step, { units: await withCommits(context, picked), via });
+  const shipped = await shipTest(agreed, step, { units: going.ships, via });
   if (!shipped) return false;
-  await sayInstalls(context, picked, { step, users });
+  await sayInstalls(context, going.units, { step, users });
   sayNext(context, PROMOTE);
   return true;
 };
@@ -463,7 +554,11 @@ const goTo = async (
     );
     if (!agreed) return nothing(context);
   }
-  return go(context, view, { ...options, step: to, units: going, command });
+  const picked = options.dryRun
+    ? going
+    : await pick(context, view, { units: going, step: to, command });
+  if (picked === null) return nothing(context);
+  return go(context, view, { ...options, step: to, units: picked, command });
 };
 
 /** The pull requests main gained since a step ran these units; their subjects when it has none. */
@@ -539,30 +634,41 @@ const move = async (
     return goTo(ready, settled, { ...options, to: options.to, command });
   const { flow, units } = settled;
   const starting = startMoves(units, flow);
-  const behind = units.some(isBehind);
   const promoting = promoteMoves(units, flow);
+  // A unit still behind holds back no other: what a step runs goes on without it.
   const startsFirst =
-    command === "promote" &&
-    starting.choices.length > 0 &&
-    (behind || promoting.choices.length === 0);
+    command === "promote" && starting.choices.length > 0 && promoting.choices.length === 0;
   // With one step, or a release to finish, there is nothing to run first.
   const asks = startsFirst && flow.path.length > 1 && !units.some(({ finishing }) => finishing);
   if (asks && !options.dryRun && !(await catchUp(ready, settled, starting))) return nothing(ready);
   const as: Command = startsFirst ? "start" : command;
-  const moves = as === "start" ? starting : promoting;
-  if (moves.choices.length === 0) return sayUpToDate(ready, settled, command);
+  const all = as === "start" ? starting : promoting;
+  if (all.choices.length === 0) return sayUpToDate(ready, settled, command);
   if (as === "start") sayNewVersion(ready, units);
   const paths = new Set(units.map(({ flow: own }) => own.path.join()));
   if (as === "promote" && paths.size > 1) {
     pathTable(ready, settled).forEach((line) => ready.output.line(line));
     ready.output.line();
   }
+  const offered = chosenOf(
+    settled,
+    all.choices.flatMap((choice) => choice.units),
+  );
+  const only = all.choices.length === 1 ? all.choices[0]?.step : undefined;
+  const picked = options.dryRun
+    ? offered
+    : await pick(ready, settled, { units: offered, step: only, command: as });
+  if (picked === null) return nothing(ready);
+  const moves =
+    picked.length === offered.length
+      ? all
+      : movesOf(all, picked, as === "start" ? startMoves : promoteMoves, flow);
   const largest = [...moves.choices].sort((a, b) => b.units.length - a.units.length)[0];
   const what = whatOf(ready, chosenOf(settled, largest?.units ?? []));
   // Agreeing to ship to the step catching up named is the answer: it is not asked again.
   const agreed =
     asks && !options.dryRun && !unattended(ready)
-      ? moves.choices.find(({ step, skips }) => step === moves.selected && skips.length === 0)
+      ? moves.choices.find(({ step, skips }) => step === starting.selected && skips.length === 0)
       : undefined;
   const choice =
     agreed ??
