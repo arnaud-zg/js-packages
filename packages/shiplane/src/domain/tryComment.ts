@@ -17,10 +17,12 @@ export interface Tried {
   install?: string;
   /** Where an app opens. */
   url?: string | null;
+  /** Where it went, for an app with no address to open. */
+  where?: string;
 }
 
-const getIt = ({ install, url }: Tried) =>
-  install ? `\`${install}\`` : url ? `[${url}](${url})` : "";
+const getIt = ({ install, url, where = "" }: Tried) =>
+  install ? `\`${install}\`` : url ? `[${url}](${url})` : where;
 
 /** The one comment a pull request keeps about its tries, rewritten by each. */
 export const tryComment = ({

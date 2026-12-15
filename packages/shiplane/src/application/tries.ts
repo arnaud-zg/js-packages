@@ -2,6 +2,7 @@ import type { RecordDetails } from "../domain/deployRecord";
 import type { LiveTry } from "../domain/tries";
 import type { ReleaseUnit } from "../domain/unit";
 import type { AppInput, ReleaseModule } from "../modules/module";
+import type { Job } from "../ports/delivery.port";
 import type { ReleaseContext } from "./context";
 import { destinationOf } from "../domain/deploys";
 import { TRY } from "../domain/releasePath";
@@ -18,6 +19,7 @@ import {
   moduleOf,
   recordedAs,
   runCommands,
+  shipPlanOf,
   unitFlow,
   unitTarget,
 } from "./targets";
@@ -30,6 +32,8 @@ export interface Place {
   input: AppInput;
   tag: string;
   target: { name: string; url: string | null };
+  /** What ships it, when its platform decided. */
+  jobs?: readonly Job[];
   /** Another branch's try it would replace. */
   replaces?: LiveTry;
 }
@@ -49,7 +53,7 @@ const placeOf =
   (context: ReleaseContext, defaultBranch: string) =>
   ({ unit, branch, provider, target }: RecordDetails) => {
     const found = context.release.units.find(({ name }) => name === unit);
-    const own = found && moduleOf(context, found)?.tries === "own";
+    const own = found && moduleOf(context, found)?.tries !== undefined;
     return own ? `${unit} ${nameOfTry(context, branch, defaultBranch)}` : `${provider} ${target}`;
   };
 
@@ -58,8 +62,9 @@ const triedAt = ({ release }: ReleaseContext) => [
   ...new Set(
     release.modules
       .filter(
-        ({ name, releaseOnly }) =>
-          !releaseOnly && release.units.some((unit) => unit.module === name),
+        ({ name, releaseOnly, tries }) =>
+          // What its platform keeps takes no place, and nothing takes it down: not listed.
+          !releaseOnly && tries !== "kept" && release.units.some((unit) => unit.module === name),
       )
       .map(({ provider }) => destinationOf(provider, TRY)),
   ),
@@ -81,7 +86,7 @@ export const readTries = async (context: ReleaseContext): Promise<LiveTry[]> => 
 
 /** Why a unit has nowhere to try a branch, or null when it has. */
 const nowhere = (context: ReleaseContext, unit: ReleaseUnit, module: ReleaseModule) => {
-  if (module.tries === "own") return null;
+  if (module.tries) return null;
   if (module.decidedBy) return `${module.provider} can't try a branch yet`;
   const { named, missing } = tryValues(unit.options, unitFlow(context, unit).path);
   if (named.length === 0) return `no test place, add \`${TRY}\` to its ${unit.file}`;
@@ -115,6 +120,20 @@ const aimed = async (context: ReleaseContext, unit: ReleaseUnit): Promise<Place 
   return { unit, ...found, target };
 };
 
+/** What ships a try whose platform decides, or why it can't; null when the platform does not. */
+const decideTry = async (trying: ReleaseContext, { module, input }: Place) => {
+  if (!module.decide) return null;
+  const decision = await module.decide(decideContext(trying), input);
+  if (decision.action === "ship") return { jobs: decision.jobs };
+  return {
+    refused: decision.action === "fail" ? decision.detail : "its platform has nothing to ship",
+  };
+};
+
+/** What ships one place: as its platform decided, or as its module says. */
+export const jobsAt = (trying: ReleaseContext, { module, input, jobs }: Place) =>
+  jobs ?? shipPlanOf(trying, module, input).jobs;
+
 /** Where each unit of the branch goes, and those that have nowhere to go. */
 export const placesOf = async (
   context: ReleaseContext,
@@ -142,8 +161,10 @@ export const placesOf = async (
     const why = nowhere(context, unit, module);
     const place = why === null ? await aimed(trying, unit) : null;
     const step = place ? await sameAs(context, place) : undefined;
-    if (!place || step) {
-      const reason = why ?? `its \`${TRY}\` is the same place as ${step ?? "a step"}`;
+    const decided = place && !step ? await decideTry(trying, place) : null;
+    if (!place || step || decided?.refused !== undefined) {
+      const reason =
+        why ?? decided?.refused ?? `its \`${TRY}\` is the same place as ${step ?? "a step"}`;
       leftOut.push({ name: unit.name, why: reason });
       continue;
     }
@@ -161,7 +182,11 @@ export const placesOf = async (
     const there = live.find(
       (entry) => keyOf({ format: 1, environment: TRY, via: "local", ...entry }) === key,
     );
-    places.push({ ...place, ...(there && there.branch !== branch ? { replaces: there } : {}) });
+    places.push({
+      ...place,
+      ...(decided ? { jobs: decided.jobs } : {}),
+      ...(there && there.branch !== branch ? { replaces: there } : {}),
+    });
   }
   return { places, leftOut };
 };

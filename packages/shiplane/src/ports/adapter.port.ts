@@ -44,7 +44,7 @@ export interface DeliveryAdapter<Port extends { capability: string }> extends Ad
    * `own`: every branch gets an address of its own when tried. Unset: branches share the place the
    * unit file names `try`, one at a time.
    */
-  readonly tries?: "own";
+  readonly tries?: "own" | "kept";
   /** What `setup` recognises in a folder it ships. */
   readonly detect?: (folder: FolderView) => Detection | null;
   /** Settings `setup` asks for that `detect` could not read. */

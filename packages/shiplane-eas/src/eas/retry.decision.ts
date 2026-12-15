@@ -34,7 +34,7 @@ const namedAtTag = async ({
 };
 
 /** Each platform's step for a binary version the tag named, from its builds and submissions. */
-const retrySteps = async ({
+export const retrySteps = async ({
   client,
   sinceTag,
   binary,

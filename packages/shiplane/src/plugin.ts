@@ -10,6 +10,7 @@ export type {
   Inspection,
   Job,
   JobInput,
+  Progress,
   Refusal,
   Repair,
   Requirement,
@@ -43,6 +44,7 @@ export {
 } from "./application/config/catalog";
 export type { AppBump, BumpLevel, PlannedChangeset, StatusPlan } from "./domain/changes";
 export { appBumps } from "./domain/changes";
+export { releasedAs } from "./domain/testVersion";
 export type { GitPosition } from "./domain/governance";
 export { releaseSource, yesAllowed } from "./domain/governance";
 export type { IssueRef, LinkedPr } from "./domain/issues";

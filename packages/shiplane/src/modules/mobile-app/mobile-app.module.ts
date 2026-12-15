@@ -26,6 +26,11 @@ export const mobileApp = ({
   // A platform that cannot tell keeps the unit greyed, as before.
   live: async (context, input) =>
     (await context.open(mobileDistribution).live?.(context, input)) ?? true,
+  progress: async (context, input) => {
+    const port = context.open(mobileDistribution);
+    if (port.progress) return port.progress(context, input);
+    return (await port.live?.(context, input)) ? "deployed" : "failed";
+  },
   health: async (context, input) =>
     (await context.open(mobileDistribution).health?.(context, input)) ?? null,
   inspect: async (context, input) => context.open(mobileDistribution).inspect?.(context, input),

@@ -8,7 +8,7 @@ import { moves } from "../domain/changes";
 import { destinationOf } from "../domain/deploys";
 import { tagName } from "../domain/tags";
 import { sharedNumbers } from "../domain/testChannel";
-import { nextStepVersion, stepVersion, taggedOn } from "../domain/testVersion";
+import { nextStepVersion, releasedAs, stepVersion, taggedOn } from "../domain/testVersion";
 import { readManifest } from "./manifest";
 import { MANIFEST } from "./readScope";
 import { readDeploys, versionOf } from "./settleDeploys";
@@ -162,14 +162,16 @@ export const versionsHere = async (
 
 /**
  * Writes each unit's version into its package.json for the build and the publish to read, and gives
- * back what puts every file as it was: a test version is never committed.
+ * back what puts every file as it was: a test version is never committed. A mobile app gets the
+ * version its users will see, since stores refuse a test version's suffix.
  */
-export const writeVersions = (
-  { files }: Pick<ReleaseContext, "files">,
-  units: readonly Pick<ReleaseUnit, "dir" | "version">[],
-) => {
+export const writeVersions = (context: ReleaseContext, units: readonly ReleaseUnit[]) => {
+  const { files } = context;
   const originals: { file: string; text: string }[] = [];
-  for (const { dir, version } of units) {
+  for (const unit of units) {
+    const { dir } = unit;
+    const mobile = moduleOf(context, unit)?.capability === "mobile-distribution";
+    const version = mobile ? releasedAs(unit.version) : unit.version;
     const file = path.posix.join(dir, MANIFEST);
     const text = files.read(file);
     const manifest = readManifest({ files, dir });

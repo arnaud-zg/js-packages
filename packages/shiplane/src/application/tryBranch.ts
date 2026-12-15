@@ -27,7 +27,7 @@ import {
   shipPlanOf,
 } from "./targets";
 import { plannedUnits, writeVersions } from "./testVersions";
-import { nameOfTry, offerCleaning, placesOf, readTries } from "./tries";
+import { jobsAt, nameOfTry, offerCleaning, placesOf, readTries } from "./tries";
 import { unattended } from "./unattended";
 
 const AGAIN = "pnpm shiplane try";
@@ -180,7 +180,7 @@ const shipHere = async (
   const live: Place[] = [];
   const planned = places.map((place) => {
     const { unit, module, input, tag } = place;
-    const { jobs } = shipPlanOf(trying, module, input);
+    const jobs = jobsAt(trying, place);
     const record = {
       ref: here.head,
       environment: TRY,
@@ -237,7 +237,7 @@ const shipHere = async (
       version: place.unit.version,
       ...(isRegistry(trying, place.unit)
         ? { install: gets(trying, place, true) }
-        : { url: place.target.url }),
+        : { url: place.target.url, where: place.target.name }),
     }));
     await comment(context, here, tried);
   }
@@ -263,13 +263,13 @@ const shipOnPipeline = async (
             ref: here.branch,
             destination,
             direct: true,
-            records: going.map(({ module, input }) => ({
+            records: going.map((place) => ({
               ref: here.head,
               environment: TRY,
               provider,
-              details: detailsOf(trying, module, input, {
+              details: detailsOf(trying, place.module, place.input, {
                 via: "ci",
-                jobs: shipPlanOf(trying, module, input).jobs,
+                jobs: jobsAt(trying, place),
                 branch: here.branch,
               }),
             })),
@@ -290,7 +290,8 @@ const rehearse = (trying: ReleaseContext, places: readonly Place[]) => {
   const { output } = trying;
   places.forEach((place) => {
     const { module, input, tag } = place;
-    const { where, jobs } = shipPlanOf(trying, module, input);
+    const { where } = shipPlanOf(trying, module, input);
+    const jobs = jobsAt(trying, place);
     output.line(`  ${tag} would go to ${where}`);
     jobs
       .flatMap(({ before = [], local }) => [...before, ...local])

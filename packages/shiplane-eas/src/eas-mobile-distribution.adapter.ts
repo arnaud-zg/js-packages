@@ -11,6 +11,7 @@ import { entryDecision } from "./eas/entry.decision";
 import { easEnv } from "./eas/env";
 import { buildJob, updateJob } from "./eas/jobs";
 import { EasOptions } from "./eas/options";
+import { lastStepDecision, progressOf, testDecision, tryDecision } from "./eas/step.decision";
 import { usersDecision, usersState } from "./eas/users.decision";
 import { binaryVersion } from "./eas/version-file";
 
@@ -44,6 +45,7 @@ export const easMobileDistribution = (): EasMobileDistributionAdapter =>
     name: "eas",
     settings: EasOptions,
     decidedBy: { platform: "EAS", choice: "build or update", check: "shiplane status --json" },
+    tries: "kept",
     typicalMinutes: 8,
     // The binary versions move after a tag; the code does not.
     versionFiles: (unit) => [path.posix.join(unit.dir, EasOptions.parse(unit.options).versionFile)],
@@ -84,10 +86,21 @@ export const easMobileDistribution = (): EasMobileDistributionAdapter =>
     ],
     env: easEnv,
     jobs: (input) => [buildJob(input), updateJob(input)],
-    decide: (context, input) =>
-      input.environment === entryOf(input.flow)
-        ? entryDecision({ context, input })
-        : usersDecision({ context, input }),
+    target: ({ environment, trying }) => ({
+      name: trying === undefined ? `EAS ${environment}` : `EAS branch ${trying}`,
+      url: null,
+    }),
+    decide: (context, input) => {
+      const at = { context, input };
+      const { trying, basedOn, step } = input;
+      if (trying !== undefined && basedOn !== undefined) {
+        return tryDecision({ ...at, trying, basedOn });
+      }
+      if (step === "test") return testDecision(at);
+      if (step === "users") return lastStepDecision(at);
+      return input.environment === entryOf(input.flow) ? entryDecision(at) : usersDecision(at);
+    },
+    progress: (context, input) => progressOf({ context, input }),
     // A running build counts: a retry would start a second one.
     live: async (context, input) =>
       input.environment === entryOf(input.flow)

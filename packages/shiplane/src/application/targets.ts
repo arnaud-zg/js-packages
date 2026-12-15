@@ -81,6 +81,19 @@ export const checkout = async ({ services }: ReleaseContext): Promise<Checkout> 
   return { commit: head, defaultBranch };
 };
 
+/** The step a ship is for, or the branch a try is of. */
+const stepOf = (
+  context: ReleaseContext,
+  unit: ReleaseUnit,
+): Pick<AppInput, "step" | "trying" | "basedOn"> => {
+  const { step } = context.release;
+  if (!step) return {};
+  if (step.trying === undefined) return { step: step.test ? "test" : "users" };
+  const paths = pathsOf(context);
+  const [first] = typeof paths === "function" ? paths(unit) : paths;
+  return { trying: step.trying, basedOn: first };
+};
+
 /** What a module's stages are told about one app's tag. */
 export const jobInput = (
   context: ReleaseContext,
@@ -99,7 +112,7 @@ export const jobInput = (
   ...(context.release.step?.test && module.capability === "package-registry"
     ? { distTag: context.release.step.trying ?? environment }
     : {}),
-  ...(context.release.step?.trying ? { trying: context.release.step.trying } : {}),
+  ...stepOf(context, unit),
 });
 
 /** The module that ships a unit and the tag it ships, or null when no module claims it. */
@@ -216,12 +229,24 @@ const runAnyway = async (
   }
 };
 
+/** Writes files as a job needs them, and gives back what puts each one as it was. */
+const hold = ({ files }: ReleaseContext, needed: Readonly<Record<string, string>>) => {
+  const originals = Object.keys(needed).map((file) => ({ file, text: files.read(file) }));
+  Object.entries(needed).forEach(([file, text]) => files.write(file, text));
+  return () =>
+    originals.forEach(({ file, text }) => {
+      if (text !== null) files.write(file, text);
+    });
+};
+
 /** Runs a job's phases in a checkout: before, local, then cleanup. Throws on the first failure. */
 const runIn = async (context: ReleaseContext, job: Job, root: string) => {
+  const putBack = hold(context, job.files ?? {});
   try {
     await runCommands(context, [...(job.before ?? []), ...job.local], root);
   } finally {
     await runAnyway(context, job.cleanup ?? [], root);
+    putBack();
   }
 };
 
@@ -393,7 +418,7 @@ export const runHere = async (context: ReleaseContext, job: Job, record: ShipRec
     await finish("failure").catch(() => undefined);
     throw error;
   }
-  if (job.awaitsApproval) return;
+  if (job.awaitsApproval || job.endsLater) return;
   // It shipped: a record left open is checked and closed by the next run.
   await finish("success").catch((error: unknown) =>
     context.output.line(

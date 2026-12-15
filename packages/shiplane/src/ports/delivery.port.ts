@@ -65,6 +65,16 @@ export interface Job {
    * shiplane says it instead of telling them it ships on its own.
    */
   awaitsApproval?: string;
+  /**
+   * Its platform goes on once the commands end, such as a store build: the deploy stays in progress
+   * until the platform says how it went.
+   */
+  endsLater?: boolean;
+  /**
+   * Files as this job needs them, by path from the root: written before its commands and put back
+   * after, such as the app version a build reads. Never committed.
+   */
+  files?: Readonly<Record<string, string>>;
 }
 
 /** What an adapter is told when asked for its jobs. */
@@ -86,9 +96,19 @@ export interface JobInput<Options> {
    * environment's, and moves no other tag.
    */
   distTag?: string;
+  /**
+   * Which step of `releasePath` it ships: `test` before the last one, at a test version, and `users`
+   * on the last. Unset outside a release path, and for a try.
+   */
+  step?: "test" | "users";
+  /** For a try: the first step of the unit's path, whose values it takes when it has none. */
+  basedOn?: Environment;
   /** Set when `shiplane try` ships a branch: the name it goes under, safe in an address. */
   trying?: string;
 }
+
+/** Where a ship its platform goes on with stands. */
+export type Progress = "deployed" | "running" | "failed";
 
 /** What a module's per-app stages may read and run. */
 export interface DecideContext {
