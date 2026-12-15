@@ -17,7 +17,7 @@
     "lint:md": "remark . --frail --quiet",
     "maturity-score": "maturity-score",
     "prepare": "lefthook install",
-    "release": "pnpm --silent --filter 'arnaud-zg-packages^...' build && shiplane",
+    "release": "pnpm build && shiplane",
     "shiplane": "shiplane",
     "sync-issues": "node scripts/sync-issues.mjs",
     "test": "pnpm -r run test",

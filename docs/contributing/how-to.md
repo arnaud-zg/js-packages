@@ -52,15 +52,12 @@ the generated `.changeset/*.md` file and merge the PR as usual.
 
 ```sh
 git checkout main && git pull
-pnpm release             # pick what to release, then where
+pnpm release             # builds, then asks what to release, and where
 pnpm release promote     # the next step
 ```
 
 The path is `nightly → alpha → beta → rc → production`, where every step but the last is optional.
 Shiplane suggests the one your last release used. A patch can go straight to `production`.
-
-`pnpm release` first compiles the release tools themselves, since this repository runs shiplane from
-its own source. The packages you pick build after you pick them.
 
 **3. Release to users**
 

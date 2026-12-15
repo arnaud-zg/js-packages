@@ -203,16 +203,34 @@ const groupsOf = async ({ services }: ReleaseContext, units: readonly UnitView[]
   return [...groups.values()];
 };
 
-/** Why a unit with something new is not offered, and the command that moves it. */
-const whyHeld = (unit: UnitView, command: Command) => {
+/**
+ * What a unit runs now: this release on the furthest step it reached, else what users have. Never
+ * the version to come, which depends on the step picked next.
+ */
+const runsNow = ({ flow, reached, runs }: UnitView) => {
+  // Its group may have reached a step it never ran itself.
+  const tested = [...flow.path].reverse().find((name) => reached.includes(name) && runs.has(name));
+  const step = tested ?? flow.path.at(-1);
+  const run = step && runs.get(step);
+  return run ? `${run.version} on ${step}` : "not released yet";
+};
+
+/**
+ * Why a unit with something new is not offered, and the command that moves it. `group` is every
+ * unit it releases with, itself included.
+ */
+const whyHeld = (unit: UnitView, group: readonly UnitView[], command: Command) => {
   const on = standsOn(unit);
   if (command === "start") {
-    return on ? `${on} runs it, next: ${PROMOTE}` : `starts at ${unit.flow.path[0]}`;
+    return on ? `next: ${PROMOTE}` : `starts at ${unit.flow.path[0]}`;
   }
   const before = unit.reached.at(-1);
-  return before
-    ? `${before} does not run it all yet, next: ${START}`
-    : `on no step yet, next: ${START}`;
+  if (!before) return `on no step yet, next: ${START}`;
+  const missing = group.filter(({ own }) => !own.includes(before)).map(({ unit: name }) => name);
+  // The whole group is out of date there: main moved on since.
+  if (missing.length === group.length) return `${before} runs older code, next: ${START}`;
+  const names = missing.length > NAMED ? plural(missing.length, "unit") : listed(missing);
+  return `${before} is missing ${names}, next: ${START}`;
 };
 
 /**
@@ -238,21 +256,24 @@ const pick = async (
   const asks = (groups.length > 1 || held.length > 0) && !merged;
   if (!asks || unattended(context)) return [...units];
   const offered = units.map((unit) => {
-    const on = standsOn(unit);
-    const origin = on ? `from ${on}` : command === "promote" ? "starts here" : "";
+    const joins = command === "promote" && !standsOn(unit) ? "starts here" : "";
     return {
       app: unit.unit,
       pending: true,
       kind: "to release",
-      hint: [unit.next, origin].filter(Boolean).join(" · "),
+      hint: [runsNow(unit), joins].filter(Boolean).join(" · "),
     };
   });
-  const greyed = held.map((unit) => ({
-    app: unit.unit,
-    pending: false,
-    kind: "held back",
-    hint: `${unit.next} · ${whyHeld(unit, command)}`,
-  }));
+  const heldGroups = await groupsOf(context, held);
+  const greyed = held.map((unit) => {
+    const names = heldGroups.find((group) => group.includes(unit.unit)) ?? [unit.unit];
+    return {
+      app: unit.unit,
+      pending: false,
+      kind: "held back",
+      hint: `${runsNow(unit)} · ${whyHeld(unit, chosenOf(view, names), command)}`,
+    };
+  });
   const where = step ? ` to ${step}` : "";
   const picked = await pickUnits(
     context,
