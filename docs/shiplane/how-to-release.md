@@ -41,10 +41,10 @@ $ pnpm shiplane
   Next: pnpm shiplane promote
 ```
 
-With several units, you pick which ones go first. Those with something new that cannot go are greyed
-out, with why and the command that moves them. With several steps possible, shiplane then asks
-where. Each one shows what it got last, and the one you used last is selected, so Enter goes on from
-there:
+With several units, you pick which ones go first. Each shows the version it runs now. Those with
+something new that cannot go are greyed out, with why and the command that moves them. With several
+steps possible, shiplane then asks where. Each one shows what it got last, and the one you used last
+is selected, so Enter goes on from there:
 
 ```text
 ◆  Where should api 1.3.0 go?

@@ -465,7 +465,31 @@ describe("Feature: the units are asked first, and one never holds back another",
       ["plugin", false],
       ["score", true],
     ]);
-    expect(choices[2]?.hint).toBe("1.3.0 · rc runs it, next: pnpm shiplane promote");
+    expect(choices[2]?.hint).toBe("1.3.0-rc.0 on rc · next: pnpm shiplane promote");
+  });
+
+  it("given units on different versions, when shiplane asks what to release, then each shows what it runs now, not the version to come", async () => {
+    // given
+    const world = pathWorld(MANY, [
+      { name: "cli" },
+      { name: "site" },
+      { name: "fresh", first: true },
+    ]);
+    world.prompter.answer(["cli"], "rc");
+    await startRelease(world.context, ON);
+    world.merge(["cli"]);
+    world.prompter.answer(null);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    const choices = world.prompter.choices["What do you want to release?"] ?? [];
+    expect(choices.map(({ value, hint }) => [value, hint])).toEqual([
+      ["cli", "1.3.0-rc.0 on rc"],
+      ["site", "1.2.0 on production"],
+      ["fresh", "not released yet"],
+    ]);
   });
 
   it("given the plugin failed on rc, when score is promoted, then users get score and cli is greyed", async () => {
@@ -486,8 +510,8 @@ describe("Feature: the units are asked first, and one never holds back another",
     expect(
       choices.filter(({ disabled }) => disabled).map(({ value, hint }) => [value, hint]),
     ).toEqual([
-      ["cli", "1.3.0 · rc is missing plugin, next: pnpm shiplane"],
-      ["plugin", "1.3.0 · rc is missing plugin, next: pnpm shiplane"],
+      ["cli", "1.3.0-rc.0 on rc · rc is missing plugin, next: pnpm shiplane"],
+      ["plugin", "1.2.0 on production · rc is missing plugin, next: pnpm shiplane"],
     ]);
     expect(world.shipped().at(-1)).toBe("score@1.3.0 fake/production success");
   });
@@ -504,7 +528,7 @@ describe("Feature: the units are asked first, and one never holds back another",
     // then
     const choices = world.prompter.choices["Promote to production?"] ?? [];
     expect(choices.find(({ value }) => value === "cli")?.hint).toBe(
-      "1.3.0 · rc runs older code, next: pnpm shiplane",
+      "1.3.0-rc.0 on rc · rc runs older code, next: pnpm shiplane",
     );
   });
 
