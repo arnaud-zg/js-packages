@@ -113,7 +113,7 @@ and Changesets:
 versioning: changesetsVersioning({ version: ["pnpm", "-s", "changeset:version"] }),
 ```
 
-Only a release PR runs it: a test release never does, and nothing pushes to the default branch.
+Only a release PR runs it: a test version never does, and nothing pushes to the default branch.
 
 ## What plugs in
 

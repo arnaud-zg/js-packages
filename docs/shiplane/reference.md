@@ -7,51 +7,52 @@
 
 [Commands](#commands) · [Flags](#flags) · [Exit codes](#exit-codes) ·
 [`shiplane.config.ts`](#shiplaneconfigts) · [`shiplane.unit.yml`](#shiplaneunityml) ·
-[Modules](#modules) · [Safety](#safety) · [Mascot and `status --json`](./reference-output.md) ·
-[`shiplane.yml`](./reference-yaml.md) · [GitHub Actions workflow](./reference-ci.md)
+[Modules](#modules) · [Release path](#release-path) · [Test versions](#test-versions) ·
+[Deploy records](#deploy-records) · [Safety](#safety) ·
+[Mascot and `status --json`](./reference-output.md) · [`shiplane.yml`](./reference-yaml.md) ·
+[GitHub Actions workflow](./reference-ci.md)
 
 ## Commands
 
-| Command                                     | Does                                                                                                                                                                                                       |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shiplane`                                  | The next release step: release PR, merge, tags, ship                                                                                                                                                       |
-| `shiplane test-release [channel] [unit...]` | Publish what the pending changesets release, npm only, as a snapshot or on a channel; `--dry-run` (alias `branch`)                                                                                         |
-| `shiplane prune-snapshots`                  | Remove the npm tags of snapshots published 30 days ago or more; `--older-than <days>` (7+), `--otp`, `--dry-run`, `--yes` ([how-to](./how-to-test-versions.md#clean-up-old-snapshots))                     |
-| `shiplane promote`                          | The next environment, from what the one before runs                                                                                                                                                        |
-| `shiplane status`                           | Where every unit stands, and what to run next. Reads only                                                                                                                                                  |
-| `shiplane plan`                             | Deprecated: it still runs; use `ship --dry-run` instead                                                                                                                                                    |
-| `shiplane version`                          | Open the release PR for what is pending                                                                                                                                                                    |
-| `shiplane tag`                              | Tag merged versions, publish their notes                                                                                                                                                                   |
-| `shiplane ship [unit...]`                   | Trigger each tagged unit's deploy, then return; `--channel latest`: tag the released packages and publish them                                                                                             |
-| `shiplane setup`                            | Find what ships, write the config and unit files, rehearse a release; `--format yaml` writes `shiplane.yml`                                                                                                |
-| `shiplane init`, `add`                      | Deprecated: they still run; use `setup` instead                                                                                                                                                            |
-| `shiplane remove <unit>`                    | Stop shipping a unit; it stays versioned                                                                                                                                                                   |
-| `shiplane doctor`                           | Check the config, tools, sign-ins and [`ship.yml`](./reference-ci.md#shipyml), offer each fix                                                                                                              |
-| `shiplane doctor --ci [unit...]`            | On a runner: units, `--channel`, tools, secrets. Stops at the first problem ([workflow](./reference-ci.md))                                                                                                |
-| `shiplane plugins`                          | The flow, the modules in release order with their apps, the features                                                                                                                                       |
-| `shiplane docs <name>`                      | Every key a module's or an adapter's unit files take                                                                                                                                                       |
-| `shiplane migrate`                          | Write `shiplane.yml` from `shiplane.config.ts` and remove the TS config once both release the same; what YAML cannot hold is listed, nothing written ([how-to](./how-to-yaml.md#move-a-ts-config-to-yaml)) |
-| `shiplane schema`                           | Write the editor schema of `shiplane.yml`: the plugins installed and your own adapters ([how-to](./how-to-yaml.md#get-autocomplete-in-your-editor))                                                        |
-| `shiplane adapter new <name>`               | Scaffold a server hosting adapter, its contract test, its module                                                                                                                                           |
+| Command                          | Does                                                                                                                                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shiplane`                       | Ship what is new on main to the first step of your release path                                                                                                                                            |
+| `shiplane promote`               | Take it to the next step, until your users have it                                                                                                                                                         |
+| `shiplane try [unit...]`         | Ship a temporary version of your branch, outside the path ([how-to](./how-to-try.md))                                                                                                                      |
+| `shiplane status`                | What each step runs, the tries that are up, and what to run next. Reads only; `--json` for a script                                                                                                        |
+| `shiplane version`               | Open the release PR for what is pending                                                                                                                                                                    |
+| `shiplane tag`                   | Tag merged versions, publish their notes                                                                                                                                                                   |
+| `shiplane ship [unit...]`        | What a runner runs: ship what this commit is tagged for, to `--channel <provider>/<step>` or `<provider>/try`                                                                                              |
+| `shiplane setup`                 | Find what ships, write the config and unit files, rehearse a release; `--format yaml` writes `shiplane.yml`                                                                                                |
+| `shiplane init`, `add`           | Deprecated: they still run; use `setup` instead                                                                                                                                                            |
+| `shiplane remove <unit>`         | Stop shipping a unit; it stays versioned                                                                                                                                                                   |
+| `shiplane doctor`                | Check the config, tools, sign-ins and [`ship.yml`](./reference-ci.md#shipyml), offer each fix                                                                                                              |
+| `shiplane doctor --ci [unit...]` | On a runner: units, `--channel`, tools, secrets. Stops at the first problem ([workflow](./reference-ci.md))                                                                                                |
+| `shiplane plugins`               | The flow, the modules in release order with their apps, the features                                                                                                                                       |
+| `shiplane docs <name>`           | Every key a module's or an adapter's unit files take                                                                                                                                                       |
+| `shiplane migrate`               | Write `shiplane.yml` from `shiplane.config.ts` and remove the TS config once both release the same; what YAML cannot hold is listed, nothing written ([how-to](./how-to-yaml.md#move-a-ts-config-to-yaml)) |
+| `shiplane schema`                | Write the editor schema of `shiplane.yml`: the plugins installed and your own adapters ([how-to](./how-to-yaml.md#get-autocomplete-in-your-editor))                                                        |
+| `shiplane adapter new <name>`    | Scaffold a server hosting adapter, its contract test, its module                                                                                                                                           |
 
 Source: `src/cli/main.ts`. Here, `pnpm shiplane` builds the CLI first when its sources changed.
 
-`shiplane help` shows the ones run day to day: `shiplane`, `promote`, `branch`, `status`, `setup`,
-`doctor` and `docs`. `shiplane help all` shows every command and flag.
+`shiplane help` shows the ones run day to day: `shiplane`, `promote`, `try`, `status`, `setup` and
+`doctor`. `shiplane help all` shows every command and flag.
 
 ## Flags
 
 | Flag                      | Means                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `--channel <environment>` | The environment worked on (the first by default)                                                                |
+| `--channel <destination>` | `ship`, `doctor --ci`: where a runner ships, such as `npm/staging`. `ship` also takes `--to`                    |
 | `--to <step>`             | `shiplane`, `promote`: the step of `releasePath` to ship to ([rules](#release-path))                            |
 | `--via ci\|local`         | Ship through the CI pipeline or this machine, without asking                                                    |
 | `--watch`, `--no-watch`   | Follow the CI runs a ship starts until they end, or never ([cases](./how-to-ci.md#watch-the-run-until-it-ends)) |
-| `--yes`, `-y`             | Yes to every question, at the computed version. Refused where users are                                         |
+| `--yes`, `-y`             | Take the suggestion. Never skips a step, never ships to users                                                   |
 | `--json`                  | `status` and `plugins` print JSON                                                                               |
 | `--blank`                 | Deprecated: `init` writes commented templates, not guesses                                                      |
 | `--verbose`, `--mascot`   | On by default; `--no-` turns off. Defaults: `display` in config                                                 |
-| `--dry-run`               | `shiplane`, `ship`, `promote`: every command it would run, run none                                             |
+| `--dry-run`               | `shiplane`, `promote`, `try`, `ship`: every command it would run, run none                                      |
+| `--otp <code>`            | The one-time code, when your npm account asks for one                                                           |
 | `--environments a,b`      | `setup`: the steps of the release path, in order, where users are last; asked without it                        |
 | `--ci`                    | `doctor`: check this runner can ship, installing a missing tool                                                 |
 
@@ -101,29 +102,24 @@ export default defineRelease({
 });
 ```
 
-| Key               | Means                                                                                                                                                                                                                                                                                                                                                   |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `flow`            | **Required.** One adapter per port: source control, code host, CI, versioning                                                                                                                                                                                                                                                                           |
-| `modules`         | What ships, in release order. The first app is the GitHub Latest release                                                                                                                                                                                                                                                                                |
-| `features`        | What runs after a ship, in order, such as `releaseComments()`                                                                                                                                                                                                                                                                                           |
-| `units`           | Folders to look in. Default: the pnpm workspace, then `package.json` workspaces                                                                                                                                                                                                                                                                         |
-| `tag`             | Tag format: `"package"` (`{name}@{version}`, default), `"plugin"` (`{name}--v{version}`, for Claude Code, Gemini CLI and Codex), `"single"` (`v{version}`), `"module"` (`{name}/v{version}`, Go modules), or your own. A format without `{name}` takes one unit                                                                                         |
-| `display`         | `{ verbose, mascot }` defaults for the flags; `mascot` may be your own ([Mascot](./reference-output.md#mascot))                                                                                                                                                                                                                                         |
-| `testComment`     | The test version's PR comment: `comments.table` (default), `comments.compact`, or your own text with `{branch}` `{commit}` `{table}` `{install}` `{history}` ([how-to](./how-to-test-versions.md#publish-a-test-version))                                                                                                                               |
-| `testRelease`     | Which channel each branch's test release takes: `testReleases.nightly`, `.prerelease`, `.gitflow`, or `{ branch: channel }` with `*` patterns; unlisted branches publish a snapshot ([how-to](./how-to-test-versions.md#give-each-branch-a-channel))                                                                                                    |
-| `via`             | `"ci"` (the flow's CI pipeline) or `"local"` (this machine): how an app ships when both ways can, so a ship stops asking. `--via` wins for one run; a way that cannot ship takes the other                                                                                                                                                              |
-| `watch`           | `true` follows every CI run a ship starts until it ends, `false` never does (it prints the command instead); unset, a ship follows them in a terminal or with `--yes`. `--watch`/`--no-watch` win for one run. [Every case](./how-to-ci.md#watch-the-run-until-it-ends)                                                                                 |
-| `releasePath`     | The steps a release goes through, in order, the last one where users are: `["staging", "production"]`. A step is required unless written `{ name: "testing", optional: true }`. [Rules](#release-path)                                                                                                                                                  |
-| `deployApps`      | Deployed apps only, **required as soon as one deploys**: `{ promote: [{ from, to }], onBranch }`, the way to users and where a branch may deploy. [How-to](./how-to-destinations.md#deploy-apps-through-your-environments)                                                                                                                              |
-| `publishPackages` | Published packages only: `{ channels, onBranch }`, where they publish and what a branch may publish. [How-to](./how-to-destinations.md#publish-packages-on-channels)                                                                                                                                                                                    |
-| `prepare`         | A shell command run from the root before each unit ships from this machine or a runner, never before a CI dispatch, and [before a release](#build-before-a-release): `{unit}` its name, `{dir}` its folder, such as `"pnpm --filter {unit}... build"`. A failure fails that unit. Any other `{…}` fails loading: `unknown placeholder {app} in prepare` |
-| `prLabels`        | The labels a release PR carries, such as `["type: chore"]`; each one the repository lacks is made first. None when unset                                                                                                                                                                                                                                |
-| `runtime`         | The runtime the builds run on: `nodeRuntime()` (default). `nodeRuntime({ versions: ["~/tools/node/*"] })` looks in folders of your own first, one version per `*`. [Build before a release](#build-before-a-release)                                                                                                                                    |
+| Key           | Means                                                                                                                                                                                                                                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `flow`        | **Required.** One adapter per port: source control, code host, CI, versioning                                                                                                                                                                                                                                                                           |
+| `modules`     | What ships, in release order. The first app is the GitHub Latest release                                                                                                                                                                                                                                                                                |
+| `features`    | What runs after a ship, in order, such as `releaseComments()`                                                                                                                                                                                                                                                                                           |
+| `units`       | Folders to look in. Default: the pnpm workspace, then `package.json` workspaces                                                                                                                                                                                                                                                                         |
+| `tag`         | Tag format: `"package"` (`{name}@{version}`, default), `"plugin"` (`{name}--v{version}`, for Claude Code, Gemini CLI and Codex), `"single"` (`v{version}`), `"module"` (`{name}/v{version}`, Go modules), or your own. A format without `{name}` takes one unit                                                                                         |
+| `display`     | `{ verbose, mascot }` defaults for the flags; `mascot` may be your own ([Mascot](./reference-output.md#mascot))                                                                                                                                                                                                                                         |
+| `via`         | `"ci"` (the flow's CI pipeline) or `"local"` (this machine): how an app ships when both ways can, so a ship stops asking. `--via` wins for one run; a way that cannot ship takes the other                                                                                                                                                              |
+| `watch`       | `true` follows every CI run a ship starts until it ends, `false` never does (it prints the command instead); unset, a ship follows them in a terminal or with `--yes`. `--watch`/`--no-watch` win for one run. [Every case](./how-to-ci.md#watch-the-run-until-it-ends)                                                                                 |
+| `releasePath` | The steps a release goes through, in order; users are at the last one. Required when an app deploys; packages only: `["production"]`. [Rules](#release-path)                                                                                                                                                                                            |
+| `prepare`     | A shell command run from the root before each unit ships from this machine or a runner, never before a CI dispatch, and [before a release](#build-before-a-release): `{unit}` its name, `{dir}` its folder, such as `"pnpm --filter {unit}... build"`. A failure fails that unit. Any other `{…}` fails loading: `unknown placeholder {app} in prepare` |
+| `prLabels`    | The labels a release PR carries, such as `["type: chore"]`; each one the repository lacks is made first. None when unset                                                                                                                                                                                                                                |
+| `runtime`     | The runtime the builds run on: `nodeRuntime()` (default). `nodeRuntime({ versions: ["~/tools/node/*"] })` looks in folders of your own first, one version per `*`. [Build before a release](#build-before-a-release)                                                                                                                                    |
 
 ### Release path
 
-`releasePath` replaces `deployApps`, `publishPackages` and `testRelease`: one list for apps and
-packages. Two commands follow it:
+One list for apps and packages. Two commands follow it:
 
 | Command                 | Does                                                                        |
 | ----------------------- | --------------------------------------------------------------------------- |
@@ -145,10 +141,14 @@ modules: [
 - A module's own `releasePath` keeps the same names, in the same order, up to the same last step.
 - `try` and `latest` cannot name a step: `try` is where a branch is tried, `latest` is the npm tag
   of the last step.
+- A name is also an npm tag: lowercase, and nothing npm would read as a version.
+- With no `releasePath`, packages go straight to `production`. A repository that deploys an app has
+  to write it.
 
-`pnpm shiplane try` works outside this path: [try a branch](how-to-try.md).
+`pnpm shiplane try` works outside this path: [try a branch](how-to-try.md). Configs to copy:
+[choose your release path](./how-to-release-path.md).
 
-They suggest the step from what each one runs and how your last release went:
+The two commands suggest the step from what each one runs and how your last release went:
 
 | Situation                                      | What happens                                                |
 | ---------------------------------------------- | ----------------------------------------------------------- |
@@ -264,9 +264,7 @@ manifest in its folder that has one: `.claude-plugin/plugin.json`, `.codex-plugi
 `.cursor-plugin/plugin.json`, `gemini-extension.json`. Then it is tagged; nothing deploys it. Pair
 it with `tag: "plugin"`.
 
-A published package, an agent plugin and an internal tool have no environment, so a run names none:
-it asks to release them live, not to preview. A repository mixing them with an app that deploys
-reads `preview`, since the app does go there.
+An agent plugin and an internal tool deploy nowhere: they are tagged with the last step.
 
 Each takes an optional `name`, for two modules of one kind:
 `backendService({ name: "workers", ... })` then `module: workers`. Source: `src/modules/`.
@@ -301,16 +299,16 @@ Each takes an optional `name`, for two modules of one kind:
   command off and marking its deployment failed; anything else, or another Ctrl-C, says
   `Still shipping.` and the command goes on. These commands read no keyboard input, so one that asks
   fails with its own error instead. With no terminal (CI, a pipe) or on SIGTERM, it stops at once.
-- **One one-time code per test release.** Every package is built and packed first, needing no code;
-  then they publish back to back, a few seconds each, inside one code's 30 seconds, each straight
-  under its npm tag. shiplane tries without a code: a token that skips 2FA never sees a question.
-  When npm answers `EOTP`, a terminal asks `npm one-time code` once and runs the same command again;
-  the code is kept for the rest of the run. As it is typed, each digit turns to `*` once the next
-  one lands, and all of them once Enter is pressed; Enter waits until a code is typed. Without a
-  terminal, or on Ctrl-C, nothing more is published and shiplane names the same command with
-  `--otp <code>`, which hands the code to every npm write in `NPM_CONFIG_OTP`. A rerun counts a
-  version npm already holds as published. On GitHub Actions no code is asked: npm trusted publishing
-  signs each publish in.
+- **One npm one-time code per run.** Every package is built and packed first, needing no code; then
+  they publish back to back, a few seconds each, inside one code's 30 seconds, each straight under
+  its npm tag. shiplane tries without a code: a token that skips 2FA never sees a question. When npm
+  answers `EOTP`, a terminal asks `npm one-time code` once and runs the same command again; the code
+  is kept for the rest of the run. As it is typed, each digit turns to `*` once the next one lands,
+  and all of them once Enter is pressed; Enter waits until a code is typed. Without a terminal, or
+  on Ctrl-C, nothing more is published and shiplane names the same command with `--otp <code>`,
+  which hands the code to every npm write in `NPM_CONFIG_OTP`. A rerun counts a version npm already
+  holds as published. On GitHub Actions no code is asked: npm trusted publishing signs each publish
+  in.
 - **A forced version says why.** Any version but the computed one takes a line for the release
   notes, and a version versioning cannot land on stops the run before anything is written.
 
@@ -319,7 +317,7 @@ Source: `src/application/steps.ts`, `src/application/requirements.ts`, `src/appl
 
 ## Test versions
 
-With `releasePath`, every step before the last ships a test version, `1.3.0-<step>.<n>`:
+Every step before the last ships a test version, `1.3.0-<step>.<n>`:
 
 | Rule              | What happens                                                                              |
 | ----------------- | ----------------------------------------------------------------------------------------- |
@@ -338,7 +336,7 @@ package one.
 
 ## Deploy records
 
-One GitHub deployment per ship, on the `<provider>/<environment>` environment. GitHub keeps its tag,
+One GitHub deployment per ship, on the `<provider>/<step>` environment. GitHub keeps its tag,
 commit, status and date; its payload holds the rest:
 
 | Field         | Holds                                                           | Example                    |

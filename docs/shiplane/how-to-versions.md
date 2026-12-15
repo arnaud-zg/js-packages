@@ -21,10 +21,10 @@ option named here is in the [Reference](./reference.md).
 module: published-package
 ```
 
-Needs `publishedPackage({ packageRegistry: npmPackageRegistry() })` in `modules`. A release
-publishes under `latest`; to stage under `next` first, add
-`tag: { preview: next, production: latest }`. A new package needs no changeset for its first
-version: merge it, then run `pnpm shiplane`.
+Needs `publishedPackage({ packageRegistry: npmPackageRegistry() })` in `modules`. Your users install
+it with `npm i my-tool`. To publish a test version first, add
+[a step to your release path](./how-to-release-path.md#test-first-then-users). A new package needs
+no changeset for its first version: merge it, then run `pnpm shiplane`.
 
 Recommended: `npmPackageRegistry({ staged: true })` holds each release on npm until a person
 approves it with 2FA. See
@@ -42,7 +42,6 @@ export default defineRelease({
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: changesetsVersioning(),
   }),
-  releasePath: ["preview", "production"],
   modules: [agentPlugin()],
 });
 ```
@@ -56,8 +55,7 @@ The release PR writes each plugin's new version into every agent manifest it has
 (`.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`,
 `gemini-extension.json`), one line each. After the merge, `reviewer--v0.8.0` is tagged with its
 changelog as notes. Nothing deploys a plugin: agents install it from the repository, so the merge
-ships it, and a run names no environment: it asks to release it live, as for a package on npm. A
-manifest with no `version` is left alone.
+ships it. A manifest with no `version` is left alone.
 
 Queue each release with `pnpm changeset`, as for any unit, or
 [release from commits](#release-from-commits).
@@ -105,7 +103,6 @@ export default defineRelease({
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: commitsVersioning(),
   }),
-  releasePath: ["preview", "production"],
   modules: [agentPlugin()],
 });
 ```

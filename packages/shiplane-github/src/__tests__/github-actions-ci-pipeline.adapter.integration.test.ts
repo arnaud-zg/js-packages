@@ -509,7 +509,7 @@ const REF = "api repos/arnaud-zg/js-packages/git/ref/tags/shiplane@0.6.0";
 const COMMIT = "c0ffee0000000000000000000000000000000000";
 
 /** The ship.yml a repository calls shiplane's workflow from, word for word. */
-const CALLER = `# Ships with shiplane: \`pnpm shiplane ship --via ci\`, or Run workflow here.
+const CALLER = `# Ships with shiplane: \`pnpm shiplane --via ci\`, or Run workflow here.
 # Written by \`shiplane setup\`; \`shiplane doctor\` keeps the pin current.
 name: Ship
 run-name: Ship to \${{ inputs.destination }}\${{ inputs.dry-run && ' (dry run)' || '' }}

@@ -1,7 +1,19 @@
-# Try a branch
+[🏠 Home](../../README.md) · [📚 Docs](../README.md) ·
+[`shiplane`](../../packages/shiplane/README.md) · [🚀 Tutorial](./tutorial.md) ·
+[🛠️ How-to](./how-to.md) › **🛠️ Try a branch** · [📖 Reference](./reference.md) ·
+[🔌 Plugins](./plugins.md) · [💡 Explanation](./explanation.md)
+
+# 🛠️ How-to: try a branch
 
 `pnpm shiplane try` ships a temporary version of your branch, so someone can use it before it is
-merged. It needs [`releasePath`](reference.md#release-path) in the config.
+merged. It stays outside your [release path](./how-to-release-path.md): a try can never be promoted.
+
+- [Try a package](#try-a-package)
+- [Try a site](#try-a-site)
+- [Try an app on a shared place](#try-an-app-on-a-shared-place)
+- [Try a mobile app](#try-a-mobile-app)
+- [Try several units](#try-several-units)
+- [Remove a try](#remove-a-try)
 
 ## Try a package
 
@@ -77,3 +89,10 @@ There is no command to remember. Once the pull request of a branch is merged or 
 - `--dry-run` shows where each unit would go and every command, and ships nothing.
 - A branch with the name of a step, or `main`, is tried as `try-<name>`.
 - Your branch has to be pushed: each try is recorded on its commit. Shiplane offers to push it.
+
+## Example
+
+[`examples/repository/shiplane.config.ts`](../../packages/shiplane/examples/repository/shiplane.config.ts)
+is a config `try` works with as it stands;
+`packages/shiplane-integration/src/__tests__/try.integration.test.ts` tries a package on npm and an
+app on Fly.

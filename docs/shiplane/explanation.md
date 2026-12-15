@@ -5,17 +5,36 @@ Explanation**
 
 # 💡 Explanation
 
-One command releases your whole repository, the API, the site, the mobile app and the npm packages,
-in the right order, so nobody has to remember what changed or what goes first. shiplane works out
-what changed, versions it, tags it and starts each deploy, then hands back instead of waiting:
-`shiplane status` reads the outcome later, from any machine. The core holds the release steps and
-plugins hold the hosts, so adding a host never touches the core.
+You release an API, a site, a mobile app and npm packages the same way: ship what is new, then
+promote it until your users have it. Nobody has to remember what changed, what was tested or what
+goes first. Shiplane works that out from git, your changesets and the record of every ship.
+
+Underneath, the core holds the release steps and plugins hold the hosts, so adding a host never
+touches the core.
+
+## One path, for apps and packages
+
+A release goes through the steps you list, in order, and the last one is where your users are. There
+is one list, because testing a package under an npm tag and testing an app on staging are the same
+move: someone tries it before everyone gets it.
+
+**Before the last step, what ships is a test version**, such as `1.3.0-staging.0`. A fix gives
+`1.3.0-staging.1`. Your changesets stay pending, so nothing is announced yet and the next version
+can still change.
+
+**The last step makes it a release.** It opens the release PR, uses the changesets and ships
+`1.3.0`. Npm cannot rename a version, so this one is built again: from the tested code, where only
+version files and changelogs differ.
+
+A branch stays outside the path. `shiplane try` ships it for a while, and it can never be promoted.
+
+Why one list, and what it replaced: [ADR-003](./decisions/ADR-003-one-release-path.md).
 
 ## A ship triggers each deploy and returns
 
 A deploy finishes on its own platform, in minutes nobody can act on. So shiplane starts it and
 returns; `shiplane status` reads the outcome later, from any machine. It waits only for what is a
-decision (your merge) or what it must confirm before recording it (a Fly rollout).
+decision, such as your merge, or what it must confirm before recording it, such as a Fly rollout.
 
 ```mermaid
 sequenceDiagram
@@ -61,39 +80,26 @@ whole group up.
 ## Picking a package can ship an app
 
 Changesets bumps every workspace package that uses one it moves (`updateInternalDependencies`). An
-app bumped that way ships, even unpicked: a version tagged but never deployed would name code no
-environment runs. So the first question says beside a package which deployed apps use it, and an app
-that goes along says why and asks how it ships (a new build or an update) before the summary, which
-the person then confirms or cancels as a whole.
+app bumped that way ships, even unpicked: a version tagged but never deployed would name code nobody
+runs. So the first question says beside a package which deployed apps use it, and an app that goes
+along says why and asks how it ships (a new build or an update) before the summary, which the person
+then confirms or cancels as a whole.
 
-## A package or a plugin has no environment
+## A plugin or an internal tool deploys nowhere
 
-An environment is a place an app runs, under a name of its repository. A package goes straight to
-its registry, and a plugin ships when its release PR merges, so neither stops anywhere on the way to
-its users. A run says `live` for them, and `preview` only when something released with them does
-deploy there.
+They are only tagged, with the last step, when their release PR merges.
 
 ## What runs where is read from the platform
 
-GitHub Deployments records each deploy under its tag, so every machine knows what preview and
-production run without a local file. npm and EAS know their own state, so their plugins read it
-there instead.
+Shiplane records every ship as a GitHub deployment, from a laptop and from GitHub Actions alike. So
+every machine knows what each step runs, without a local file. A git tag says the same thing from
+the other side: this version exists, at this commit. If one is deleted by hand, the other still
+names the version.
 
-shiplane records every ship in GitHub Deployments, from a laptop and from GitHub Actions alike: in
-progress, then succeeded or failed, also when you stop it with Ctrl-C, linked to the Actions run
-when there is one.
-
-**Each record is filed under one name, its destination**: `<provider>/<environment>`, such as
-`fly/production`, or `npm/<channel>` for a package, such as `npm/latest`. The record names the
-release tag, or the commit a test release came from.
-
-That one name is also the GitHub Environment each platform's run takes. A ship through CI dispatches
-one run per destination, so Fly's run reads only `fly/production`'s secrets and branch rules, and
-EAS's only `eas/production`'s. The job sets `deployment: false`, so GitHub adds no record of its own
-beside shiplane's.
-
-Older setups keep working: records written under the plain name still count when shiplane reads them
-back, and a run in a plain environment still ships every app.
+**Each record is filed under one name, its destination**: `<provider>/<step>`, such as
+`fly/production` or `npm/staging`. That is also the GitHub Environment each platform's run takes. A
+ship through CI starts one run per destination, so Fly's run reads only `fly/production`'s secrets
+and branch rules.
 
 **No ship without its record.** shiplane saves it before anything runs, or before it starts a run on
 GitHub Actions. When GitHub refuses it, nothing ships. When GitHub cannot be read, nothing ships
@@ -124,12 +130,12 @@ flowchart TD
 ```
 
 One update reaches both platforms, so the stricter verdict wins. A new binary needs a new version,
-which is why production first opens a PR moving its version to the one preview validated.
+so the release PR moves it. A test build already says `3.1.0`: stores refuse `3.1.0-preview.0`.
 
 ## CI and your laptop run the same jobs
 
-Through GitHub Actions, shiplane dispatches one workflow, `ship.yml`, which runs `shiplane ship` on
-the runner. Same jobs, same unit files: a url changed once reaches both paths.
+Through GitHub Actions, shiplane starts one workflow, `ship.yml`, which runs `shiplane ship` on the
+runner. Same jobs, same unit files: a url changed once reaches both paths.
 
 Each run goes on a release tag, never on `main`, even when the tag is main's last commit. A runner
 checks out its ref when the job starts, not when it is dispatched: a run queued behind another one
@@ -143,9 +149,6 @@ shiplane's own folder. Every repository then runs the same steps, and a fix to t
 them with an upgrade. The call is pinned to the commit of a shiplane release, not to a tag or a
 branch: a commit cannot move, so nothing changes what runs on your secrets until you re-pin, and
 `shiplane doctor` offers that after each upgrade.
-
-Your ship workflow needs no change for this: a `workflow_dispatch` workflow that checks out
-`github.ref` already accepts a tag.
 
 ## It asks only when there is a real choice
 

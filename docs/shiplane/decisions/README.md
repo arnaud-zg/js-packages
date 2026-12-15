@@ -11,3 +11,4 @@ edited: a new one supersedes it, and the two link to each other.
 | ----------------------------------------- | --------------------- | -------- | ---------- |
 | [001](./ADR-001-one-typescript-engine.md) | One TypeScript engine | Accepted | 2026-11-21 |
 | [002](./ADR-002-yaml-beside-ts.md)        | YAML beside TS        | Accepted | 2026-11-21 |
+| [003](./ADR-003-one-release-path.md)      | One release path      | Accepted | 2026-12-15 |

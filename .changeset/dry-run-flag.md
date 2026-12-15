@@ -7,5 +7,5 @@
 "@shiplane/npm": patch
 ---
 
-`--dry-run` prints every command `shiplane ship` or `shiplane promote` would run, and runs none.
-`shiplane plan` is deprecated and points to it.
+`--dry-run` prints every command `shiplane ship` or `shiplane promote` would run, and runs none. It
+replaces `shiplane plan`, which now points to it.

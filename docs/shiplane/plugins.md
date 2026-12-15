@@ -83,7 +83,7 @@ export const renderServerHosting = () =>
 | -------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `settings`     | The unit file keys, a zod object with defaults                                                                      |
 | `describe`     | Where a tag lands, as a person reads it                                                                             |
-| `jobs`         | Commands as data: run here (from this checkout), on CI (with `ci: { ref }`), or printed by `plan`                   |
+| `jobs`         | Commands as data: run here (from this checkout), on CI (with `ci: { ref }`), or printed by `--dry-run`              |
 | `detect`       | What `setup` recognises in a folder                                                                                 |
 | `requirements` | Tools and sign-ins, each with a check and a fix, and the [`tools`](#tool-versions) it runs                          |
 | `passes`       | Optional: the secrets its jobs pass by name when set, such as build secrets. `ship.yml` passes them; never sign-ins |
@@ -137,7 +137,7 @@ built-in ones do:
 | `commandFailed({ label, result })`, `firstLine(text)`    | The same failure from a result you hold, and the first line of output with text on it                      |
 | `retrying({ run, retryable, delays })`                   | Runs again after each delay while the result is retryable, such as a push the network dropped              |
 | `parseJson({ text, schema })`                            | Reads a tool's JSON against a zod schema, `{ success, data }` or `{ success: false, error }`, never throws |
-| `registryDecision({ environment, facts })`               | A package registry's rule: a later environment only moves its tag to what the one before published         |
+| `registryDecision({ environment, facts })`               | Whether a package version still has to be published, read from its tag and its registry                    |
 | `previousTag({ tags, unit, version, format })`           | The tag a unit had before a version                                                                        |
 
 **Test it** with `shiplane/testing`: run the port's contract suite on your adapter, as
@@ -187,13 +187,13 @@ export const notifyFeature = ({ on }: { on: readonly string[] }): Feature => ({
 });
 ```
 
-| Part           | Means                                                                                              |
-| -------------- | -------------------------------------------------------------------------------------------------- |
-| `afterShip`    | The follow-ups once apps ship, as data: a ship runs each one, a plan lists them                    |
-| `requirements` | Tools and sign-ins checked before a ship, as for an adapter                                        |
-| `check`        | Optional: why its options do not fit, such as an environment or channel the release never ships to |
+| Part           | Means                                                                           |
+| -------------- | ------------------------------------------------------------------------------- |
+| `afterShip`    | The follow-ups once apps ship, as data: a ship runs each one, a plan lists them |
+| `requirements` | Tools and sign-ins checked before a ship, as for an adapter                     |
+| `check`        | Optional: why its options do not fit, such as a step the release never ships to |
 
-`check` receives the environments of `deployApps.promote`, in order, and returns a sentence or
+`check` receives the steps of `releasePath`, in order, as `environments`, and returns a sentence or
 `null`. A sentence stops every command with it, as any config problem does, so a misspelled
 environment is caught before anything ships. Export it in a `catalog` with `featureEntry`, as the
 example does, for `features:` in `shiplane.yml`. `packages/shiplane-integration` tests it.

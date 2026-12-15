@@ -89,4 +89,15 @@ describe("a release path with the built CLI", () => {
     expect(output).toContain("Nothing shipped");
     expect(repo.git(["tag", "--list"])).toBe("");
   });
+
+  it("given a changeset for a package that is gone, when the maintainer asks for the status, then it names both and shows no stack", () => {
+    const repo = withChangeset("fake");
+    repo.write(".changeset/lost-fox.md", '---\n"@acme/gone": minor\n---\n\nA feature.\n');
+
+    const { status, output } = repo.shiplane(["status"]);
+
+    expect(status).toBe(1);
+    expect(output).toContain("Found changeset lost-fox for package @acme/gone");
+    expect(output).not.toContain("    at ");
+  });
 });

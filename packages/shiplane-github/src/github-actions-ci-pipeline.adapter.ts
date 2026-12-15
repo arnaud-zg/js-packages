@@ -169,7 +169,7 @@ const callerContent = (sha: string, version: string, needs: CallerNeeds) => {
   const { destinations } = needs;
   const pin = `${sha} # shiplane@${version}`;
   return [
-    "# Ships with shiplane: `pnpm shiplane ship --via ci`, or Run workflow here.",
+    "# Ships with shiplane: `pnpm shiplane --via ci`, or Run workflow here.",
     "# Written by `shiplane setup`; `shiplane doctor` keeps the pin current.",
     "name: Ship",
     "run-name: Ship to ${{ inputs.destination }}${{ inputs.dry-run && ' (dry run)' || '' }}",
