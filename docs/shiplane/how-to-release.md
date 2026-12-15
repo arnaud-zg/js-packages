@@ -77,6 +77,9 @@ $ pnpm shiplane promote
 
 The same commit goes on, under the next step's name: `api@1.3.0-staging.0`.
 
+With several units on the step, you pick which ones go on. All are selected at first, and those you
+leave out stay where they are, ready for a later promote.
+
 ## Release to your users
 
 The last promote asks you to type the step's name:

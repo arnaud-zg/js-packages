@@ -230,7 +230,7 @@ describe("Feature: apps and packages together", () => {
   it("given an app and a package, when both are picked, then both ship to staging and go to users in one promote", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }, { name: "sdk", package: true }]);
-    world.prompter.answer(["api", "sdk"], "production");
+    world.prompter.answer(["api", "sdk"], ["api", "sdk"], "production");
     await startRelease(world.context, ON);
 
     // when
@@ -239,6 +239,7 @@ describe("Feature: apps and packages together", () => {
     // then
     expect(world.asked).toEqual([
       "What do you want to release to staging?",
+      "Promote to production?",
       "Promote api and sdk to production? Type production:",
     ]);
     expect(world.output.text).toContain("npm i @acme/sdk@staging");
@@ -248,6 +249,32 @@ describe("Feature: apps and packages together", () => {
       "api@1.3.0 fake/production success",
       "sdk@1.3.0 fake/production success",
     ]);
+  });
+
+  it("given two packages on staging, when only one is picked to promote, then users get that one and the other can go later", async () => {
+    // given
+    const world = pathWorld(STAGED, [
+      { name: "cli", package: true },
+      { name: "sdk", package: true },
+    ]);
+    world.prompter.answer(["cli", "sdk"], ["sdk"], "production", "production");
+    await startRelease(world.context, ON);
+
+    // when
+    await promoteRelease(world.context, ON);
+
+    // then
+    expect(world.asked.slice(1)).toEqual([
+      "Promote to production?",
+      "Promote sdk 1.3.0 to production? Type production:",
+    ]);
+    expect(world.shipped().slice(2)).toEqual(["sdk@1.3.0 fake/production success"]);
+
+    // when
+    await promoteRelease(world.context, ON);
+
+    // then
+    expect(world.shipped().slice(3)).toEqual(["cli@1.3.0 fake/production success"]);
   });
 
   it("given three paths, when the release goes on, then each unit joins at its own first step", async () => {
