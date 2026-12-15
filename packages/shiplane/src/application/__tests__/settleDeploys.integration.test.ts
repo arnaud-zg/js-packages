@@ -35,7 +35,7 @@ describe("Feature: every ship is recorded before it starts", () => {
       {
         ...left,
         status: "in-progress",
-        details: details({ target: "acme-api (fake)" }),
+        details: details({ target: "acme-api", url: "https://acme-api.host.test" }),
       },
     ]);
   });

@@ -196,7 +196,7 @@ describe("deploying to Fly", () => {
     expect(job?.record).toBe(true);
   });
 
-  it("given a unit file that sets only its app, when the app ships to preview, then flyctl deploys it remotely from the unit's fly.toml and Dockerfile", () => {
+  it("given a unit file that sets only its app, when the app ships to preview, then flyctl deploys that app by name, whatever the unit's fly.toml says", () => {
     const unit = testUnit("api", { module: "backend-service", dir: "apps/api" });
     const options = fly.settings.parse({ app: "acme-api-preview" });
 
@@ -218,6 +218,8 @@ describe("deploying to Fly", () => {
           args: [
             "deploy",
             "--remote-only",
+            "--app",
+            "acme-api-preview",
             "--config",
             "apps/api/fly.toml",
             "--dockerfile",

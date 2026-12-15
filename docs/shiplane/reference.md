@@ -146,6 +146,8 @@ modules: [
 - `try` and `latest` cannot name a step: `try` is where a branch is tried, `latest` is the npm tag
   of the last step.
 
+`pnpm shiplane try` works outside this path: [try a branch](how-to-try.md).
+
 They suggest the step from what each one runs and how your last release went:
 
 | Situation                                      | What happens                                                |

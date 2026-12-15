@@ -15,6 +15,13 @@ export interface Deploy {
   saved?: SavedDeploy;
 }
 
+/** A pull request that is over. */
+export interface EndedPr {
+  how: "merged" | "closed";
+  /** When, as an ISO date. */
+  at: string;
+}
+
 /** A comment's text, or what writes it from the one it replaces (null when there is none). */
 export type CommentBody = string | ((previous: string | null) => string);
 
@@ -76,6 +83,8 @@ export interface CodeHostPort {
   comment: (on: IssueRef, body: string) => Promise<void>;
   /** The open pull request whose head is this branch, or null when it has none. */
   prForBranch: (branch: string) => Promise<OpenPr | null>;
+  /** How the branch's last pull request ended, or null while it is open or it never had one. */
+  endedPr?: (branch: string) => Promise<EndedPr | null>;
   /**
    * Edits the pull request's comment holding `marker`, or posts `body` when none does. A function
    * body is given that comment's text, or null, to write what it keeps of it.

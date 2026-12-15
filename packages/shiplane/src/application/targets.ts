@@ -97,8 +97,9 @@ export const jobInput = (
   flow: unitFlow(context, unit),
   // A step before the last publishes under its own name: `latest` is what users install.
   ...(context.release.step?.test && module.capability === "package-registry"
-    ? { distTag: environment }
+    ? { distTag: context.release.step.trying ?? environment }
     : {}),
+  ...(context.release.step?.trying ? { trying: context.release.step.trying } : {}),
 });
 
 /** The module that ships a unit and the tag it ships, or null when no module claims it. */
@@ -411,16 +412,27 @@ export const dispatchShip = async (
     ref,
     destination,
     records,
-  }: { ref: string; destination: string; records: readonly ShipRecord[] },
+    direct = false,
+  }: {
+    ref: string;
+    destination: string;
+    records: readonly ShipRecord[];
+    /** On the ref itself: a branch is tried with its own workflow, never the default one's. */
+    direct?: boolean;
+  },
 ) => {
   const { ciPipeline, codeHost } = context.services;
   const opened: string[] = [];
   try {
     for (const record of records) opened.push(await openRecord(context, record));
-    await ciPipeline.dispatch(ciPipeline.shipWorkflow, ref, {
+    const inputs = {
       units: records.flatMap(({ details }) => details?.unit ?? []).join(" "),
       destination,
-    });
+    };
+    const { shipWorkflow } = ciPipeline;
+    await (direct
+      ? ciPipeline.dispatch(shipWorkflow, ref, inputs, { direct })
+      : ciPipeline.dispatch(shipWorkflow, ref, inputs));
   } catch (error) {
     for (const id of opened) {
       await codeHost.finishDeployment({ id, outcome: "failure" }).catch(() => undefined);

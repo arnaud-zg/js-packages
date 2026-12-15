@@ -7,7 +7,7 @@ import type { ServerHostingPort } from "../../../ports/server-hosting.port";
 import { perEnv } from "../../../application/config/perEnv";
 
 const ServerSettings = z.object({
-  service: z.string().describe("The service it deploys"),
+  service: perEnv(z.string()).describe("The service it deploys"),
   url: perEnv(z.string()).optional().describe("Where it answers, for other apps to read"),
 });
 
@@ -35,6 +35,11 @@ export class ServerHostingFake implements ServerHostingPort {
 
   describe = ({ options }: JobInput<Record<string, unknown>>) =>
     `${Resolved.parse(options).service} (fake)`;
+
+  target = ({ options }: JobInput<Record<string, unknown>>) => ({
+    name: Resolved.parse(options).service,
+    url: `https://${Resolved.parse(options).service}.host.test`,
+  });
 
   jobs = ({ tag, environment, options }: JobInput<Record<string, unknown>>): Job[] => {
     const { service } = Resolved.parse(options);

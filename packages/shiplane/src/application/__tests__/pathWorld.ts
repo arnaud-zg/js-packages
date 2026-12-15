@@ -4,10 +4,12 @@ import type { ReleaseModule } from "../../modules/module";
 import { MemoryFiles } from "../../adapters/files/__fakes__/memory-files.fake";
 import { packageRegistryFake } from "../../adapters/package-registry/__fakes__/package-registry.fake";
 import { serverHostingFake } from "../../adapters/server-hosting/__fakes__/server-hosting.fake";
+import { staticHostingFake } from "../../adapters/static-hosting/__fakes__/static-hosting.fake";
 import { flowOfPath } from "../../domain/releasePath";
 import { nextVersion } from "../../domain/versions";
 import { backendService } from "../../modules/backend-service/backend-service.module";
 import { publishedPackage } from "../../modules/published-package/published-package.module";
+import { webApp } from "../../modules/web-app/web-app.module";
 import { planFrom } from "../../testing/plans";
 import { changesetText, testContext, testUnit } from "../../testing/releaseContext";
 
@@ -15,6 +17,10 @@ import { changesetText, testContext, testUnit } from "../../testing/releaseConte
 export interface WorldUnit {
   name: string;
   package?: boolean;
+  /** An app whose host gives every branch its own address. */
+  site?: boolean;
+  /** Its service on each step, and on `try`; `acme-<name>` everywhere unless said. */
+  service?: string | Record<string, string>;
   /** Fewer steps than the release's. */
   path?: ReleasePath;
   /** What its pending changeset bumps; none when nothing is new. */
@@ -41,7 +47,9 @@ export const pathWorld = (
   const moduleOf = (unit: WorldUnit): ReleaseModule => {
     const base = unit.package
       ? publishedPackage({ packageRegistry: registry })
-      : backendService({ serverHosting: serverHostingFake() });
+      : unit.site
+        ? webApp({ staticHosting: staticHostingFake() })
+        : backendService({ serverHosting: serverHostingFake() });
     const named = { ...base, name: `${base.name}-${unit.name}` };
     return unit.path ? { ...named, releasePath: unit.path } : named;
   };
@@ -58,7 +66,11 @@ export const pathWorld = (
       testUnit(unit.name, {
         version: CURRENT,
         module: moduleOf(unit).name,
-        options: unit.package ? {} : { service: `acme-${unit.name}` },
+        options: unit.package
+          ? {}
+          : unit.site
+            ? { site: `acme-${unit.name}` }
+            : { service: unit.service ?? `acme-${unit.name}` },
       }),
     ),
     modules: given.map(moduleOf),

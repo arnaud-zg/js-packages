@@ -1,16 +1,20 @@
 import type { ReleaseContext } from "../application/context";
 import type { PathView } from "../application/readUnits";
+import type { LiveTry } from "../domain/tries";
 import { pathTable } from "../application/pathTable";
 import { readUnits } from "../application/readUnits";
 import { hostLabel, paint } from "../application/say";
+import { readTries } from "../application/tries";
 import { nextCommand } from "../domain/nextMove";
 import { pathLine } from "../domain/releasePath";
+import { byBranch } from "../domain/tries";
+import { ago } from "../domain/words";
 import { out } from "./output";
 
 const COMMANDS = { start: "pnpm shiplane", promote: "pnpm shiplane promote" };
 
 /** What a script reads: each unit's next version and what every step runs. */
-const asJson = ({ flow, units, unread }: PathView) => ({
+const asJson = ({ flow, units, unread }: PathView, tries: readonly LiveTry[]) => ({
   releasePath: flow.path.map((name) => ({
     name,
     optional: flow.optional?.includes(name) ?? false,
@@ -21,6 +25,7 @@ const asJson = ({ flow, units, unread }: PathView) => ({
     next,
     steps: Object.fromEntries([...latest].map(([step, run]) => [step, run])),
   })),
+  tries,
   ...(unread ? { unread } : {}),
   next: nextCommand(units, flow),
 });
@@ -29,8 +34,9 @@ const asJson = ({ flow, units, unread }: PathView) => ({
 export const pathStatusCommand = async (context: ReleaseContext, { json }: { json: boolean }) => {
   const view = await readUnits(context, { offline: true });
   if (view === null) return;
+  const tries = view.unread ? [] : await readTries(context).catch(() => []);
   if (json) {
-    out(JSON.stringify(asJson(view), null, 2));
+    out(JSON.stringify(asJson(view, tries), null, 2));
     return;
   }
   out(`${paint("bold", "Release path:")} ${pathLine(view.flow)}`);
@@ -43,6 +49,13 @@ export const pathStatusCommand = async (context: ReleaseContext, { json }: { jso
   }
   pathTable(context, view).forEach((line) => out(line));
   out();
+  [...byBranch(tries)].forEach(([branch, entries], index) => {
+    const names = entries.map(({ unit }) => unit).join(", ");
+    const since = ago(new Date(entries[0]?.at ?? ""), context.clock.now());
+    out(
+      `${index === 0 ? paint("bold", "Tries:") : "      "} ${branch}  ${names}  ${paint("dim", since)}`,
+    );
+  });
   const next = nextCommand(view.units, view.flow);
   out(
     `${paint(["bold", "green"], "Next:")} ${next ? COMMANDS[next] : `nothing to release, queue a change with ${context.services.versioning.nextChange}`}`,

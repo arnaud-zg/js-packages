@@ -11,6 +11,7 @@ import type { Adapter, AdapterContext, ServiceAdapter } from "../ports/adapter.p
 import type { CiPipelinePort } from "../ports/ci-pipeline.port";
 import type { CodeHostPort } from "../ports/code-host.port";
 import type {
+  Command,
   DecideContext,
   Decision,
   Health,
@@ -135,6 +136,10 @@ export interface ReleaseModule {
     tag: string,
     otp?: string,
   ) => Job | null;
+  /** `own` when every branch tried gets its own address; unset when they share one place. */
+  readonly tries?: "own";
+  /** What takes a branch's try down; absent when nothing can. */
+  readonly removeTry?: (context: DecideContext, input: AppInput) => Promise<Command[]>;
   /** What a tag lands on, for its deploy record: the unit's own name, with no address, when unset. */
   readonly target?: (context: DecideContext, input: AppInput) => Target;
   /** Where a tag lands and the jobs that ship it: data, never run by the module itself. */

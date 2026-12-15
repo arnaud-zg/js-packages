@@ -67,6 +67,8 @@ export interface Release {
     test: boolean;
     /** The steps each unit's values are keyed by. */
     paths: PathOf;
+    /** Set when a branch is tried instead of a step: the name it goes under. */
+    trying?: string;
   };
   /** The channels packages publish on (`publishPackages.channels`); any when unset. */
   channels?: readonly string[];

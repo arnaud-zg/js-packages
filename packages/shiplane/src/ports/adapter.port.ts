@@ -40,6 +40,11 @@ export interface DeliveryAdapter<Port extends { capability: string }> extends Ad
   readonly typicalMinutes?: number;
   /** Set when its own platform, not deploy records, knows what is live. */
   readonly decidedBy?: DecidedBy;
+  /**
+   * `own`: every branch gets an address of its own when tried. Unset: branches share the place the
+   * unit file names `try`, one at a time.
+   */
+  readonly tries?: "own";
   /** What `setup` recognises in a folder it ships. */
   readonly detect?: (folder: FolderView) => Detection | null;
   /** Settings `setup` asks for that `detect` could not read. */

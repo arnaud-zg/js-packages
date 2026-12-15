@@ -35,6 +35,7 @@ const recipe = <Port extends { capability: string }>(
     requirements,
     passes,
     env,
+    tries,
     ...port
   }: Omit<DeliveryAdapter<Port>, "create" | "capability">,
   capability: Port["capability"],
@@ -49,6 +50,7 @@ const recipe = <Port extends { capability: string }>(
   requirements,
   ...(passes ? { passes } : {}),
   ...(env ? { env } : {}),
+  ...(tries ? { tries } : {}),
   create: () => widen({ ...port, capability }),
 });
 

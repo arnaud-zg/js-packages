@@ -4,12 +4,19 @@ import { defineStaticHosting, perEnv, reachesUsers, z } from "shiplane/plugin";
 
 const GH_PAGES = "gh-pages@6.3.0";
 
+/** What says where a ship lands: its step, or the branch tried. */
+interface Where {
+  environment: string;
+  flow: DeployFlow;
+  trying?: string;
+}
+
 /**
  * The folder of the branch an environment lives in; users' is the rest of it. Two underscores, so it
  * never clashes with a page of the site, nor with what builders write, such as `_next`.
  */
-const folderOf = (flow: DeployFlow, environment: string) =>
-  reachesUsers(flow, environment) ? null : `__${environment}`;
+const folderOf = ({ flow, environment, trying }: Where) =>
+  trying ? `__try/${trying}` : reachesUsers(flow, environment) ? null : `__${environment}`;
 
 /** Everything at the branch root but CNAME and the `__*` folders, as a glob. It starts with a brace
  * where it is used: a leading `!` would negate the whole pattern. */
@@ -35,9 +42,9 @@ const GithubPagesOptions = z.object({
     .describe("Variables the build reads from this machine or, on CI, from GitHub's variables"),
 });
 
-const addressOf = (url: string, flow: DeployFlow, environment: string) => {
+const addressOf = (url: string, where: Where) => {
   const root = url.endsWith("/") ? url : `${url}/`;
-  const folder = folderOf(flow, environment);
+  const folder = folderOf(where);
   return folder === null ? root : `${root}${folder}/`;
 };
 
@@ -59,6 +66,10 @@ const START =
 const ASK =
   '[ -z "$GITHUB_ACTIONS" ] || gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || echo "Pages was not asked to build: ship again, or build it from Settings > Pages"';
 
+// Only the index changes: this checkout stays as it is.
+const REMOVE =
+  'git fetch -q origin "$1" && export GIT_INDEX_FILE="$(mktemp -u)" && git read-tree FETCH_HEAD && git rm -r -q -f --cached --ignore-unmatch "$2" && git push -q origin "$(git commit-tree "$(git write-tree)" -p "$(git rev-parse FETCH_HEAD)" -m "$3")":"refs/heads/$1"';
+
 const startBranch = (branch: string): Command => ({
   command: "sh",
   args: ["-c", START, "sh", branch],
@@ -72,11 +83,17 @@ export const githubPagesStaticHosting = (): GithubPagesStaticHostingAdapter =>
     name: "github-pages",
     settings: GithubPagesOptions,
     typicalMinutes: 2,
-    describe: ({ options, environment, flow }) =>
-      `${addressOf(options.url, flow, environment)} (GitHub Pages)`,
-    target: ({ options, environment, flow }) => {
-      const address = addressOf(options.url, flow, environment);
+    tries: "own",
+    describe: (input) => `${addressOf(input.options.url, input)} (GitHub Pages)`,
+    target: (input) => {
+      const address = addressOf(input.options.url, input);
       return { name: address, url: address };
+    },
+    removeTry: (_context, input) => {
+      const folder = folderOf(input);
+      if (input.trying === undefined || folder === null) return Promise.resolve([]);
+      const args = ["-c", REMOVE, "sh", input.options.branch, folder, `remove ${folder}`];
+      return Promise.resolve([{ command: "sh", args }]);
     },
     detect: (folder) => {
       const built = folder.files.find((file) => BUILT.test(file));
@@ -111,15 +128,16 @@ export const githubPagesStaticHosting = (): GithubPagesStaticHostingAdapter =>
         },
       ];
     },
-    jobs: ({ unit, tag, environment, options, defaultBranch, flow }) => {
+    jobs: (input) => {
+      const { unit, tag, options, defaultBranch } = input;
       const { branch, domain } = options;
       if (branch === defaultBranch) {
         throw new Error(
           `${unit.name}: branch "${branch}" holds the source, and a ship replaces its files. Use another, such as gh-pages.`,
         );
       }
-      const address = addressOf(options.url, flow, environment);
-      const folder = folderOf(flow, environment);
+      const address = addressOf(options.url, input);
+      const folder = folderOf(input);
       return [
         {
           label: `build ${tag} and publish it to ${address}`,

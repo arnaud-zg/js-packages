@@ -41,27 +41,36 @@ const build = (files: Record<string, string>) => {
   });
 };
 
-const ship = (
-  environment: "preview" | "production",
-  tag: string,
-  settings: Record<string, unknown> = {},
-) => {
-  const [job] = pages.create({ root: repo, shell: new RecordingShell() }).jobs({
-    flow: TEST_FLOW,
-    unit: testUnit("site", { module: "web-app" }),
-    tag,
-    environment,
-    commit: "abc1234",
-    defaultBranch: "main",
-    options: pages.settings.parse({ url: "https://acme.github.io/site/", ...settings }),
-  });
-  for (const { command, args } of job?.local ?? []) {
+const inputOf = (environment: string, tag: string, settings: Record<string, unknown> = {}) => ({
+  flow: TEST_FLOW,
+  unit: testUnit("site", { module: "web-app" }),
+  tag,
+  environment,
+  commit: "abc1234",
+  defaultBranch: "main",
+  options: pages.settings.parse({ url: "https://acme.github.io/site/", ...settings }),
+});
+
+const port = () => pages.create({ root: repo, shell: new RecordingShell() });
+
+const runAll = (commands: readonly { command: string; args: string[] }[]) => {
+  for (const { command, args } of commands) {
     if (command === "pnpm") continue;
     // The pinned package, from this workspace instead of npm.
     if (command === "npx") run(process.execPath, [GH_PAGES, ...args.slice(2)]);
     else run(command, args);
   }
 };
+
+const ship = (
+  environment: "preview" | "production",
+  tag: string,
+  settings: Record<string, unknown> = {},
+) => runAll(port().jobs(inputOf(environment, tag, settings))[0]?.local ?? []);
+
+/** A branch tried, under the name it goes by. */
+const tryOut = (trying: string) =>
+  runAll(port().jobs({ ...inputOf("try", `site@1.1.0-${trying}`), trying })[0]?.local ?? []);
 
 const published = (branch = "gh-pages") => {
   run("git", ["fetch", "-q", "origin", branch]);
@@ -159,6 +168,23 @@ describe("publishing to the branch GitHub Pages serves", () => {
       "__try/feat-login/index.html",
       "index.html",
     ]);
+  });
+
+  it("given two branches tried beside production, when one is removed, then only its folder goes and the checkout is untouched", async () => {
+    build({ "index.html": "v1" });
+    ship("production", "site@1.0.0");
+    tryOut("feat-login");
+    tryOut("feat-search");
+    const before = run("git", ["status", "--porcelain"]);
+
+    const commands = await port().removeTry?.(
+      {} as Parameters<NonNullable<ReturnType<typeof port>["removeTry"]>>[0],
+      { ...inputOf("try", "site@1.1.0-feat-search"), trying: "feat-search" },
+    );
+    runAll(commands ?? []);
+
+    expect(published()).toEqual([".nojekyll", "__try/feat-login/index.html", "index.html"]);
+    expect(run("git", ["status", "--porcelain"])).toBe(before);
   });
 
   it("given a site with dotfiles, when it ships, then they are published", () => {

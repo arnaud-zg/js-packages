@@ -237,3 +237,48 @@ describe("what a Cloudflare Pages deploy record names", () => {
     },
   );
 });
+
+describe("trying a branch on Cloudflare Pages", () => {
+  const input = {
+    flow: TEST_FLOW,
+    unit: testUnit("site", { module: "web-app" }),
+    tag: "site@1.3.0-feat-login.a1b2c3d",
+    environment: "try",
+    commit: "a1b2c3d",
+    defaultBranch: "main",
+    options: pages.settings.parse({ project: "acme-site", branch: "main" }),
+    trying: "feat-login",
+  };
+
+  it("given a branch, when it is tried, then it uploads under that branch, at its own address, never on the project's", () => {
+    const port = pages.create({ root: "/repo", shell: new RecordingShell() });
+
+    const args = port.jobs(input)[0]?.local.flatMap((command) => command.args) ?? [];
+
+    expect(args).toContain("--branch=feat-login");
+    expect(args).not.toContain("--branch=main");
+    expect(port.target?.(input).url).toBe("https://feat-login.acme-site.pages.dev");
+  });
+
+  it("given uploads of several branches, when a try is removed, then only that branch's are deleted", async () => {
+    const shell = new RecordingShell();
+    shell.seed("npx --yes wrangler@4.141.0 pages deployment list", {
+      stdout: JSON.stringify([
+        { Id: "one", Branch: "feat-login", Environment: "Preview" },
+        { Id: "two", Branch: "main", Environment: "Production" },
+        { Id: "three", Branch: "feat-login", Environment: "Preview" },
+      ]),
+    });
+    const port = pages.create({ root: "/repo", shell });
+
+    const commands = await port.removeTry?.(
+      { shell } as unknown as Parameters<NonNullable<typeof port.removeTry>>[0],
+      input,
+    );
+
+    expect(commands?.map(({ args }) => args.slice(4))).toEqual([
+      ["delete", "one", "--project-name=acme-site", "--force"],
+      ["delete", "three", "--project-name=acme-site", "--force"],
+    ]);
+  });
+});

@@ -28,6 +28,8 @@ export interface RecordDetails {
   via: DeployPath;
   /** What a person still has to do before it is out, such as approving it on npm. */
   awaits?: string;
+  /** A try taken down: its place holds nothing from here. */
+  removed?: true;
 }
 
 /** A ship as the code host keeps it. */
@@ -77,5 +79,6 @@ export const readDetails = (value: unknown): RecordDetails | null => {
     url: text(url) ? url : null,
     via,
     ...(text(awaits) ? { awaits } : {}),
+    ...(read.removed === true ? { removed: true as const } : {}),
   };
 };

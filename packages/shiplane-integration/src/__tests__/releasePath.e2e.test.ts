@@ -85,6 +85,13 @@ describe("a release path with the built CLI", () => {
     expect(output).toContain("Can't skip preview: it is required.");
   });
 
+  it("given an app with no place to try a branch, when the maintainer tries one, then it names the key to add and ships nothing", () => {
+    const { status, output } = withChangeset("fake").shiplane(["try", "--dry-run"]);
+
+    expect(status).toBe(1);
+    expect(output).toContain("api left out: no test place, add `try` to its");
+  });
+
   it("given GitHub cannot be read, when the maintainer releases, then nothing ships and it says why", () => {
     const repo = withChangeset("github");
 

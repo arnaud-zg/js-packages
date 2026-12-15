@@ -42,6 +42,27 @@ describe("the pull request of a branch", () => {
   });
 });
 
+describe("how a branch's last pull request ended", () => {
+  it.each([
+    ["MERGED", "merged"],
+    ["CLOSED", "closed"],
+  ])("given one that is %s, when it is read, then it is %s, with its date", async (state, how) => {
+    const at = "2026-10-09T09:00:00Z";
+    const { shell } = replying(ok(JSON.stringify([{ state, closedAt: at }])));
+
+    await expect(githubHost("/repo", shell).endedPr?.("feat/x")).resolves.toEqual({ how, at });
+  });
+
+  it.each([["[]"], ['[{"state":"OPEN","closedAt":null}]']])(
+    "given %s, when it is read, then none ended",
+    async (answer) => {
+      const { shell } = replying(ok(answer));
+
+      await expect(githubHost("/repo", shell).endedPr?.("feat/x")).resolves.toBeNull();
+    },
+  );
+});
+
 describe("one comment per pull request, kept up to date", () => {
   it("given a comment holding the marker, when upserted, then that comment is edited", async () => {
     const { shell, calls } = replying(

@@ -10,6 +10,7 @@ import {
   defineStaticHosting,
   firstLine,
   isEnvVarName,
+  parseJson,
   perEnv,
   reachesUsers,
   z,
@@ -43,6 +44,9 @@ const PagesOptions = z.object({
   wrangler: z.string().default(WRANGLER).describe("The wrangler npx runs, pinned"),
 });
 
+/** What `wrangler pages deployment list --json` prints of each upload. */
+const Uploads = z.array(z.object({ Id: z.string(), Branch: z.string() }));
+
 const SECRET_LINE = /^\s*-\s+([A-Za-z_][A-Za-z0-9_]*):/;
 
 /** Where Cloudflare keeps the environment's secrets, as the unit file says; its names are not ours. */
@@ -51,16 +55,18 @@ const secretsIn = (options: z.output<typeof PagesOptions>) => {
   throw new Error("set secretsIn in the unit file: the Cloudflare environment holding its secrets");
 };
 
-/** The branch the upload goes to: the project's own branch is where users are. */
+/** The branch the upload goes to: a try's own, else the step's. The project's own is where users are. */
 const branchOf = ({
   options,
   environment,
   flow,
+  trying,
 }: {
   options: { branch?: string | undefined };
   environment: string;
   flow: DeployFlow;
-}) => options.branch ?? (reachesUsers(flow, environment) ? "main" : environment);
+  trying?: string;
+}) => trying ?? options.branch ?? (reachesUsers(flow, environment) ? "main" : environment);
 
 /** Pages secrets of the environment, plus the variables the unit file gives its build. */
 const pagesEnv = ({ shell }: AdapterContext): PlatformEnvPort => ({
@@ -110,6 +116,7 @@ export const cloudflarePagesStaticHosting = (): CloudflarePagesStaticHostingAdap
     settings: PagesOptions,
     env: pagesEnv,
     typicalMinutes: 5,
+    tries: "own",
     describe: (input) => `${input.options.project} on Pages (${branchOf(input)})`,
     target: (input) => {
       const { project } = input.options;
@@ -117,6 +124,40 @@ export const cloudflarePagesStaticHosting = (): CloudflarePagesStaticHostingAdap
       const site = `${project}.pages.dev`;
       // Pages serves the project's own branch at the root, any other under its name.
       return { name: project, url: `https://${branch === "main" ? site : `${branch}.${site}`}` };
+    },
+    removeTry: async ({ shell }, { options, trying }) => {
+      if (trying === undefined) return [];
+      const { project, wrangler } = options;
+      const listed = await shell.capture("npx", [
+        "--yes",
+        wrangler,
+        "pages",
+        "deployment",
+        "list",
+        `--project-name=${project}`,
+        "--json",
+      ]);
+      if (listed.status !== 0) {
+        throw new Error(firstLine(listed.stderr) ?? `wrangler exited with ${listed.status}`);
+      }
+      const uploads = parseJson({ text: listed.stdout, schema: Uploads });
+      if (!uploads.success) throw new Error("wrangler listed no uploads");
+      return uploads.data
+        .filter(({ Branch }) => Branch === trying)
+        .map(({ Id }) => ({
+          command: "npx",
+          args: [
+            "--yes",
+            wrangler,
+            "pages",
+            "deployment",
+            "delete",
+            Id,
+            `--project-name=${project}`,
+            // The newest one holds the branch's address.
+            "--force",
+          ],
+        }));
     },
     detect: (folder) => {
       const wrangler = folder.files.find((file) => /^wrangler\.(toml|jsonc?)$/.test(file));

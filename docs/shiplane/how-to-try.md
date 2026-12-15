@@ -1,0 +1,71 @@
+# Try a branch
+
+`pnpm shiplane try` ships a temporary version of your branch, so someone can use it before it is
+merged. It needs [`releasePath`](reference.md#release-path) in the config.
+
+## Try a package
+
+Commit your work with a changeset, then run it on your branch. There is nothing to set up.
+
+```text
+$ pnpm shiplane try
+  ✓ my-lib@1.3.0-feat-login.a1b2c3d is live      npm i my-lib@feat-login
+  Posted on PR #51. Temporary: it can't be promoted.
+```
+
+There is no release PR and no git tag, and your changesets stay pending. `npm i my-lib` still gives
+your users the last release.
+
+## Try a site
+
+Cloudflare Pages and GitHub Pages give each branch its own address. There is nothing to set up.
+
+```text
+$ pnpm shiplane try
+  ✓ site is live      https://feat-login.acme-site.pages.dev
+```
+
+## Try an app on a shared place
+
+Other hosts, such as Fly, need a test place of their own. Create it, then name it `try` next to your
+steps, in each value that changes per step:
+
+```yaml
+# apps/api/shiplane.unit.yml
+module: backend-service
+app:
+  staging: acme-api-staging
+  production: acme-api
+  try: acme-api-try
+```
+
+It holds one branch at a time. When another one is there, shiplane asks before it replaces it, and
+`--yes` never does.
+
+Give it its own data: shiplane refuses a `try` that is the same place as a step, but it cannot see
+which database the app opens.
+
+## Try several units
+
+With several units pending, shiplane lists them with where each one goes. Keep the ones you want, or
+name them: `pnpm shiplane try sdk site`. A unit with nowhere to go is left out, with the reason.
+
+## Remove a try
+
+There is no command to remember. Once the pull request of a branch is merged or closed, the next
+`pnpm shiplane try` offers to remove what it left:
+
+| Host             | Where a try goes               | Removed                                        |
+| ---------------- | ------------------------------ | ---------------------------------------------- |
+| npm              | The branch's tag               | The tag. The exact version stays installable   |
+| Cloudflare Pages | `<branch>.<project>.pages.dev` | Yes. Cloudflare may keep a branch's newest one |
+| GitHub Pages     | `<site>/__try/<branch>/`       | Yes                                            |
+| Fly              | The place named `try`          | Replaced by the next try                       |
+
+`pnpm shiplane status` lists the tries that are up.
+
+## Good to know
+
+- `--dry-run` shows where each unit would go and every command, and ships nothing.
+- A branch with the name of a step, or `main`, is tried as `try-<name>`.
+- Your branch has to be pushed: each try is recorded on its commit. Shiplane offers to push it.

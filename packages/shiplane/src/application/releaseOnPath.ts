@@ -22,6 +22,7 @@ import { shipTest } from "./shipStep";
 import { pullDefault } from "./steps";
 import { afterShipContext, checkout, decideContext, isRegistry, unitTarget } from "./targets";
 import { planTestVersions } from "./testVersions";
+import { tryBranch } from "./tryBranch";
 import { unattended } from "./unattended";
 
 type Command = "start" | "promote";
@@ -64,8 +65,14 @@ const sayNext = ({ output }: ReleaseContext, command: string) =>
 const standsOn = ({ flow, current }: UnitView) =>
   [...flow.path].reverse().find((step) => current.includes(step));
 
-/** Releases start from main: elsewhere, the person switches to it. The run's result when it ends here. */
-const onDefaultBranch = async (context: ReleaseContext): Promise<ReleaseContext | boolean> => {
+/**
+ * Releases start from main: elsewhere, the person tries the branch or switches. The run's result
+ * when it ends here.
+ */
+const onDefaultBranch = async (
+  context: ReleaseContext,
+  via: DeployPath | undefined,
+): Promise<ReleaseContext | boolean> => {
   const { output, prompter, services } = context;
   const [{ branch }, main] = await Promise.all([
     services.sourceControl.position(),
@@ -73,12 +80,17 @@ const onDefaultBranch = async (context: ReleaseContext): Promise<ReleaseContext 
   ]);
   if (branch === main) return context;
   if (unattended(context)) {
-    fail(context, `You're on ${branch}`, `releases start from ${main}.`, [`git switch ${main}`]);
+    fail(context, `You're on ${branch}`, `releases start from ${main}.`, [
+      `git switch ${main}`,
+      "pnpm shiplane try",
+    ]);
     return false;
   }
   const answer = await prompter.select(`You're on ${branch}. Releases start from ${main}.`, [
+    { value: "try", label: "Try this branch" },
     { value: "switch", label: `Switch to ${main} and pull` },
   ]);
+  if (answer === "try") return tryBranch(context, { via });
   if (answer === "switch") return (await pullDefault(context, main)) ?? false;
   output.line(paint("dim", "  Nothing ran."));
   return true;
@@ -491,7 +503,7 @@ const move = async (
   command: Command,
   options: PathOptions,
 ): Promise<boolean> => {
-  const ready = await onDefaultBranch(context);
+  const ready = await onDefaultBranch(context, options.via);
   if (typeof ready === "boolean") return ready;
   if (!options.dryRun && !(await mayVersion(ready))) return false;
   const view = await ready.progress.during(
