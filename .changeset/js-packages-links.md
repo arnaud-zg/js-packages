@@ -11,4 +11,5 @@
 ---
 
 Links point at the renamed repository, `arnaud-zg/js-packages`: the npm homepage and issues, the
-README links and `shiplane setup`'s hint to share a plugin.
+README links and `shiplane setup`'s hint to share a plugin. `repository` names it too, which npm
+provenance checks.

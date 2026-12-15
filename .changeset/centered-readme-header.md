@@ -10,5 +10,5 @@
 "@shiplane/npm": patch
 ---
 
-The README centers its badges, now with the Node version, and the table of the family's packages,
-and drops the downloads chart: the table already shows the downloads.
+Every README opens the same way: one sentence saying what you get, its badges, and the table of the
+family's packages with their versions and downloads.
