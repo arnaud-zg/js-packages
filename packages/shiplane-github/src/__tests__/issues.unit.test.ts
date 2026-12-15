@@ -110,19 +110,19 @@ describe("the standard preset's comment a shipped PR or issue reads", () => {
     page: { label: "npm", url: "https://www.npmjs.com/package/expo-native-guard/v/0.2.0" },
   };
   const NOTES = `https://github.com/${REPO}/releases/tag/expo-native-guard%400.2.0`;
-  const MARKER = "<!-- shiplane-release: expo-native-guard@0.2.0 latest -->";
+  const MARKER = "<!-- shiplane-release: expo-native-guard@0.2.0 production -->";
 
   it("given a PR shipped in one npm package, when it hears of the release, then it reads as included, with its release notes and the page its module names", () => {
     expect(
       releaseComment({
         about: { repository: REPO, number: 198 },
         releases: [PACKAGE],
-        environment: "latest",
+        environment: "production",
         mention: { kind: "issue", refs: [{ repository: REPO, number: 190 }] },
         template: releaseCommentPresets.standard,
       }),
     ).toBe(
-      `🎉 Included in **expo-native-guard 0.2.0**\n\n[Release notes](${NOTES}) · [npm](https://www.npmjs.com/package/expo-native-guard/v/0.2.0)\n\n${MARKER}`,
+      `🎉 Included in **expo-native-guard 0.2.0** on **production**\n\n[Release notes](${NOTES}) · [npm](https://www.npmjs.com/package/expo-native-guard/v/0.2.0)\n\n${MARKER}`,
     );
   });
 
@@ -131,11 +131,11 @@ describe("the standard preset's comment a shipped PR or issue reads", () => {
       releaseComment({
         about: { repository: REPO, number: 190 },
         releases: [PACKAGE],
-        environment: "latest",
+        environment: "production",
         mention: { kind: "pr", refs: [{ repository: REPO, number: 198 }] },
         template: releaseCommentPresets.standard,
       }).split("\n")[0],
-    ).toBe("✅ Shipped in **expo-native-guard 0.2.0** by #198");
+    ).toBe("✅ Shipped in **expo-native-guard 0.2.0** on **production** by #198");
   });
 
   it("given a PR shipped in several packages, when it hears of the release, then it names each package with its version", () => {
@@ -151,11 +151,11 @@ describe("the standard preset's comment a shipped PR or issue reads", () => {
             name: "@shiplane/github",
           },
         ],
-        environment: "latest",
+        environment: "production",
         mention: { kind: "issue", refs: [] },
         template: releaseCommentPresets.standard,
       }).split("\n")[0],
-    ).toBe("🎉 Included in **shiplane 0.9.0** and **@shiplane/github 0.6.0**");
+    ).toBe("🎉 Included in **shiplane 0.9.0** and **@shiplane/github 0.6.0** on **production**");
   });
 
   it("given an app deployed to production, when its PR hears of it, then the environment is named and only its release notes are linked", () => {
@@ -179,10 +179,12 @@ describe("a release comment of your own", () => {
       releaseComment({
         about: { repository: REPO, number: 12 },
         releases: [{ unit: "api", version: "1.4.0", tag: "api@1.4.0" }],
-        environment: "latest",
+        environment: "production",
         mention: { kind: "issue", refs: [] },
         template: { pr: "Out in {versions}{environment}.\n\n{prs}", issue: "Fixed by {prs}." },
       }),
-    ).toBe("Out in **api 1.4.0**.\n\n<!-- shiplane-release: api@1.4.0 latest -->");
+    ).toBe(
+      "Out in **api 1.4.0** on **production**.\n\n<!-- shiplane-release: api@1.4.0 production -->",
+    );
   });
 });

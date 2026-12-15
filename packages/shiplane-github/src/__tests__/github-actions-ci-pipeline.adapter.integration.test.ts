@@ -627,7 +627,6 @@ const provenance = (repository: string, commit: string) => ({
 
 /** A release shipping to Cloudflare Pages, commenting on what it ships. */
 const NEEDS = {
-  apps: ["cloudflare-pages/preview", "cloudflare-pages/production"],
   destinations: ["cloudflare-pages/preview", "cloudflare-pages/production"],
   secrets: ["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"],
   features: ["release-comments"],
@@ -684,7 +683,6 @@ describe("writing the workflow a repository ships from", () => {
 
     const made = await pipelineOn(gh).callerWorkflow?.("0.6.0", {
       ...NEEDS,
-      apps: destinations,
       destinations,
     });
 
@@ -693,6 +691,15 @@ describe("writing the workflow a repository ships from", () => {
         /options: \[npm\/staging, npm\/live, npm\/try\]\n +default: npm\/staging[\s\S]*\n +ref: \$\{\{ inputs\.ref \}\}\n/,
       ) as string,
     });
+  });
+
+  it("given no unit that ships, when the caller workflow is made, then none is and it says what to add", async () => {
+    const gh = fakeGh();
+
+    expect(await pipelineOn(gh).callerWorkflow?.("0.6.0", { ...NEEDS, destinations: [] })).toEqual({
+      error: "no unit ships anywhere yet: add one, then run setup for ship.yml",
+    });
+    expect(gh.args).toEqual([]);
   });
 
   it("given a ship workflow named, when the caller workflow is made, then it goes in that file", async () => {
@@ -786,10 +793,10 @@ describe("writing the workflow a repository ships from", () => {
 
 describe("what a caller workflow offers", () => {
   it.each([
-    ["inline", "options: [snapshot, latest]", true],
-    ["one per line", "options:\n  - snapshot\n  - latest\n", true],
-    ["only in a comment", "# latest\noptions: [preview]", false],
-  ])("given latest %s, when read, then it is offered: %s", (_, content, offered) => {
-    expect(pipeline().offers?.(content, "latest")).toBe(offered);
+    ["inline", "options: [npm/rc, npm/production]", true],
+    ["one per line", "options:\n  - npm/rc\n  - npm/production\n", true],
+    ["only in a comment", "# npm/production\noptions: [npm/rc]", false],
+  ])("given a destination %s, when read, then it is offered: %s", (_, content, offered) => {
+    expect(pipeline().offers?.(content, "npm/production")).toBe(offered);
   });
 });

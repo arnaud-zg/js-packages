@@ -8,8 +8,6 @@ import { readUnitFile } from "../../../application/config/readUnitFile";
 import { openReleasePr } from "../../../application/openReleasePr";
 import { planShips } from "../../../application/planShips";
 import { prepareRelease } from "../../../application/prepareRelease";
-import { promote } from "../../../application/promote";
-import { readStatus } from "../../../application/readStatus";
 import { releaseToEntry } from "../../../application/releaseToEntry";
 import { shipTo } from "../../../application/ship";
 import { TAG_FORMATS } from "../../../domain/tags";
@@ -122,15 +120,11 @@ describe("a plugin for coding agents, released from the repository agents instal
     const { context, shell, output } = setUp();
 
     expect(await shipTo(context, "preview", {})).toBe(true);
-    const status = await readStatus(context, "preview");
 
     expect(shell.calls).toEqual([]);
     expect(output.text).toContain(
       "reviewer--v0.7.0  released, agents install it from the repository",
     );
-    expect(status.units).toEqual([
-      expect.objectContaining({ unit: "reviewer", target: "marketplace", tag: "reviewer--v0.7.0" }),
-    ]);
   });
 });
 
@@ -215,19 +209,6 @@ describe("a plugin has no environment, like a package on npm", () => {
 
     expect(world.output.text).toContain("a feat or fix commit");
     expect(world.output.text).not.toContain("pnpm changeset");
-  });
-
-  it("given nothing queued, when promoted, then it points to a changeset, never to a preview to release first", async () => {
-    const world = setUp();
-    world.versioning.seed({
-      pending: [],
-      plan: planFrom([], { "@acme/plugin-reviewer": "0.7.0" }),
-    });
-
-    await promote(world.context, undefined);
-
-    expect(world.output.text).toContain("pnpm changeset");
-    expect(everythingSaid(world)).not.toMatch(/preview/i);
   });
 
   it("given reviewer--v0.7.0 tagged, when the plan is read, then it names no environment", async () => {

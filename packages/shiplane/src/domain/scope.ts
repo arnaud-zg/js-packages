@@ -25,8 +25,8 @@ export interface ScopeInfo {
   versioned: boolean;
   /** No version of it was ever tagged, and a commit brought its version: its first release. */
   firstRelease?: boolean;
-  /** GitHub Deployments record that version on the channel being released. */
-  onChannel: boolean;
+  /** GitHub Deployments record that version on the step being released. */
+  onStep: boolean;
   /** ...and on the environment before it, which it is promoted from. */
   onPrevious: boolean;
   decidedBy?: DecidedBy;
@@ -57,7 +57,7 @@ const releaseChoice = (
     tagged,
     versioned,
     firstRelease,
-    onChannel,
+    onStep,
     decidedBy,
     releaseOnly,
     noEnvironment,
@@ -86,7 +86,7 @@ const releaseChoice = (
     return { pending: false, kind: NOTHING, hint: `${version} released, nothing deploys it` };
   // Its builds and updates live on its platform, not in GitHub Deployments: the check reads them.
   if (decidedBy) {
-    return onChannel
+    return onStep
       ? {
           pending: false,
           kind: NOTHING,
@@ -99,13 +99,13 @@ const releaseChoice = (
         };
   }
   const where = noEnvironment ? "live" : `on ${environment}`;
-  return onChannel
+  return onStep
     ? { pending: false, kind: NOTHING, hint: `${version} is ${where}, nothing new` }
     : { pending: true, kind: "to retry", hint: `${version} released, not ${where} yet` };
 };
 
 const promoteChoice = (
-  { version, tagged, onChannel, onPrevious, decidedBy, releaseOnly }: ScopeInfo,
+  { version, tagged, onStep, onPrevious, decidedBy, releaseOnly }: ScopeInfo,
   environment: Environment,
   previous: Environment,
 ) => {
@@ -119,7 +119,7 @@ const promoteChoice = (
       hint: `${version} released, ${decidedBy.platform} decides once picked`,
     };
   }
-  if (onChannel)
+  if (onStep)
     return { pending: false, kind: NOTHING, hint: `${version} is on ${environment}, nothing new` };
   return onPrevious
     ? {

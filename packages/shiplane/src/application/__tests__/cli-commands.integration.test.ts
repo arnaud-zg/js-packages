@@ -18,7 +18,7 @@ import { rehearsal } from "shiplane/rehearsal";
 
 const fakes = rehearsal();
 
-export default defineRelease({ deployApps: { promote: [{ from: "preview", to: "production" }] },
+export default defineRelease({ releasePath: ["preview", "production"],
   flow: releaseFlow({
     sourceControl: fakes.sourceControl,
     codeHost: fakes.codeHost,
@@ -143,10 +143,10 @@ describe("Feature: finding the right command from the help", () => {
     expect(await run("help")).toBe(0);
 
     expect(stdout()).toContain(
-      "shiplane status                 where every unit stands, and what to run next",
+      "shiplane status                 what each step runs, and what to run next",
     );
     expect(stdout()).toContain("shiplane help all");
-    expect(stdout()).not.toContain("--channel preview|production");
+    expect(stdout()).not.toContain("--to <step>");
   });
 
   it("given a person looking for a rarer command, when they run shiplane help all, then every command and flag is listed", async () => {
@@ -155,7 +155,9 @@ describe("Feature: finding the right command from the help", () => {
     expect(await run("help", "all")).toBe(0);
 
     expect(stdout()).toContain("shiplane remove <unit>          stop shipping a unit");
-    expect(stdout()).toContain("--channel <environment>         one deployApps.promote names");
+    expect(stdout()).toContain(
+      "--to <step>                     the step to ship to, over the one suggested",
+    );
   });
 
   it("given a mistyped command, when the person runs it, then shiplane names the word, lists every command and fails", async () => {
@@ -172,7 +174,7 @@ describe("Feature: choosing how and where a command ships with flags", () => {
   it("given a script still passing --via github, when a ship is dry-run, then the person is told the flag is now --via ci", async () => {
     const { run } = given();
 
-    expect(await run("ship", "--dry-run", "--via", "github")).toBe(0);
+    expect(await run("ship", "--to", "production", "--dry-run", "--via", "github")).toBe(0);
 
     expect(stdout()).toContain("--via github is now --via ci: the flow's CI pipeline");
   });
@@ -185,18 +187,18 @@ describe("Feature: choosing how and where a command ships with flags", () => {
     expect(fakes.ciPipeline.fake.received).toEqual([]);
   });
 
-  it("given a channel shiplane does not know, when status is asked for it, then shiplane refuses rather than guess", async () => {
+  it("given a step the path does not have, when a release is sent to it, then shiplane refuses rather than guess", async () => {
     const { run } = given();
 
-    expect(await run("status", "--channel", "elsewhere")).toBe(1);
+    expect(await run("--to", "elsewhere")).toBe(1);
 
-    expect(stdout()).toContain('unknown environment "elsewhere": preview, production');
+    expect(stdout()).toContain('no step "elsewhere" on the release path: preview, production');
   });
 
   it("given a ship through this machine, when it is dry-run, then no renamed-flag notice is shown", async () => {
     const { run } = given();
 
-    expect(await run("ship", "--dry-run", "--via", "local")).toBe(0);
+    expect(await run("ship", "--to", "production", "--dry-run", "--via", "local")).toBe(0);
 
     expect(stdout()).not.toContain("--via github is now");
   });
@@ -209,13 +211,15 @@ describe("Feature: choosing how and where a command ships with flags", () => {
 });
 
 describe("Feature: checking a runner before it ships", () => {
-  it("given a channel the config does not have, when doctor --ci runs, then it names the known ones and the docs, and exits 1", async () => {
+  it("given a destination the config does not have, when doctor --ci runs, then it names the known ones and the docs, and exits 1", async () => {
     const { run } = given();
 
     expect(await run("doctor", "--ci", "api", "--channel", "qa")).toBe(1);
 
     expect(stdout()).toContain("✓ units  api");
-    expect(stdout()).toContain('✗ unknown environment "qa": preview, production');
+    expect(stdout()).toContain(
+      '✗ unknown destination "qa": fake/preview, fake/production, fake/try',
+    );
     expect(stdout()).toContain("reference.md#github-actions-workflow");
   });
 
@@ -228,68 +232,44 @@ describe("Feature: checking a runner before it ships", () => {
   });
 });
 
-describe("Feature: seeing where every unit stands and what to run next", () => {
-  it("given an open release PR and an app with nothing new, when the person runs status, then they see each unit's state, the PR link and the next step", async () => {
-    const { run, fakes, workspace: repo } = given();
-    fakes.codeHost.fake.seed({
-      openPrs: [{ branch: "shiplane/release-1", pr: { number: 7, url: "https://x/pr/7" } }],
-    });
-    repo.write("apps/api/package.json", packageJson("@acme/api", "1.1.0"));
+describe("Feature: commands from before the release path", () => {
+  it.each([
+    ["test-release", "shiplane --to <step>"],
+    ["branch", "run shiplane try"],
+    ["prune-snapshots", "shiplane try, which offers to remove"],
+    ["plan", "run shiplane --dry-run"],
+  ])("given %s, when it runs, then it says what to run instead and fails", async (old, instead) => {
+    const { run, prompter } = given();
 
-    expect(await run("status")).toBe(0);
+    expect(await run(old)).toBe(1);
 
-    expect(stdout().split("\n")).toEqual([
-      "",
-      "  Release status  ·  preview",
-      "",
-      "  Unit      Version     Target            Where it stands",
-      "  api       1.1.0       fake              · nothing new",
-      "  site      1.0.0       fake              ↑ 1.0.0 released, not on preview yet",
-      "",
-      "  Release PR  https://x/pr/7",
-      "",
-      "→ Next: merge the release PR, then: shiplane",
-      "",
-      "",
-    ]);
+    expect(stdout()).toContain(`✗  shiplane ${old} is gone: run `);
+    expect(stdout()).toContain(instead);
+    expect(prompter.asked).toEqual([]);
   });
 
-  it("given a release PR merged but its version not tagged, when the person runs status, then the app shows as untagged and the next step is to tag it", async () => {
-    const { run, fakes, workspace: repo } = given();
-    repo.write("apps/api/package.json", packageJson("@acme/api", "1.1.0"));
-    fakes.sourceControl.fake.seed({
-      versionCommits: { "apps/api@1.1.0": { sha: "v2", subject: "chore(api): release v1.1.0" } },
-    });
+  it.each([
+    [[], "shiplane --to preview"],
+    [["promote"], "shiplane promote --to preview"],
+  ])(
+    "given %j with --channel, when it runs, then it shows the same with --to",
+    async (argv, now) => {
+      const { run, fakes } = given();
 
-    expect(await run("status")).toBe(0);
+      expect(await run(...argv, "--channel", "preview")).toBe(1);
 
-    const lines = stdout().split("\n");
-    expect(lines).toContain(
-      "  api       1.1.0       fake              ↑ 1.1.0 versioned, not tagged yet",
-    );
-    expect(lines).toContain("  Untagged  api@1.1.0");
-    expect(lines).toContain("→ Next: tag what was versioned and ship it: shiplane");
-  });
+      expect(stdout()).toContain(`✗  --channel is now --to: ${now}\n`);
+      expect(fakes.ciPipeline.fake.received).toEqual([]);
+    },
+  );
 
-  it("given an app with a long name, when the person runs status, then the table widens so its columns stay aligned", async () => {
-    const { run, workspace: repo } = given();
-    repo.write("apps/api/shiplane.unit.yml", "module: backend-service\nservice: api\n");
-    repo.write("apps/storefront-web/package.json", packageJson("@acme/storefront-web", "1.0.0"));
-    repo.write("apps/storefront-web/shiplane.unit.yml", "module: web-app\nsite: shop\n");
+  it("given a workflow that still passes --channel to ship, when it runs, then it ships there", async () => {
+    const { run, output } = given();
 
-    expect(await run("status")).toBe(0);
+    expect(await run("ship", "--dry-run", "--channel", "fake/production")).toBe(0);
 
-    expect(stdout()).toContain(`  ${"Unit".padEnd(16)}${"Version".padEnd(12)}`);
-  });
-
-  it("given a script reading production, when it runs status --json, then it gets every unit's production status as JSON", async () => {
-    const { run } = given();
-
-    expect(await run("status", "--json", "--channel", "production")).toBe(0);
-
-    const status = JSON.parse(stdout()) as { environment: string; units: { unit: string }[] };
-    expect(status.environment).toBe("production");
-    expect(status.units.map(({ unit }) => unit)).toEqual(["api", "site"]);
+    expect(output.text).toContain("fake/production");
+    expect(output.text).not.toContain("fake/preview");
   });
 });
 
@@ -349,13 +329,13 @@ describe("Feature: seeing which providers and modules the release is wired to", 
 });
 
 describe("Feature: dry-running a ship before anything runs", () => {
-  it("given tagged apps, when the person dry-runs a ship, then they see the preview dispatch and nothing is dispatched", async () => {
+  it("given tagged apps, when the person dry-runs a ship to users, then they see that dispatch and nothing is dispatched", async () => {
     const { run, output, fakes } = given();
 
-    expect(await run("ship", "--dry-run")).toBe(0);
+    expect(await run("ship", "--to", "production", "--dry-run")).toBe(0);
 
-    expect(output.text).toContain("-f destination=fake/preview");
-    expect(output.text).not.toContain("-f destination=fake/production");
+    expect(output.text).toContain("-f destination=fake/production");
+    expect(output.text).not.toContain("-f destination=fake/preview");
     expect(fakes.ciPipeline.fake.received).toEqual([]);
   });
 
@@ -368,49 +348,40 @@ describe("Feature: dry-running a ship before anything runs", () => {
     expect(fakes.ciPipeline.fake.received).toEqual([]);
   });
 
-  it("given a person still typing shiplane plan, when it runs, then they are told it is now --dry-run and still see the preview", async () => {
-    const { run, output } = given();
-
-    expect(await run("plan")).toBe(0);
-
-    expect(stdout()).toContain(
-      "plan is now --dry-run: shiplane ship --dry-run, shiplane promote --dry-run",
-    );
-    expect(output.text).toContain("-f destination=fake/preview");
-  });
-
   it("given a person passing --dry-run to status, when it runs, then status reads as usual since only ships have a preview", async () => {
     const { run, output } = given();
 
     expect(await run("status", "--dry-run")).toBe(0);
 
-    expect(stdout()).toContain("Release status");
+    expect(stdout()).toContain("Release path: preview → production (users)");
     expect(output.text).not.toContain("fake-ci run");
   });
 
-  it("given a person who types shiplane --dry-run, when it runs, then they see the preview plan without being asked anything", async () => {
+  it("given a person who types shiplane --dry-run, when it runs, then they see what would ship without being asked anything", async () => {
     const { run, output, prompter } = given();
 
     expect(await run("--dry-run")).toBe(0);
 
     expect(prompter.asked).toEqual([]);
-    expect(output.text).toContain("Plan  ·  preview  · nothing runs");
+    expect(output.text).toContain("api@1.0.0 would ship to production");
   });
 });
 
 describe("Feature: shipping one app or every tagged app through CI", () => {
   it("given two tagged apps, when the person ships api through CI, then only api's tag is dispatched", async () => {
-    const { run, fakes } = given();
+    const { run, fakes, prompter } = given();
+    prompter.answer("production", true);
 
-    expect(await run("ship", "api", "--via", "ci", "--yes")).toBe(0);
+    expect(await run("ship", "api", "--to", "production", "--via", "ci")).toBe(0);
 
     expect(fakes.ciPipeline.fake.received.map(({ ref }) => ref)).toEqual(["api@1.0.0"]);
   });
 
   it("given two tagged apps, when the person ships without naming one, then both tags are dispatched", async () => {
-    const { run, fakes } = given();
+    const { run, fakes, prompter } = given();
+    prompter.answer("production", true);
 
-    expect(await run("ship", "-y", "--via", "ci")).toBe(0);
+    expect(await run("ship", "--to", "production", "--via", "ci")).toBe(0);
 
     expect(fakes.ciPipeline.fake.received.map(({ ref }) => ref)).toEqual([
       "api@1.0.0",
@@ -459,41 +430,16 @@ describe("Feature: being told what is wrong with the config before anything runs
   });
 });
 
-describe("Feature: releasing to preview and production step by step", () => {
-  it("given the preview channel, when the person types shiplane, then they are asked what to release to preview", async () => {
+describe("Feature: releasing step by step", () => {
+  it("given two released apps no step runs, when the person types shiplane, then they are asked which to ship to their users", async () => {
     const { run, prompter, output } = given();
     prompter.answer([]);
 
     expect(await run()).toBe(0);
 
-    expect(prompter.asked).toEqual([
-      "What do you want to release to preview? Greyed units have nothing to release.",
-    ]);
-    expect(output.text).toContain("Nothing ran.");
+    expect(prompter.asked).toEqual(["What do you want to release to production?"]);
+    expect(output.text).toContain("Nothing shipped.");
   });
-
-  it("given nothing on preview yet, when the person types shiplane on production, then they are told to release to preview first", async () => {
-    const { run, prompter, output } = given();
-
-    expect(await run("--channel", "production")).toBe(0);
-
-    expect(prompter.asked).toEqual([]);
-    expect(output.text).toContain("Nothing to release to production. Release to preview first:");
-  });
-
-  it.each(["test-release", "branch"])(
-    "given no change since the last release, when the person runs %s, then they are told there is nothing to publish",
-    async (command) => {
-      const { run, prompter, output } = given();
-
-      expect(await run(command)).toBe(0);
-
-      expect(prompter.asked).toEqual([]);
-      expect(output.text).toContain(
-        "nothing pending: a test release publishes what the changesets release",
-      );
-    },
-  );
 
   it.each([
     ["picks no app", []],
@@ -516,7 +462,7 @@ describe("Feature: releasing to preview and production step by step", () => {
 
     expect(await run("version")).toBe(0);
 
-    expect(prompter.asked).toContain("Release these to preview?");
+    expect(prompter.asked).toContain("Release these to production?");
     expect(output.text).toContain("1. Open the release PR");
   });
 

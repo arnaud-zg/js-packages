@@ -1,5 +1,5 @@
 import type { RecordDetails, SavedDeploy } from "./deployRecord";
-import { branchSlug, branchTag } from "./branchRelease";
+import { branchSlug, branchTag } from "./branchName";
 import { TRY } from "./releasePath";
 
 /** The shortest name any host takes for a branch: Cloudflare Pages cuts its addresses there. */

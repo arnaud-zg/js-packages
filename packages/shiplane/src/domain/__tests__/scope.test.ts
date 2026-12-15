@@ -9,7 +9,7 @@ describe("what the release covers, asked before anything runs", () => {
     changesets: 0,
     tagged: false,
     versioned: false,
-    onChannel: false,
+    onStep: false,
     onPrevious: false,
   };
   const choose = (
@@ -63,7 +63,7 @@ describe("what the release covers, asked before anything runs", () => {
   });
 
   it("given landing 0.1.1 already on preview and nothing new, when asked, then it is greyed out", () => {
-    expect(choose({ app: "landing", version: "0.1.1", tagged: true, onChannel: true })).toEqual({
+    expect(choose({ app: "landing", version: "0.1.1", tagged: true, onStep: true })).toEqual({
       app: "landing",
       pending: false,
       kind: "with nothing to release",
@@ -74,7 +74,7 @@ describe("what the release covers, asked before anything runs", () => {
   it("given a package with no environment, when asked, then it reads live or not, never preview", () => {
     const package_ = { ...base, app: "cli", version: "1.0.0", tagged: true, noEnvironment: true };
 
-    expect(scopeChoices([{ ...package_, onChannel: true }], "preview", TEST_FLOW)[0]?.hint).toBe(
+    expect(scopeChoices([{ ...package_, onStep: true }], "preview", TEST_FLOW)[0]?.hint).toBe(
       "1.0.0 is live, nothing new",
     );
     expect(scopeChoices([package_], "preview", TEST_FLOW)[0]?.hint).toBe(
@@ -83,7 +83,7 @@ describe("what the release covers, asked before anything runs", () => {
   });
 
   it("given expo released and on preview with nothing new, when asked, then it is greyed out and points to its build check", () => {
-    expect(choose({ app: "expo", version: "0.1.115", tagged: true, onChannel: true })).toEqual({
+    expect(choose({ app: "expo", version: "0.1.115", tagged: true, onStep: true })).toEqual({
       app: "expo",
       pending: false,
       kind: "with nothing to release",
@@ -149,7 +149,7 @@ describe("what the release covers, asked before anything runs", () => {
             version: "0.1.1",
             tagged: true,
             onPrevious: true,
-            onChannel: true,
+            onStep: true,
           },
         ],
         "production",

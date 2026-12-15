@@ -147,7 +147,6 @@ describe("Feature: knowing whether a mobile build is live on its store", () => {
     });
     expect(await module.live?.(context, input)).toBe(true);
     expect(await module.health?.(context, input)).toEqual({ ok: true, summary: "3 launches" });
-    expect(await module.inspect?.(context, input)).toEqual({ live: "2.0.0" });
   });
 
   it("given an older build on preview, when shiplane checks the app, then the new version is not live yet", async () => {
@@ -167,7 +166,6 @@ describe("Feature: knowing whether a mobile build is live on its store", () => {
 
     expect(await module.live?.(context, input)).toBe(true);
     expect(await module.health?.(context, input)).toBeNull();
-    expect(await module.inspect?.(context, input)).toBeUndefined();
     expect(module.versionFiles?.(MOBILE, [MOBILE], context.open)).toEqual([]);
     expect(await module.version?.(context, { ...input, bump: undefined })).toEqual({
       added: [],

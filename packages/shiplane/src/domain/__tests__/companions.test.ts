@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { StatusPlan } from "../changes";
 import { TEST_FLOW } from "../../testing/flow";
 import { SAMPLE_UNITS } from "../../testing/sample";
-import { draggedUnits, releasedTogether } from "../companions";
+import { draggedUnits } from "../companions";
 
 const DEPENDENCIES = {
   "@acme/expo": ["@acme/shared", "@acme/assets"],
@@ -104,88 +104,3 @@ describe("apps a preview release takes along without being picked", () => {
 });
 
 const notes = (...lines: string[]) => `### Patch Changes\n\n${lines.join("\n")}`;
-
-describe("apps preview ran together, offered when promoting to production", () => {
-  const expo = {
-    app: "expo",
-    version: "0.3.0",
-    notes: notes(
-      "- 03acc29: An export you left running is pushed to your phone when it ends, even",
-      "  with the app closed.",
-      "- 9f1e2d3: the home screen says when a message is new.",
-    ),
-  };
-
-  it("given api carries one of expo's changes, when expo is promoted, then api is offered with that change", () => {
-    const api = {
-      app: "api",
-      version: "0.0.8",
-      notes: notes(
-        "- 03acc29: An export you left running is pushed to your phone when it ends, even",
-        "  with the app closed.",
-      ),
-    };
-
-    expect(releasedTogether([expo], [api], "preview")).toEqual([
-      {
-        app: "api",
-        version: "0.0.8",
-        with: ["expo"],
-        why: "went to preview with expo 0.3.0 for: An export you left running is pushed to your phone when it ends, even…",
-      },
-    ]);
-  });
-
-  it("given admin only moved for a package one of expo's changes moved, when expo is promoted, then admin is offered too", () => {
-    const admin = {
-      app: "admin",
-      version: "0.1.5",
-      notes: notes("- Updated dependencies [9f1e2d3]", "  - @acme/assets@0.1.1"),
-    };
-
-    expect(releasedTogether([expo], [admin], "preview")).toEqual([
-      {
-        app: "admin",
-        version: "0.1.5",
-        with: ["expo"],
-        why: "went to preview with expo 0.3.0 for: the home screen says when a message is new.",
-      },
-    ]);
-  });
-
-  it("given expo and admin both only moved for a package, when expo is promoted, then admin is offered with that package", () => {
-    const expoMoved = {
-      app: "expo",
-      version: "0.2.0",
-      notes: notes("- Updated dependencies [3c58e56]", "  - @acme/core@0.1.1"),
-    };
-    const admin = {
-      app: "admin",
-      version: "0.1.4",
-      notes: notes(
-        "- Updated dependencies [3c58e56]",
-        "  - @acme/core@0.1.1",
-        "  - @acme/hooks@0.1.1",
-      ),
-    };
-
-    expect(releasedTogether([expoMoved], [admin], "preview")).toEqual([
-      {
-        app: "admin",
-        version: "0.1.4",
-        with: ["expo"],
-        why: "went to preview with expo 0.2.0: both use @acme/core, which moved",
-      },
-    ]);
-  });
-
-  it("given landing shares no change with expo, when expo is promoted, then landing is not offered", () => {
-    const landing = {
-      app: "landing",
-      version: "0.1.3",
-      notes: notes("- 5b6c7d8: Search results show the store links."),
-    };
-
-    expect(releasedTogether([expo], [landing], "preview")).toEqual([]);
-  });
-});

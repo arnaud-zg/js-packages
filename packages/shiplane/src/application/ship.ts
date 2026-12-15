@@ -10,7 +10,7 @@ import type { ReleaseContext } from "./context";
 import type { Outcomes, ShipStep } from "./shipSteps";
 import type { ShipRecord } from "./targets";
 import { destinationOf, onlyVersionFiles, recordedNames, webShip } from "../domain/deploys";
-import { previousOf, reachesUsers, RELEASE_CHANNEL } from "../domain/environment";
+import { previousOf, reachesUsers } from "../domain/environment";
 import { yesAllowed } from "../domain/governance";
 import { choosesPath, forcedPath, routeChoice, shipRuns } from "../domain/shipRoute";
 import { runLabel } from "../domain/words";
@@ -474,26 +474,6 @@ const pathsOf = async (
   return { paths, stuck };
 };
 
-/** The person said no: the first environment offers the next instead, on its own rules. */
-const declined = async (
-  context: ReleaseContext,
-  {
-    environment,
-    scope,
-    via,
-  }: { environment: Environment; scope?: ReadonlySet<string>; via?: DeployPath },
-): Promise<boolean> => {
-  const { prompter } = context;
-  const next = environment === entry(context) ? flowOf(context).path[1] : undefined;
-  const instead =
-    next !== undefined &&
-    prompter.interactive &&
-    (await prompter.confirm(`Ship to ${next} instead?`));
-  if (instead) return shipTo(context, next, { scope, via });
-  context.progress.say("resting", paint("dim", "Nothing shipped."));
-  return true;
-};
-
 const prepareStep = (
   context: ReleaseContext,
   { unit, input, jobs }: Ready,
@@ -675,18 +655,14 @@ export const shipTo = async (
             jobs.some(({ needsBuild }) => needsBuild),
         )
       : [];
-  // A step ships the tagged commits, at its own destination; before steps, the runner tags main itself.
   const [firstPackage] = packages;
-  const stepped = context.release.step !== undefined;
-  const publishRef = stepped ? firstPackage?.input.tag : firstPackage?.input.defaultBranch;
-  const publishTo =
-    stepped && firstPackage
-      ? destinationOf(firstPackage.module.provider, environment)
-      : RELEASE_CHANNEL;
-  if (publishRef !== undefined) {
+  const publishTo = firstPackage
+    ? destinationOf(firstPackage.module.provider, environment)
+    : environment;
+  if (firstPackage) {
     const route = await publishRoute(context, {
       environment: publishTo,
-      ref: publishRef,
+      ref: firstPackage.input.tag,
       what: packages.map(({ input }) => input.tag).join(", "),
       via,
     });
@@ -719,7 +695,8 @@ export const shipTo = async (
       !reachesUsers(flowOf(context), environment),
     ))
   ) {
-    return declined(context, { environment, scope, via });
+    context.progress.say("resting", paint("dim", "Nothing shipped."));
+    return true;
   }
   const here = going.filter((entry) => paths.get(entry) !== "ci");
   const runs = shipRuns(
@@ -755,14 +732,7 @@ export const shipTo = async (
       stage: "ship" as const,
     })),
   ];
-  const publishes =
-    publishRef === undefined
-      ? []
-      : stepped
-        ? await byCommit(context, toDispatch)
-        : toDispatch.length > 0
-          ? [{ ref: publishRef, entries: toDispatch }]
-          : [];
+  const publishes = toDispatch.length > 0 ? await byCommit(context, toDispatch) : [];
   for (const { ref, entries } of publishes) {
     const names = entries.map(({ unit }) => unit.name);
     steps.push({
@@ -778,7 +748,7 @@ export const shipTo = async (
       stage: "ship",
     });
   }
-  await writePlan(context, environment, new Set(going.map(({ unit }) => unit.name)));
+  writePlan(context, environment, new Set(going.map(({ unit }) => unit.name)));
   const outcomes: Outcomes = new Map();
   const since = context.clock.now();
   // The build and the publish read the test version from package.json, put back right after.
@@ -811,10 +781,6 @@ export const shipTo = async (
       context,
       going.filter((entry) => paths.get(entry) === "ci").map(({ input }) => input.tag),
     );
-  }
-  // A package has no channel to read, so status has nothing to show for one.
-  if (!stepped && going.some(({ module }) => module.kind !== "published-package")) {
-    output.line(`    ${paint("cyan", `shiplane status --channel ${environment}`)}`);
   }
   output.line();
   return watched && !stuck;

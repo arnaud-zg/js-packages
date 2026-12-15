@@ -2,20 +2,15 @@ import type { ReleaseModule } from "../modules/module";
 import type { Release } from "./config/loadRelease";
 import { destinationOf, destinationsOf } from "../domain/deploys";
 import { TRY } from "../domain/releasePath";
-import { deploysApps } from "./chooseEnvironments";
 import { tryValues } from "./config/optionsFor";
 import { unitFlow } from "./targets";
 
-type Shipping = Pick<Release, "modules" | "units" | "appFlow" | "stepped">;
-
-/** Whether a module ships anywhere: with `releasePath` packages go through its steps as apps do. */
-const ships = (release: Shipping, module: ReleaseModule) =>
-  release.stepped ? !module.releaseOnly : deploysApps(module);
+type Shipping = Pick<Release, "modules" | "units" | "appFlow">;
 
 /** The modules a release's units ship with, in config order. */
 const shippingModules = (release: Shipping) =>
   release.modules.filter(
-    (module) => ships(release, module) && release.units.some((unit) => unit.module === module.name),
+    (module) => !module.releaseOnly && release.units.some((unit) => unit.module === module.name),
   );
 
 const pathOf = (release: Shipping, module: ReleaseModule) =>
@@ -41,17 +36,14 @@ const tries = (release: Shipping, module: ReleaseModule) =>
         return named.length > 0 && missing.length === 0;
       }));
 
-/** Where a run can try a branch, platform by platform: none before `releasePath`. */
-export const tryDestinations = (release: Shipping) =>
-  release.stepped
-    ? [
-        ...new Set(
-          shippingModules(release)
-            .filter((module) => tries(release, module))
-            .map(({ provider }) => destinationOf(provider, TRY)),
-        ),
-      ]
-    : [];
+/** Where a run can try a branch, platform by platform. */
+export const tryDestinations = (release: Shipping) => [
+  ...new Set(
+    shippingModules(release)
+      .filter((module) => tries(release, module))
+      .map(({ provider }) => destinationOf(provider, TRY)),
+  ),
+];
 
 /** The environment and units a run at a destination ships; null for any name that is no destination. */
 export const atDestination = (release: Shipping, name: string) => {

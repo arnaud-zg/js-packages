@@ -94,7 +94,7 @@ describe("Feature: starting to ship one more app", () => {
     const context = {
       ...repo.context,
       environments: undefined,
-      load: async () => ({ ...(await repo.context.load()), stepped: true }),
+      load: async () => ({ ...(await repo.context.load()), pathNamed: true }),
     };
     repo.prompter.answer(true);
 

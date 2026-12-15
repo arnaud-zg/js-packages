@@ -9,7 +9,6 @@ import type {
   RegistryFacts,
   RegistryShip,
   Resolved,
-  TaggedVersion,
 } from "shiplane/plugin";
 import {
   definePackageRegistry,
@@ -33,7 +32,7 @@ const NpmOptions = z.object({
   tag: perEnv(z.string())
     .default("latest")
     .describe(
-      "The dist-tag a release moves; a map of one per environment publishes under the first, then moves the next",
+      "The npm tag users install from, moved by the last step; a step before it has a tag of its own name",
     ),
 });
 
@@ -108,23 +107,6 @@ const DistTags = z.record(z.string(), z.string());
 const distTags = async (context: DecideContext, name: string) =>
   (await npmView(context, [name, "dist-tags"], DistTags)) ?? {};
 
-const TagsAndTimes = z.object({
-  "dist-tags": DistTags.default({}),
-  time: z.record(z.string(), z.string()).default({}),
-});
-
-/** Every dist-tag with when its version was published; none when npm failed or never had it. */
-const tags = async (context: DecideContext, input: JobInput<Options>): Promise<TaggedVersion[]> => {
-  const viewed = await npmView(context, [nameOf(input), "dist-tags", "time"], TagsAndTimes);
-  if (!viewed) return [];
-  const { "dist-tags": byTag, time } = viewed;
-  return Object.entries(byTag).map(([tag, version]) => ({
-    tag,
-    version,
-    publishedAt: time[version] ?? null,
-  }));
-};
-
 /** Removes one dist-tag; the version stays installable by its number. */
 const untagJob = (input: JobInput<Options>, tag: string, otp?: string): Job => ({
   label: `remove the ${tag} tag from ${nameOf(input)}`,
@@ -163,14 +145,6 @@ const NOT_VERSIONS = new Set(["created", "modified"]);
 const publishedVersions = async (context: DecideContext, input: JobInput<Options>) => {
   const times = (await npmView(context, [nameOf(input), "time"], Times)) ?? {};
   return Object.keys(times).filter((key) => !NOT_VERSIONS.has(key));
-};
-
-const Dist = z.object({ fileCount: z.number(), unpackedSize: z.number() });
-
-/** What npm shows the version holds; null while npm does not show it yet. */
-const contents = async (context: DecideContext, input: JobInput<Options>) => {
-  const dist = await npmView(context, [`${nameOf(input)}@${input.unit.version}`, "dist"], Dist);
-  return dist ? { files: dist.fileCount, bytes: dist.unpackedSize } : null;
 };
 
 const StagedVersions = z.array(z.object({ version: z.string() }));
@@ -235,7 +209,7 @@ const stageJob = (input: JobInput<Options>): Job => {
 };
 
 /**
- * Publish the version under the environment's tag, or a branch release's own, renamed for the
+ * Publish the version under the environment's tag, or a branch's own, renamed for the
  * registry and back after.
  */
 const publishJob = (input: JobInput<Options>): Job => {
@@ -268,7 +242,7 @@ const publishJob = (input: JobInput<Options>): Job => {
       },
     ],
     needsBuild: true,
-    // Live under its tag once this runs: the code host records it on the channel.
+    // Live under its tag once this runs: the code host records it.
     record: true,
     cleanup: [
       { command: "rm", args: ["-f", TARBALL], cwd: unit.dir },
@@ -312,6 +286,10 @@ const decide = async (
   input: JobInput<Options>,
   stages: boolean,
 ): Promise<Decision> => {
+  // A branch's version has no tag to read; npm itself refuses one it already holds.
+  if (input.trying !== undefined) {
+    return { action: "ship", kind: "publish", jobs: [publishJob(input)] };
+  }
   // Only what users get waits for a person: a test version publishes at once.
   const staged = stages && input.distTag === undefined;
   const { environment } = input;
@@ -352,10 +330,9 @@ const live = async (context: DecideContext, input: JobInput<Options>) => {
 };
 
 /**
- * A package on npm. A release publishes the version straight under `latest`; with
- * a tag per environment, the first publishes under its own and each next one moves its own to it,
- * never publishing twice. With `staged`, a release waits on npm for a person's
- * approval; a test release still publishes at once.
+ * A package on npm. The last step publishes under `latest`, a step before it under its
+ * own name, and a branch under the branch's. With `staged`, a release waits on npm for a person's
+ * approval; a test version still publishes at once.
  */
 export type NpmPackageRegistryAdapter = DeliveryAdapter<PackageRegistryPort>;
 
@@ -367,20 +344,14 @@ export const npmPackageRegistry = (
   const adapter = definePackageRegistry({
     name: "npm",
     settings: NpmOptions,
-    describe: (input) => `${nameOf(input)} on npm (${input.options.tag})`,
+    describe: (input) => `${nameOf(input)} on npm (${tagOf(input)})`,
     target: (input) => ({ name: nameOf(input), url: pageOf(input) }),
-    // A branch release publishes once under its own tag: there is no tag to move.
     publishedName: nameOf,
     page: (input) => ({
       label: "npm",
       url: pageOf(input),
     }),
-    // A numbered test release, such as 0.6.0-beta.<n>, takes the next number npm does not hold.
     publishedVersions,
-    // A test release's summary: how many files and how big, as npmjs.com shows them.
-    contents,
-    // shiplane prune-snapshots reads every tag and removes the old snapshots' ones.
-    tags,
     untagJob,
     jobs: (input) => (input.distTag ? [publishJob(input)] : [releaseJob(input), moveTagJob(input)]),
     decide: (context, input) => decide(context, input, staged),

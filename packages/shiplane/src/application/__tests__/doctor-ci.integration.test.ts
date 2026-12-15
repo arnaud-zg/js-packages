@@ -10,7 +10,7 @@ import { backendService } from "../../modules/backend-service/backend-service.mo
 import { testContext, testUnit } from "../../testing/releaseContext";
 import { doctorCi, WORKFLOW_DOCS } from "../doctorCi";
 
-// What a runner checks before it ships: the units, the environment, each tool, each secret.
+// What a runner checks before it ships: the units, the destination, each tool, each secret.
 
 const INSTALL = { command: "sh", args: ["-c", "curl -fsSL https://cloud.test/install.sh | sh"] };
 
@@ -60,53 +60,6 @@ describe("Feature: checking a runner can ship before it does", () => {
     const { context, output } = runner();
 
     // when
-    const ok = await doctorCi(context, { units: [], channel: "preview" });
-
-    // then
-    expect(ok).toBe(true);
-    expect(output.lines).toEqual([
-      "✓ units  api, web",
-      "✓ destination  preview",
-      "✓ hostctl  installed",
-      "✓ secrets  CLOUD_API_TOKEN",
-    ]);
-  });
-
-  it("given a unit the config does not have, when doctor --ci runs, then it names it and the known ones, with the docs", async () => {
-    // given
-    const { context, output } = runner();
-
-    // when
-    const ok = await doctorCi(context, { units: ["api", "x"], channel: "preview" });
-
-    // then
-    expect(ok).toBe(false);
-    expect(stoppedWith(output)).toEqual([
-      "✗ unknown units [x]: known [api, web]",
-      `  ${WORKFLOW_DOCS}`,
-    ]);
-  });
-
-  it("given an environment that does not exist, when doctor --ci runs, then it names the ones that do", async () => {
-    // given
-    const { context, output } = runner();
-
-    // when
-    const ok = await doctorCi(context, { units: ["api"], channel: "qa" });
-
-    // then
-    expect(ok).toBe(false);
-    expect(stoppedWith(output)).toEqual([
-      '✗ unknown environment "qa": preview, production, cloud/preview, cloud/production',
-      `  ${WORKFLOW_DOCS}`,
-    ]);
-  });
-
-  it("given a run at its destination, when doctor --ci runs, then it checks that platform's units and secrets there", async () => {
-    // given
-    const { context, output } = runner();
-
-    // when
     const ok = await doctorCi(context, { units: [], channel: "cloud/preview" });
 
     // then
@@ -119,7 +72,37 @@ describe("Feature: checking a runner can ship before it does", () => {
     ]);
   });
 
-  it("given a platform the config does not use, when doctor --ci runs, then it names the environments that exist", async () => {
+  it("given a unit the config does not have, when doctor --ci runs, then it names it and the known ones, with the docs", async () => {
+    // given
+    const { context, output } = runner();
+
+    // when
+    const ok = await doctorCi(context, { units: ["api", "x"], channel: "cloud/preview" });
+
+    // then
+    expect(ok).toBe(false);
+    expect(stoppedWith(output)).toEqual([
+      "✗ unknown units [x]: known [api, web]",
+      `  ${WORKFLOW_DOCS}`,
+    ]);
+  });
+
+  it("given an destination that does not exist, when doctor --ci runs, then it names the ones that do", async () => {
+    // given
+    const { context, output } = runner();
+
+    // when
+    const ok = await doctorCi(context, { units: ["api"], channel: "qa" });
+
+    // then
+    expect(ok).toBe(false);
+    expect(stoppedWith(output)).toEqual([
+      '✗ unknown destination "qa": cloud/preview, cloud/production',
+      `  ${WORKFLOW_DOCS}`,
+    ]);
+  });
+
+  it("given a platform the config does not use, when doctor --ci runs, then it names the destinations that exist", async () => {
     // given
     const { context, output } = runner();
 
@@ -129,23 +112,23 @@ describe("Feature: checking a runner can ship before it does", () => {
     // then
     expect(ok).toBe(false);
     expect(stoppedWith(output)).toEqual([
-      '✗ unknown environment "other/preview": preview, production, cloud/preview, cloud/production',
+      '✗ unknown destination "other/preview": cloud/preview, cloud/production',
       `  ${WORKFLOW_DOCS}`,
     ]);
   });
 
-  it("given a secret the picked unit needs and the run lacks, when doctor --ci runs, then it names the unit, its host, the secret and the environment", async () => {
+  it("given a secret the picked unit needs and the run lacks, when doctor --ci runs, then it names the unit, its host, the secret and the destination", async () => {
     // given
     const { context, shell, output } = runner();
     shell.seedEnv({ CLOUD_API_TOKEN: "" });
 
     // when
-    const ok = await doctorCi(context, { units: ["api"], channel: "preview" });
+    const ok = await doctorCi(context, { units: ["api"], channel: "cloud/preview" });
 
     // then
     expect(ok).toBe(false);
     expect(stoppedWith(output)).toEqual([
-      '✗ api ships with cloud: CLOUD_API_TOKEN missing in "preview"',
+      '✗ api ships with cloud: CLOUD_API_TOKEN missing in "cloud/preview"',
       `  ${WORKFLOW_DOCS}`,
     ]);
   });
@@ -163,12 +146,12 @@ describe("Feature: checking a runner can ship before it does", () => {
     };
 
     // when
-    const ok = await doctorCi(context, { units: ["web"], channel: "production" });
+    const ok = await doctorCi(context, { units: ["web"], channel: "cloud/production" });
 
     // then
     expect(ok).toBe(false);
     expect(stoppedWith(output)).toEqual([
-      '✗ shiplane needs codehost: HOST_TOKEN missing in "production"',
+      '✗ shiplane needs codehost: HOST_TOKEN missing in "cloud/production"',
       `  ${WORKFLOW_DOCS}`,
     ]);
   });
@@ -179,7 +162,7 @@ describe("Feature: checking a runner can ship before it does", () => {
     release.problems = [{ file: "shiplane.config.ts", line: 3, message: "it did not load" }];
 
     // when
-    const ok = await doctorCi(context, { units: [], channel: "preview" });
+    const ok = await doctorCi(context, { units: [], channel: "cloud/preview" });
 
     // then
     expect(ok).toBe(false);
@@ -197,7 +180,7 @@ describe("Feature: installing a missing tool on a runner", () => {
     shell.seedOnce("hostctl auth whoami", { status: 127 });
 
     // when
-    const ok = await doctorCi(context, { units: ["api"], channel: "preview" });
+    const ok = await doctorCi(context, { units: ["api"], channel: "cloud/preview" });
 
     // then
     expect(ok).toBe(true);
@@ -217,7 +200,7 @@ describe("Feature: installing a missing tool on a runner", () => {
     shell.seed("hostctl auth whoami", { status: 127 });
 
     // when
-    const ok = await doctorCi(context, { units: [], channel: "preview" });
+    const ok = await doctorCi(context, { units: [], channel: "cloud/preview" });
 
     // then
     expect(ok).toBe(false);
@@ -233,7 +216,7 @@ describe("Feature: installing a missing tool on a runner", () => {
     shell.seed("hostctl auth whoami", { status: 127 }).seed("sh -c curl", { status: 6 });
 
     // when
-    const ok = await doctorCi(context, { units: [], channel: "preview" });
+    const ok = await doctorCi(context, { units: [], channel: "cloud/preview" });
 
     // then
     expect(ok).toBe(false);
@@ -251,7 +234,7 @@ describe("Feature: installing a missing tool on a runner", () => {
     shell.seed("hostctl auth whoami", { status: 127 });
 
     // when
-    const ok = await doctorCi(context, { units: [], channel: "preview" });
+    const ok = await doctorCi(context, { units: [], channel: "cloud/preview" });
 
     // then
     expect(ok).toBe(false);
@@ -269,7 +252,7 @@ describe("Feature: installing a missing tool on a runner", () => {
     shell.seedEnv({ GITHUB_PATH: "" }).seedOnce("hostctl auth whoami", { status: 127 });
 
     // when
-    const ok = await doctorCi(context, { units: [], channel: "preview" });
+    const ok = await doctorCi(context, { units: [], channel: "cloud/preview" });
 
     // then
     expect(ok).toBe(true);

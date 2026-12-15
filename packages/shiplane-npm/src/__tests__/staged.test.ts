@@ -93,7 +93,7 @@ describe("staging a package on npm", () => {
     expect(ran().slice(-2)).toEqual(["rm -f .shiplane-stage.tgz", "npm pkg set name=kit"]);
   });
 
-  it("given a test release, when its jobs are built, then it publishes at once", () => {
+  it("given a test version, when its jobs are built, then it publishes at once", () => {
     const { context, shell } = setUp();
     const jobs = npmPackageRegistry({ staged: true })
       .create({ root: context.release.root, shell })

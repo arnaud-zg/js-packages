@@ -127,7 +127,7 @@ const runsOf = (
     // Before any record, such as a package tested with an older shiplane, its registry tells.
     const known =
       step === lastOf(flow)
-        ? info?.tagged && info.onChannel
+        ? info?.tagged && info.onStep
           ? unit.version
           : undefined
         : published.filter((version) => stepOf(version) === step).sort(newestFirst)[0];

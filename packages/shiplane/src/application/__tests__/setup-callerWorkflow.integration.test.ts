@@ -64,7 +64,6 @@ describe("Feature: setup writes the workflow a repository ships from", () => {
 
     expect(repo.files.read(SHIP_YML)).toBe(
       callerFor("0.6.0", {
-        apps: [],
         destinations: [],
         secrets: ["CLOUD_API_TOKEN"],
         features: [],

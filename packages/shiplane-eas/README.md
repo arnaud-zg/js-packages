@@ -54,7 +54,7 @@ export default defineRelease({
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: changesetsVersioning(),
   }),
-  deployApps: { promote: [{ from: "preview", to: "production" }] },
+  releasePath: ["preview", "production"],
   modules: [mobileApp({ mobileDistribution: easMobileDistribution() })],
 });
 ```
@@ -81,38 +81,29 @@ update:
   production: eas:update:production
 ```
 
-`pnpm shiplane ship --dry-run` in that repository prints both ways a ship to preview could go:
+`pnpm shiplane --dry-run` in that repository prints both ways a release to preview could go:
 
 ```text
+  mobile@1.0.0-preview.0 would ship to preview
+
   Plan  ·  preview  · nothing runs
   Order  1 mobile · Latest
 
-  mobile@1.0.0 → EAS preview, iOS and Android  (not tagged yet: release first)
+  mobile@1.0.0-preview.0 → EAS preview, iOS and Android
     this machine
       EXPO_ATLAS=false APP_VARIANT=preview pnpm exec eas build --profile preview --platform all --auto-submit --no-wait
     GitHub Actions
-      gh workflow run ship.yml --ref mobile@1.0.0 -f units=mobile -f destination=eas/preview
+      gh workflow run ship.yml --ref mobile@1.0.0-preview.0 -f units=mobile -f destination=eas/preview
     this machine
       APP_VARIANT=preview pnpm run eas:update:preview
     GitHub Actions
-      gh workflow run ship.yml --ref mobile@1.0.0 -f units=mobile -f destination=eas/preview
+      gh workflow run ship.yml --ref mobile@1.0.0-preview.0 -f units=mobile -f destination=eas/preview
 ```
 
-At release time EAS decides: **a build when the fingerprint moved, an update when it did not.**
-Either ships from this machine or through the ship workflow: the first environment from its tag, the
-next ones from the default branch, where promotion moved their version.
+EAS decides at release time: **a build when the native code changed, an update when it did not.**
 
-- Builds return at once (`--no-wait`).
-- An update script with `--rollout-percentage` starts a staged rollout that `shiplane promote`
-  widens.
-- Off a terminal, such as on a runner, `eas update` needs a message: shiplane passes the tag
-  (`pnpm run eas:update:preview --message mobile@1.0.0`) unless the script already has `--message`,
-  `-m` or `--auto`.
-
-### On a release path
-
-With `releasePath: ["preview", "production"]`, a step before users ships a test version, such as
-`mobile@3.1.0-preview.0`. Stores refuse that suffix, so **the app itself says `3.1.0`**.
+A step before users ships a test version, such as `mobile@3.1.0-preview.0`. Stores refuse that
+suffix, so **the app itself says `3.1.0`**.
 
 |                   | What happens                                                                       |
 | ----------------- | ---------------------------------------------------------------------------------- |
@@ -122,15 +113,15 @@ With `releasePath: ["preview", "production"]`, a step before users ships a test 
 | A failed platform | The next run builds or submits only what is missing                                |
 | `shiplane try`    | An update on an EAS branch named after yours, left out when native code changed    |
 
+- Builds return at once (`--no-wait`).
+- An update script with `--rollout-percentage` starts with some of your users. To reach more of
+  them, run `pnpm shiplane ship mobile --channel eas/production`.
+- Off a terminal, such as on a runner, `eas update` needs a message. Shiplane passes the tag
+  (`--message mobile@3.1.0-preview.0`), unless the script already has `--message`, `-m` or `--auto`.
 - Keep `cli.requireCommit` off in `eas.json`: EAS refuses a version nobody committed when it is on.
 - Two test builds of one release both say `3.1.0`. Testers need the newest one before its updates.
-- To widen a rollout to more users, run `pnpm shiplane ship mobile --channel eas/production`.
 
 `setup` offers this adapter for a folder with an `eas.json`.
-
-A preview build that failed after main moved on is offered again as released: each platform builds
-or submits only what EAS shows missing, from the tag's commit
-([Retry a failed release](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-release.md#a-mobile-build-failed-and-main-moved-on)).
 
 ## 🔑 Tools and sign-ins
 

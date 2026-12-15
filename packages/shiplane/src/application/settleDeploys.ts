@@ -69,9 +69,8 @@ const askPlatform = async (
   unit: ReleaseUnit,
   { version, environment }: { version: string; environment: Environment },
 ): Promise<Finding> => {
-  // On a release path, the platform is asked as the step that ships there asks it.
-  const { stepped, step } = context.release;
-  const at = stepped && !step ? atStep(context, environment) : context;
+  // The platform is asked as the step that ships there asks it.
+  const at = context.release.step === undefined ? atStep(context, environment) : context;
   const target = unitTarget(at, {
     unit: { ...unit, version },
     environment,

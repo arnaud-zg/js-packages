@@ -34,11 +34,36 @@ export const exampleRepository = (
   folder: string,
   { branch, files = {} }: { branch?: string; files?: Record<string, string> } = {},
 ): ConsumerRepository =>
-  consumerRepository({
-    files: { ...filesOf(path.join(REPOSITORY_ROOT, folder)), ...files },
-    packages: INSTALLED,
-    ...(branch ? { branch } : {}),
-  });
+  withChangesetsCli(
+    consumerRepository({
+      files: { ...filesOf(path.join(REPOSITORY_ROOT, folder)), ...files },
+      packages: INSTALLED,
+      ...(branch ? { branch } : {}),
+    }),
+  );
+
+const script = (file: string, lines: readonly string[]) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, ["#!/bin/sh", ...lines, ""].join("\n"), { mode: 0o755 });
+};
+
+/** The command a repository that versions with changesets runs, where its install links it. */
+const withChangesetsCli = (repository: ConsumerRepository) => {
+  script(path.join(repository.root, "node_modules/.bin/changeset"), [
+    `exec "${path.join(REPOSITORY_ROOT, "node_modules/.bin/changeset")}" "$@"`,
+  ]);
+  return repository;
+};
+
+/** GitHub for a repository that never shipped: no deployment, no pull request, no run. */
+export const neverShipped = (repository: ConsumerRepository) =>
+  script(path.join(repository.root, "../bin/gh"), [
+    'case "$*" in',
+    `  *deployments*) echo '{"data":{"repository":{}}}' ;;`,
+    "  *list*) echo '[]' ;;",
+    '  *) echo "gh: offline in this repository" >&2; exit 1 ;;',
+    "esac",
+  ]);
 
 /** A consumer repository of these files only, every plugin installed. */
 export const installedRepository = (files: Record<string, string>): ConsumerRepository =>

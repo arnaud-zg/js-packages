@@ -4,10 +4,10 @@ import type { Job } from "../ports/delivery.port";
 import type { ReleaseContext } from "./context";
 import type { Step } from "./steps";
 import type { Place } from "./tries";
-import { BRANCH_COMMENT_MARKER, branchVersion, repositoryOfPr } from "../domain/branchRelease";
+import { branchVersion } from "../domain/branchName";
 import { destinationOf } from "../domain/deploys";
 import { TRY } from "../domain/releasePath";
-import { tryComment } from "../domain/tryComment";
+import { repositoryOfPr, TRY_COMMENT_MARKER, tryComment } from "../domain/tryComment";
 import { ago } from "../domain/words";
 import { atTry } from "./atStep";
 import { buildingIfNeeded } from "./buildIfNeeded";
@@ -16,6 +16,7 @@ import { pickUnits } from "./pickUnits";
 import { publishRoute } from "./publishRoute";
 import { signIn, signInsOf } from "./requirements";
 import { confirm, fail, listed, paint, reasonOf } from "./say";
+import { sayRerun } from "./shipSteps";
 import { runSteps } from "./steps";
 import {
   commandLine,
@@ -142,7 +143,7 @@ const comment = async (context: ReleaseContext, here: Here, tried: readonly Trie
     if (pr) {
       await codeHost.upsertComment({
         on: pr,
-        marker: BRANCH_COMMENT_MARKER,
+        marker: TRY_COMMENT_MARKER,
         body: (previous) =>
           tryComment({
             sha: here.head,
@@ -214,17 +215,22 @@ const shipHere = async (
     places.map(({ unit }) => unit),
   );
   let done = false;
+  let failure: unknown;
   try {
-    done = await runSteps(quiet, [
-      ...planned.flatMap(({ prepare }) => prepare),
-      ...planned.flatMap(({ ship }) => ship),
-    ]);
+    done = await runSteps(
+      quiet,
+      [...planned.flatMap(({ prepare }) => prepare), ...planned.flatMap(({ ship }) => ship)],
+      (error) => {
+        failure = error;
+      },
+    );
   } finally {
     for (const clean of planned.flatMap(({ cleanup }) => cleanup)) {
       await clean().catch(() => undefined);
     }
     restore();
   }
+  if (!done) sayRerun(context, AGAIN, failure);
   live.forEach((place) => {
     const name = isRegistry(trying, place.unit) ? place.tag : place.unit.name;
     context.output.line(

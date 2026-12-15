@@ -438,46 +438,19 @@ describe("Feature: shipping to production only with a person's say-so", () => {
 });
 
 describe("Feature: declining a ship", () => {
-  it("given the person declines preview, when they also decline production, then nothing ships and the run ends fine", async () => {
+  it("given the person declines preview, when asked, then no other step is offered, nothing ships and the run ends fine", async () => {
     // given
     const { context, prompter, output, ci } = shipWorld(["api"]);
-    prompter.answer(false, false);
+    prompter.answer(false);
 
     // when
     const ok = await shipTo(context, "preview", { via: "ci" });
 
     // then
     expect(ok).toBe(true);
-    expect(prompter.asked).toEqual([
-      "Ship api@0.1.0 to preview through Fake CI?",
-      "Ship to production instead?",
-    ]);
+    expect(prompter.asked).toEqual(["Ship api@0.1.0 to preview through Fake CI?"]);
     expect(output.lines).toContain("Nothing shipped.");
     expect(ci.received).toEqual([]);
-  });
-
-  it("given the person declines preview, when they take production instead, then production asks for its name and ships there", async () => {
-    // given
-    const deciding = decidingModule((tag) => ({
-      action: "ship",
-      kind: "deploy",
-      jobs: [jobOn(`deploy ${tag}`, tag)],
-    }));
-    const { context, prompter, ci } = shipWorld([], { deciding, decided: ["api"] });
-    prompter.answer(false, true, "production", true);
-
-    // when
-    const ok = await shipTo(context, "preview", { via: "ci" });
-
-    // then
-    expect(ok).toBe(true);
-    expect(prompter.asked).toEqual([
-      "Ship api@0.1.0 to preview through Fake CI?",
-      "Ship to production instead?",
-      'Type "production" to start:',
-      "Ship api@0.1.0 to production through Fake CI?",
-    ]);
-    expect(ci.received.map(({ inputs }) => inputs.destination)).toEqual(["store/production"]);
   });
 
   it("given the person declines production, when shipping to production, then preview is never offered instead", async () => {

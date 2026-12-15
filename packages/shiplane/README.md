@@ -38,7 +38,7 @@ to ship it, and what each environment runs; shiplane remembers it for you.
 is yours to say:
 
 ```ts
-deployApps: { promote: [{ from: "preview", to: "production" }] },
+releasePath: ["preview", "production"],
 publishPackages: { channels: ["nightly", "latest"] },
 ```
 
@@ -123,7 +123,7 @@ export default defineRelease({
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: commitsVersioning(),
   }),
-  deployApps: { promote: [{ from: "preview", to: "production" }] },
+  releasePath: ["preview", "production"],
   modules: [
     backendService({ serverHosting: flyServerHosting() }),
     webApp({ staticHosting: cloudflarePagesStaticHosting() }),

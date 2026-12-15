@@ -52,7 +52,7 @@ const server = defineServerHosting({
 });
 
 export default defineRelease({
-  deployApps: { promote: [{ from: "preview", to: "production" }] },
+  releasePath: ["preview", "production"],
   flow,
   modules: [backendService({ serverHosting: server }), webApp({ staticHosting: pages })],
 });
@@ -161,8 +161,7 @@ modules:
   - use: web-app
     with:
       staticHosting: ./shiplane/adapters/fakes.ts
-deployApps:
-  promote: [{ from: preview, to: production }]
+releasePath: [preview, production]
 `;
 
 /** MODULE_CONFIG's release, its adapters imported from FAKES_CATALOG's file: what migrate converts. */
@@ -173,7 +172,7 @@ import { ciPipelineFake, codeHostFake, sourceControlFake, versioningFake } from 
 import { pages, server } from "./shiplane/adapters/fakes";
 
 export default defineRelease({
-  deployApps: { promote: [{ from: "preview", to: "production" }] },
+  releasePath: ["preview", "production"],
   flow: releaseFlow({
     sourceControl: sourceControlFake(),
     codeHost: codeHostFake(),
@@ -182,7 +181,6 @@ export default defineRelease({
   }),
   modules: [backendService({ name: "api-eu", serverHosting: server }), webApp({ staticHosting: pages })],
   tag: "plugin",
-  testComment: comments.compact,
   prepare: "pnpm --filter {unit}... build",
 });
 `;

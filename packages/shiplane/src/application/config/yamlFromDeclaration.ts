@@ -1,6 +1,4 @@
 import type { CatalogEntry, SlotPort } from "../../ports/catalog.port";
-import { comments } from "../../domain/branchRelease";
-import { testReleases } from "../../domain/testChannel";
 import { SCHEMA_MODELINE } from "./configSchema";
 import { isRecord } from "./values";
 import { FLOW_SLOTS, isFlowPort, isLocal } from "./yamlDeclaration";
@@ -38,12 +36,6 @@ const isFunctionIn = (value: unknown): boolean =>
   (Array.isArray(value)
     ? value.some(isFunctionIn)
     : isRecord(value) && Object.values(value).some(isFunctionIn));
-
-const sameJson = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
-
-/** The name a preset table gives a value, when it holds that value. */
-const presetName = (table: Readonly<Record<string, unknown>>, value: unknown) =>
-  Object.entries(table).find(([, preset]) => sameJson(preset, value))?.[0];
 
 /**
  * Writes a TS config's declaration as shiplane.yml, naming each adapter, module and feature from
@@ -187,17 +179,7 @@ export const yamlFromDeclaration = (
     ...(declared.tag === undefined ? {} : { tag: declared.tag }),
     ...(declared.via === undefined ? {} : { via: declared.via }),
     ...(declared.watch === undefined ? {} : { watch: declared.watch }),
-    ...(declared.deployApps === undefined ? {} : { deployApps: declared.deployApps }),
-    ...(declared.publishPackages === undefined
-      ? {}
-      : { publishPackages: declared.publishPackages }),
     ...(display === undefined ? {} : { display }),
-    ...(declared.testComment === undefined
-      ? {}
-      : { testComment: presetName(comments, declared.testComment) ?? declared.testComment }),
-    ...(declared.testRelease === undefined
-      ? {}
-      : { testRelease: presetName(testReleases, declared.testRelease) ?? declared.testRelease }),
     ...(declared.prepare === undefined ? {} : { prepare: declared.prepare }),
     ...(declared.prLabels === undefined ? {} : { prLabels: declared.prLabels }),
   };

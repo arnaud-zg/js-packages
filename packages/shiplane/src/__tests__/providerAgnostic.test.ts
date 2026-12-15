@@ -19,7 +19,6 @@ const KNOWN = [
   "application/__tests__/cli-setup-commands.integration.test.ts",
   "application/__tests__/doctor-callerSecrets.integration.test.ts",
   "application/__tests__/doctor-callerWorkflow.integration.test.ts",
-  "application/__tests__/release-branchTestVersion.integration.test.ts",
   "application/__tests__/setup-again.integration.test.ts",
   "application/__tests__/setup-callerWorkflow.integration.test.ts",
   "application/__tests__/setup-configText.unit.test.ts",

@@ -2,9 +2,8 @@ import { z } from "zod";
 
 import type { Adapter } from "../../ports/adapter.port";
 import type { CatalogEntry, MadeSlots, SlotPort } from "../../ports/catalog.port";
-import { comments } from "../../domain/branchRelease";
-import { testReleases } from "../../domain/testChannel";
 import { ConfigError } from "../../ports/config.port";
+import { replacedKey } from "./replacedKeys";
 import { isRecord } from "./values";
 
 type Path = readonly (string | number)[];
@@ -30,11 +29,7 @@ export const TOP_KEYS = [
   "via",
   "watch",
   "releasePath",
-  "deployApps",
-  "publishPackages",
   "display",
-  "testComment",
-  "testRelease",
   "prepare",
   "prLabels",
 ] as const;
@@ -104,6 +99,8 @@ export const yamlDeclaration = (
       hint: "shiplane setup --format yaml writes one",
     });
   }
+  const replaced = replacedKey(document);
+  if (replaced) throw new ConfigError(replaced);
   const unknown = Object.keys(document).find(
     (key) => !(TOP_KEYS as readonly string[]).includes(key),
   );
@@ -214,7 +211,6 @@ export const yamlDeclaration = (
     flow,
     ...(document.modules === undefined ? {} : { modules: listOf("modules", "module") }),
     ...(document.features === undefined ? {} : { features: listOf("features", "feature") }),
-    ...presetsOf(document),
   };
 };
 
@@ -253,30 +249,5 @@ const makeFlow = (
     ciPipeline: at("ciPipeline"),
     versioning: at("versioning"),
     approval,
-  };
-};
-
-const COMMENTS = new Map<string, string>(Object.entries(comments));
-const TEST_RELEASES = new Map<string, unknown>(Object.entries(testReleases));
-
-/** `testComment: compact` and `testRelease: gitflow` name the presets a TS config imports. */
-const presetsOf = (document: Record<string, unknown>) => {
-  const { testComment, testRelease } = document;
-  return {
-    ...(typeof testComment === "string"
-      ? { testComment: COMMENTS.get(testComment) ?? testComment }
-      : {}),
-    ...(typeof testRelease === "string"
-      ? (() => {
-          const preset = TEST_RELEASES.get(testRelease);
-          if (preset === undefined) {
-            throw new ConfigError(`no testRelease preset named "${testRelease}"`, {
-              path: ["testRelease"],
-              hint: `name one of: ${[...TEST_RELEASES.keys()].join(", ")}, or map each branch to a channel`,
-            });
-          }
-          return { testRelease: preset };
-        })()
-      : {}),
   };
 };

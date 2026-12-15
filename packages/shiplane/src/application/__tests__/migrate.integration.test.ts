@@ -72,6 +72,7 @@ flow:
   codeHost: ./shiplane/adapters/fakes.ts
   ciPipeline: ./shiplane/adapters/fakes.ts
   versioning: ./shiplane/adapters/fakes.ts
+releasePath: [preview, production]
 modules:
   - use: backend-service
     with:
@@ -81,11 +82,6 @@ modules:
     with:
       staticHosting: ./shiplane/adapters/fakes.ts
 tag: plugin
-deployApps:
-  promote:
-    - from: preview
-      to: production
-testComment: compact
 prepare: pnpm --filter {unit}... build
 `);
   });

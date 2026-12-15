@@ -158,7 +158,7 @@ export const releaseComments = ({
     ...(sourceControl.requirements?.() ?? []),
   ],
   afterShip: async (context, shipped) => {
-    // A test release is no release: its issues hear once it ships for real.
+    // A test version is no release: its issues hear once it ships for real.
     const picked = shipped.filter(
       ({ unit, commit }) => commit === undefined && (!apps || apps.includes(unit.name)),
     );

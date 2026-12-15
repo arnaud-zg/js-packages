@@ -12,7 +12,7 @@ import {
   versioningFake,
 } from "shiplane/testing";
 
-export default defineRelease({ deployApps: { promote: [{ from: "preview", to: "production" }] },
+export default defineRelease({ releasePath: ["preview", "production"],
   flow: releaseFlow({
     sourceControl: sourceControlFake(),
     codeHost: codeHostFake(),
@@ -45,36 +45,31 @@ describe("the built shiplane CLI, installed in a repository", () => {
 
     expect(status).toBe(0);
     for (const command of [
-      "test-release",
       "promote",
+      "try",
       "status",
-      "plan",
-      "init",
+      "setup",
+      "migrate",
       "doctor",
       "docs <name>",
     ]) {
       expect(output).toContain(`shiplane ${command}`);
     }
-    expect(output).not.toContain("shiplane branch");
+    expect(output).not.toContain("test-release");
   });
 
-  it("given the old branch command, when it runs, then it does what test-release does", () => {
-    const repo = install();
-    const testRelease = repo.shiplane(["test-release"]);
-    const branch = repo.shiplane(["branch"]);
+  it("given a command from before the release path, when it runs, then it says what to run instead and exits 1", () => {
+    const { status, output } = install().shiplane(["test-release"]);
 
-    expect(testRelease.status).toBe(0);
-    expect(testRelease.output).toContain(
-      "nothing pending: a test release publishes what the changesets release",
-    );
-    expect(branch).toEqual(testRelease);
+    expect(status).toBe(1);
+    expect(output).toContain("shiplane test-release is gone: run shiplane try");
   });
 
   it("when a person asks for help, then the day-to-day commands show and help all names the rest", () => {
     const { status, output } = install().shiplane(["help"]);
 
     expect(status).toBe(0);
-    for (const command of ["promote", "status", "setup", "doctor", "docs <name>", "help all"]) {
+    for (const command of ["promote", "try", "status", "setup", "doctor", "help all"]) {
       expect(output).toContain(`shiplane ${command}`);
     }
     expect(output).not.toContain("shiplane version");
@@ -86,35 +81,18 @@ describe("the built shiplane CLI, installed in a repository", () => {
 
     expect(status).toBe(1);
     expect(output).toContain('no command "deploy"');
-    expect(output).toContain("shiplane plan");
+    expect(output).toContain("shiplane migrate");
   });
 
   it("given a host no plugin covers, when a dry run is asked, then it prints the unit file's own command and runs nothing", () => {
-    const { status, output } = install().shiplane(["ship", "--dry-run"]);
+    const { status, output } = install().shiplane(["ship", "--to", "production", "--dry-run"]);
 
     expect(status).toBe(0);
     expect(output).toContain("api@1.0.0 → ./deploy.sh --fast  (not tagged yet: release first)");
     expect(output).toContain("      ./deploy.sh --fast");
     expect(output).toContain(
-      "fake-ci run ship.yml --ref api@1.0.0 -f units=api -f destination=shell/preview",
-    );
-  });
-
-  it("given promote --dry-run, when it runs, then it prints what production would run and runs nothing", () => {
-    const { status, output } = install().shiplane(["promote", "--dry-run"]);
-
-    expect(status).toBe(0);
-    expect(output).toContain(
       "fake-ci run ship.yml --ref api@1.0.0 -f units=api -f destination=shell/production",
     );
-  });
-
-  it("given the older habit, when shiplane plan runs, then it says it is --dry-run and still prints the plan", () => {
-    const { status, output } = install().shiplane(["plan"]);
-
-    expect(status).toBe(0);
-    expect(output).toContain("plan is now --dry-run");
-    expect(output).toContain("api@1.0.0 → ./deploy.sh --fast");
   });
 
   it("given a unit file with a mistyped key, when any command runs, then it exits 2 naming the file, the line and the closest key", () => {

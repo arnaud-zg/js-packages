@@ -191,12 +191,12 @@ The seed script skips rows it already wrote.
 `pnpm shiplane status` in that repository counts it:
 
 ```text
-  Release status  ·  live
+Release path: production (users)
 
-  Unit      Version     Target            Where it stands
-  scripts   1.0.0       release-only      ↑ 1 changeset
+           production
+  scripts  ·            1.0.1 waiting
 
-→ Next: open the release PR: shiplane
+Next: pnpm shiplane
 ```
 
 What moves is read with `changeset status`, which writes nothing. Changesets held back for a later

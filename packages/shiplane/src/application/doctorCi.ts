@@ -4,8 +4,6 @@ import { z } from "zod";
 import type { Requirement } from "../ports/delivery.port";
 import type { Release } from "./config/loadRelease";
 import type { SetupContext } from "./setupContext";
-import { RELEASE_CHANNEL } from "../domain/environment";
-import { channelProblem } from "../domain/testChannel";
 import { atDestination, destinations, tryDestinations } from "./destinations";
 import { checkStatus, requirementsOf, signInsOf } from "./requirements";
 import { paint } from "./say";
@@ -27,9 +25,9 @@ const unitsSchema = (known: readonly string[]) =>
     }
   });
 
-const environmentSchema = (path: readonly string[]) =>
-  z.string().refine((name) => path.includes(name), {
-    error: ({ input }) => `unknown environment "${String(input)}": ${path.join(", ")}`,
+const destinationSchema = (known: readonly string[]) =>
+  z.string().refine((name) => known.includes(name), {
+    error: ({ input }) => `unknown destination "${String(input)}": ${known.join(", ")}`,
   });
 
 const isPackage = (release: Release, module: string) =>
@@ -92,7 +90,7 @@ const missingSecrets = (context: SetupContext, release: Release, picked: Readonl
 
 /**
  * `shiplane doctor --ci`: what a runner checks before it ships, in order, stopping at the first
- * problem: the units, the environment, each tool (installed when missing), each secret.
+ * problem: the units, the destination, each tool (installed when missing), each secret.
  */
 export const doctorCi = async (
   context: SetupContext,
@@ -114,29 +112,15 @@ export const doctorCi = async (
     );
   }
   const known = release.units.map(({ name }) => name);
-  const packages = release.units
-    .filter((unit) => isPackage(release, unit.module))
-    .map(({ name }) => name);
-  const { path } = flowOf({ release });
   const platform = atDestination(release, channel);
-  // Anything but an environment publishes packages: live, or a test release's channel.
-  const publishes =
-    !release.stepped &&
-    packages.length > 0 &&
-    (channel === RELEASE_CHANNEL || (!path.includes(channel) && channelProblem(channel) === null));
-  const named = unitsSchema(known).safeParse(
-    units.length > 0 ? units : publishes ? packages : (platform?.units ?? known),
-  );
+  const named = unitsSchema(known).safeParse(units.length > 0 ? units : (platform?.units ?? known));
   if (!named.success) return stop(problemOf(named.error));
-  const apps = publishes ? named.data.filter((name) => !packages.includes(name)) : [];
-  if (apps.length > 0) return stop(`${channel} publishes packages only: not ${apps.join(", ")}`);
   passed("units", named.data.join(", "));
-  const destination = environmentSchema([
-    ...(release.stepped ? [] : path),
+  const destination = destinationSchema([
     ...destinations(release),
     ...tryDestinations(release),
   ]).safeParse(channel);
-  if (!publishes && !destination.success) return stop(problemOf(destination.error));
+  if (!destination.success) return stop(problemOf(destination.error));
   passed("destination", channel);
   const picked = new Set(named.data);
   const tools = requirementsOf(release, picked).filter(({ help }) => help === undefined);

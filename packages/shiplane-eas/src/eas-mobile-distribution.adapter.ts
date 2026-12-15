@@ -108,26 +108,6 @@ export const easMobileDistribution = (): EasMobileDistributionAdapter =>
         : ["shipped", "finish-rollout", "wait"].includes(
             (await usersState({ context, input })).decision,
           ),
-    inspect: async (context, input) => {
-      const { unit, environment, options } = input;
-      const client = clientFor({ context, unit });
-      const [analysis, lastUpdate] = await Promise.all([
-        analyse({
-          client,
-          source: context.sourceControl,
-          environment,
-          flow: input.flow,
-          version: binaryVersion({ root: context.root, unit, options, environment }),
-          unit: unit.name,
-        }),
-        client.lastUpdate(environment),
-      ]);
-      const rollout = lastUpdate?.rolloutPercentage ?? 100;
-      return {
-        ...analysisJson(analysis),
-        ...(rollout < 100 ? { rolloutPercentage: rollout } : {}),
-      };
-    },
     // Only an update has launch data: a binary got for this release reports nothing here.
     health: async (context, { unit, tag, environment }) => {
       const client = clientFor({ context, unit });

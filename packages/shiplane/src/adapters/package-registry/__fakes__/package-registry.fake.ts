@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import type { Environment } from "../../../domain/environment";
-import type { TaggedVersion } from "../../../domain/snapshotTags";
 import type { DeliveryAdapter } from "../../../ports/adapter.port";
 import type {
   DecideContext,
@@ -10,7 +9,7 @@ import type {
   JobInput,
   Requirement,
 } from "../../../ports/delivery.port";
-import type { PackageRegistryPort, PublishedContents } from "../../../ports/package-registry.port";
+import type { PackageRegistryPort } from "../../../ports/package-registry.port";
 
 const PackageSettings = z.object({
   tag: z.string().default("latest").describe("The dist-tag a release moves"),
@@ -32,32 +31,20 @@ export class PackageRegistryFake implements PackageRegistryPort {
   private needs: Requirement[] = [];
   /** Whether a publish is recorded as a deploy, as a real registry's is. */
   private recorded = false;
-  /** Each package's dist-tags, by package name. */
-  private tagged = new Map<string, TaggedVersion[]>();
-  /** What each published package holds, by package name. */
-  private held = new Map<string, PublishedContents>();
   readonly received: Asked[] = [];
 
   seed({
     published = [],
     requirements = [],
-    tags = {},
-    contents = {},
     recorded = false,
   }: {
     published?: string[];
     requirements?: Requirement[];
-    /** Each package's dist-tags, by package name. */
-    tags?: Record<string, TaggedVersion[]>;
-    /** What each package holds once published, by package name. */
-    contents?: Record<string, PublishedContents>;
     recorded?: boolean;
   }) {
     this.published = new Set(published);
     this.needs = requirements;
     this.recorded = recorded;
-    this.tagged = new Map(Object.entries(tags));
-    this.held = new Map(Object.entries(contents));
     return this;
   }
 
@@ -102,12 +89,6 @@ export class PackageRegistryFake implements PackageRegistryPort {
       }),
     );
 
-  contents = (_context: DecideContext, { unit }: JobInput<Record<string, unknown>>) =>
-    Promise.resolve(this.held.get(unit.packageName) ?? null);
-
-  tags = (_context: DecideContext, { unit }: JobInput<Record<string, unknown>>) =>
-    Promise.resolve(this.tagged.get(unit.packageName) ?? []);
-
   /** The job that removes a tag: an echo the shell records, the otp passed along. */
   untagJob = ({ unit }: JobInput<Record<string, unknown>>, tag: string, otp?: string): Job => ({
     label: `remove the ${tag} tag from ${unit.packageName}`,
@@ -119,7 +100,7 @@ export class PackageRegistryFake implements PackageRegistryPort {
     ],
   });
 
-  /** Records a publish, as a test release's jobs would: the next numbering reads it. */
+  /** Records a publish, as a test version's jobs would: the next numbering reads it. */
   publish(packageAt: string) {
     this.published.add(packageAt);
   }

@@ -269,74 +269,6 @@ describe("how tags are named", () => {
   });
 });
 
-describe("the test version's pull request comment", () => {
-  it("given a testComment in the config, when the release loads, then it is the comment's template", async () => {
-    const { root } = setUp({
-      "shiplane.config.ts": MODULE_CONFIG.replace(
-        "modules: [",
-        'testComment: "Try it: {install}",\n  modules: [',
-      ),
-    });
-
-    const release = await load(root);
-
-    expect(release.testComment).toBe("Try it: {install}");
-  });
-
-  it("given a testComment that is not text, when the release loads, then it says what it takes", async () => {
-    const { root } = setUp({
-      "shiplane.config.ts": MODULE_CONFIG.replace("modules: [", "testComment: 1,\n  modules: ["),
-    });
-
-    const release = await load(root);
-
-    expect(release.problems[0]?.message).toContain("testComment is a template");
-  });
-});
-
-describe("which channel a branch's test release publishes on", () => {
-  it("given a preset from shiplane, when the release loads, then it is the preset's branch map", async () => {
-    const { root } = setUp({
-      "shiplane.config.ts": MODULE_CONFIG.replace(
-        "  perEnv,",
-        "  perEnv,\n  testReleases,",
-      ).replace(
-        "modules: [",
-        'testRelease: { ...testReleases.gitflow, "feat/*": "alpha" },\n  modules: [',
-      ),
-    });
-
-    const release = await load(root);
-
-    expect(release.problems).toEqual([]);
-    expect(release.testRelease).toEqual({
-      develop: "nightly",
-      "release/*": "beta",
-      "hotfix/*": "rc",
-      "feat/*": "alpha",
-    });
-  });
-
-  it("given a branch mapped to latest, when the release loads, then it says latest is the real release's", async () => {
-    const { root } = setUp({
-      "shiplane.config.ts": MODULE_CONFIG.replace(
-        "modules: [",
-        'testRelease: { main: "latest" },\n  modules: [',
-      ),
-    });
-
-    const release = await load(root);
-
-    expect(release.problems[0]?.message).toContain('testRelease "main": latest');
-  });
-
-  it("given no testRelease, when the release loads, then it has none: every branch a snapshot", async () => {
-    const { root } = setUp({ "shiplane.config.ts": MODULE_CONFIG });
-
-    expect((await load(root)).testRelease).toBeUndefined();
-  });
-});
-
 describe("tags that would collide", () => {
   it("given a tag format without the name and two units, when the release loads, then it says their tags would collide", async () => {
     const { root } = setUp({
@@ -588,70 +520,13 @@ describe("preparing each unit before it ships", () => {
   });
 });
 
-describe("saying how apps deploy and packages publish", () => {
-  const configured = (line: string) => {
+describe("a config that names no step, or not enough of them", () => {
+  const PATH = '  releasePath: ["preview", "production"],\n';
+
+  it("given an app and no step named, when the release loads, then it says what to add", async () => {
     workspace = setUp({
       "apps/api/shiplane.unit.yml": SERVER_UNIT,
-      "shiplane.config.ts": MODULE_CONFIG.replace(
-        / {2}deployApps: .*\n/,
-        (own) => (line.startsWith("deployApps") ? "" : own) + `  ${line},\n`,
-      ),
-    });
-    return load(workspace.root);
-  };
-
-  it.each([
-    [
-      'deployApps: { promote: [{ from: "preview", to: "production" }] }',
-      { appFlow: { path: ["preview", "production"], users: "production" } },
-    ],
-    [
-      'deployApps: { promote: [{ to: "production" }] }',
-      { appFlow: { path: ["production"], users: "production" } },
-    ],
-    [
-      'deployApps: { promote: [{ from: "preview" }] }',
-      { appFlow: { path: ["preview"], users: null } },
-    ],
-    [
-      'publishPackages: { channels: ["nightly", "alpha", "beta", "rc", "latest"], onBranch: "snapshot" }',
-      { channels: ["nightly", "alpha", "beta", "rc", "latest"], onBranch: "snapshot" },
-    ],
-    ["publishPackages: { onBranch: false }", { onBranch: false }],
-    [
-      'deployApps: { promote: [{ from: "preview", to: "production" }], onBranch: "preview" }',
-      { deployOnBranch: "preview" },
-    ],
-  ])("given %s, when the release loads, then it keeps them in order", async (line, kept) => {
-    const release = await configured(line);
-
-    expect(release).toMatchObject(kept);
-  });
-
-  it.each([
-    'deployApps: { promote: [{ from: "preview", to: "production" }], onBranch: undefined }',
-    "publishPackages: { onBranch: undefined }",
-  ])("given %s, when the release loads, then it is as if unset", async (line) => {
-    const release = await configured(line);
-
-    expect(release.problems).toEqual([]);
-    expect(release).not.toHaveProperty("onBranch");
-    expect(release).not.toHaveProperty("deployOnBranch");
-  });
-
-  it("given three environments, when the release loads, then it keeps their order, and a unit file written for others is refused", async () => {
-    const release = await configured(
-      'deployApps: { promote: [{ from: "dev", to: "review" }, { from: "review", to: "public" }] }',
-    );
-
-    expect(release.appFlow).toEqual({ path: ["dev", "review", "public"], users: "public" });
-    expect(release.problems.map(({ file }) => file)).toContain("apps/api/shiplane.unit.yml");
-  });
-
-  it("given an app and no environment named, when the release loads, then it says what to add", async () => {
-    workspace = setUp({
-      "apps/api/shiplane.unit.yml": SERVER_UNIT,
-      "shiplane.config.ts": MODULE_CONFIG.replace(/ {2}deployApps: .*\n/, ""),
+      "shiplane.config.ts": MODULE_CONFIG.replace(PATH, ""),
     });
 
     const release = await load(workspace.root);
@@ -665,29 +540,37 @@ describe("saying how apps deploy and packages publish", () => {
     ]);
   });
 
-  it("given no app and no environment named, when the release loads, then a release is live at once", async () => {
-    workspace = setUp({
-      "shiplane.config.ts": MODULE_CONFIG.replace(/ {2}deployApps: .*\n/, ""),
-    });
+  it("given no app and no step named, when the release loads, then it goes straight to production, where users are", async () => {
+    workspace = setUp({ "shiplane.config.ts": MODULE_CONFIG.replace(PATH, "") });
 
     const release = await load(workspace.root);
 
     expect(release.problems).toEqual([]);
-    expect(release.appFlow).toEqual({ path: ["latest"], users: null });
+    expect(release.appFlow).toEqual({ path: ["production"], users: "production" });
+  });
+
+  it("given three steps, when the release loads, then a unit file written for others is refused", async () => {
+    workspace = setUp({
+      "apps/api/shiplane.unit.yml": SERVER_UNIT,
+      "shiplane.config.ts": MODULE_CONFIG.replace(
+        PATH,
+        '  releasePath: ["dev", "review", "public"],\n',
+      ),
+    });
+
+    const release = await load(workspace.root);
+
+    expect(release.problems.map(({ file }) => file)).toContain("apps/api/shiplane.unit.yml");
   });
 
   it.each([
-    ["two, users last", '{ from: "trial", to: "store" }', 0],
-    ["one, before any user", '{ from: "trial" }', 0],
-    ["users at once", '{ to: "store" }', 1],
-    ["three", '{ from: "trial", to: "review" }, { from: "review", to: "store" }', 1],
+    ["two", '["trial", "store"]', 0],
+    ["users at once", '["store"]', 1],
+    ["three", '["trial", "review", "store"]', 1],
   ])(
     "given an app its own platform decides for and %s, when the release loads, then it is accepted or told",
     async (_, steps, problems) => {
-      const decided = MODULE_CONFIG.replace(
-        / {2}deployApps: .*\n/,
-        `  deployApps: { promote: [${steps}] },\n`,
-      ).replace(
+      const decided = MODULE_CONFIG.replace(PATH, `  releasePath: ${steps},\n`).replace(
         "backendService({ serverHosting: server })",
         '{ ...backendService({ serverHosting: server }), decidedBy: { platform: "Store", choice: "a or b", check: "x" } }',
       );
@@ -704,7 +587,7 @@ describe("saying how apps deploy and packages publish", () => {
     },
   );
 
-  it("given a typo in an environment's name, when the release loads, then the closest one is suggested", async () => {
+  it("given a typo in a step's name, when the release loads, then the closest one is suggested", async () => {
     workspace = setUp({
       "apps/api/shiplane.unit.yml": SERVER_UNIT.replace(
         "  production: api-production",
@@ -719,41 +602,61 @@ describe("saying how apps deploy and packages publish", () => {
       hint: 'did you mean "preview"?',
     });
   });
+});
 
+describe("a config from before releasePath", () => {
   it.each([
     [
-      'deployApps: { promote: [{ from: "a", to: "b" }, { from: "c", to: "d" }] }',
-      "the step from c must start where the one before it ends",
+      'deployApps: { promote: [{ from: "staging", to: "production" }], onBranch: "staging" }',
+      'deployApps is now releasePath. Write: releasePath: ["staging", "production"]',
     ],
     [
-      'deployApps: { promote: [{ from: "a", to: "b" }, { from: "b", to: "a" }] }',
-      "an environment is named twice",
+      'deployApps: { promote: [{ from: "dev", to: "staging" }, { from: "staging", to: "live" }] }',
+      'deployApps is now releasePath. Write: releasePath: ["dev", "staging", "live"]',
     ],
     [
-      'deployApps: { promote: [{ from: "a" }, { from: "b", to: "c" }] }',
-      "each names both from and to",
+      'publishPackages: { channels: ["beta", "rc", "latest"], onBranch: "snapshot" }',
+      'publishPackages is now releasePath. Write: releasePath: [{ name: "beta", optional: true }, { name: "rc", optional: true }, "production"]',
     ],
-    ['deployApps: { promote: [{ from: "nightly" }] }', "nightly is a channel packages publish on"],
-    ['deployApps: { promote: [{ from: "Not A Name" }] }', "deployApps takes promote"],
-    ["deployApps: { promote: [{}] }", "each step names from, to, or both"],
-    ["deployApps: { promote: [] }", "deployApps takes promote"],
-    ['deployApps: { channels: ["latest"] }', "deployApps takes promote"],
     [
-      'deployApps: { promote: [{ from: "preview", to: "production" }], onBranch: "production" }',
-      "a branch never deploys there",
+      "publishPackages: { onBranch: false }",
+      'publishPackages is now releasePath. Write: releasePath: ["production"]',
     ],
-    ['deployApps: { onBranch: "elsewhere" }', "promote does not name it"],
     [
-      'deployApps: { promote: [{ to: "production" }], onBranch: "preview" }',
-      "promote does not name it",
+      'testRelease: { main: "nightly" }',
+      'testRelease is now releasePath. Write: releasePath: ["production"]',
     ],
-    ['publishPackages: { channels: ["preview"] }', "preview is an environment apps deploy to"],
-    ['publishPackages: { channels: ["snapshot"] }', "snapshot is what onBranch publishes"],
-    ['publishPackages: { onBranch: "nightly" }', 'onBranch, "snapshot" or false'],
-    ['publishPackages: { promote: ["latest"] }', "publishPackages takes channels, a list of names"],
-  ])("given %s, when the release loads, then it says what is wrong", async (line, said) => {
-    const release = await configured(line);
+    [
+      'testComment: "Try it"',
+      "testComment is gone: shiplane try writes its own comment, remove it",
+    ],
+  ])("given %s, when the release loads, then it shows what to write", async (line, said) => {
+    const { root } = setUp({
+      "shiplane.config.ts": MODULE_CONFIG.replace(
+        'releasePath: ["preview", "production"]',
+        () => line,
+      ),
+    });
 
-    expect(release.problems.map(({ message }) => message).join()).toContain(said);
+    const release = await load(root);
+
+    expect(release.problems).toEqual([
+      { file: "shiplane.config.ts", message: `it did not load: ${said}` },
+    ]);
+  });
+
+  it("given an old key beside releasePath, when the release loads, then it says to remove it", async () => {
+    const { root } = setUp({
+      "shiplane.config.ts": MODULE_CONFIG.replace(
+        "modules: [",
+        'publishPackages: { channels: ["beta", "latest"] },\n  modules: [',
+      ),
+    });
+
+    const release = await load(root);
+
+    expect(release.problems[0]?.message).toContain(
+      "publishPackages is now releasePath: remove publishPackages",
+    );
   });
 });

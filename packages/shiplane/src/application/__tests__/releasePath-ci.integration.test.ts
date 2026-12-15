@@ -32,7 +32,6 @@ const onPath = (service: Record<string, string> = OWN_TRY) => {
     ],
     appFlow: { path: ["staging", "live"], users: "live" },
   });
-  context.release.stepped = true;
   return context;
 };
 
@@ -101,7 +100,6 @@ describe("Feature: the workflow of a release path", () => {
     const needs = callerNeedsOf(onPath().release);
 
     expect(needs.destinations).toEqual(ALL);
-    expect(needs.apps).toEqual(ALL);
   });
 
   it("given an app that names no test place, when the workflow is made, then its platform offers no try", () => {
@@ -181,7 +179,7 @@ describe("Feature: a runner on a release path", () => {
       const { ok, output } = await run(channel);
 
       expect(ok).toBe(false);
-      expect(output.text).toContain(`unknown environment "${channel}": ${ALL.join(", ")}`);
+      expect(output.text).toContain(`unknown destination "${channel}": ${ALL.join(", ")}`);
     },
   );
 });

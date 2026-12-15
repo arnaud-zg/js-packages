@@ -2,8 +2,8 @@ import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
 import { plural } from "../domain/words";
 import { CodeAsked } from "./codeAsked";
-import { readStatus } from "./readStatus";
 import { fail, listed, paint, reasonOf } from "./say";
+import { moduleOf } from "./targets";
 
 /** What a step of a unit does: its `prepare` command, or shipping it. */
 export type Stage = "prepare" | "ship";
@@ -131,52 +131,17 @@ ${table(head, rows)}
     );
 };
 
-/** On a runner's run page: each unit about to ship, in release order, and where it stands. */
-export const writePlan = async (
+/** On a runner's run page: each unit about to ship, in release order. */
+export const writePlan = (
   context: ReleaseContext,
   environment: Environment,
   units: ReadonlySet<string>,
 ) => {
   if (!summaryFile(context)) return;
-  const status = await readStatus(context, environment);
-  const rows = status.units
-    .filter(({ unit }) => units.has(unit))
-    .map(({ unit, target, version, hint }) => [unit, target, version, hint]);
-  writeSection(
-    context,
-    `Ship to ${environment}`,
-    ["Unit", "Target", "Version", "Where it stands"],
-    rows,
-  );
-};
-
-/** One package of a test release, as the run page shows it. */
-interface TestRow {
-  name: string;
-  version: string;
-}
-
-/** On a runner's run page: each package a test release is about to publish, at its version. */
-export const writeTestPlan = (
-  context: ReleaseContext,
-  {
-    channel,
-    packages,
-    dryRun = false,
-  }: { channel: string; packages: readonly TestRow[]; dryRun?: boolean },
-) => {
-  const rows = packages.map(({ name, version }) => [name, version]);
-  const title = `Ship to ${channel}${dryRun ? " (dry run)" : ""}: ${plural(packages.length, "package")}`;
-  writeSection(context, title, ["Package", "Version"], rows);
-};
-
-/** On a runner's run page: how each package of a test release went. */
-export const writeTestResult = (
-  context: ReleaseContext,
-  results: readonly (TestRow & { outcome: Outcome })[],
-) => {
-  const rows = results.map(({ name, version, outcome }) => [name, version, outcome]);
-  writeSection(context, "Result", ["Package", "Version", "Result"], rows);
+  const rows = context.release.units
+    .filter(({ name }) => units.has(name))
+    .map((unit) => [unit.name, moduleOf(context, unit)?.provider ?? "", unit.version]);
+  writeSection(context, `Ship to ${environment}`, ["Unit", "Target", "Version"], rows);
 };
 
 /** On a runner's run page: how each unit's prepare and ship went. */

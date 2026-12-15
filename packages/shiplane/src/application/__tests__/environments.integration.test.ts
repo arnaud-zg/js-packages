@@ -11,9 +11,7 @@ import { backendService } from "../../modules/backend-service/backend-service.mo
 import { publishedPackage } from "../../modules/published-package/published-package.module";
 import { TEST_FLOW } from "../../testing/flow";
 import { testContext, testUnit } from "../../testing/releaseContext";
-import { branchRelease } from "../branchRelease";
 import { callerWrite } from "../callerWorkflow";
-import { promote } from "../promote";
 import { readScope } from "../readScope";
 import { shipTo } from "../ship";
 import { resolvedOptions } from "../targets";
@@ -47,7 +45,7 @@ const THREE: { appFlow: DeployFlow } = {
   appFlow: { path: ["dev", "review", "public"], users: "public" },
 };
 
-describe("Feature: choosing the environments apps go through", () => {
+describe("Feature: choosing the steps a release goes through", () => {
   it("given production only, when a release ships, then production gets it with no environment before, its name typed", async () => {
     const { context, prompter, shell, host } = given(STRAIGHT);
     prompter.answer("production", true);
@@ -113,20 +111,6 @@ describe("Feature: choosing the environments apps go through", () => {
     },
   );
 
-  it("given three environments, when a person promotes, then they pick where it goes", async () => {
-    const { context, prompter, host } = given(THREE);
-    host.seed({ deployments: [{ title: "Deploy api@1.0.0 to dev", state: "done" }] });
-    prompter.answer("review", ["api"], true);
-
-    expect(await promote(context, "local")).toBe(true);
-
-    expect(prompter.choices["Promote to?"]?.map(({ value, hint }) => [value, hint])).toEqual([
-      ["review", "from what dev runs"],
-      ["public", "from what review runs"],
-    ]);
-    expect(host.received).toMatchObject([{ destination: "fake/review" }]);
-  });
-
   it("given an option written per environment, when it is read, then each name has its value", () => {
     const { context } = given(THREE);
     const module = backendService({ serverHosting: serverHostingFake() });
@@ -166,124 +150,13 @@ describe("Feature: choosing the environments apps go through", () => {
   );
 });
 
-describe("Feature: choosing the channels packages publish on", () => {
-  it("given channels without beta, when beta is asked, then it refuses and names them", async () => {
-    const { context, output } = given({ channels: ["nightly", "latest"] }, [LIB]);
-
-    expect(await branchRelease(context, { onDefault: "publish", channel: "beta" })).toBe(false);
-
-    expect(output.text).toContain("publishPackages.channels is nightly, latest");
-  });
-});
-
-describe("Feature: choosing what a branch publishes", () => {
-  it("given onBranch false, when a snapshot is asked, then it refuses", async () => {
-    const { context, output } = given({ onBranch: false }, [LIB]);
-
-    expect(await branchRelease(context, { onDefault: "publish", channel: "snapshot" })).toBe(false);
-
-    expect(output.text).toContain("publishPackages.onBranch is false");
-  });
-
-  it("given channels only, when a snapshot is asked, then it is not refused", async () => {
-    const { context, output } = given({ channels: ["latest"] }, [LIB]);
-
-    await branchRelease(context, { onDefault: "publish", channel: "snapshot", dryRun: true });
-
-    expect(output.text).not.toContain("not published here");
-  });
-});
-
-describe("Feature: deploying apps from a branch", () => {
-  const onBranch = (config: object = { deployOnBranch: "preview" }, branch = "feat/x") => {
-    const world = given(config);
-    world.source.seed({ position: { branch, head: "abc1234def", originMain: "head" } });
-    world.versioning.seed({
-      plan: () => ({
-        changesets: [],
-        releases: [
-          {
-            name: "@acme/api",
-            type: "minor",
-            oldVersion: "1.0.0",
-            newVersion: "1.1.0",
-            changesets: [],
-          },
-        ],
-      }),
-    });
-    const ran = () => world.shell.calls.map(({ args }) => args.join(" "));
-    return { ...world, ran };
-  };
-  const snapshot = { onDefault: "publish", channel: "snapshot" } as const;
-
-  it("given onBranch and a pending app, when a person agrees, then this checkout deploys there and no deploy is recorded", async () => {
-    const { context, prompter, ran, host } = onBranch();
-    prompter.answer(true);
-
-    expect(await branchRelease(context, snapshot)).toBe(true);
-
-    expect(prompter.asked).toEqual([
-      "Deploy api from feat/x to preview? It replaces what runs there until the next release.",
-    ]);
-    expect(ran()).toEqual(["deploy acme-api api@1.0.0-feat-x.abc1234"]);
-    expect(host.received).toEqual([]);
-  });
-
-  it("given the person declines, when asked, then nothing deploys", async () => {
-    const { context, prompter, ran } = onBranch();
-    prompter.answer(false);
-
-    expect(await branchRelease(context, snapshot)).toBe(true);
-
-    expect(ran()).toEqual([]);
-  });
-
-  it.each([
-    ["no onBranch", onBranch({}), snapshot],
-    ["the default branch", onBranch(undefined, "main"), snapshot],
-    ["a numbered channel", onBranch(), { ...snapshot, channel: "beta" }],
-    ["a dry run", onBranch(), { ...snapshot, dryRun: true }],
-  ])(
-    "given %s, when a test release runs, then no app deploys",
-    async (_, { context, prompter, ran }, how) => {
-      await branchRelease(context, how);
-
-      expect(prompter.asked).toEqual([]);
-      expect(ran()).toEqual([]);
-    },
-  );
-
-  it("given a runner, when a test release runs, then no app deploys", async () => {
-    const { context, ran } = onBranch();
-
-    await branchRelease({ ...context, options: { yes: true, ci: true } }, snapshot);
-
-    expect(ran()).toEqual([]);
-  });
-});
-
 describe("Feature: ship.yml lists what the config says", () => {
-  const every = ["snapshot", "nightly", "alpha", "beta", "rc", "latest"];
-
   it.each([
     ["apps", {}, [API], ["fake/preview", "fake/production"]],
     ["apps on production only", STRAIGHT, [API], ["fake/production"]],
     ["apps on three", THREE, [API], ["fake/dev", "fake/review", "fake/public"]],
-    ["packages", {}, [LIB], every],
-    [
-      "packages on two channels",
-      { channels: ["nightly", "latest"] },
-      [LIB],
-      ["snapshot", "nightly", "latest"],
-    ],
-    [
-      "packages with nothing on a branch",
-      { channels: ["latest"], onBranch: false },
-      [LIB],
-      ["latest"],
-    ],
-    ["both", {}, [API, LIB], ["fake/preview", "fake/production", ...every]],
+    ["packages", STRAIGHT, [LIB], ["fake/production", "fake/try"]],
+    ["both", {}, [API, LIB], ["fake/preview", "fake/production", "fake/try"]],
   ])("given %s, when setup writes it, then it asks for those", async (_, config, units, listed) => {
     const { context } = given(config, units);
     const asked: unknown[] = [];

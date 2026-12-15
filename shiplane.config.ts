@@ -28,11 +28,14 @@ export default defineRelease({
     }),
   }),
   modules: [publishedPackage({ packageRegistry: npmPackageRegistry({ staged: true }) })],
-  // Packages only: nothing here deploys. From the earliest channel to the release.
-  publishPackages: {
-    channels: ["nightly", "alpha", "beta", "rc", "latest"],
-    onBranch: "snapshot",
-  },
+  // Test versions first, as many steps as a change needs, then npm's latest for everybody.
+  releasePath: [
+    { name: "nightly", optional: true },
+    { name: "alpha", optional: true },
+    { name: "beta", optional: true },
+    { name: "rc", optional: true },
+    "production",
+  ],
   // Each package is built before it publishes: npm gets what this commit holds, not an older dist.
   prepare: "pnpm --filter ./{dir} build",
   // Each run a ship starts on GitHub Actions is followed until it ends, never asked.
@@ -41,12 +44,11 @@ export default defineRelease({
     // Once a version ships, each PR it holds and each issue those relate to get one comment saying so.
     releaseComments({ codeHost, sourceControl, comment: releaseCommentPresets.standard }),
     // Each issue a version carries moves on https://github.com/users/arnaud-zg/projects/5: to Prerelease
-    // on a test channel, to Released on latest. On GitHub Actions it writes with SHIPLANE_PROJECT_TOKEN.
+    // on a test version, to Released in production. On GitHub Actions it writes with SHIPLANE_PROJECT_TOKEN.
     projectBoard({
       codeHost,
       sourceControl,
       board: "arnaud-zg/5",
-      // A ship moves issues to Prerelease on a test channel, then to Released on latest.
       statuses: {
         onTrack: {
           label: "🟢 On track",
@@ -71,10 +73,10 @@ export default defineRelease({
         prerelease: {
           label: "🧪 Prerelease",
           color: "blue",
-          means: "On nightly to rc: check it works before latest",
+          means: "On nightly to rc: check it works before production",
           issueStatus: "In review",
         },
-        released: { label: "✅ Released", color: "green", means: "On latest: the issue closes" },
+        released: { label: "✅ Released", color: "green", means: "On npm: the issue closes" },
         abort: { label: "🗑️ Abort ?", color: "gray", means: "May be dropped" },
       },
       onShip: {
@@ -82,7 +84,7 @@ export default defineRelease({
         alpha: { to: "prerelease" },
         beta: { to: "prerelease" },
         rc: { to: "prerelease" },
-        latest: { to: "released", close: true },
+        production: { to: "released", close: true },
       },
     }),
   ],

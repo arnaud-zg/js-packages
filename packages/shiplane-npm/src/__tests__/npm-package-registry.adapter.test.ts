@@ -1,6 +1,6 @@
 import type { Feature, Shipped } from "shiplane/plugin";
 import { publishedPackage } from "shiplane/plugin";
-import { readStatus, shipTo, testContext, testUnit } from "shiplane/testing";
+import { releaseToEntry, shipTo, testContext, testUnit } from "shiplane/testing";
 import { describe, expect, it } from "vitest";
 
 import { npmPackageRegistry } from "../npm-package-registry.adapter";
@@ -253,28 +253,25 @@ describe("where a package stands, read from npm", () => {
     return world;
   };
 
-  it("given the tagged version is latest on npm and no deploy record, when the status is read, then nothing is left to release", async () => {
-    const { context } = setUpStatus({ latest: "0.1.0" });
+  it("given the tagged version is latest on npm and no deploy record, when a release runs, then nothing is left to release", async () => {
+    const { context, output, prompter } = setUpStatus({ latest: "0.1.0" });
 
-    const status = await readStatus(context, "preview");
+    await releaseToEntry(context);
 
-    expect(status.units).toEqual([
-      expect.objectContaining({ unit: "agent-context-budget", pending: false }),
-    ]);
+    expect(prompter.asked).toEqual([]);
+    expect(output.text).toContain("Nothing to release live.");
   });
 
-  it("given the tagged version is not on npm, when the status is read, then it is offered to publish", async () => {
-    const { context, shell } = setUpStatus({});
+  it("given the tagged version is not on npm, when a release runs, then it is offered to publish", async () => {
+    const { context, shell, prompter } = setUpStatus({});
+    prompter.answer(null);
     shell.seedOnce("npm view agent-context-budget@0.1.0 version", notOnRegistry);
 
-    const status = await readStatus(context, "preview");
+    await releaseToEntry(context);
 
-    expect(status.units).toEqual([
-      expect.objectContaining({
-        unit: "agent-context-budget",
-        pending: true,
-        hint: "0.1.0 released, not live yet",
-      }),
+    const [question = ""] = prompter.asked;
+    expect(prompter.choices[question]).toEqual([
+      expect.objectContaining({ value: "agent-context-budget", disabled: false }),
     ]);
   });
 });

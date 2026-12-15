@@ -51,7 +51,7 @@ export const doctor = async (
       `${paint("dim", "│")}  ${paint("yellow", "!")} ${paint("dim", `rename ${from} to ${to}: the old name still works for now`)}`,
     ),
   );
-  if (release.stepped && context.compose) {
+  if (context.compose) {
     const over = await triesOverAStep(context.compose(release)).catch(() => []);
     over.forEach(({ unit, step }) =>
       output.line(

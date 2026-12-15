@@ -3,9 +3,7 @@ flow:
   codeHost: github
   ciPipeline: github-actions
   versioning: changesets
-deployApps:
-  promote:
-    - { from: preview, to: production }
+releasePath: [preview, production]
 modules:
   - use: backend-service
     with:
@@ -31,7 +29,7 @@ features:
           color: purple
           means: Live, the issue closes
 
-      # After a ship to an environment deployApps names, which issues move where
+      # After a ship to a step of releasePath, which issues move where
       onShip:
         preview:
           to: review # every open issue the version carries

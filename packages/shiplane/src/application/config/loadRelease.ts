@@ -1,11 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { z } from "zod";
 
 import type { DeployPath } from "../../domain/deploys";
 import type { DisplayChoice } from "../../domain/display";
 import type { DeployFlow, Environment } from "../../domain/environment";
-import type { TestReleaseBranches } from "../../domain/testChannel";
 import type { ReleaseUnit } from "../../domain/unit";
 import type { Feature, ReleaseFlow, ReleaseModule } from "../../modules/module";
 import type { ServiceAdapter } from "../../ports/adapter.port";
@@ -15,17 +13,16 @@ import type { Runtime } from "../../ports/runtime.port";
 import type { PathOf } from "./optionsFor";
 import type { ConfigProblem } from "./problem";
 import type { UnitFile } from "./readUnitFile";
-import { NO_APPS, reachesUsers, RELEASE_CHANNEL } from "../../domain/environment";
 import { PrepareSchema } from "../../domain/prepare";
-import { flowOfPath, ownPathProblem, stepNames } from "../../domain/releasePath";
+import { flowOfPath, ownPathProblem, stepNames, STRAIGHT_TO_USERS } from "../../domain/releasePath";
 import { DEFAULT_TAG_FORMAT, TAG_FORMATS, tagFormatNamed } from "../../domain/tags";
-import { channelProblem, channels } from "../../domain/testChannel";
 import { ConfigError } from "../../ports/config.port";
 import { deploysApps } from "../chooseEnvironments";
 import { releaseFlow } from "../releaseFlow";
 import { reasonOf } from "../say";
 import { sortProblems } from "./problem";
 import { readUnitFile, UNIT_FILE, UNIT_FILES } from "./readUnitFile";
+import { replacedKey } from "./replacedKeys";
 import { isPerEnvValue, isRecord, referencesIn, valueAt } from "./values";
 import { expandPatterns, workspacePatterns } from "./workspaceFolders";
 
@@ -53,13 +50,10 @@ export interface Release {
   problems: ConfigProblem[];
   /** How a tag names a version, such as `{name}@{version}`. */
   tagFormat: string;
-  /**
-   * The way a release goes to its users (`releasePath`, or `deployApps.promote` before it); live at
-   * once when no app deploys.
-   */
+  /** The way a release goes to its users (`releasePath`); straight there when nothing names it. */
   appFlow: DeployFlow;
-  /** Whether the config says it with `releasePath`: a release then goes step by step to its last. */
-  stepped?: boolean;
+  /** Whether the config names that path: packages alone may leave it out. */
+  pathNamed?: boolean;
   /** Set while one step of `releasePath` ships, and `appFlow` holds that step alone. */
   step?: {
     name: Environment;
@@ -70,12 +64,6 @@ export interface Release {
     /** Set when a branch is tried instead of a step: the name it goes under. */
     trying?: string;
   };
-  /** The channels packages publish on (`publishPackages.channels`); any when unset. */
-  channels?: readonly string[];
-  /** Where a branch may deploy apps (`deployApps.onBranch`). */
-  deployOnBranch?: Environment | false;
-  /** What a branch publishes outside the channels (`publishPackages.onBranch`); a snapshot when unset. */
-  onBranch?: "snapshot" | false;
   /** How a unit ships when both ways can, as the config asks; unset, each ship asks. */
   via?: DeployPath;
   /** Whether a ship follows the CI runs it starts: true always, false never; unset, in a terminal. */
@@ -88,10 +76,6 @@ export interface Release {
   renames?: Rename[];
   /** The config file it was read from, from the root: `shiplane.config.ts` or `shiplane.yml`. */
   configFile?: string;
-  /** The template of a test version's pull request comment; `comments.table` when unset. */
-  testComment?: string;
-  /** Which channel each branch's test release publishes on; unset, every branch a snapshot. */
-  testRelease?: TestReleaseBranches;
   /** Run from the root before each unit ships from this machine, its placeholders filled. */
   prepare?: string;
   /** The labels a release PR carries (`prLabels`); none when unset. */
@@ -105,21 +89,15 @@ type Composed = Pick<
   | "features"
   | "display"
   | "tagFormat"
-  | "testComment"
-  | "testRelease"
   | "via"
   | "watch"
   | "runtime"
-  | "channels"
-  | "onBranch"
-  | "deployOnBranch"
   | "prepare"
   | "prLabels"
 > & {
   units?: string[];
-  /** Unset while the config names no environment. */
+  /** Unset while the config names no path. */
   appFlow?: DeployFlow;
-  stepped?: boolean;
 };
 
 export interface LoadOptions {
@@ -205,7 +183,7 @@ const checkModules = (modules: readonly ReleaseModule[], features: readonly Feat
   }
 };
 
-/** Each feature's options, read against where the release ships: app environments, package channels. */
+/** Each feature's options, read against the steps the release ships to. */
 const checkFeatures = (features: readonly Feature[], environments: readonly Environment[]) => {
   for (const feature of features) {
     const problem = feature.check?.({ environments });
@@ -231,6 +209,8 @@ const checkConfig = (loaded: unknown): Composed => {
   for (const [key, message] of Object.entries(LEFTOVERS)) {
     if (key in loaded) throw new Error(message);
   }
+  const replaced = replacedKey(loaded);
+  if (replaced) throw new Error(replaced);
   if (loaded.flow === undefined) throw new Error(FLOW_MISSING);
   if (!isFlow(loaded.flow)) {
     throw new Error("flow is not a release flow, such as flow: releaseFlow({ ... })");
@@ -244,12 +224,7 @@ const checkConfig = (loaded: unknown): Composed => {
   const display = isRecord(loaded.display) ? loaded.display : {};
   const releasePath = releasePathOf(loaded);
   checkOwnPaths(modules, releasePath);
-  const deployApps = releasePath
-    ? { appFlow: releasePath, stepped: true }
-    : deployAppsOf(loaded.deployApps);
-  const path = deployApps.appFlow?.path ?? [];
-  const publishPackages = publishPackagesOf(loaded.publishPackages, path);
-  checkFeatures(features, [...path, ...(publishPackages.channels ?? [])]);
+  checkFeatures(features, (releasePath ?? STRAIGHT_TO_USERS).path);
   const flag = (value: unknown) => (typeof value === "boolean" ? value : undefined);
   return {
     flow: loaded.flow,
@@ -258,30 +233,20 @@ const checkConfig = (loaded: unknown): Composed => {
     units,
     display: { verbose: flag(display.verbose), mascot: mascotOf(display.mascot) },
     tagFormat: tagFormatOf(loaded.tag),
-    ...testCommentOf(loaded.testComment),
-    ...testReleaseOf(loaded.testRelease),
     via: viaOf(loaded.via),
     watch: watchOf(loaded.watch),
     ...runtimeOf(loaded.runtime),
-    ...deployApps,
-    ...publishPackages,
+    ...(releasePath ? { appFlow: releasePath } : {}),
     ...prepareOf(loaded.prepare),
     ...prLabelsOf(loaded.prLabels),
   };
 };
-
-/** The keys `releasePath` says in one line. */
-const REPLACED = ["deployApps", "publishPackages", "testRelease"];
 
 /** `releasePath`: the steps every release goes through, or undefined while the config names none. */
 const releasePathOf = (loaded: Record<string, unknown>): DeployFlow | undefined => {
   if (loaded.releasePath === undefined) return undefined;
   const flow = flowOfPath(loaded.releasePath);
   if (typeof flow === "string") throw new Error(`releasePath: ${flow}`);
-  const replaced = REPLACED.filter((key) => loaded[key] !== undefined);
-  if (replaced.length > 0) {
-    throw new Error(`releasePath replaces ${replaced.join(" and ")}: keep releasePath only`);
-  }
   return flow;
 };
 
@@ -298,100 +263,6 @@ const checkOwnPaths = (modules: readonly ReleaseModule[], release: DeployFlow | 
           : "give the release a releasePath first, with every step";
     if (problem) throw new Error(`the releasePath of ${name}: ${problem}`);
   }
-};
-
-const EnvironmentName = z.string().regex(/^[a-z][a-z0-9-]*$/);
-
-const DeployAppsSchema = z.strictObject({
-  promote: z
-    .array(z.strictObject({ from: EnvironmentName.optional(), to: EnvironmentName.optional() }))
-    .min(1)
-    .optional(),
-  onBranch: z.union([EnvironmentName, z.literal(false)]).optional(),
-});
-
-type Steps = NonNullable<z.infer<typeof DeployAppsSchema>["promote"]>;
-
-/** The way the steps describe, or why they describe none. */
-const flowOfSteps = (steps: Steps): DeployFlow | string => {
-  const [first, ...rest] = steps;
-  if (!first || (first.from === undefined && first.to === undefined)) {
-    return "each step names from, to, or both";
-  }
-  if (rest.length > 0 && steps.some(({ from, to }) => from === undefined || to === undefined)) {
-    return "with more than one step, each names both from and to";
-  }
-  const broken = rest.find(({ from }, index) => from !== steps[index]?.to);
-  if (broken) return `the step from ${broken.from} must start where the one before it ends`;
-  const path = [first.from, ...steps.map(({ to }) => to)].filter((name) => name !== undefined);
-  if (new Set(path).size < path.length) return "an environment is named twice";
-  const channel = path.find(
-    (name) => name === RELEASE_CHANNEL || Object.values<string>(channels).includes(name),
-  );
-  if (channel) return `${channel} is a channel packages publish on`;
-  const [entry, ...others] = path;
-  if (entry === undefined) return "each step names from, to, or both";
-  return { path: [entry, ...others], users: steps.at(-1)?.to ?? null };
-};
-
-const PublishPackagesSchema = z.strictObject({
-  channels: z.array(z.string()).min(1).optional(),
-  onBranch: z.union([z.literal("snapshot"), z.literal(false)]).optional(),
-});
-
-/** `deployApps`: the way apps go to their users, and what a branch may do. */
-const deployAppsOf = (value: unknown): Partial<Pick<Release, "appFlow" | "deployOnBranch">> => {
-  if (value === undefined) return {};
-  const parsed = DeployAppsSchema.safeParse(value);
-  if (!parsed.success) {
-    throw new Error(
-      'deployApps takes promote, steps such as [{ from: "<first>", to: "<next>" }], and onBranch, an environment or false',
-    );
-  }
-  const { promote, onBranch } = parsed.data;
-  const appFlow = promote && flowOfSteps(promote);
-  if (typeof appFlow === "string") throw new Error(`deployApps.promote: ${appFlow}`);
-  if (onBranch && !appFlow?.path.includes(onBranch)) {
-    throw new Error(`deployApps.onBranch is ${onBranch}, and promote does not name it`);
-  }
-  if (onBranch && appFlow && reachesUsers(appFlow, onBranch)) {
-    throw new Error(
-      `deployApps.onBranch is ${onBranch}, where users are: a branch never deploys there`,
-    );
-  }
-  return {
-    ...(appFlow ? { appFlow } : {}),
-    ...(onBranch === undefined ? {} : { deployOnBranch: onBranch }),
-  };
-};
-
-/** Why a name cannot be a channel of `publishPackages`, or null when it can. */
-const channelRefused = (name: string, path: readonly Environment[]) => {
-  if (path.includes(name)) return `${name} is an environment apps deploy to`;
-  if (name === RELEASE_CHANNEL) return null;
-  if (name === channels.snapshot) return "snapshot is what onBranch publishes, not a channel";
-  return channelProblem(name);
-};
-
-/** `publishPackages`: the channels, and what a branch publishes. */
-const publishPackagesOf = (
-  value: unknown,
-  path: readonly Environment[],
-): Pick<Release, "channels" | "onBranch"> => {
-  if (value === undefined) return {};
-  const parsed = PublishPackagesSchema.safeParse(value);
-  if (!parsed.success) {
-    throw new Error(
-      'publishPackages takes channels, a list of names, and onBranch, "snapshot" or false',
-    );
-  }
-  const { channels: names, onBranch } = parsed.data;
-  const problem = names?.map((name) => channelRefused(name, path)).find((found) => found !== null);
-  if (problem) throw new Error(`publishPackages.channels: ${problem}`);
-  return {
-    ...(names ? { channels: [...new Set(names)] } : {}),
-    ...(onBranch === undefined ? {} : { onBranch }),
-  };
 };
 
 /** Whether a unit deploys: an app, neither a package nor something only released. */
@@ -418,34 +289,6 @@ const prepareOf = (value: unknown) => {
   const parsed = PrepareSchema.safeParse(value);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message);
   return { prepare: parsed.data };
-};
-
-const testCommentOf = (value: unknown) => {
-  if (value === undefined) return {};
-  if (typeof value !== "string") {
-    throw new Error('testComment is a template, such as comments.compact or "Try it: {install}"');
-  }
-  return { testComment: value };
-};
-
-/** The config's `testRelease`: a branch → channel map, every channel a name npm takes. */
-const testReleaseOf = (value: unknown) => {
-  if (value === undefined) return {};
-  if (!isRecord(value)) {
-    throw new Error(
-      'testRelease maps a branch to a channel, such as testReleases.gitflow or { main: "nightly" }',
-    );
-  }
-  const branches = Object.fromEntries(
-    Object.entries(value).map(([branch, channel]) => {
-      if (typeof channel !== "string")
-        throw new Error(`testRelease "${branch}": not a channel name`);
-      const problem = channelProblem(channel);
-      if (problem) throw new Error(`testRelease "${branch}": ${problem}`);
-      return [branch, channel];
-    }),
-  );
-  return { testRelease: branches };
 };
 
 /** The config names a way by its port, never its provider: "ci" is whatever CI the flow uses. */
@@ -555,7 +398,7 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
     root,
     flow: unsetFlow(),
     tagFormat: DEFAULT_TAG_FORMAT,
-    appFlow: NO_APPS,
+    appFlow: STRAIGHT_TO_USERS,
     modules: [],
     features: [],
     units: [],
@@ -657,7 +500,8 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
   const named = config.appFlow?.path;
   const first = readUnits(named);
   const apps = first.read.filter(({ unit }) => deploys(config.modules, unit));
-  const { read, found: unitProblems } = named || apps.length > 0 ? first : readUnits(NO_APPS.path);
+  const { read, found: unitProblems } =
+    named || apps.length > 0 ? first : readUnits(STRAIGHT_TO_USERS.path);
   problems.push(...unitProblems);
   if (!named && apps.length > 0) {
     problems.push({
@@ -670,7 +514,7 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
   const ordered = inReleaseOrder(read, config.modules);
   const stepsOfUnit = (unit: ReleaseUnit) => {
     const own = config.modules.find(({ name }) => name === unit.module)?.releasePath;
-    return own ? stepNames(own) : (config.appFlow ?? NO_APPS).path;
+    return own ? stepNames(own) : (config.appFlow ?? STRAIGHT_TO_USERS).path;
   };
   ordered.forEach((entry, index) => {
     const twin = ordered.findIndex(({ unit }) => unit.name === entry.unit.name);
@@ -693,7 +537,7 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
       const module = config.modules.find(({ name }) => name === unit.module);
       if (!module?.decidedBy) continue;
       const names = module.releasePath ? stepNames(module.releasePath) : config.appFlow.path;
-      if (names.length === (config.appFlow.users === null ? 1 : 2)) continue;
+      if (names.length === 2) continue;
       problems.push({
         file: path.basename(configFile),
         message: `${unit.name} needs two environments, one before users and theirs: not ${names.join(", ")}`,
@@ -718,11 +562,8 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
     ...(config.via ? { via: config.via } : {}),
     ...(config.watch === undefined ? {} : { watch: config.watch }),
     ...(config.runtime === undefined ? {} : { runtime: config.runtime }),
-    appFlow: config.appFlow ?? NO_APPS,
-    ...(config.stepped ? { stepped: true } : {}),
-    ...(config.channels ? { channels: config.channels } : {}),
-    ...(config.deployOnBranch === undefined ? {} : { deployOnBranch: config.deployOnBranch }),
-    ...(config.onBranch === undefined ? {} : { onBranch: config.onBranch }),
+    appFlow: config.appFlow ?? STRAIGHT_TO_USERS,
+    ...(config.appFlow ? { pathNamed: true } : {}),
     units: ordered.map(({ unit }) => unit),
     problems: sortProblems(problems),
     display: config.display,
@@ -731,8 +572,6 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
       (file) => renameOf(file) ?? [],
     ),
     tagFormat: config.tagFormat,
-    ...(config.testComment === undefined ? {} : { testComment: config.testComment }),
-    ...(config.testRelease === undefined ? {} : { testRelease: config.testRelease }),
     ...(config.prepare === undefined ? {} : { prepare: config.prepare }),
     ...(config.prLabels === undefined ? {} : { prLabels: config.prLabels }),
   };

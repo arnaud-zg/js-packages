@@ -8,7 +8,7 @@ import { unattended } from "./unattended";
 
 /** What a publish is about to do: where on the CI pipeline, from which ref, as a person reads it. */
 interface Publish {
-  /** Where its workflow runs ship to: a destination, a test release channel, or live. */
+  /** Where its workflow runs ship to: a destination, `<provider>/<step>`. */
   environment: string | readonly string[];
   /** The branch the run goes on. */
   ref: string;

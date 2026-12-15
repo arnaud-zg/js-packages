@@ -29,7 +29,7 @@ Apps go through **environments** (`preview`, `production`); each platform in one
 ## Deploy apps through your environments
 
 ```ts
-deployApps: { promote: [{ from: "preview", to: "production" }] },
+releasePath: ["preview", "production"],
 ```
 
 The names are yours. A release deploys to `preview`; `pnpm shiplane promote` takes the same version

@@ -1,6 +1,5 @@
 import type { Environment } from "./environment";
 import { tagName, versionIn } from "./tags";
-import { nextNumber } from "./testChannel";
 import { compareVersions } from "./versions";
 
 /** Whether a version is one users never get: `1.3.0-<step>.1`. */
@@ -25,6 +24,46 @@ export const taggedOn = (
     .flatMap((tag) => versionIn(tag, unit, format) ?? [])
     .filter((version) => stepOf(version) === step)
     .sort((left, right) => compareVersions(right, left));
+
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** The next free `<n>` of `<next>-<step>.<n>`, from the versions the registry already holds. */
+export const nextNumber = ({
+  published,
+  next,
+  step,
+}: {
+  published: readonly string[];
+  next: string;
+  step: Environment;
+}) => {
+  const numbered = new RegExp(`^${escape(next)}-${escape(step)}\\.(\\d+)$`);
+  return published.reduce((free, version) => {
+    const taken = numbered.exec(version)?.[1];
+    return taken === undefined ? free : Math.max(free, Number(taken) + 1);
+  }, 0);
+};
+
+/**
+ * The packages of a fixed group, such as changesets' `fixed`, share the highest of their next free
+ * numbers, so each publishes `0.6.0-<step>.3` and none reuses a number its registry took. A
+ * package in no group keeps its own.
+ */
+export const sharedNumbers = <T extends { name: string; number: number }>(
+  packages: readonly T[],
+  groups: readonly (readonly string[])[],
+): T[] => {
+  const groupOf = (name: string) => groups.findIndex((group) => group.includes(name));
+  const highest = new Map<number, number>();
+  packages.forEach(({ name, number }) => {
+    const group = groupOf(name);
+    if (group >= 0) highest.set(group, Math.max(number, highest.get(group) ?? 0));
+  });
+  return packages.map((item) => ({
+    ...item,
+    number: highest.get(groupOf(item.name)) ?? item.number,
+  }));
+};
 
 /**
  * The version a step takes next. A tag of the same version on this commit that never shipped is
@@ -54,7 +93,7 @@ export const nextStepVersion = ({
   shipped: ReadonlySet<string>;
 }): { version: string; number: number; tagged: boolean } => {
   const versions = taggedOn(commits.keys(), { unit, step, format });
-  const number = nextNumber({ published: [...versions, ...published], next, channel: step });
+  const number = nextNumber({ published: [...versions, ...published], next, step });
   const last = number === 0 ? undefined : stepVersion(next, step, number - 1);
   const left =
     last !== undefined &&

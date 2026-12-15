@@ -1,5 +1,5 @@
 import type { Environment, IssueRef, LinkedPr, ReleasePage } from "shiplane/plugin";
-import { isReleaseSubject, issueName, RELEASE_CHANNEL } from "shiplane/plugin";
+import { isReleaseSubject, issueName } from "shiplane/plugin";
 
 /** The pull requests squash-merged as these subjects (`... (#1912)`), release PRs aside. */
 export const pullRequestNumbers = (subjects: readonly string[]): number[] => [
@@ -143,7 +143,7 @@ const fromTemplate = ({
   const [only] = releases;
   const values: Record<string, string> = {
     "{versions}": listed(releases.map((release) => `**${nameOf(release)}**`)),
-    "{environment}": environment === RELEASE_CHANNEL ? "" : ` on **${environment}**`,
+    "{environment}": ` on **${environment}**`,
     "{prs}": listed(
       mention.kind === "pr"
         ? mention.refs.map((ref) =>

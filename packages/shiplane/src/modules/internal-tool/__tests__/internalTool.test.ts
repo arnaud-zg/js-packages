@@ -4,7 +4,6 @@ import type { PlannedChangeset } from "../../../domain/changes";
 import { readUnitFile } from "../../../application/config/readUnitFile";
 import { openReleasePr } from "../../../application/openReleasePr";
 import { prepareRelease } from "../../../application/prepareRelease";
-import { readStatus } from "../../../application/readStatus";
 import { shipTo } from "../../../application/ship";
 import { TEST_FLOW } from "../../../testing/flow";
 import { planFrom } from "../../../testing/plans";
@@ -76,26 +75,5 @@ describe("an app released but never deployed, like the release CLI", () => {
 
     expect(prompter.asked).toEqual(["Release these live as (Esc cancels)"]);
     expect(output.text).not.toContain("preview");
-  });
-
-  it("given release@0.3.0 tagged with nothing new, when the status is read, then nothing is pending on preview or production", async () => {
-    const { context } = setUp();
-
-    const preview = await readStatus(context, "preview");
-    const production = await readStatus(context, "production");
-
-    expect([...preview.units, ...production.units]).toEqual([
-      expect.objectContaining({
-        unit: "release",
-        target: "release-only",
-        pending: false,
-        hint: "0.3.0 released, nothing deploys it",
-      }),
-      expect.objectContaining({
-        unit: "release",
-        pending: false,
-        hint: "0.3.0 released, nothing deploys it",
-      }),
-    ]);
   });
 });

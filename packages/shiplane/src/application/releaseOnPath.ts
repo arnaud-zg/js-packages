@@ -13,7 +13,7 @@ import { pathTable } from "./pathTable";
 import { pickUnits } from "./pickUnits";
 import { planShips } from "./planShips";
 import { prepareRelease } from "./prepareRelease";
-import { previousLooksWell } from "./promote";
+import { previousLooksWell } from "./previousLooksWell";
 import { readUnits, tagOf } from "./readUnits";
 import { releaseToEntry } from "./releaseToEntry";
 import { preflight } from "./requirements";

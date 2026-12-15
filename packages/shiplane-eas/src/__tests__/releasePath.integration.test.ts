@@ -6,6 +6,7 @@ import {
   createWorkspace,
   nodeFiles,
   planFrom,
+  promoteRelease,
   shipTo,
   startRelease,
   testContext,
@@ -84,7 +85,6 @@ const setUp = ({ native = "native-1", eas = {} }: { native?: string; eas?: unkno
     files: nodeFiles(made.root),
   });
   const { shell, source, versioning, context } = world;
-  context.release.stepped = true;
   source.seed({ position: { branch: "main", head: HEAD, originMain: HEAD } });
   versioning.seed({
     pending: [{ id: CHANGE.id, text: changesetText({ "@acme/mobile": "minor" }, CHANGE.summary) }],
@@ -98,6 +98,7 @@ const setUp = ({ native = "native-1", eas = {} }: { native?: string; eas?: unkno
     android: [],
   };
   const updates: { group: string; rolloutPercentage?: number }[] = [];
+  const launches: Partial<Record<Platform, { installs: number; failedInstalls: number }>> = {};
   const capture = shell.capture;
   const json = (value: unknown) =>
     Promise.resolve({ status: 0, stdout: JSON.stringify(value), stderr: "" });
@@ -125,7 +126,14 @@ const setUp = ({ native = "native-1", eas = {} }: { native?: string; eas?: unkno
     }
     if (verb === "update:list") return json({ currentPage: updates });
     if (verb === "update:view") return json([{ gitCommitHash: HEAD, createdAt: null }]);
-    if (verb === "update:insights") return json({ platforms: [] });
+    if (verb === "update:insights") {
+      return json({
+        platforms: Object.entries(launches).map(([platform, totals]) => ({
+          platform,
+          totals: { uniqueUsers: 0, crashRatePercent: 0, ...totals },
+        })),
+      });
+    }
     return capture(command, args, options);
   };
 
@@ -146,7 +154,7 @@ const setUp = ({ native = "native-1", eas = {} }: { native?: string; eas?: unkno
     [...world.host.records.values()].map(
       ({ ref, destination, status }) => `${ref} ${destination} ${status}`,
     );
-  return { ...world, builds, submissions, updates, ran, statuses, read: made.read };
+  return { ...world, builds, submissions, updates, launches, ran, statuses, read: made.read };
 };
 
 const FRESH = { version: "3.1.0", fingerprint: "native-2", commit: HEAD };
@@ -242,6 +250,38 @@ describe("Feature: a mobile app on a step before users", () => {
     expect(output.text).toContain("set `cli.requireCommit` to false");
     expect(ran).toEqual([]);
     expect(statuses()).toEqual([]);
+  });
+});
+
+describe("Feature: what testers saw, before users get it", () => {
+  const onPreview = async (failedInstalls: number) => {
+    const world = setUp();
+    await startRelease(world.context, ON);
+    world.updates.push({ group: "g1" });
+    world.launches.ios = { installs: 3, failedInstalls: 0 };
+    world.launches.android = { installs: 12, failedInstalls };
+    return world;
+  };
+
+  it("given the update crashed once on preview, when promoting, then it shows the launches, asks before going on and stops when refused", async () => {
+    const { context, output, prompter, ran } = await onPreview(1);
+    prompter.answer(false);
+
+    await promoteRelease(context, ON);
+
+    expect(output.text).toContain("Android 12 launches, 1 crash");
+    expect(prompter.asked).toEqual([expect.stringContaining("Promote anyway?")]);
+    expect(ran).toHaveLength(1);
+  });
+
+  it("given the update ran with no crash on preview, when promoting, then it shows the launches and goes on to its users", async () => {
+    const { context, output, prompter } = await onPreview(0);
+    prompter.answer(null);
+
+    await promoteRelease(context, ON);
+
+    expect(output.text).toContain("iOS 3 launches, 0 crashes");
+    expect(prompter.asked).toEqual(["Promote mobile 3.1.0 to production? Type production:"]);
   });
 });
 

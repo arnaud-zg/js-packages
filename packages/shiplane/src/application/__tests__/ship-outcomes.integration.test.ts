@@ -61,7 +61,7 @@ describe("Feature: where a package publishes from decides whether the ship worke
       deciding: toPublish,
       decided: ["pkg", "kit"],
     });
-    source.seed({ files: { [`main:${SHIP_YML}`]: "latest" } });
+    source.seed({ files: { [`pkg@0.1.0:${SHIP_YML}`]: "store/preview" } });
     prompter.answer(null);
 
     // when

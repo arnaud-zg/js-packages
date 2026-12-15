@@ -11,6 +11,7 @@ import {
   releaseComments,
 } from "@shiplane/github";
 import { githubPagesStaticHosting } from "@shiplane/github-pages";
+import { shellServerHosting } from "shiplane";
 import { backendService, mobileApp, webApp } from "shiplane/plugin";
 import { callerNeedsOf, RecordingShell, testContext, testUnit } from "shiplane/testing";
 import { describe, expect, it } from "vitest";
@@ -158,6 +159,8 @@ describe("the workflow every repository ships from", () => {
       "cloudflare-pages/production",
       "eas/preview",
       "eas/production",
+      "cloudflare-pages/try",
+      "eas/try",
     ]);
   });
 
@@ -186,7 +189,7 @@ describe("the workflow every repository ships from", () => {
   });
 
   it("given modules whose adapters read no secret, when setup writes ship.yml, then it passes none", async () => {
-    const caller = await callerOf([]);
+    const caller = await callerOf([backendService({ serverHosting: shellServerHosting() })]);
 
     expect(secretsOf(caller)).toEqual({});
   });

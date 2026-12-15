@@ -5,6 +5,7 @@ import type { Planned } from "./testVersions";
 import { reachesUsers } from "../domain/environment";
 import { TRY } from "../domain/releasePath";
 import { atStep } from "./atStep";
+import { planShips } from "./planShips";
 import { fail, listed } from "./say";
 import { shipTo } from "./ship";
 import { flowOf } from "./targets";
@@ -26,6 +27,29 @@ export const shipTest = async (
   return shipTo(atStep(context, step, named), step, { scope: new Set(named.keys()), via });
 };
 
+/** What the commit checked out is tagged for at a step: null, said, when it has no tag there. */
+const taggedHere = async (
+  context: ReleaseContext,
+  step: Environment,
+  names: readonly string[],
+): Promise<{ at: ReleaseContext; scope?: ReadonlySet<string> } | null> => {
+  if (reachesUsers(flowOf(context), step)) {
+    return { at: atStep(context, step), ...(names.length > 0 ? { scope: new Set(names) } : {}) };
+  }
+  const versions = await versionsHere(context, step, names);
+  const missing = names.filter((name) => !versions.has(name));
+  if (versions.size > 0 && missing.length === 0) {
+    return { at: atStep(context, step, versions), scope: new Set(versions.keys()) };
+  }
+  fail(
+    context,
+    "No version to ship",
+    `this commit has no ${step} tag${missing.length > 0 ? ` for ${listed(missing)}` : ""}.`,
+    ["shiplane"],
+  );
+  return null;
+};
+
 /**
  * `shiplane ship --channel <provider>/<step>`, as a runner runs it: what the commit checked out is
  * tagged for. The last step ships the released versions, any other its test versions.
@@ -36,20 +60,21 @@ export const shipTagged = async (
   { names, via }: { names: readonly string[]; via?: DeployPath },
 ): Promise<boolean> => {
   if (step === TRY) return tryBranch(context, { units: names });
-  const scope = names.length > 0 ? { scope: new Set(names) } : {};
-  if (reachesUsers(flowOf(context), step)) {
-    return shipTo(atStep(context, step), step, { via, ...scope });
-  }
-  const versions = await versionsHere(context, step, names);
-  const missing = names.filter((name) => !versions.has(name));
-  if (versions.size === 0 || missing.length > 0) {
-    fail(
-      context,
-      "No version to ship",
-      `this commit has no ${step} tag${missing.length > 0 ? ` for ${listed(missing)}` : ""}.`,
-      ["shiplane"],
-    );
-    return false;
-  }
-  return shipTo(atStep(context, step, versions), step, { via, scope: new Set(versions.keys()) });
+  const tagged = await taggedHere(context, step, names);
+  if (!tagged) return false;
+  const { at, scope } = tagged;
+  return shipTo(at, step, { via, ...(scope ? { scope } : {}) });
+};
+
+/** The same with `--dry-run`: every command it would run, none run. */
+export const planTagged = async (
+  context: ReleaseContext,
+  step: Environment,
+  { names }: { names: readonly string[] },
+): Promise<boolean> => {
+  if (step === TRY) return tryBranch(context, { units: names, dryRun: true });
+  const tagged = await taggedHere(context, step, names);
+  if (!tagged) return false;
+  await planShips(tagged.at, step, tagged.scope ? { units: tagged.scope } : {});
+  return true;
 };

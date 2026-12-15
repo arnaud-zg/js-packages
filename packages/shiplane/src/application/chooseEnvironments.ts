@@ -32,10 +32,10 @@ export const needsEnvironments = ({
   modules: readonly ReleaseModule[];
   entries: readonly ModuleEntry[];
   placed: readonly { module: string }[];
-  existing: Pick<Release, "units" | "stepped"> | null;
+  existing: Pick<Release, "units" | "pathNamed"> | null;
 }) =>
   addsApps(modules, entries, placed) &&
-  !existing?.stepped &&
+  !existing?.pathNamed &&
   !existing?.units.some((unit) =>
     modules.some((module) => module.name === unit.module && deploysApps(module)),
   );

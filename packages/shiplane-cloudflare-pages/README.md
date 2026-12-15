@@ -53,7 +53,7 @@ export default defineRelease({
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: changesetsVersioning(),
   }),
-  deployApps: { promote: [{ from: "preview", to: "production" }] },
+  releasePath: ["preview", "production"],
   modules: [webApp({ staticHosting: cloudflarePagesStaticHosting() })],
 });
 ```
@@ -88,19 +88,21 @@ build:
       production: https://api.acme.dev
 ```
 
-`pnpm shiplane ship --dry-run` in that repository prints what a ship to preview would run:
+`pnpm shiplane --dry-run` in that repository prints what a release to preview would run:
 
 ```text
+  site@1.0.0-preview.0 would ship to preview
+
   Plan  ·  preview  · nothing runs
   Order  1 site · Latest
 
-  site@1.0.0 → acme-site on Pages (preview)  (not tagged yet: release first)
+  site@1.0.0-preview.0 → acme-site on Pages (preview)
     this machine
       PUBLIC_API_URL=https://api-preview.acme.dev pnpm turbo run build --filter=@acme/site
-      npx --yes wrangler@4.141.0 pages deploy apps/site/dist --project-name=acme-site --branch=preview --commit-hash=29e2296c35bb876f1535439d2260c3052f7c7657 --commit-message=site@1.0.0
-      then record site@1.0.0 on cloudflare-pages/preview, on GitHub
+      npx --yes wrangler@4.141.0 pages deploy apps/site/dist --project-name=acme-site --branch=preview --commit-hash=fb0c6ff5d9eb5a8ebd4a18b3387d0e0cc4a61820 --commit-message=site@1.0.0-preview.0
+      then record site@1.0.0-preview.0 on cloudflare-pages/preview, on GitHub
     GitHub Actions
-      gh workflow run ship.yml --ref site@1.0.0 -f units=site -f destination=cloudflare-pages/preview
+      gh workflow run ship.yml --ref site@1.0.0-preview.0 -f units=site -f destination=cloudflare-pages/preview
 ```
 
 The upload is the deploy: it returns in seconds. `setup` offers this adapter for a folder with a

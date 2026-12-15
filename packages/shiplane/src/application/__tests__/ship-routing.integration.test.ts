@@ -31,7 +31,6 @@ describe("Feature: shipping through the CI pipeline", () => {
     });
     expect(output.lines).toContain("✓ Triggered. api@0.1.0, shipping to preview on their own.");
     expect(output.lines).toContain("    fake-ci runs");
-    expect(output.lines).toContain("    shiplane status --channel preview");
   });
 
   it("given api and web tagged on one commit, when shipped through CI, then one run ships both from the first tag", async () => {
