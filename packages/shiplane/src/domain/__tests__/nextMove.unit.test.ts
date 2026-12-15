@@ -83,9 +83,9 @@ describe("Rule: a fix goes back to the step this version reached", () => {
 
     expect(moves.selected).toBe("rc");
     expect(shown(moves)).toEqual([
-      ["nightly", "start there again"],
-      ["alpha", "start there again"],
-      ["beta", "start there again"],
+      ["nightly", ""],
+      ["alpha", ""],
+      ["beta", ""],
       ["rc", "continue here"],
       ["production", "skips all tests, users get it"],
     ]);
@@ -94,7 +94,7 @@ describe("Rule: a fix goes back to the step this version reached", () => {
   it("given nightly got it after rc, when a fix starts, then nightly is selected", () => {
     const reached = ["nightly", "rc"];
     const on = (step: string, at: string) =>
-      state({ unit: step, flow: MANY, reached, lastReached: { step, at } });
+      state({ unit: step, flow: MANY, reached, reachedAt: [{ step, at }] });
 
     const moves = startMoves(
       [on("rc", "2026-12-14T10:00:00Z"), on("nightly", "2026-12-15T10:00:00Z")],
@@ -130,7 +130,7 @@ describe("Rule: a new version starts where the last release started", () => {
 
     expect(moves.selected).toBe("staging");
     expect(shown(moves)).toEqual([
-      ["testing", "the next step"],
+      ["testing", ""],
       ["staging", "your last release started here, skips testing"],
     ]);
   });
@@ -170,7 +170,7 @@ describe("Rule: a promote follows the last release", () => {
 
     expect(moves.selected).toBe("rc");
     expect(shown(moves)).toEqual([
-      ["alpha", "the next step"],
+      ["alpha", ""],
       ["beta", "skips alpha"],
       ["rc", "next step of your last release, skips alpha, beta"],
       ["production", "skips alpha, beta, rc, users get it"],

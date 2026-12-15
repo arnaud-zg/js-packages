@@ -501,7 +501,7 @@ describe("release comments and a test version", () => {
     });
 
     expect(comments).toEqual([]);
-    expect(labels).toEqual(["no comment for nightly: commentOnReleasesTo does not name it"]);
+    expect(labels).toEqual([]);
   });
 
   const RELEASED = {

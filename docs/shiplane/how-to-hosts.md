@@ -81,8 +81,8 @@ single release.
 
 ### Choose which releases comment
 
-By default only a release to your users comments. After a test version, the run says nobody was
-told. To comment earlier, name every step that should:
+By default only a release to your users comments, and after a test version the run says so. To
+comment earlier, name every step that should:
 
 ```ts
 releaseComments({

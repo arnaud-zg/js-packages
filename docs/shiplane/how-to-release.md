@@ -46,7 +46,7 @@ one shows what it got last, and the one you used last is selected, so Enter goes
 
 ```text
 ◆  Where should api 1.3.0 go?
-│  ○ alpha        the next step
+│  ○ alpha
 │  ○ beta         skips alpha
 │  ● rc           1.3.0-rc.1, 2 h ago · continue here
 │  ○ production   1.2.0, 9 days ago · skips all tests, users get it

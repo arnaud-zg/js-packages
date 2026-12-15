@@ -13,8 +13,8 @@ export interface UnitState {
   current: readonly Environment[];
   /** The steps that ran this release, whatever the code since. */
   reached: readonly Environment[];
-  /** The one of them that got it last; unset when no record tells. */
-  lastReached?: { step: Environment; at: string };
+  /** When each of them got it last, for those a record tells. */
+  reachedAt?: readonly { step: Environment; at: string }[];
   /** The steps its last release went through, the last one included; null when it has none. */
   lastPath: readonly Environment[] | null;
 }
@@ -26,7 +26,7 @@ export interface Choice {
   units: string[];
   /** The optional steps it goes past, that never ran this code. */
   skips: Environment[];
-  /** Why it is offered, as a person reads it. */
+  /** What to know before picking it, as a person reads it; empty when there is nothing to say. */
   why: string;
 }
 
@@ -146,7 +146,7 @@ const costOf = (
   return [skipping, users ? "users get it" : undefined].filter(Boolean).join(", ");
 };
 
-/** Every move found, why each is there, and the one selected: `preferred`, else the first. */
+/** Every move found, what to know of each, and the one selected: `preferred`, else the first. */
 const suggest = (
   found: readonly Omit<Choice, "why">[],
   {
@@ -154,23 +154,18 @@ const suggest = (
     preferred,
     reason,
     started,
-    reached = -1,
   }: {
     flow: DeployFlow;
     /** Whether a step is the one to select, as the last release tells. */
     preferred: (step: Environment) => boolean;
     reason: string;
     started: boolean;
-    /** Where the furthest step this release reached is on the path. */
-    reached?: number;
   },
 ): Moves => {
   const known = found.find(({ step }) => preferred(step));
   const whyOf = (choice: Omit<Choice, "why">) => {
     const cost = costOf(choice, { flow, started });
-    if (choice === known) return [reason, cost].filter(Boolean).join(", ");
-    const other = flow.path.indexOf(choice.step) <= reached ? "start there again" : "the next step";
-    return cost || other;
+    return choice === known ? [reason, cost].filter(Boolean).join(", ") : cost;
   };
   return {
     choices: found.map((choice) => ({ ...choice, why: whyOf(choice) })),
@@ -185,7 +180,7 @@ const usedBy = (units: readonly UnitState[]) =>
 /** The step this release went to last: by its records, else the furthest it reached. */
 const lastReachedBy = (units: readonly UnitState[], flow: DeployFlow) => {
   const [latest] = units
-    .flatMap(({ lastReached }) => lastReached ?? [])
+    .flatMap(({ reachedAt }) => reachedAt ?? [])
     .sort((left, right) => Date.parse(right.at) - Date.parse(left.at));
   return (
     latest?.step ?? flow.path[Math.max(...units.map(({ reached }) => furthest(flow, reached)))]
@@ -218,7 +213,6 @@ export const startMoves = (units: readonly UnitState[], flow: DeployFlow): Moves
   const waiting = units.filter(isWaiting);
   const found = reachable(waiting, flow, () => true);
   if (found.length === 0) return finish(units, flow, ["tagged"]);
-  const reached = Math.max(...waiting.map((state) => furthest(flow, state.reached)));
   const last = lastReachedBy(waiting, flow);
   if (last !== undefined) {
     // A required step before it runs the new code first: it goes as far back as it can.
@@ -229,7 +223,6 @@ export const startMoves = (units: readonly UnitState[], flow: DeployFlow): Moves
       preferred: (step) => step === preferred,
       reason: "continue here",
       started: false,
-      reached,
     });
   }
   const used = usedBy(waiting);

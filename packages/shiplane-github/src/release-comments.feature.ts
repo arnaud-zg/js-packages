@@ -157,13 +157,11 @@ const followUpsOf = async (
   });
 };
 
-/** Said once a version ships and no comment goes out: silence there is meant. */
-const notTold = (environment: Environment, named: boolean): FollowUp => ({
-  label: named
-    ? `no comment for ${environment}: commentOnReleasesTo does not name it`
-    : "no PR or issue told of a test version: they hear once your users get it",
+/** Said once a test version ships and the config names no step: silence there is meant. */
+const TOLD_LATER: FollowUp = {
+  label: "no PR or issue told of a test version: they hear once your users get it",
   run: () => Promise.resolve(),
-});
+};
 
 /**
  * Tells every PR the shipped versions hold, and every issue they relate to, that they are out: one
@@ -200,9 +198,7 @@ export const releaseComments = ({
     const picked = ours.filter(({ commit, environment }) =>
       commentOnReleasesTo ? commentOnReleasesTo.includes(environment) : commit === undefined,
     );
-    const [first] = ours;
-    if (!first) return [];
-    if (picked.length === 0) return [notTold(first.environment, commentOnReleasesTo !== undefined)];
+    if (picked.length === 0) return ours.length > 0 && !commentOnReleasesTo ? [TOLD_LATER] : [];
     const host = context.open(codeHost);
     const tags = await context.open(sourceControl).tags();
     return followUpsOf(host, context, tags, picked, comment);
