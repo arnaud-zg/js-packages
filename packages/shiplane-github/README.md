@@ -78,14 +78,15 @@ export default defineRelease({
 
 It fills flow ports, so unit files take no key from it. The factories take:
 
-| Factory                     | Option          | Default    | Means                                                            |
-| --------------------------- | --------------- | ---------- | ---------------------------------------------------------------- |
-| `gitHubCodeHost()`          |                 |            | No option                                                        |
-| `gitHubActionsCiPipeline()` | `shipWorkflow`  | `ship.yml` | The workflow a ship dispatches, given `units` and `destination`  |
-| `releaseComments()`         | `codeHost`      | required   | Where the PRs and issues live, and the comments go               |
-| `releaseComments()`         | `sourceControl` | required   | Where the tags are, to find the version a ship follows           |
-| `releaseComments()`         | `apps`          | every app  | The apps whose ships comment                                     |
-| `releaseComments()`         | `comment`       | one line   | `releaseCommentPresets.standard`, `.compact`, or `{ pr, issue }` |
+| Factory                     | Option                | Default    | Means                                                                                  |
+| --------------------------- | --------------------- | ---------- | -------------------------------------------------------------------------------------- |
+| `gitHubCodeHost()`          |                       |            | No option                                                                              |
+| `gitHubActionsCiPipeline()` | `shipWorkflow`        | `ship.yml` | The workflow a ship dispatches, given `units` and `destination`                        |
+| `releaseComments()`         | `codeHost`            | required   | Where the PRs and issues live, and the comments go                                     |
+| `releaseComments()`         | `sourceControl`       | required   | Where the tags are, to find the version a ship follows                                 |
+| `releaseComments()`         | `apps`                | every app  | The apps whose ships comment                                                           |
+| `releaseComments()`         | `comment`             | one line   | `releaseCommentPresets.standard`, `.compact`, or `{ pr, issue }`                       |
+| `releaseComments()`         | `commentOnReleasesTo` | last step  | The steps whose releases post comments, and no other; issues only hear at the last one |
 
 Source: `src/github-code-host.adapter.ts`, `src/github-actions-ci-pipeline.adapter.ts`,
 `ReleaseCommentsOptions` in `src/release-comments.feature.ts`.
@@ -107,6 +108,9 @@ GitHub Actions dispatching `deploy.yml`:
       then record api@1.0.0-preview.0 on shell/preview, on GitHub
     GitHub Actions
       gh workflow run deploy.yml --ref api@1.0.0-preview.0 -f units=api -f destination=shell/preview
+
+  Then  once shipped
+    no PR or issue told of a test version: they hear once your users get it
 ```
 
 On the runner, the workflow runs `shiplane ship` with the same unit files. Each comment carries a

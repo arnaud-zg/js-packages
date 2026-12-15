@@ -40,7 +40,6 @@ describe("Rule: only one move makes sense, so there is no menu", () => {
 
     expect(startMoves([state({ flow })], flow)).toMatchObject({
       choices: [{ step: "production", units: ["api"], skips: [] }],
-      others: [],
     });
   });
 
@@ -79,19 +78,39 @@ describe("Rule: a required step that has not run this code comes first", () => {
 });
 
 describe("Rule: a fix goes back to the step this version reached", () => {
-  it("given 0.6.0 reached rc, when a fix starts, then rc is the only choice and skips nothing new", () => {
+  it("given 0.6.0 reached rc, when a fix starts, then every step is offered and rc is selected", () => {
     const moves = startMoves([state({ flow: MANY, reached: ["nightly", "rc"] })], MANY);
 
-    expect(moves).toEqual({
-      choices: [{ step: "rc", units: ["api"], skips: [], why: "this release already reached it" }],
-      selected: "rc",
-      others: [],
-    });
+    expect(moves.selected).toBe("rc");
+    expect(shown(moves)).toEqual([
+      ["nightly", ""],
+      ["alpha", ""],
+      ["beta", ""],
+      ["rc", "continue here"],
+      ["production", "skips all tests, users get it"],
+    ]);
+  });
+
+  it("given nightly got it after rc, when a fix starts, then nightly is selected", () => {
+    const reached = ["nightly", "rc"];
+    const on = (step: string, at: string) =>
+      state({ unit: step, flow: MANY, reached, reachedAt: [{ step, at }] });
+
+    const moves = startMoves(
+      [on("rc", "2026-12-14T10:00:00Z"), on("nightly", "2026-12-15T10:00:00Z")],
+      MANY,
+    );
+
+    expect(moves.selected).toBe("nightly");
+  });
+
+  it("given this release reached rc, when beta is named, then going past nightly and alpha is not asked again", () => {
+    expect(moveTo([state({ flow: MANY, reached: ["rc"] })], MANY, "beta").skips).toEqual([]);
   });
 });
 
 describe("Rule: a new version starts where the last release started", () => {
-  it("given the last release went nightly, rc, production, when 0.7.0 starts, then alpha and beta are under other steps", () => {
+  it("given the last release went nightly, rc, production, when 0.7.0 starts, then nightly is selected among all of them", () => {
     const lastPath = ["nightly", "rc", "production"];
 
     const moves = startMoves([state({ flow: MANY, lastPath })], MANY);
@@ -99,20 +118,21 @@ describe("Rule: a new version starts where the last release started", () => {
     expect(moves.selected).toBe("nightly");
     expect(shown(moves)).toEqual([
       ["nightly", "your last release started here"],
-      ["rc", "skips nightly"],
+      ["alpha", "skips nightly"],
+      ["beta", "skips nightly, alpha"],
+      ["rc", "skips nightly, alpha, beta"],
       ["production", "skips all tests, users get it"],
     ]);
-    expect(moves.others.map(({ step }) => step)).toEqual(["alpha", "beta"]);
   });
 
   it("given the last release started at staging, when a new one starts, then staging is selected and still says it skips testing", () => {
     const moves = startMoves([state({ lastPath: ["staging", "production"] })], THREE);
 
-    expect(moves).toMatchObject({
-      choices: [{ step: "staging", skips: ["testing"] }],
-      selected: "staging",
-      others: [{ step: "testing" }],
-    });
+    expect(moves.selected).toBe("staging");
+    expect(shown(moves)).toEqual([
+      ["testing", ""],
+      ["staging", "your last release started here, skips testing"],
+    ]);
   });
 
   it("given no release ever, when the first one starts, then the first step is selected and all are shown", () => {
@@ -120,7 +140,6 @@ describe("Rule: a new version starts where the last release started", () => {
 
     expect(moves.selected).toBe("nightly");
     expect(moves.choices.map(({ step }) => step)).toEqual(MANY.path);
-    expect(moves.others).toEqual([]);
   });
 });
 
@@ -129,7 +148,6 @@ describe("Rule: a step that already runs this code is hidden", () => {
     expect(startMoves([state({ current: ["testing"], reached: ["testing"] })], THREE)).toEqual({
       choices: [],
       selected: null,
-      others: [],
     });
   });
 
@@ -140,12 +158,11 @@ describe("Rule: a step that already runs this code is hidden", () => {
     );
 
     expect(moves.choices).toMatchObject([{ step: "production", skips: [] }]);
-    expect(moves.others).toEqual([]);
   });
 });
 
 describe("Rule: a promote follows the last release", () => {
-  it("given nightly runs this code, when it is promoted, then rc is selected, production skips it, alpha and beta are other steps", () => {
+  it("given nightly runs this code, when it is promoted, then rc is selected and each step says what it skips", () => {
     const moves = promoteMoves(
       [state({ flow: MANY, current: ["nightly"], lastPath: ["nightly", "rc", "production"] })],
       MANY,
@@ -153,10 +170,11 @@ describe("Rule: a promote follows the last release", () => {
 
     expect(moves.selected).toBe("rc");
     expect(shown(moves)).toEqual([
-      ["rc", "next step of your last release"],
-      ["production", "skips rc, users get it"],
+      ["alpha", ""],
+      ["beta", "skips alpha"],
+      ["rc", "next step of your last release, skips alpha, beta"],
+      ["production", "skips alpha, beta, rc, users get it"],
     ]);
-    expect(moves.others.map(({ step }) => step)).toEqual(["alpha", "beta"]);
   });
 
   it("given nothing runs on a step, when it is promoted, then there is no move", () => {

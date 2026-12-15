@@ -41,21 +41,26 @@ $ pnpm shiplane
   Next: pnpm shiplane promote
 ```
 
-There is no question when only one move makes sense. With several units, you pick which ones go.
-With several steps to start from, you pick one, and each says why it is there:
+With several units, you pick which ones go. With several steps possible, shiplane always asks. Each
+one shows what it got last, and the one you used last is selected, so Enter goes on from there:
 
 ```text
-◆  Where do you want to start with api 1.3.0?
-│  ● testing      your last release started here
-│  ○ staging      skips testing
+◆  Where should api 1.3.0 go?
+│  ○ alpha
+│  ○ beta         skips alpha
+│  ● rc           1.3.0-rc.1, 2 h ago · continue here
+│  ○ production   1.2.0, 9 days ago · skips all tests, users get it
 ```
+
+To answer before it asks, name the step: `pnpm shiplane --to rc`. A script has to: with `--yes` or
+no terminal, shiplane stops when several steps are possible. It never picks one for you.
 
 Your changesets stay pending until your users get the release.
 
 ## Ship a fix
 
-Merge the fix to `main`, then run the same command. The number goes up, and the fix goes back to the
-step that runs this version:
+Merge the fix to `main`, then run the same command. The number goes up, and the step that got this
+version last is selected:
 
 ```text
 $ pnpm shiplane

@@ -1016,6 +1016,13 @@
                             }
                           ]
                         },
+                        "commentOnReleasesTo": {
+                          "description": "The steps whose releases post comments: these and no other. One public comment per pull request and step, which notifies its followers; issues only hear at the last step. Unset: the last step only",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "codeHost": {
                           "description": "The codeHost adapter: a name, or use: the name with with: its options",
                           "anyOf": [

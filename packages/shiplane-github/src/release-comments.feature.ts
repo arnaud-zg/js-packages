@@ -9,7 +9,7 @@ import type {
   Shipped,
   SourceControlPort,
 } from "shiplane/plugin";
-import { issueName, previousTag } from "shiplane/plugin";
+import { issueName, previousOnStep, previousTag } from "shiplane/plugin";
 
 import type { CommentTemplate, Release } from "./issues";
 import { pullRequestNumbers, relatedIssues, releaseComment, releaseMarker } from "./issues";
@@ -26,6 +26,17 @@ export interface ReleaseCommentsOptions {
    * Unset: the one-line comment shiplane has always posted.
    */
   comment?: CommentTemplate;
+  /**
+   * The steps of `releasePath` whose releases post comments: these and no other.
+   * Unset, only the last step does, where users are.
+   *
+   * - Each pull request gets one public comment per step named, with the first version there that
+   *   holds it, and GitHub notifies everyone who follows it. Three steps: up to three comments.
+   * - The next test version on a step only comments on the pull requests merged since.
+   * - Issues only hear at the last step, when it is named: before it, their fix is not out yet.
+   * - Leaving out the last step silences it too.
+   */
+  commentOnReleasesTo?: Environment[];
 }
 
 interface Target {
@@ -45,7 +56,7 @@ const targetsOf = (
     into: Map<string, Target>,
     kind: Target["kind"],
     about: IssueRef,
-    { unit, tag, environment, name, page }: Shipped,
+    { unit, tag, environment, name, page, commit }: Shipped,
     refs: IssueRef[],
     source: IssueRef,
   ) => {
@@ -60,6 +71,7 @@ const targetsOf = (
         tag,
         ...(name ? { name } : {}),
         ...(page ? { page } : {}),
+        ...(commit === undefined ? {} : { test: true }),
         repository: source.repository,
         refs: [...refs],
       });
@@ -71,6 +83,8 @@ const targetsOf = (
       const entry = linked.get(number);
       if (!entry) continue;
       add(prs, "pr", entry.pr, shipped, entry.issues, entry.pr);
+      // A test version's changes are not out yet: its issues hear once users have them.
+      if (shipped.commit !== undefined) continue;
       for (const issue of entry.issues) add(issues, "issue", issue, shipped, [entry.pr], entry.pr);
     }
   }
@@ -92,15 +106,16 @@ const followUpsOf = async (
 ): Promise<FollowUp[]> => {
   const reached = await Promise.all(
     picked.map(async (shipped) => {
-      const { unit, tag } = shipped;
-      const from = previousTag({
+      const { unit, tag, commit } = shipped;
+      const previous = commit === undefined ? previousTag : previousOnStep;
+      const from = previous({
         tags,
         unit: unit.name,
         version: unit.version,
         format: context.tagFormat,
       });
       const numbers = from
-        ? pullRequestNumbers(await context.subjectsReaching(unit, from, tag))
+        ? pullRequestNumbers(await context.subjectsReaching(unit, from, commit ?? tag))
         : [];
       return { shipped, numbers: numbers.sort((left, right) => left - right) };
     }),
@@ -142,27 +157,48 @@ const followUpsOf = async (
   });
 };
 
-/** Tells every PR the shipped versions hold, and every issue they relate to, that they are out: one comment per PR or issue, each tag and environment once. */
+/** Said once a test version ships and the config names no step: silence there is meant. */
+const TOLD_LATER: FollowUp = {
+  label: "no PR or issue told of a test version: they hear once your users get it",
+  run: () => Promise.resolve(),
+};
+
+/**
+ * Tells every PR the shipped versions hold, and every issue they relate to, that they are out: one
+ * comment per PR or issue, each tag and environment once. Only versions users get do, unless
+ * `commentOnReleasesTo` names the steps.
+ */
 export const releaseComments = ({
   codeHost,
   sourceControl,
   apps,
   comment,
+  commentOnReleasesTo,
 }: ReleaseCommentsOptions): Feature => ({
   type: "feature",
   name: "release-comments",
   adapters: [codeHost, sourceControl],
-  options: { ...(apps ? { apps } : {}), ...(comment ? { comment } : {}) },
+  options: {
+    ...(apps ? { apps } : {}),
+    ...(comment ? { comment } : {}),
+    ...(commentOnReleasesTo ? { commentOnReleasesTo } : {}),
+  },
+  check: ({ environments }) => {
+    const unknown = commentOnReleasesTo?.find((step) => !environments.includes(step));
+    return unknown === undefined
+      ? null
+      : `release-comments commentOnReleasesTo names ${unknown}: the release ships to ${environments.join(", ")}`;
+  },
   requirements: () => [
     ...(codeHost.requirements?.() ?? []),
     ...(sourceControl.requirements?.() ?? []),
   ],
   afterShip: async (context, shipped) => {
-    // A test version is no release: its issues hear once it ships for real.
-    const picked = shipped.filter(
-      ({ unit, commit }) => commit === undefined && (!apps || apps.includes(unit.name)),
+    const ours = shipped.filter(({ unit }) => !apps || apps.includes(unit.name));
+    const picked = ours.filter(({ commit, environment }) =>
+      commentOnReleasesTo ? commentOnReleasesTo.includes(environment) : commit === undefined,
     );
-    if (picked.length === 0) return [];
+    if (picked.length === 0) return ours.length > 0 && !commentOnReleasesTo ? [TOLD_LATER] : [];
     const host = context.open(codeHost);
     const tags = await context.open(sourceControl).tags();
     return followUpsOf(host, context, tags, picked, comment);

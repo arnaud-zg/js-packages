@@ -1,4 +1,4 @@
-import type { AfterShipContext } from "shiplane/plugin";
+import type { AfterShipContext, Shipped } from "shiplane/plugin";
 import type { HostEvent } from "shiplane/testing";
 import { backendService, tagName } from "shiplane/plugin";
 import { planShips, serverHostingFake, shipTo, testContext, testUnit } from "shiplane/testing";
@@ -412,29 +412,140 @@ describe("doctor checking release comments can reach GitHub and git", () => {
 });
 
 describe("release comments and a test version", () => {
-  it("given a beta published from a commit, when it is out, then no PR or issue hears of it", async () => {
-    const unread = () => {
-      throw new Error("a test version reads nothing");
+  const LIB = testUnit("lib", { version: "1.3.0-rc.1", module: "published-package" });
+  const RC = {
+    unit: LIB,
+    tag: tagName("lib", "1.3.0-rc.1"),
+    environment: "rc",
+    commit: "c31",
+    page: { label: "npm", url: "https://npm.test/lib" },
+  };
+
+  const told = async (
+    options: { commentOnReleasesTo?: string[] },
+    tags: string[],
+    shipped: Shipped = RC,
+  ) => {
+    const { context, host, source } = setUp();
+    source.seed({ tags: Object.fromEntries(tags.map((tag) => [tag, tag])) });
+    const codeHost = { name: "github", create: () => host };
+    const sourceControl = { name: "git", create: () => source };
+    const read: [string, string][] = [];
+    const after: AfterShipContext = {
+      open: (adapter) => adapter.create({ root: context.release.root, shell: context.shell }),
+      tagFormat: "{name}@{version}",
+      subjectsReaching: (_unit, from, to) => {
+        read.push([from, to]);
+        return Promise.resolve(["fix(lib): a crash (#1912)"]);
+      },
     };
     const feature = releaseComments({
-      codeHost: { name: "github", create: unread },
-      sourceControl: { name: "git", create: unread },
+      codeHost,
+      sourceControl,
+      comment: releaseCommentPresets.standard,
+      ...options,
     });
-    const context: AfterShipContext = {
-      open: unread,
-      tagFormat: "{name}@{version}",
-      subjectsReaching: unread,
-    };
+    const followUps = await feature.afterShip(after, [shipped]);
+    for (const { run } of followUps) await run();
+    return { read, labels: followUps.map(({ label }) => label), comments: posted(host.received) };
+  };
 
-    const followUps = await feature.afterShip(context, [
+  it("given no step named, when an rc is out, then no PR or issue hears of it and the run says why", async () => {
+    const { read, labels, comments } = await told({}, ["lib@1.2.0"]);
+
+    expect(comments).toEqual([]);
+    expect(read).toEqual([]);
+    expect(labels).toEqual([
+      "no PR or issue told of a test version: they hear once your users get it",
+    ]);
+  });
+
+  it("given rc named, when an rc is out, then its PR gets one comment with no release notes link, and its issue none", async () => {
+    const { comments } = await told({ commentOnReleasesTo: ["rc"] }, ["lib@1.2.0"]);
+
+    expect(comments).toEqual([
       {
-        unit: testUnit("lib", { version: "1.3.0-beta.0", module: "published-package" }),
-        tag: tagName("lib", "1.3.0-beta.0"),
-        environment: "beta",
-        commit: "c30",
+        type: "comment",
+        issue: `${REPO}#1912`,
+        body: "🎉 Included in **lib 1.3.0-rc.1** on **rc**\n\n[npm](https://npm.test/lib)\n\n<!-- shiplane-release: lib@1.3.0-rc.1 rc -->",
       },
     ]);
+  });
 
-    expect(followUps).toEqual([]);
+  it("given an rc before it, when the next one is out, then only the PRs merged since that rc are read", async () => {
+    const { read } = await told({ commentOnReleasesTo: ["rc"] }, [
+      "lib@1.2.0",
+      "lib@1.3.0-nightly.4",
+      "lib@1.3.0-rc.0",
+      "lib@1.3.0-rc.1",
+    ]);
+
+    expect(read).toEqual([["lib@1.3.0-rc.0", "c31"]]);
+  });
+
+  it("given only nightlies before it, when the first rc is out, then every PR since the last release is read", async () => {
+    const { read } = await told({ commentOnReleasesTo: ["rc"] }, [
+      "lib@1.2.0",
+      "lib@1.2.0-rc.3",
+      "lib@1.3.0-nightly.4",
+      "lib@1.3.0-rc.1",
+    ]);
+
+    expect(read).toEqual([["lib@1.2.0", "c31"]]);
+  });
+
+  it("given only rc named, when a nightly is out, then nothing is commented", async () => {
+    const { comments, labels } = await told({ commentOnReleasesTo: ["rc"] }, ["lib@1.2.0"], {
+      ...RC,
+      environment: "nightly",
+    });
+
+    expect(comments).toEqual([]);
+    expect(labels).toEqual([]);
+  });
+
+  const RELEASED = {
+    unit: testUnit("lib", { version: "1.3.0", module: "published-package" }),
+    tag: tagName("lib", "1.3.0"),
+    environment: "production",
+  };
+
+  it("given production left out, when a release reaches it, then nothing is commented", async () => {
+    const { comments } = await told({ commentOnReleasesTo: ["rc"] }, ["lib@1.2.0"], RELEASED);
+
+    expect(comments).toEqual([]);
+  });
+
+  it("given production named, when a release reaches it, then the PR and its issue both hear", async () => {
+    const { comments } = await told(
+      { commentOnReleasesTo: ["rc", "production"] },
+      ["lib@1.2.0", "lib@1.3.0-rc.1"],
+      RELEASED,
+    );
+
+    expect(comments.map(({ issue }) => issue)).toEqual([`${REPO}#1912`, `${REPO}#1549`]);
+  });
+
+  it.each([
+    [["rc"], null],
+    [["rc", "production"], null],
+    [
+      ["rcc"],
+      "release-comments commentOnReleasesTo names rcc: the release ships to nightly, rc, production",
+    ],
+  ])("given %j named, when the config loads, then it says %j", (named, said) => {
+    const adapter = {
+      name: "any",
+      create: () => {
+        throw new Error("not opened");
+      },
+    };
+    const feature = releaseComments({
+      codeHost: adapter,
+      sourceControl: adapter,
+      commentOnReleasesTo: named,
+    });
+
+    expect(feature.check?.({ environments: ["nightly", "rc", "production"] })).toBe(said);
   });
 });
