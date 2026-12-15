@@ -36,6 +36,8 @@ export default defineRelease({
     { name: "rc", optional: true },
     "production",
   ],
+  // Each package is built before it publishes: npm gets what this commit holds, not an older dist.
+  prepare: "pnpm --filter ./{dir} build",
   // Each run a ship starts on GitHub Actions is followed until it ends, never asked.
   watch: true,
   features: [
