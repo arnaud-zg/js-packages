@@ -6,11 +6,12 @@
 
 ## Exports
 
-| Subpath     | For             | Holds                                                                                       |
-| ----------- | --------------- | ------------------------------------------------------------------------------------------- |
-| `.`         | a config        | `defineGame`, `workspacePackages`, `version`, `listed`, `badgeSvg`, `leaderboard`, `playIn` |
-| `./plugin`  | a quest plugin  | `defineQuest`, `z`, the port types, `compareVersions`, `monthStart`, `monthsBefore`         |
-| `./testing` | a plugin's test | `sampleSubject`, `fakeContext`, `questContract`                                             |
+| Subpath     | For                    | Holds                                                                                       |
+| ----------- | ---------------------- | ------------------------------------------------------------------------------------------- |
+| `.`         | a config               | `defineGame`, `workspacePackages`, `version`, `listed`, `badgeSvg`, `leaderboard`, `playIn` |
+| `./plugin`  | a quest plugin         | `defineQuest`, `z`, the port types, `compareVersions`, `monthStart`, `monthsBefore`         |
+| `./save`    | a reader of the scores | `parseSave`, `subjectsMeeting`, the types `Save`, `SavedSubject`, `QuestResult`             |
+| `./testing` | a plugin's test        | `sampleSubject`, `fakeContext`, `questContract`                                             |
 
 ## `defineGame({ subjects, levels, outputs })`
 
@@ -58,3 +59,16 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the `origin` rem
 | `maturity-score --message` | the same, but prints only the commit message for the round                                 |
 
 A quest that throws keeps its last answer from `.maturity-score/save.json`, marked ⚠️.
+
+## `maturity-score/save`
+
+Reads `.maturity-score/save.json`, the last round. It plays nothing and fetches nothing: you hand it
+the parsed JSON.
+
+| Function                           | Gives                                                                                         |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| `parseSave(json)`                  | the `Save`, or an error saying what is wrong and where; fields it does not know are dropped   |
+| `subjectsMeeting(save, { anyOf })` | the ids of the subjects that meet at least one of these quests; a stale answer does not count |
+
+A `Save` is `{ playedAt, subjects }`, and each subject `{ level, results }`: `level` is the index in
+`levels`, `results` one `{ met, evidence, checkedAt, stale? }` per quest, under its name.

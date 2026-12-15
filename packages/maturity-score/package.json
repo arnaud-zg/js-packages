@@ -31,6 +31,10 @@
       "types": "./dist/plugin.d.ts",
       "default": "./dist/plugin.js"
     },
+    "./save": {
+      "types": "./dist/save.d.ts",
+      "default": "./dist/save.js"
+    },
     "./testing": {
       "types": "./dist/testing.d.ts",
       "default": "./dist/testing.js"
