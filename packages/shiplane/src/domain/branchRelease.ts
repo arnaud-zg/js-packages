@@ -162,7 +162,7 @@ export interface Build {
 // Hidden in the comment, one per build, newest first: `<!-- shiplane:build <sha> <name>@<version>… -->`.
 const BUILD_LINE = /^<!-- shiplane:build (\S+) ([^\n]*?) -->$/gm;
 
-const buildLine = ({ sha, versions }: Build) =>
+export const buildLine = ({ sha, versions }: Build) =>
   `<!-- shiplane:build ${sha} ${versions.map(({ name, version }) => `${name}@${version}`).join(" ")} -->`;
 
 /** The builds an earlier comment remembers, newest first; none when it is not one of shiplane's. */
@@ -178,20 +178,24 @@ export const buildsIn = (body: string | null): Build[] =>
       }),
   }));
 
-const commitLink = (sha: string, repository: string | null) => {
+export const commitLink = (sha: string, repository: string | null) => {
   const short = `\`${sha.slice(0, SHORT_SHA)}\``;
   return repository ? `[${short}](${repository}/commit/${sha})` : short;
 };
 
 /** Earlier builds, folded: one short row each, the version testers pin, as npm keeps every one. */
-const historyTable = (earlier: readonly Build[], repository: string | null) => {
+export const historyTable = (
+  earlier: readonly Build[],
+  repository: string | null,
+  title = "Earlier test versions",
+) => {
   if (earlier.length === 0) return "";
   const rows = earlier.map(({ sha, versions }) => {
     const shown = [...new Set(versions.map(({ version }) => version))];
     return `| ${commitLink(sha, repository)} | ${shown.map((version) => `\`${version}\``).join(", ")} | ${versions.map(({ name }) => name).join(", ")} |`;
   });
   return [
-    `<details><summary>Earlier test versions (${earlier.length})</summary>`,
+    `<details><summary>${title} (${earlier.length})</summary>`,
     "",
     "| Commit | Version | Packages |",
     "| --- | --- | --- |",

@@ -29,6 +29,14 @@ export const publishedPackage = ({
     (await context.open(packageRegistry).contents?.(context, input)) ?? null,
   tags: async (context, input) =>
     (await context.open(packageRegistry).tags?.(context, input)) ?? [],
+  // Each branch has its own tag, and a version stays installable by its number without it.
+  tries: "own",
+  removeTry: (context, input) =>
+    Promise.resolve(
+      input.distTag === undefined
+        ? []
+        : (context.open(packageRegistry).untagJob?.(input, input.distTag).local ?? []),
+    ),
   untagJob: (context, input, tag, otp) =>
     context.open(packageRegistry).untagJob?.(input, tag, otp) ?? null,
 });

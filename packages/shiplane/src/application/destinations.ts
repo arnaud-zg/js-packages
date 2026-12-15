@@ -1,6 +1,7 @@
 import type { ReleaseModule } from "../modules/module";
 import type { Release } from "./config/loadRelease";
 import { destinationsOf } from "../domain/deploys";
+import { TRY } from "../domain/releasePath";
 import { deploysApps } from "./chooseEnvironments";
 import { unitFlow } from "./targets";
 
@@ -32,7 +33,9 @@ export const destinations = (release: Shipping) => [
 export const atDestination = (release: Shipping, name: string) => {
   const [provider, environment = ""] = name.split("/");
   const modules = shippingModules(release).filter(
-    (module) => module.provider === provider && pathOf(release, module).includes(environment),
+    (module) =>
+      module.provider === provider &&
+      (environment === TRY || pathOf(release, module).includes(environment)),
   );
   if (modules.length === 0) return null;
   const units = release.units.filter((unit) => modules.some(({ name: on }) => on === unit.module));

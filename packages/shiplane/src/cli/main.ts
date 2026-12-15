@@ -34,6 +34,7 @@ import { shipPackages } from "../application/shipPackages";
 import { shipTagged } from "../application/shipStep";
 import { missingTags, tagRelease } from "../application/tagRelease";
 import { entry, flowOf } from "../application/targets";
+import { tryBranch } from "../application/tryBranch";
 import { RELEASE_CHANNEL } from "../domain/environment";
 import { composeContext, composeSetup, loadReleaseFrom, loadReleaseOnDisk } from "./compose";
 import { findRoot } from "./findRoot";
@@ -48,6 +49,7 @@ const SHORT_HELP = `${paint("bold", "shiplane")}: detect what changed, version i
 
   shiplane                        the next release step: release PR, merge, tags, ship
   shiplane promote                the next environment, from what the one before runs
+  shiplane try                    a temporary version of your branch, outside the release path
   shiplane test-release [channel] publish what the changesets release for testers: a snapshot, or beta, nightly…
   shiplane status                 where every unit stands, and what to run next
   shiplane setup                  set up releases, or add an app
@@ -65,6 +67,8 @@ const HELP = `${paint("bold", "shiplane")}: detect what changed, version it, tri
                                   publish what the changesets release for testers, npm packages only:
                                   a snapshot (0.6.0-main.329aafb) or a numbered channel (0.6.0-beta.2);
                                   --otp <code> when your npm account asks for one
+  shiplane try [unit...]          with releasePath: a temporary version of your branch, packages and apps;
+                                  it offers to remove those of merged branches
   shiplane prune-snapshots        remove the npm tags of snapshots published 30 days ago or more:
                                   --older-than <days> (7 or more), --otp <code>, --dry-run, --yes
   shiplane promote                the next environment, from what the one before runs
@@ -103,7 +107,7 @@ const HELP = `${paint("bold", "shiplane")}: detect what changed, version it, tri
 `;
 
 /** The commands `--dry-run` shows instead of running. */
-const DRY_RUNS = new Set(["next", "ship", "promote"]);
+const DRY_RUNS = new Set(["next", "ship", "promote", "try"]);
 
 /** --via ci|local; the older --via github still means the CI pipeline, said once. */
 const viaFlag = (value: string | undefined) => {
@@ -205,6 +209,13 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
       context.release.stepped
         ? promoteRelease(context, onPath)
         : promote(context, via, values.channel),
+    try: (context) => {
+      if (context.release.stepped) {
+        return tryBranch(context, { units, via, dryRun: values["dry-run"] });
+      }
+      out(`${paint("red", "✗")}  shiplane try needs \`releasePath\` in the config`);
+      return Promise.resolve(false);
+    },
     status: (context) =>
       context.release.stepped
         ? pathStatusCommand(context, { json: values.json })
@@ -310,7 +321,8 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
     values["dry-run"] && DRY_RUNS.has(command)
       ? (context: ReleaseContext) => {
           const { path } = flowOf(context);
-          if (context.release.stepped && command !== "ship") return commands[command]?.(context);
+          if (command === "try" || (context.release.stepped && command !== "ship"))
+            return commands[command]?.(context);
           if (command === "promote")
             return planShips(context, values.channel ?? path[1] ?? environment);
           if (environment === RELEASE_CHANNEL) return planShips(context, entry(context));

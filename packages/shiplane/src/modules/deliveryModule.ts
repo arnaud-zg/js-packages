@@ -36,6 +36,9 @@ export const deliveryModule = <Port extends Delivery & { capability: string }>(
   decidedBy: adapter.decidedBy,
   typicalMinutes: adapter.typicalMinutes,
   ...(adapter.env ? { env: adapter.env } : {}),
+  ...(adapter.tries ? { tries: adapter.tries } : {}),
+  removeTry: async (context, input) =>
+    (await context.open(adapter).removeTry?.(context, input)) ?? [],
   requirements: (apps) => apps.flatMap((unit) => adapter.requirements?.(unit) ?? []),
   passes: (apps) => apps.flatMap((unit) => adapter.passes?.(unit) ?? []),
   ship: ({ open }, input) => {

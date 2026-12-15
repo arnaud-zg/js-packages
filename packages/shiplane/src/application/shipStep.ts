@@ -3,11 +3,13 @@ import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
 import type { Planned } from "./testVersions";
 import { reachesUsers } from "../domain/environment";
+import { TRY } from "../domain/releasePath";
 import { atStep } from "./atStep";
 import { fail, listed } from "./say";
 import { shipTo } from "./ship";
 import { flowOf } from "./targets";
 import { planTestVersions, tagTestVersions, versionsHere } from "./testVersions";
+import { tryBranch } from "./tryBranch";
 
 /**
  * Ships units to a step before the last one, each at its next test version from its commit: tagged
@@ -33,6 +35,7 @@ export const shipTagged = async (
   step: Environment,
   { names, via }: { names: readonly string[]; via?: DeployPath },
 ): Promise<boolean> => {
+  if (step === TRY) return tryBranch(context, { units: names });
   const scope = names.length > 0 ? { scope: new Set(names) } : {};
   if (reachesUsers(flowOf(context), step)) {
     return shipTo(atStep(context, step), step, { via, ...scope });

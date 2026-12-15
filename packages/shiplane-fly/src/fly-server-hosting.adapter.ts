@@ -158,6 +158,9 @@ export const flyServerHosting = (): FlyServerHostingAdapter =>
             args: [
               "deploy",
               "--remote-only",
+              // Its toml names an app too: two places sharing one file would ship over each other.
+              "--app",
+              options.app,
               // No --detach: the deploy is recorded as done, so it waits until the machines run it.
               "--config",
               path.posix.join(unit.dir, options.config),

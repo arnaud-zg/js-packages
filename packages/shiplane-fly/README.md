@@ -99,7 +99,7 @@ url:
 
   api@1.0.0 → acme-api-preview (Fly)  (not tagged yet: release first)
     this machine
-      flyctl deploy --remote-only --config apps/api/fly-preview.toml --dockerfile apps/api/Dockerfile
+      flyctl deploy --remote-only --app acme-api-preview --config apps/api/fly-preview.toml --dockerfile apps/api/Dockerfile
       then record api@1.0.0 on fly/preview, on GitHub
     GitHub Actions
       gh workflow run ship.yml --ref api@1.0.0 -f units=api -f destination=fly/preview

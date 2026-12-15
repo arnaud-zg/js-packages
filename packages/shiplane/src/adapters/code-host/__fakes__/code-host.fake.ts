@@ -8,6 +8,7 @@ import type {
   CommentBody,
   Deploy,
   DeployOutcome,
+  EndedPr,
 } from "../../../ports/code-host.port";
 import { stateOf } from "../../../domain/deployRecord";
 import { issueName } from "../../../domain/issues";
@@ -29,6 +30,8 @@ interface HostState {
   conflicting: number[];
   /** Whether a pull request conflicts, one per check; the last one stays. Wins over `conflicting`. */
   conflictChecks: Record<number, boolean[]>;
+  /** How the last pull request of a branch ended, by branch. */
+  endedPrs: Record<string, EndedPr>;
 }
 
 export type HostEvent =
@@ -76,6 +79,7 @@ export class CodeHostFake implements CodeHostPort {
     comments: {},
     conflicting: [],
     conflictChecks: {},
+    endedPrs: {},
   };
 
   readonly received: HostEvent[] = [];
@@ -317,6 +321,8 @@ export class CodeHostFake implements CodeHostPort {
 
   prForBranch = (branch: string) =>
     Promise.resolve(this.state.openPrs.find((open) => open.branch === branch)?.pr ?? null);
+
+  endedPr = (branch: string) => Promise.resolve(this.state.endedPrs[branch] ?? null);
 
   upsertComment = ({
     on,

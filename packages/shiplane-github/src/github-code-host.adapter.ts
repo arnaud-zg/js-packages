@@ -36,6 +36,10 @@ const RepoMergeSchema = z.object({
 });
 const ReleaseListSchema = z.array(z.object({ tagName: z.string() }));
 const RepoSchema = z.object({ url: z.string() });
+const EndedPrSchema = z.object({
+  state: z.enum(["OPEN", "MERGED", "CLOSED"]),
+  closedAt: z.string().nullish(),
+});
 const DeploymentSchema = z.object({
   databaseId: z.number(),
   createdAt: z.string(),
@@ -122,23 +126,26 @@ const payloadOf = (payload: string | null | undefined): unknown => {
 };
 
 const savedDeploy = (node: z.infer<typeof DeploymentSchema>): Deploy[] => {
-  const { environment, state, ref, latestStatus } = node;
+  const { environment, state, latestStatus } = node;
+  const details = readDetails(payloadOf(node.payload));
+  // A try ships a commit, not a tag: GitHub then names no ref.
+  const ref = node.ref?.name ?? (details ? node.commitOid : null);
   // No state: GitHub is still writing it, or whoever opened it never said more.
   if (!ref || !environment || !state) return [];
   const read = deployState([state]);
   return [
     {
-      title: deployRunTitle(ref.name, environment),
+      title: deployRunTitle(ref, environment),
       state: read,
       saved: {
         id: String(node.databaseId),
-        ref: ref.name,
+        ref,
         destination: environment,
         commit: node.commitOid,
         status: STATUSES[read],
         at: node.createdAt,
         ...(latestStatus?.logUrl ? { logUrl: latestStatus.logUrl } : {}),
-        details: readDetails(payloadOf(node.payload)),
+        details,
       },
     },
   ];
@@ -345,6 +352,26 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
           ]),
         );
       return pr ? toOpenPr(pr) : null;
+    },
+    endedPr: async (branch) => {
+      const [pr] = z
+        .array(EndedPrSchema)
+        .parse(
+          await json([
+            "pr",
+            "list",
+            "--head",
+            branch,
+            "--state",
+            "all",
+            "--limit",
+            "1",
+            "--json",
+            "state,closedAt",
+          ]),
+        );
+      if (!pr?.closedAt || pr.state === "OPEN") return null;
+      return { how: pr.state === "MERGED" ? "merged" : "closed", at: pr.closedAt };
     },
     upsertComment: async ({ on, marker, body }) => {
       // One JSON object per line: --paginate joins pages, --jq keeps each comment parseable.

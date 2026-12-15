@@ -8,8 +8,8 @@ import { unattended } from "./unattended";
 
 /** What a publish is about to do: where on the CI pipeline, from which ref, as a person reads it. */
 interface Publish {
-  /** The environment its workflow run ships to: a test release channel, or live. */
-  environment: string;
+  /** Where its workflow runs ship to: a destination, a test release channel, or live. */
+  environment: string | readonly string[];
   /** The branch the run goes on. */
   ref: string;
   /** The commit origin must hold on that branch; unchecked when absent. */
@@ -32,7 +32,9 @@ const ciBlocked = async (
   }
   const content = await sourceControl.fileAt(ref, file);
   if (content === null) return `no ${workflow}`;
-  if (!ciPipeline.offers(content, environment)) return `${workflow} does not offer ${environment}`;
+  const { offers } = ciPipeline;
+  const refused = [environment].flat().find((name) => !offers(content, name));
+  if (refused !== undefined) return `${workflow} does not offer ${refused}`;
   const lacking = Object.entries(callerNeedsOf(release).permissions ?? {}).filter(
     ([permission, level]) => !allows(content, permission, level),
   );
@@ -79,7 +81,7 @@ export const publishRoute = async (
       {
         value: "ci",
         label: pathLabel(services.ciPipeline, "ci"),
-        hint: `${services.ciPipeline.shipWorkflow} on ${publish.ref}, to ${publish.environment}`,
+        hint: `${services.ciPipeline.shipWorkflow} on ${publish.ref}, to ${[publish.environment].flat().join(", ")}`,
       },
       { value: "local", label: pathLabel(services.ciPipeline, "local") },
     ],

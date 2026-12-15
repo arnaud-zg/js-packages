@@ -1,0 +1,247 @@
+import type { RecordDetails } from "../domain/deployRecord";
+import type { LiveTry } from "../domain/tries";
+import type { ReleaseUnit } from "../domain/unit";
+import type { AppInput, ReleaseModule } from "../modules/module";
+import type { ReleaseContext } from "./context";
+import { destinationOf } from "../domain/deploys";
+import { TRY } from "../domain/releasePath";
+import { byBranch, liveTries, tryName } from "../domain/tries";
+import { ago } from "../domain/words";
+import { atTry } from "./atStep";
+import { tryValues } from "./config/optionsFor";
+import { listed, paint, reasonOf } from "./say";
+import { readDeploys } from "./settleDeploys";
+import {
+  checkout,
+  decideContext,
+  flowOf,
+  moduleOf,
+  recordedAs,
+  runCommands,
+  unitFlow,
+  unitTarget,
+} from "./targets";
+import { unattended } from "./unattended";
+
+/** Where one unit of a branch goes, and what is there now. */
+export interface Place {
+  unit: ReleaseUnit;
+  module: ReleaseModule;
+  input: AppInput;
+  tag: string;
+  target: { name: string; url: string | null };
+  /** Another branch's try it would replace. */
+  replaces?: LiveTry;
+}
+
+/** A unit a try cannot ship, and why, as a person reads it. */
+export interface LeftOut {
+  name: string;
+  why: string;
+}
+
+/** The name a branch is tried under here: never one a step or the default branch holds. */
+export const nameOfTry = (context: ReleaseContext, branch: string, defaultBranch: string) =>
+  tryName(branch, [...flowOf(context).path, defaultBranch]);
+
+/** What a try replaces: the branch's own address, or the one place its unit shares. */
+const placeOf =
+  (context: ReleaseContext, defaultBranch: string) =>
+  ({ unit, branch, provider, target }: RecordDetails) => {
+    const found = context.release.units.find(({ name }) => name === unit);
+    const own = found && moduleOf(context, found)?.tries === "own";
+    return own ? `${unit} ${nameOfTry(context, branch, defaultBranch)}` : `${provider} ${target}`;
+  };
+
+/** Where this release's tries are recorded, platform by platform. */
+const triedAt = ({ release }: ReleaseContext) => [
+  ...new Set(
+    release.modules
+      .filter(
+        ({ name, releaseOnly }) =>
+          !releaseOnly && release.units.some((unit) => unit.module === name),
+      )
+      .map(({ provider }) => destinationOf(provider, TRY)),
+  ),
+];
+
+/** Every try still up, newest first. */
+export const readTries = async (context: ReleaseContext): Promise<LiveTry[]> => {
+  const destinations = triedAt(context);
+  if (destinations.length === 0) return [];
+  const [deploys, { defaultBranch }] = await Promise.all([
+    readDeploys(context, destinations),
+    checkout(context),
+  ]);
+  return liveTries(
+    deploys.flatMap(({ saved }) => saved ?? []),
+    placeOf(context, defaultBranch),
+  );
+};
+
+/** Why a unit has nowhere to try a branch, or null when it has. */
+const nowhere = (context: ReleaseContext, unit: ReleaseUnit, module: ReleaseModule) => {
+  if (module.tries === "own") return null;
+  if (module.decidedBy) return `${module.provider} can't try a branch yet`;
+  const { named, missing } = tryValues(unit.options, unitFlow(context, unit).path);
+  if (named.length === 0) return `no test place, add \`${TRY}\` to its ${unit.file}`;
+  return missing.length > 0
+    ? `${listed(missing.map((key) => `\`${key}\``))} also needs a \`${TRY}\` in its ${unit.file}`
+    : null;
+};
+
+/** The step a try would ship over, or undefined when its place is its own. */
+const sameAs = async (context: ReleaseContext, { unit, module, target }: Place) => {
+  if (module.capability === "package-registry") return undefined;
+  const at = await checkout(context);
+  return unitFlow(context, unit).path.find((step) => {
+    const found = unitTarget(context, { unit, environment: step, ...at });
+    const there = found && module.target?.(decideContext(context), found.input);
+    if (!there) return false;
+    return module.tries === "own" && target.url !== null
+      ? there.url === target.url
+      : there.name === target.name;
+  });
+};
+
+/** One unit aimed at its try, as `context` is narrowed to it. */
+const aimed = async (context: ReleaseContext, unit: ReleaseUnit): Promise<Place | null> => {
+  const found = unitTarget(context, { unit, environment: TRY, ...(await checkout(context)) });
+  if (!found) return null;
+  const target = found.module.target?.(decideContext(context), found.input) ?? {
+    name: unit.name,
+    url: null,
+  };
+  return { unit, ...found, target };
+};
+
+/** Where each unit of the branch goes, and those that have nowhere to go. */
+export const placesOf = async (
+  context: ReleaseContext,
+  {
+    trying,
+    units,
+    branch,
+    live,
+  }: {
+    /** The release narrowed to this branch's try. */
+    trying: ReleaseContext;
+    units: readonly string[];
+    branch: string;
+    live: readonly LiveTry[];
+  },
+) => {
+  const { defaultBranch } = await checkout(context);
+  const keyOf = placeOf(context, defaultBranch);
+  const places: Place[] = [];
+  const leftOut: LeftOut[] = [];
+  for (const unit of trying.release.units.filter(({ name }) => units.includes(name))) {
+    const module = moduleOf(context, unit);
+    // Nothing deploys it: there is nothing to try.
+    if (!module || module.releaseOnly) continue;
+    const why = nowhere(context, unit, module);
+    const place = why === null ? await aimed(trying, unit) : null;
+    const step = place ? await sameAs(context, place) : undefined;
+    if (!place || step) {
+      const reason = why ?? `its \`${TRY}\` is the same place as ${step ?? "a step"}`;
+      leftOut.push({ name: unit.name, why: reason });
+      continue;
+    }
+    const key = keyOf({
+      format: 1,
+      unit: unit.name,
+      version: unit.version,
+      branch,
+      environment: TRY,
+      provider: module.provider,
+      target: place.target.name,
+      url: place.target.url,
+      via: "local",
+    });
+    const there = live.find(
+      (entry) => keyOf({ format: 1, environment: TRY, via: "local", ...entry }) === key,
+    );
+    places.push({ ...place, ...(there && there.branch !== branch ? { replaces: there } : {}) });
+  }
+  return { places, leftOut };
+};
+
+/** Takes one try down, then records that its place is empty. */
+const remove = async (context: ReleaseContext, entry: LiveTry, defaultBranch: string) => {
+  const name = nameOfTry(context, entry.branch, defaultBranch);
+  const trying = atTry(context, name, new Map([[entry.unit, entry.version]]));
+  const unit = trying.release.units.find((found) => found.name === entry.unit);
+  const place = unit && (await aimed(trying, unit));
+  if (!place) return;
+  const commands = (await place.module.removeTry?.(decideContext(trying), place.input)) ?? [];
+  await runCommands(
+    { ...trying, options: { ...trying.options, quiet: true } },
+    commands,
+    context.release.root,
+  );
+  const { codeHost } = context.services;
+  const { unit: named, version, branch, provider, target, url } = entry;
+  const id = await codeHost.startDeployment({
+    // The branch may be gone: the default one always is there.
+    ref: defaultBranch,
+    destination: recordedAs({ provider, environment: TRY }),
+    details: {
+      format: 1,
+      unit: named,
+      version,
+      branch,
+      environment: TRY,
+      provider,
+      target,
+      url,
+      via: "local",
+      removed: true,
+    },
+  });
+  await codeHost.finishDeployment({ id, outcome: "success" });
+};
+
+/**
+ * Offers to take down the tries of branches whose pull request is over. Only with a person to ask,
+ * and what cannot be removed is said, never in the way of the try being made.
+ */
+export const offerCleaning = async (
+  context: ReleaseContext,
+  live: readonly LiveTry[],
+  current: string,
+): Promise<LiveTry[]> => {
+  const { output, prompter, services, clock } = context;
+  const { endedPr } = services.codeHost;
+  const kept = [...live];
+  if (!endedPr || unattended(context)) return kept;
+  const { defaultBranch } = await checkout(context);
+  const removable = live.filter(({ unit, branch }) => {
+    const found = context.release.units.find(({ name }) => name === unit);
+    return branch !== current && found && moduleOf(context, found)?.tries === "own";
+  });
+  const over = [];
+  for (const [branch, tries] of byBranch(removable)) {
+    const ended = await endedPr(branch).catch(() => null);
+    if (!ended) continue;
+    const names = tries.map(({ unit }) => unit).join(", ");
+    output.line(
+      `  ${branch} was ${ended.how} ${ago(new Date(ended.at), clock.now())}. Its try is still up: ${names}.`,
+    );
+    over.push(...tries);
+  }
+  if (over.length === 0) return kept;
+  const ask = new Set(over.map(({ branch }) => branch)).size === 1 ? "Remove it?" : "Remove them?";
+  if (!(await prompter.confirm(ask, true))) return kept;
+  for (const entry of over) {
+    const what = `${entry.unit} of ${entry.branch}`;
+    try {
+      await context.progress.during(`remove ${what}`, "working", () =>
+        remove(context, entry, defaultBranch),
+      );
+      kept.splice(kept.indexOf(entry), 1);
+    } catch (error) {
+      output.line(`  ${paint("yellow", "!")} Could not remove ${what}: ${reasonOf(error)}`);
+    }
+  }
+  return kept;
+};

@@ -132,6 +132,13 @@ const untagJob = (input: JobInput<Options>, tag: string, otp?: string): Job => (
     {
       command: "npm",
       args: ["dist-tag", "rm", nameOf(input), tag, ...(otp ? [`--otp=${otp}`] : [])],
+      explains: [
+        {
+          says: "EOTP",
+          why: "npm asks for a one-time code to remove a tag. With yours:",
+          run: `npm dist-tag rm ${nameOf(input)} ${tag} --otp=<code>`,
+        },
+      ],
     },
   ],
 });

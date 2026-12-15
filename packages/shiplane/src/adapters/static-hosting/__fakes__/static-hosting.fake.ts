@@ -32,6 +32,16 @@ export class StaticHostingFake implements StaticHostingPort {
   describe = ({ options, environment }: JobInput<Record<string, unknown>>) =>
     `${StaticSettings.parse(options).site} (fake, ${environment})`;
 
+  target = ({ options, environment, trying }: JobInput<Record<string, unknown>>) => {
+    const { site } = StaticSettings.parse(options);
+    return { name: site, url: `https://${trying ?? environment}.${site}.test` };
+  };
+
+  removeTry = (_context: unknown, { options, trying }: JobInput<Record<string, unknown>>) =>
+    Promise.resolve([
+      { command: "echo", args: ["remove", StaticSettings.parse(options).site, trying ?? ""] },
+    ]);
+
   jobs = ({ tag, environment, options }: JobInput<Record<string, unknown>>): Job[] => {
     const { site } = StaticSettings.parse(options);
     this.received.push({ tag, environment, site });
@@ -56,6 +66,7 @@ export const staticHostingFake = (
   capability: "static-hosting",
   settings: StaticSettings,
   typicalMinutes: 1,
+  tries: "own",
   requirements: () => fake.requirements(),
   create: () => fake,
   fake,

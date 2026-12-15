@@ -2,6 +2,7 @@ import type { Environment } from "../domain/environment";
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { reachesUsers } from "../domain/environment";
+import { TRY } from "../domain/releasePath";
 import { flowOf, pathsOf } from "./targets";
 
 /**
@@ -33,5 +34,30 @@ export const atStep = (
     release: narrowed(context.release),
     // Read again once a release PR merged: still at this step.
     load: async () => narrowed(await context.load()),
+  };
+};
+
+/**
+ * The release as `shiplane try` sees it: one place outside the path, for one branch, where no users
+ * are. `name` is what the branch goes under.
+ */
+export const atTry = (
+  context: ReleaseContext,
+  name: string,
+  versions: ReadonlyMap<string, string>,
+): ReleaseContext => {
+  const { release } = context;
+  return {
+    ...context,
+    release: {
+      ...release,
+      appFlow: { path: [TRY], users: null },
+      step: { name: TRY, test: true, paths: pathsOf({ release }), trying: name },
+      modules: release.modules.map(({ releasePath: _path, ...module }) => module),
+      units: release.units.map((unit) => ({
+        ...unit,
+        version: versions.get(unit.name) ?? unit.version,
+      })),
+    },
   };
 };

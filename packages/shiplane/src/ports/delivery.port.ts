@@ -86,6 +86,8 @@ export interface JobInput<Options> {
    * environment's, and moves no other tag.
    */
   distTag?: string;
+  /** Set when `shiplane try` ships a branch: the name it goes under, safe in an address. */
+  trying?: string;
 }
 
 /** What a module's per-app stages may read and run. */
@@ -330,4 +332,6 @@ export interface Delivery<Options = Record<string, unknown>> {
   target?(input: JobInput<Options>): Target;
   /** What shipping a tag runs: commands as data, never run by the adapter itself. */
   jobs(input: JobInput<Options>): Job[];
+  /** What takes a branch's try down, for an adapter whose `tries` gives each branch its own address. */
+  removeTry?(context: DecideContext, input: JobInput<Options>): Promise<Command[]>;
 }

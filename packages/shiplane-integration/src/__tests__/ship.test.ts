@@ -193,6 +193,8 @@ describe("shipping to an environment, fire and forget", () => {
         args: [
           "deploy",
           "--remote-only",
+          "--app",
+          "acme-api-preview",
           "--config",
           "apps/api/fly-preview.toml",
           "--dockerfile",
@@ -583,7 +585,9 @@ describe("a dry run", () => {
 
     await planShips(context, "preview");
 
-    expect(output.text).toContain("flyctl deploy --remote-only --config apps/api/fly-preview.toml");
+    expect(output.text).toContain(
+      "flyctl deploy --remote-only --app acme-api-preview --config apps/api/fly-preview.toml",
+    );
     expect(output.text).toContain(
       "fake-ci run ship.yml --ref api@0.0.3 -f units=api -f destination=fly/preview",
     );

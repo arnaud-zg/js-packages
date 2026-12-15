@@ -52,8 +52,16 @@ describe("removing a dist-tag", () => {
     const job = port.untagJob?.(input({ publishAs: "@acme/kit" }), "feat-x", "123456");
 
     expect(job?.label).toBe("remove the feat-x tag from @acme/kit");
-    expect(job?.local).toEqual([
+    expect(job?.local).toMatchObject([
       { command: "npm", args: ["dist-tag", "rm", "@acme/kit", "feat-x", "--otp=123456"] },
+    ]);
+  });
+
+  it("given npm asks for a one-time code, when the removal fails, then the command to run with it is shown", () => {
+    const [command] = port.untagJob?.(input({ publishAs: "@acme/kit" }), "feat-x").local ?? [];
+
+    expect(command?.explains).toMatchObject([
+      { says: "EOTP", run: "npm dist-tag rm @acme/kit feat-x --otp=<code>" },
     ]);
   });
 
