@@ -59,8 +59,8 @@ pnpm release promote     # the next step
 The path is `nightly → alpha → beta → rc → production`, where every step but the last is optional.
 Shiplane suggests the one your last release used. A patch can go straight to `production`.
 
-`pnpm release` runs shiplane from its source in this repository, so it needs no build first. The
-packages you pick build after you pick them.
+`pnpm release` first compiles the release tools themselves, since this repository runs shiplane from
+its own source. The packages you pick build after you pick them.
 
 **3. Release to users**
 
@@ -167,6 +167,7 @@ Every release PR refreshes the
 round now, with what you changed:
 
 ```sh
+pnpm build
 GH_TOKEN=$(gh auth token) pnpm maturity-score   # the token lifts GitHub's rate limit
 ```
 

@@ -45,13 +45,14 @@ source maps map back to the source. `expo-pnpm-catalog` and `agent-context-budge
 | `pnpm test`                    | `vitest run` in every package                                                   |
 | `pnpm test:mutate`             | Stryker mutation testing, one package at a time; fails under 70%, by hand only  |
 | `pnpm build`                   | builds every package with `tsdown`, minified                                    |
+| `pnpm build:tools`             | builds only shiplane and maturity-score, as this repository runs them           |
 | `pnpm verify`                  | typecheck, lint, lint:md, format:check, test, build, docs:check                 |
 | `pnpm docs:dev`                | the docs as a local website that follows every save                             |
 | `pnpm docs:check`              | builds the docs as a Starlight site; fails on a broken link or `#anchor`        |
 | `pnpm changeset`               | records a pending version bump, see [How-to](./how-to.md#release-a-new-version) |
-| `pnpm release`                 | runs shiplane from its source, see [How-to](./how-to.md#release-a-new-version)  |
+| `pnpm release`                 | `pnpm build:tools && shiplane`, see [How-to](./how-to.md#release-a-new-version) |
 | `pnpm shiplane status`         | what each package would release next                                            |
-| `pnpm maturity-score`          | plays a round of [the maturity game](#the-maturity-game), from its source       |
+| `pnpm maturity-score`          | plays a round of [the maturity game](#the-maturity-game), after `pnpm build`    |
 
 ## The maturity game
 
