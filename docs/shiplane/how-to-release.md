@@ -41,8 +41,10 @@ $ pnpm shiplane
   Next: pnpm shiplane promote
 ```
 
-With several units, you pick which ones go. With several steps possible, shiplane always asks. Each
-one shows what it got last, and the one you used last is selected, so Enter goes on from there:
+With several units, you pick which ones go first. Those with something new that cannot go are greyed
+out, with why and the command that moves them. With several steps possible, shiplane then asks
+where. Each one shows what it got last, and the one you used last is selected, so Enter goes on from
+there:
 
 ```text
 ◆  Where should api 1.3.0 go?
@@ -78,7 +80,8 @@ $ pnpm shiplane promote
 The same commit goes on, under the next step's name: `api@1.3.0-staging.0`.
 
 With several units on the step, you pick which ones go on. All are selected at first, and those you
-leave out stay where they are, ready for a later promote.
+leave out stay where they are, ready for a later promote. A unit that failed on the step, or that
+has newer changes on `main`, is greyed out: it never holds back the others.
 
 ## Release to your users
 
@@ -134,8 +137,9 @@ picked up, a tag is never made twice.
 | Nothing new for this step | Says so, and names the next command          |
 | A ship nobody can tell of | Asks you if it is running. It never guesses  |
 
-A failure outside the code, such as a missing secret: fix it, then run shiplane again. A fix to the
-code is a new changeset, and gets a new version.
+A failure outside the code, such as a missing secret: fix it, then run shiplane again. When units
+that release together stopped part way, only those left ship, at the same version. A fix to the code
+is a new changeset, and gets a new version.
 
 To ship your users' version again by hand, name where it goes:
 
@@ -145,8 +149,8 @@ pnpm shiplane ship api --channel fly/production
 
 ## Main moved on since the last step
 
-Your users only get code the step before ran. When `main` has more, promote says it and offers to
-ship it there first:
+Your users only get code the step before ran. When `main` has more and no other unit is ready to
+promote, promote says it and offers to ship it there first:
 
 ```text
 $ pnpm shiplane promote

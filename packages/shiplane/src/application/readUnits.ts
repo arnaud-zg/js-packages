@@ -29,6 +29,8 @@ export interface StepRun {
 /** A unit, where it stands on its path, and what each step got. */
 export interface UnitView extends UnitState {
   source: ReleaseUnit;
+  /** The steps that run exactly its own code, whatever the rest of its fixed group does. */
+  own: readonly Environment[];
   /** The newest ship to each step. */
   latest: ReadonlyMap<Environment, StepRun>;
   /** The newest ship that went through, on each step. */
@@ -95,7 +97,11 @@ const nextOf = (
 };
 
 /** Whether nothing a unit ships changed between a commit and here; no when the commit is unknown. */
-const sameCode = async (context: ReleaseContext, unit: ReleaseUnit, commit: string | null) => {
+export const sameCode = async (
+  context: ReleaseContext,
+  unit: ReleaseUnit,
+  commit: string | null,
+) => {
   if (commit === null) return false;
   try {
     return (await decideContext(context).changedCode(unit, commit, "HEAD")).length === 0;
@@ -185,6 +191,7 @@ const viewOf = async (
     next,
     ...(finishing ? { finishing } : {}),
     current,
+    own: current,
     reached,
     reachedAt,
     lastPath: released === undefined ? null : flow.path.filter(wentThrough),

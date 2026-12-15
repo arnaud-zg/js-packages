@@ -160,7 +160,7 @@ The two commands suggest the step from what each one runs and how your last rele
 | Several steps are possible and nobody can answer | It stops and asks for `--to`                                       |
 | The first release ever                           | Every step is shown, the first one selected                        |
 | A ship is still running                          | It says so and stops: a second one never starts                    |
-| Main has changes the step before never ran       | It offers to ship them there first                                 |
+| Main has changes the step before never ran       | It promotes the other units, or offers to ship them there first    |
 
 `--to <step>` names the step yourself. Going past an optional step asks first; a required one cannot
 be skipped. `--yes` never picks a step, never skips one and never ships to users: there, a person

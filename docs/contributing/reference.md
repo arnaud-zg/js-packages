@@ -36,22 +36,22 @@ source maps map back to the source. `expo-pnpm-catalog` and `agent-context-budge
 
 ## Scripts (for contributors to this repo)
 
-| Script (from repo root)        | Runs                                                                            |
-| ------------------------------ | ------------------------------------------------------------------------------- |
-| `pnpm lint`                    | `eslint .`                                                                      |
-| `pnpm lint:md`                 | `remark . --frail --quiet`                                                      |
-| `pnpm format` / `format:check` | `prettier --write .` / `prettier --check .`                                     |
-| `pnpm typecheck`               | `tsc` (or the package's typecheck config) in every package                      |
-| `pnpm test`                    | `vitest run` in every package                                                   |
-| `pnpm test:mutate`             | Stryker mutation testing, one package at a time; fails under 70%, by hand only  |
-| `pnpm build`                   | builds every package with `tsdown`, minified                                    |
-| `pnpm verify`                  | typecheck, lint, lint:md, format:check, test, build, docs:check                 |
-| `pnpm docs:dev`                | the docs as a local website that follows every save                             |
-| `pnpm docs:check`              | builds the docs as a Starlight site; fails on a broken link or `#anchor`        |
-| `pnpm changeset`               | records a pending version bump, see [How-to](./how-to.md#release-a-new-version) |
-| `pnpm release`                 | `pnpm build && shiplane`, see [How-to](./how-to.md#release-a-new-version)       |
-| `pnpm shiplane status`         | what each package would release next                                            |
-| `pnpm maturity-score`          | plays a round of [the maturity game](#the-maturity-game), after `pnpm build`    |
+| Script (from repo root)        | Runs                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------ |
+| `pnpm lint`                    | `eslint .`                                                                                 |
+| `pnpm lint:md`                 | `remark . --frail --quiet`                                                                 |
+| `pnpm format` / `format:check` | `prettier --write .` / `prettier --check .`                                                |
+| `pnpm typecheck`               | `tsc` (or the package's typecheck config) in every package                                 |
+| `pnpm test`                    | `vitest run` in every package                                                              |
+| `pnpm test:mutate`             | Stryker mutation testing, one package at a time; fails under 70%, by hand only             |
+| `pnpm build`                   | builds every package with `tsdown`, minified                                               |
+| `pnpm verify`                  | typecheck, lint, lint:md, format:check, test, build, docs:check                            |
+| `pnpm docs:dev`                | the docs as a local website that follows every save                                        |
+| `pnpm docs:check`              | builds the docs as a Starlight site; fails on a broken link or `#anchor`                   |
+| `pnpm changeset`               | records a pending version bump, see [How-to](./how-to.md#release-a-new-version)            |
+| `pnpm release`                 | builds the release tools, then `shiplane`, see [How-to](./how-to.md#release-a-new-version) |
+| `pnpm shiplane status`         | what each package would release next                                                       |
+| `pnpm maturity-score`          | plays a round of [the maturity game](#the-maturity-game), after `pnpm build`               |
 
 ## The maturity game
 
