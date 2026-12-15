@@ -660,7 +660,7 @@ describe("saying how apps deploy and packages publish", () => {
       {
         file: "shiplane.config.ts",
         message: "api deploys, and nothing says where",
-        hint: expect.stringContaining("deployApps: { promote: [{ from:") as string,
+        hint: expect.stringContaining('releasePath: ["<first>"') as string,
       },
     ]);
   });

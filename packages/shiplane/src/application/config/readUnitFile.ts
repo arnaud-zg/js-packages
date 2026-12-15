@@ -7,6 +7,7 @@ import type { Environment } from "../../domain/environment";
 import type { ReleaseModule } from "../../modules/module";
 import type { ConfigProblem } from "./problem";
 import { EnvToCheck, isEnvVarName } from "../../domain/checkEnvBeforeDeploy";
+import { stepNames, TRY } from "../../domain/releasePath";
 import { didYouMean } from "./problem";
 import { checkEnvBeforeDeploySchema, keysAt, unitSchema } from "./unitSchema";
 import { isRecord } from "./values";
@@ -98,6 +99,27 @@ const envToCheck = (written: WrittenEnv) =>
         ),
   );
 
+/** Whether a `try` names several places: a list where the steps hold one, or one made per branch. */
+const severalPlaces = (value: unknown, beside: unknown) =>
+  (Array.isArray(value) && !Array.isArray(beside)) ||
+  (typeof value === "string" && value.includes("{branch}"));
+
+/** Each `try` naming several places, with where it is written and the place to name instead. */
+const triesOfMany = (
+  value: unknown,
+  last: Environment | undefined,
+  at: readonly string[] = [],
+): { at: string[]; such: string }[] => {
+  if (!isRecord(value)) return [];
+  const beside = last === undefined ? undefined : value[last];
+  if (beside !== undefined && severalPlaces(value[TRY], beside)) {
+    return [
+      { at: [...at, TRY], such: typeof beside === "string" ? `${beside}-try` : "my-app-try" },
+    ];
+  }
+  return Object.entries(value).flatMap(([key, item]) => triesOfMany(item, last, [...at, key]));
+};
+
 const problem = (file: string, line: number | undefined, message: string, hint: string) => ({
   problems: [{ file, line, message, hint }],
 });
@@ -153,6 +175,17 @@ export const readUnitFile = (
       `no module named "${named}" in shiplane.config.ts`,
       didYouMean(named, names) ?? oneOf,
     );
+  }
+  const steps = module.releasePath ? stepNames(module.releasePath) : path;
+  const many = triesOfMany(data, steps?.at(-1));
+  if (many.length > 0) {
+    return {
+      problems: many.map(({ at, such }) => ({
+        file,
+        line: lineAt(at),
+        message: `${TRY} takes one place for now, such as ${such}`,
+      })),
+    };
   }
   const schema = unitSchema(module, path);
   const parsed = schema.safeParse(data);

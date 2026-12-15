@@ -29,6 +29,7 @@ export const TOP_KEYS = [
   "tag",
   "via",
   "watch",
+  "releasePath",
   "deployApps",
   "publishPackages",
   "display",
@@ -56,6 +57,7 @@ const named = (
   value: unknown,
   path: Path,
   what: string,
+  beside: readonly string[] = [],
 ): { use: string; with: Record<string, unknown>; at: Path } => {
   if (typeof value === "string") return { use: value, with: {}, at: path };
   if (!isRecord(value) || typeof value.use !== "string") {
@@ -64,9 +66,10 @@ const named = (
       hint: `such as ${what}: <name>, or use: <name> with with: { <option>: <value> }`,
     });
   }
-  const extra = Object.keys(value).filter((key) => key !== "use" && key !== "with");
+  const takes = ["use", ...beside, "with"];
+  const extra = Object.keys(value).filter((key) => !takes.includes(key));
   if (extra.length > 0) {
-    throw new ConfigError(`${what} takes use and with, not ${extra.join(", ")}`, {
+    throw new ConfigError(`${what} takes ${takes.join(" and ")}, not ${extra.join(", ")}`, {
       path: [...path, extra[0] ?? ""],
       hint: "move it under with:",
     });
@@ -196,8 +199,12 @@ export const yamlDeclaration = (
       });
     }
     return value.map((item: unknown, index) => {
-      const { use, with: options, at } = named(item, [key, index], `${kind}`);
-      return make(entryFor(use, kind, undefined, at), options, [key, index, "with"], flow);
+      const beside = kind === "module" ? ["releasePath"] : [];
+      const { use, with: options, at } = named(item, [key, index], `${kind}`, beside);
+      const made = make(entryFor(use, kind, undefined, at), options, [key, index, "with"], flow);
+      return isRecord(item) && isRecord(made) && item.releasePath !== undefined
+        ? { ...made, releasePath: item.releasePath }
+        : made;
     });
   };
 

@@ -50,9 +50,10 @@ const setVersion = (file: string, from: string, to: string) => {
  * writes the version into each agent's manifest in the release PR, tags it and publishes its notes.
  * Nothing deploys it: agents install it from the repository, so merging the release PR ships it.
  */
-export const agentPlugin = ({ name = "agent-plugin" }: Named = {}): ReleaseModule => ({
+export const agentPlugin = ({ name = "agent-plugin", releasePath }: Named = {}): ReleaseModule => ({
   type: "module",
   name,
+  ...(releasePath ? { releasePath } : {}),
   kind: "agent-plugin",
   provider: "marketplace",
   settings: z.object({}),

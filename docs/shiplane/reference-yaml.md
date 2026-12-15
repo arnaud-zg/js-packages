@@ -90,6 +90,7 @@ your own adapters for your editor. How to write one: [How-to: YAML config](./how
 
 | Key               | Takes                                                                                                                                                                                              |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `releasePath`     | The steps a release goes through, in order: it ships to the first, each promote takes it to the next, the last one is where users are. A step is required unless optional: true.                   |
 | `units`           | Folders to look in, dir/* or exact. Without it, the workspace file decides.                                                                                                                        |
 | `tag`             | How a tag names a version: a format's name, or a format of your own naming {version}. Names: `package`, `plugin`, `single`, `module`.                                                              |
 | `via`             | How a unit ships when both ways can: ci (the flow's CI pipeline) or local (this machine). Names: `ci`, `local`.                                                                                    |

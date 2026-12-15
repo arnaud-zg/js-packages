@@ -40,6 +40,7 @@ import {
   runHere,
   shippedOf,
   shipPlanOf,
+  unitFlow,
   unitTag,
   versionFiles,
 } from "./targets";
@@ -75,7 +76,7 @@ const webDecision = (
 ): Decision => {
   const { jobs } = shipPlanOf(context, module, input);
   const { environment, tag } = input;
-  const flow = flowOf(context);
+  const flow = unitFlow(context, input.unit);
   const previous = previousOf(flow, environment);
   const ship = webShip({
     environment,

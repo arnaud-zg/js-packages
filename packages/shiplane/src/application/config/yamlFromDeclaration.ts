@@ -160,7 +160,10 @@ export const yamlFromDeclaration = (
       });
       const own = kind === "module" && item.name !== item.kind ? { name: item.name } : undefined;
       const options = kind === "module" ? own : item.options;
-      return named(entry, options, slots, at);
+      const written = named(entry, options, slots, at);
+      if (kind === "feature" || item.releasePath === undefined || written === null) return written;
+      const { use, ...rest } = typeof written === "string" ? { use: written } : written;
+      return { use, releasePath: item.releasePath, ...rest };
     });
   };
 
@@ -178,6 +181,7 @@ export const yamlFromDeclaration = (
   const document: Record<string, unknown> = {
     flow: yamlFlow,
     ...(declared.units === undefined ? {} : { units: declared.units }),
+    ...(declared.releasePath === undefined ? {} : { releasePath: declared.releasePath }),
     modules: listOf("modules"),
     ...(declared.features === undefined ? {} : { features: listOf("features") }),
     ...(declared.tag === undefined ? {} : { tag: declared.tag }),

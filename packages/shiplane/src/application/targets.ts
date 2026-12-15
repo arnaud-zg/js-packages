@@ -6,10 +6,12 @@ import type { AfterShipContext, AppInput, ReleaseModule, Shipped } from "../modu
 import type { DeployOutcome } from "../ports/code-host.port";
 import type { Command, DecideContext, Job } from "../ports/delivery.port";
 import type { Release } from "./config/loadRelease";
+import type { PathOf } from "./config/optionsFor";
 import type { ReleaseContext } from "./context";
 import { changesReaching, codeFolders } from "../domain/codeScope";
 import { destinationOf } from "../domain/deploys";
 import { entryOf } from "../domain/environment";
+import { flowOfPath } from "../domain/releasePath";
 import { tagName } from "../domain/tags";
 import { CommandFailed } from "../ports/shell.port";
 import { CodeAsked } from "./codeAsked";
@@ -30,15 +32,32 @@ export const resolvedOptions = (
   unit: ReleaseUnit,
   environment: Environment,
   units: readonly ReleaseUnit[],
-  path: readonly Environment[],
+  paths: PathOf,
 ): Record<string, unknown> => {
   const withDefaults = module.settings.parse(unit.options);
-  return optionsFor({ ...unit, options: withDefaults }, environment, units, path);
+  return optionsFor({ ...unit, options: withDefaults }, environment, units, paths);
 };
 
 /** The way this repository's apps go to their users. */
 export const flowOf = ({ release }: { release: Pick<Release, "appFlow"> }): DeployFlow =>
   release.appFlow;
+
+/** The way one unit goes to its users: its module's own path when it has one, else the release's. */
+export const unitFlow = (
+  { release }: { release: Pick<Release, "appFlow" | "modules"> },
+  unit: Pick<ReleaseUnit, "module">,
+): DeployFlow => {
+  const own = release.modules.find(({ name }) => name === unit.module)?.releasePath;
+  const flow = own === undefined ? release.appFlow : flowOfPath(own);
+  // A path that describes no flow is a config problem, said when the release loads.
+  return typeof flow === "string" ? release.appFlow : flow;
+};
+
+/** The steps each unit's per-environment values are keyed by. */
+export const pathsOf =
+  (context: { release: Pick<Release, "appFlow" | "modules"> }): PathOf =>
+  (unit) =>
+    unitFlow(context, unit).path;
 
 /** Where a release deploys. */
 export const entry = (context: { release: Pick<Release, "appFlow"> }) => entryOf(flowOf(context));
@@ -70,14 +89,8 @@ export const jobInput = (
   environment,
   commit,
   defaultBranch,
-  options: resolvedOptions(
-    module,
-    unit,
-    environment,
-    context.release.units,
-    context.release.appFlow.path,
-  ),
-  flow: context.release.appFlow,
+  options: resolvedOptions(module, unit, environment, context.release.units, pathsOf(context)),
+  flow: unitFlow(context, unit),
 });
 
 /** The module that ships a unit and the tag it ships, or null when no module claims it. */
