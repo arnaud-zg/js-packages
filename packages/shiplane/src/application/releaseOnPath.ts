@@ -204,8 +204,8 @@ const groupsOf = async ({ services }: ReleaseContext, units: readonly UnitView[]
 };
 
 /**
- * Which of the units go, asked when they are not one thing: new ones to start, or ones that come
- * from different steps. Null when cancelled.
+ * Which of the units go, asked when they are not one thing. A merged release PR settled it already.
+ * Null when cancelled.
  */
 const pick = async (
   context: ReleaseContext,
@@ -213,8 +213,8 @@ const pick = async (
   { step, command }: { step: Environment; command: Command },
 ): Promise<UnitView[] | null> => {
   const groups = await groupsOf(context, units);
-  const from = new Set(units.map(standsOn));
-  const asks = groups.length > 1 && (command === "start" || from.size > 1);
+  const merged = units.some(({ finishing }) => finishing === "untagged");
+  const asks = groups.length > 1 && !merged;
   if (!asks || unattended(context)) return [...units];
   const choices = units.map((unit) => {
     const on = standsOn(unit);

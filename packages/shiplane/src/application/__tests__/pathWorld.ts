@@ -195,6 +195,7 @@ export const pathWorld = (
     const held = new Set(moved.map(({ name }) => name));
     head = `c${Number(head.slice(1)) + 1}`;
     source.seed({ position: { branch: "main", head, originMain: head } });
+    host.seed({ openPrs: [] });
     const units = context.release.units.map((unit) => {
       const bump = bumps.get(unit.name);
       if (!bump || held.has(unit.packageName)) return unit;

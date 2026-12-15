@@ -103,7 +103,7 @@ describe("a release rehearsed on Fakes, through the CLI's entry", () => {
   });
 
   it("given both apps released and not with users yet, when promoted through CI, then each is dispatched to production and both runs are followed", async () => {
-    const { fakes, prompter, run } = setUp(["production"]);
+    const { fakes, prompter, run } = setUp([["api", "site"], "production"]);
     fakes.codeHost.fake.seed({
       deployments: [
         { title: "Deploy api@1.0.0 to preview", state: "done" },
@@ -114,7 +114,10 @@ describe("a release rehearsed on Fakes, through the CLI's entry", () => {
     const code = await run("promote", "--via", "github");
 
     expect(code).toBe(0);
-    expect(prompter.asked).toEqual(["Promote api and site to production? Type production:"]);
+    expect(prompter.asked).toEqual([
+      "Promote to production?",
+      "Promote api and site to production? Type production:",
+    ]);
     expect(fakes.ciPipeline.fake.watched).toEqual(["run-1", "run-2"]);
     expect(
       fakes.ciPipeline.fake.received.map(({ ref, inputs }) => `${ref} ${inputs.destination ?? ""}`),
@@ -122,7 +125,7 @@ describe("a release rehearsed on Fakes, through the CLI's entry", () => {
   });
 
   it("given both apps released and not with users yet, when promoted through CI with --no-watch, then no run is followed", async () => {
-    const { fakes, run } = setUp(["production"]);
+    const { fakes, run } = setUp([["api", "site"], "production"]);
     fakes.codeHost.fake.seed({
       deployments: [
         { title: "Deploy api@1.0.0 to preview", state: "done" },
