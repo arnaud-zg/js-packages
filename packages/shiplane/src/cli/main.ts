@@ -8,6 +8,7 @@ import { tsConfig } from "../adapters/config/ts-config.adapter";
 import { YAML_CONFIG_FILES } from "../adapters/config/yaml-config.adapter";
 import { nodeFiles } from "../adapters/files/node-files.adapter";
 import { addUnit, removeUnit } from "../application/addUnit";
+import { atStep } from "../application/atStep";
 import { branchRelease } from "../application/branchRelease";
 import { writeConfigSchema } from "../application/configSchemaFile";
 import { atDestination } from "../application/destinations";
@@ -23,6 +24,7 @@ import { planShips } from "../application/planShips";
 import { prepareRelease } from "../application/prepareRelease";
 import { promote } from "../application/promote";
 import { pruneSnapshots } from "../application/pruneSnapshots";
+import { promoteRelease, startRelease } from "../application/releaseOnPath";
 import { paint, reasonOf } from "../application/say";
 import { RecordsUnreadable } from "../application/settleDeploys";
 import { setup } from "../application/setup";
@@ -36,6 +38,7 @@ import { RELEASE_CHANNEL } from "../domain/environment";
 import { composeContext, composeSetup, loadReleaseFrom, loadReleaseOnDisk } from "./compose";
 import { findRoot } from "./findRoot";
 import { out, printProblems } from "./output";
+import { pathStatusCommand } from "./pathStatusCommand";
 import { schemaCatalog } from "./plugins";
 import { pluginsCommand } from "./pluginsCommand";
 import { statusCommand } from "./statusCommand";
@@ -86,6 +89,7 @@ const HELP = `${paint("bold", "shiplane")}: detect what changed, version it, tri
 
   --channel <environment>         one deployApps.promote names; the first by default
                                   ship also takes latest, the released packages, or a test release channel
+  --to <step>                     with releasePath: the step to ship to, over the one suggested
   --via ci|local                  ship through the CI pipeline (such as GitHub Actions) or this machine, without asking
   --watch / --no-watch            follow the runs a ship starts on the CI pipeline until they end, or never;
                                   followed in a terminal when unset, Enter to stop
@@ -123,6 +127,7 @@ const parse = (argv: string[]) =>
       json: { type: "boolean", default: false },
       yes: { type: "boolean", short: "y", default: false },
       channel: { type: "string" },
+      to: { type: "string" },
       via: { type: "string" },
       watch: { type: "boolean" },
       blank: { type: "boolean", default: false },
@@ -170,11 +175,21 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
     ...(units[0] === undefined ? {} : { channel: units[0] }),
   };
 
+  // --channel named the step before --to did.
+  const named = values.to ?? values.channel;
+  const onPath = {
+    via,
+    dryRun: values["dry-run"],
+    ...(named === undefined ? {} : { to: named }),
+  };
+
   const commands: Record<string, (context: ReleaseContext) => Promise<boolean | void>> = {
     next: (context) =>
-      environment === entry(context)
-        ? branchRelease(context, { onDefault: "release", via })
-        : promote(context, via, environment),
+      context.release.stepped
+        ? startRelease(context, onPath)
+        : environment === entry(context)
+          ? branchRelease(context, { onDefault: "release", via })
+          : promote(context, via, environment),
     "test-release": (context) => branchRelease(context, testRelease),
     "prune-snapshots": (context) =>
       pruneSnapshots(context, {
@@ -186,9 +201,19 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
       }),
     // The command's first name, kept working, left out of the help.
     branch: (context) => branchRelease(context, testRelease),
-    promote: (context) => promote(context, via, values.channel),
-    status: (context) => statusCommand(context, { environment, json: values.json }),
-    version: async (context) => {
+    promote: (context) =>
+      context.release.stepped
+        ? promoteRelease(context, onPath)
+        : promote(context, via, values.channel),
+    status: (context) =>
+      context.release.stepped
+        ? pathStatusCommand(context, { json: values.json })
+        : statusCommand(context, { environment, json: values.json }),
+    version: async (given) => {
+      // With `releasePath`, changesets are used for users only: on its last step.
+      const context = given.release.stepped
+        ? atStep(given, flowOf(given).path.at(-1) ?? entry(given))
+        : given;
       const picked = await pickScope(context, entry(context));
       if (!picked || picked.scope.size === 0) return true;
       return (await openReleasePr(context, await prepareRelease(context, picked.scope))) !== null;
@@ -285,6 +310,7 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
     values["dry-run"] && DRY_RUNS.has(command)
       ? (context: ReleaseContext) => {
           const { path } = flowOf(context);
+          if (context.release.stepped && command !== "ship") return commands[command]?.(context);
           if (command === "promote")
             return planShips(context, values.channel ?? path[1] ?? environment);
           if (environment === RELEASE_CHANNEL) return planShips(context, entry(context));
@@ -316,10 +342,11 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
     return 2;
   }
   const { path } = flowOf({ release });
-  environment = values.channel ?? entry({ release });
+  environment = named ?? entry({ release });
   // Only a ship goes anywhere but an environment: to latest, or to a test release's channel.
   const unknown = command !== "ship" && !path.includes(environment);
-  const nowhere = command === "promote" && (path.length < 2 || values.channel === path[0]);
+  const nowhere =
+    !release.stepped && command === "promote" && (path.length < 2 || values.channel === path[0]);
   if (unknown || nowhere) {
     out(
       `${paint("red", "✗")}  ${nowhere ? "nothing to promote to" : `unknown environment "${environment}"`}: ${path.join(", ")}`,

@@ -77,7 +77,9 @@ export const planTestVersions = async (
         ),
       );
       const shipped = new Set(
-        deploys.flatMap(({ saved }) => (saved && versionOf(saved, unit.name, format)) ?? []),
+        deploys.flatMap(({ saved }) =>
+          saved && saved.status !== "failed" ? (versionOf(saved, unit.name, format) ?? []) : [],
+        ),
       );
       const taken = nextStepVersion({
         next,

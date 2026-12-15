@@ -729,11 +729,16 @@ export const shipTo = async (
     ),
   );
   const workflow = services.ciPipeline.shipWorkflow;
+  const inPlace = here.filter(({ movedPast: elsewhere }) => !elsewhere);
+  // Test versions all build before the first one ships, so a build that fails publishes nothing. A
+  // `prepare` may write where the next unit's does, so it stays right before its own ship.
+  const buildsFirst = context.release.step?.test === true && context.release.prepare === undefined;
   const steps: ShipStep[] = [
+    ...(buildsFirst ? inPlace.flatMap((entry) => prepareStep(context, entry, built)) : []),
     ...here.flatMap((entry) =>
       entry.movedPast
         ? [fromCheckout(context, entry, { built, going })]
-        : [...prepareStep(context, entry, built), ...jobSteps(context, entry)],
+        : [...(buildsFirst ? [] : prepareStep(context, entry, built)), ...jobSteps(context, entry)],
     ),
     ...runs.map((run) => ({
       label: `ship ${run.units.join(", ")} from ${run.ref} (${workflow})`,
@@ -778,7 +783,7 @@ export const shipTo = async (
   const since = context.clock.now();
   // The build and the publish read the test version from package.json, put back right after.
   const putBack = context.release.step?.test
-    ? writeVersions(context, testUnits(here.filter(({ movedPast }) => !movedPast)))
+    ? writeVersions(context, testUnits(inPlace))
     : () => undefined;
   const shipped = await runShipSteps(context, steps, outcomes).finally(putBack);
   writeResult(context, outcomes);

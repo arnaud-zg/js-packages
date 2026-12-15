@@ -10,6 +10,7 @@ import { mayVersion, openReleasePr, printSummary } from "./openReleasePr";
 import { settleReleasePrs } from "./outOfDate";
 import { pickScope } from "./pickScope";
 import { prepareRelease } from "./prepareRelease";
+import { readScope } from "./readScope";
 import { preflight } from "./requirements";
 import { runtimeMeetsRanges } from "./runtimeVersions";
 import { hostLabel, listed, paint } from "./say";
@@ -110,7 +111,14 @@ const releasePrsOf = async (
  */
 export const releaseToEntry = async (
   context: ReleaseContext,
-  { via }: { via?: DeployPath } = {},
+  {
+    via,
+    scope,
+  }: {
+    via?: DeployPath;
+    /** The units it covers, picked already; asked when absent. */
+    scope?: ReadonlySet<string>;
+  } = {},
 ): Promise<boolean> => {
   const { output, services, progress } = context;
   const stage = (name: (typeof STAGES)[number]) => progress.stage(STAGES, STAGES.indexOf(name));
@@ -118,7 +126,9 @@ export const releaseToEntry = async (
   const building = unitsThatBuild(context, context.release.units);
   if (building.length > 0 && !(await runtimeMeetsRanges(context, building))) return false;
   stage("What to release");
-  const picked = await pickScope(context, entry(context));
+  const picked = scope
+    ? { scope, info: await readScope(context, entry(context)) }
+    : await pickScope(context, entry(context));
   if (!picked || picked.scope.size === 0) {
     progress.say("resting", paint("dim", "Nothing ran."));
     return true;

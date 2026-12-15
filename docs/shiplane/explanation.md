@@ -147,6 +147,18 @@ branch: a commit cannot move, so nothing changes what runs on your secrets until
 Your ship workflow needs no change for this: a `workflow_dispatch` workflow that checks out
 `github.ref` already accepts a tag.
 
+## It asks only when there is a real choice
+
+`shiplane` and `shiplane promote` read what each step runs before they say anything. A step that
+already runs this code is hidden, and so is one a required step still blocks. When one move is left,
+there is no menu.
+
+When several are left, your last release answers first: teams tend to take the same steps each time.
+The steps it did not use stay one choice away, under "Other steps".
+
+Two things never depend on a suggestion: a required step is never skipped, and users only get code
+the step before ran. The full list is in [Release path](reference.md#release-path).
+
 ## Where users are makes you type its name
 
 It reaches every user, so it cannot start by reflex or by `--yes`.

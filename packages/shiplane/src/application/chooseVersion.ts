@@ -44,7 +44,9 @@ export const chooseVersion = async (
   prepared: Prepared,
   where: string,
 ): Promise<Prepared | null> => {
-  const { prompter } = context;
+  const { prompter, options } = context;
+  // The steps before ran this version: no other one goes to users.
+  if (options.agreed) return prepared;
   const choices = versionChoices(prepared.bumps);
   if (!choices || unattended(context)) {
     return (await confirm(context, `Release these ${where}?`, true)) ? prepared : null;

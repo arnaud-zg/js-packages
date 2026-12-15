@@ -92,7 +92,7 @@ export const pickPromotion = async (
 };
 
 /** How each picked unit does on the environment before, said; when one looks unwell, asks before going on. */
-const previousLooksWell = async (
+export const previousLooksWell = async (
   context: ReleaseContext,
   scope: ReadonlySet<string>,
   previous: Environment,

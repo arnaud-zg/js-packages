@@ -22,7 +22,19 @@ import {
  * then what the features would do. It runs nothing and asks nothing; it reads git, and the code host
  * for features.
  */
-export const planShips = async (context: ReleaseContext, environment: Environment) => {
+export const planShips = async (
+  context: ReleaseContext,
+  environment: Environment,
+  {
+    units,
+    planned = false,
+  }: {
+    /** Only these units; every one when absent. */
+    units?: ReadonlySet<string>;
+    /** The versions are the ones a release would make: no tag names them yet. */
+    planned?: boolean;
+  } = {},
+) => {
   const { release, services, output } = context;
   const at = await checkout(context);
   output.line();
@@ -31,11 +43,11 @@ export const planShips = async (context: ReleaseContext, environment: Environmen
   );
   output.line(`  ${paint("bold", "Order")}  ${releaseOrder(release.units)}`);
   const shipped: Shipped[] = [];
-  for (const unit of release.units) {
+  for (const unit of release.units.filter(({ name }) => units?.has(name) ?? true)) {
     const target = unitTarget(context, { unit, environment, ...at });
     if (!target) continue;
     const { module, tag, input } = target;
-    const tagged = (await services.sourceControl.tagCommit(tag)) !== null;
+    const tagged = planned || (await services.sourceControl.tagCommit(tag)) !== null;
     if (tagged && !module.releaseOnly) {
       shipped.push(shippedOf(context, { unit, module, input }, tag, environment));
     }

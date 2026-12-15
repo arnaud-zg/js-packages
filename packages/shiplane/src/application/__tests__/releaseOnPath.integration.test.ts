@@ -1,0 +1,416 @@
+import { describe, expect, it } from "vitest";
+
+import { promoteRelease, startRelease } from "../releaseOnPath";
+import { pathWorld } from "./pathWorld";
+
+// The examples of the release path, as a person goes through them.
+
+const optional = (name: string) => ({ name, optional: true });
+const STAGED = ["staging", "production"];
+const THREE = [optional("testing"), "staging", "production"];
+const ON = { via: "local" } as const;
+
+describe("Feature: one step, straight to users", () => {
+  it("given a package with a changeset, when shiplane runs and its step is typed, then the release PR merges and 1.3.0 ships", async () => {
+    // given
+    const world = pathWorld(["production"], [{ name: "lib", package: true }]);
+    world.prompter.answer("production");
+
+    // when
+    const ok = await startRelease(world.context, ON);
+
+    // then
+    expect(ok).toBe(true);
+    expect(world.asked).toEqual(["Release lib 1.3.0 to production? Type production:"]);
+    expect(world.opened()).toHaveLength(1);
+    expect(world.shipped()).toEqual(["lib@1.3.0 fake/production success"]);
+  });
+
+  it("given another word typed, when users are next, then nothing is opened nor shipped", async () => {
+    // given
+    const world = pathWorld(["production"], [{ name: "lib", package: true }]);
+    world.prompter.answer("prod");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.opened()).toEqual([]);
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given --yes, when users are next, then it is refused", async () => {
+    // given
+    const world = pathWorld(["production"], [{ name: "lib", package: true }], { yes: true });
+
+    // when
+    const ok = await startRelease(world.context, ON);
+
+    // then
+    expect(ok).toBe(false);
+    expect(world.output.text).toContain("a person types its name, --yes is not enough");
+    expect(world.shipped()).toEqual([]);
+  });
+});
+
+describe("Feature: tested first, then users", () => {
+  it("given an app, when it starts, then staging.0 ships with no question, changesets untouched", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "site" }]);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.asked).toEqual([]);
+    expect(world.shipped()).toEqual(["site@1.3.0-staging.0 fake/staging success"]);
+    expect(world.versioning.applied).toEqual([]);
+    expect(world.output.text).toContain("Next: pnpm shiplane promote");
+  });
+
+  it("given staging.0 and a fix merged since, when shiplane runs again, then staging.1 ships", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "site" }]);
+    await startRelease(world.context, ON);
+    world.merge(["site"]);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.shipped()).toEqual([
+      "site@1.3.0-staging.0 fake/staging success",
+      "site@1.3.0-staging.1 fake/staging success",
+    ]);
+  });
+
+  it("given staging runs main, when it is promoted, then the release PR merges and users get 1.3.0", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "site" }]);
+    await startRelease(world.context, ON);
+    world.prompter.answer("production");
+
+    // when
+    const ok = await promoteRelease(world.context, ON);
+
+    // then
+    expect(ok).toBe(true);
+    expect(world.output.text).toContain("✓ staging runs site@1.3.0-staging.0");
+    expect(world.asked).toEqual(["Promote site 1.3.0 to production? Type production:"]);
+    expect(world.opened()).toHaveLength(1);
+    expect(world.shipped().at(-1)).toBe("site@1.3.0 fake/production success");
+  });
+
+  it("given staging runs main, when shiplane runs again, then it ships nothing and names the next command", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "site" }]);
+    await startRelease(world.context, ON);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.shipped()).toHaveLength(1);
+    expect(world.output.text).toContain("✓ Staging runs everything on main.");
+  });
+
+  it("given nothing new on main, when shiplane runs, then users have everything", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "site", bump: null }]);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.output.text).toContain("✓ Production runs everything on main.");
+  });
+});
+
+describe("Feature: steps a release may skip", () => {
+  it("given a first release, when the person picks staging, then picking is the consent to skip testing", async () => {
+    // given
+    const world = pathWorld(THREE, [{ name: "api", first: true }]);
+    world.prompter.answer("staging");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.asked).toEqual(["Where do you want to start with api 1.3.0?"]);
+    expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging success"]);
+  });
+
+  it("given testing runs main, when it is promoted, then staging gets the same commit under its own name", async () => {
+    // given
+    const world = pathWorld(THREE, [{ name: "api", first: true }]);
+    world.prompter.answer("testing", true);
+    await startRelease(world.context, ON);
+
+    // when
+    await promoteRelease(world.context, ON);
+
+    // then
+    expect(world.asked.at(-1)).toBe("Promote api 1.3.0 to staging?");
+    expect(world.shipped()).toEqual([
+      "api@1.3.0-testing.0 fake/testing success",
+      "api@1.3.0-staging.0 fake/staging success",
+    ]);
+  });
+
+  it("given --to staging, when the person refuses to skip testing, then nothing ships", async () => {
+    // given
+    const world = pathWorld(THREE, [{ name: "api" }]);
+    world.prompter.answer(false);
+
+    // when
+    await startRelease(world.context, { ...ON, to: "staging" });
+
+    // then
+    expect(world.asked).toEqual(["Skip testing? api 1.3.0 was never tested there."]);
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given --to production, when staging is required and has not run it, then it stops and names staging", async () => {
+    // given
+    const world = pathWorld(THREE, [{ name: "api" }]);
+
+    // when
+    const ok = await startRelease(world.context, { ...ON, to: "production" });
+
+    // then
+    expect(ok).toBe(false);
+    expect(world.output.text).toContain("Can't skip staging: it is required.");
+    expect(world.output.text).toContain("pnpm shiplane --to staging");
+  });
+
+  it("given --yes and --to staging, when testing would be skipped, then it is refused", async () => {
+    // given
+    const world = pathWorld(THREE, [{ name: "api" }], { yes: true });
+
+    // when
+    const ok = await startRelease(world.context, { ...ON, to: "staging" });
+
+    // then
+    expect(ok).toBe(false);
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given --yes, when the last release started past testing, then it starts at testing instead of skipping it", async () => {
+    // given
+    const world = pathWorld(THREE, [{ name: "api" }], { yes: true });
+    world.source.seed({
+      tags: { "api@1.2.0": "c0", "api@1.2.0-staging.0": "c0" },
+    });
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.shipped()).toEqual(["api@1.3.0-testing.0 fake/testing success"]);
+  });
+});
+
+describe("Feature: apps and packages together", () => {
+  it("given an app and a package, when both are picked, then both ship to staging and go to users in one promote", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "api" }, { name: "sdk", package: true }]);
+    world.prompter.answer(["api", "sdk"], "production");
+    await startRelease(world.context, ON);
+
+    // when
+    await promoteRelease(world.context, ON);
+
+    // then
+    expect(world.asked).toEqual([
+      "What do you want to release to staging?",
+      "Promote api and sdk to production? Type production:",
+    ]);
+    expect(world.output.text).toContain("npm i @acme/sdk@staging");
+    expect(world.shipped()).toEqual([
+      "api@1.3.0-staging.0 fake/staging success",
+      "sdk@1.3.0-staging.0 fake/staging success",
+      "api@1.3.0 fake/production success",
+      "sdk@1.3.0 fake/production success",
+    ]);
+  });
+
+  it("given three paths, when the release goes on, then each unit joins at its own first step", async () => {
+    // given
+    const world = pathWorld(
+      ["testing", "preview", "production"],
+      [
+        { name: "api" },
+        { name: "mobile", path: ["preview", "production"] },
+        { name: "sdk", package: true, path: ["production"] },
+      ],
+    );
+    world.prompter.answer(["api", "mobile"], true, ["api", "mobile", "sdk"], "production");
+
+    // when
+    await startRelease(world.context, ON);
+    await promoteRelease(world.context, ON);
+    await promoteRelease(world.context, ON);
+
+    // then
+    expect(world.shipped()).toEqual([
+      "api@1.3.0-testing.0 fake/testing success",
+      "api@1.3.0-preview.0 fake/preview success",
+      "mobile@1.3.0-preview.0 fake/preview success",
+      "api@1.3.0 fake/production success",
+      "mobile@1.3.0 fake/production success",
+      "sdk@1.3.0 fake/production success",
+    ]);
+    expect(world.output.text).toContain("1.3.0 waiting");
+  });
+});
+
+describe("Feature: main moved on", () => {
+  it("given two changes staging never ran, when it is promoted, then it offers to ship them to staging first and users get nothing", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "api" }]);
+    await startRelease(world.context, ON);
+    world.merge(["api"], "fix: one (#48)");
+    world.merge(["api"], "fix: two (#49)");
+    world.prompter.answer(true);
+
+    // when
+    await promoteRelease(world.context, ON);
+
+    // then
+    expect(world.output.text).toContain("staging never ran 2 changes of main: #49, #48");
+    expect(world.asked).toEqual(["Ship them to staging first?"]);
+    expect(world.shipped().at(-1)).toBe("api@1.3.0-staging.1 fake/staging success");
+    expect(world.opened()).toEqual([]);
+  });
+
+  it("given a breaking change after staging.0, when shiplane runs, then it says the version changed and starts 2.0.0 again at 0", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "api" }]);
+    await startRelease(world.context, ON);
+    world.merge(["api"], "feat!: break (#50)", "major");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.output.text).toContain("The next version is now 2.0.0, not 1.3.0.");
+    expect(world.shipped().at(-1)).toBe("api@2.0.0-staging.0 fake/staging success");
+  });
+
+  it("given another unit changed only, when api is promoted, then it still goes to users", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "api" }, { name: "web", bump: null }]);
+    await startRelease(world.context, ON);
+    world.merge(["web"]);
+    world.prompter.answer("production");
+
+    // when
+    await promoteRelease(world.context, ON);
+
+    // then
+    expect(world.shipped().at(-1)).toBe("api@1.3.0 fake/production success");
+  });
+});
+
+describe("Feature: run it again", () => {
+  it("given a ship that failed, when shiplane runs again, then it offers the same version", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "api" }]);
+    world.shell.seedOnce("echo deploy", { status: 1 });
+    expect(await startRelease(world.context, ON)).toBe(false);
+    world.prompter.answer(true);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.output.text).toContain("✗ api@1.3.0-staging.0 failed on staging");
+    expect(world.asked).toEqual(["Ship api 1.3.0 to staging again?"]);
+    expect(world.shipped()).toEqual([
+      "api@1.3.0-staging.0 fake/staging failed",
+      "api@1.3.0-staging.0 fake/staging success",
+    ]);
+  });
+
+  it("given a ship still running, when shiplane or promote runs, then it says so and starts nothing", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "api" }]);
+    world.source.seed({ tags: { "api@1.2.0": "c0", "api@1.3.0-staging.0": "c1" } });
+    world.host.leave({
+      ref: "api@1.3.0-staging.0",
+      destination: "fake/staging",
+      commit: "c1",
+      logUrl: "https://ci.example/runs/7",
+    });
+    world.ci.runAt = () => ({ id: "7", title: "Ship", url: "https://ci.example/runs/7" });
+    world.ci.seed({ outcomes: { 7: "running" } });
+
+    // when
+    await startRelease(world.context, ON);
+    await promoteRelease(world.context, ON);
+
+    // then
+    expect(world.output.text).toContain("api@1.3.0-staging.0 is still shipping to staging");
+    expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging in-progress"]);
+  });
+
+  it("given the records cannot be read, when shiplane runs, then nothing ships", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "api" }]);
+    world.host.failDeployments(new Error("HTTP 500"));
+
+    // when
+    const run = startRelease(world.context, ON);
+
+    // then
+    await expect(run).rejects.toThrow("can't tell what each environment runs. Nothing shipped");
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given a package tested before records existed, when a fix ships, then its number follows the registry's", async () => {
+    // given
+    const world = pathWorld(
+      [optional("alpha"), optional("rc"), "production"],
+      [{ name: "lib", package: true }],
+    );
+    world.registry.seed({ recorded: true, published: ["@acme/lib@1.3.0-rc.13"] });
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.asked).toEqual([]);
+    expect(world.shipped()).toEqual(["lib@1.3.0-rc.14 fake/rc success"]);
+  });
+});
+
+describe("Feature: what stops a release", () => {
+  it("given a feature branch, when the person switches, then main is pulled and the release starts there", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "api" }]);
+    world.source.seed({ position: { branch: "feat/login", head: "c1", originMain: "c1" } });
+    world.prompter.answer(null);
+
+    // when
+    const ok = await startRelease(world.context, ON);
+
+    // then
+    expect(ok).toBe(true);
+    expect(world.asked).toEqual(["You're on feat/login. Releases start from main."]);
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given --dry-run, when shiplane runs, then it shows the version and the commands, and writes nothing", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "api" }]);
+
+    // when
+    await startRelease(world.context, { ...ON, dryRun: true });
+
+    // then
+    expect(world.output.text).toContain("api@1.3.0-staging.0 would ship to staging");
+    expect(world.output.text).toContain("echo deploy acme-api api@1.3.0-staging.0");
+    expect(world.shipped()).toEqual([]);
+    expect(world.source.received).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
 import type { Environment } from "../domain/environment";
+import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { reachesUsers } from "../domain/environment";
 import { flowOf, pathsOf } from "./targets";
@@ -13,19 +14,24 @@ export const atStep = (
   step: Environment,
   versions: ReadonlyMap<string, string> = new Map(),
 ): ReleaseContext => {
-  const { release } = context;
   const users = reachesUsers(flowOf(context), step);
-  return {
-    ...context,
-    release: {
+  const narrowed = (release: Release): Release => {
+    const paths = pathsOf({ release });
+    return {
       ...release,
       appFlow: { path: [step], users: users ? step : null },
-      step: { name: step, test: !users, paths: pathsOf(context) },
+      step: { name: step, test: !users, paths },
       modules: release.modules.map(({ releasePath: _path, ...module }) => module),
       units: release.units.map((unit) => {
         const version = versions.get(unit.name);
         return version === undefined ? unit : { ...unit, version };
       }),
-    },
+    };
+  };
+  return {
+    ...context,
+    release: narrowed(context.release),
+    // Read again once a release PR merged: still at this step.
+    load: async () => narrowed(await context.load()),
   };
 };
