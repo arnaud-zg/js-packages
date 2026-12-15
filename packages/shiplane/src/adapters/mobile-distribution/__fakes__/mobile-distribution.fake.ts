@@ -8,9 +8,11 @@ import type {
   Health,
   Job,
   JobInput,
+  Progress,
   Requirement,
 } from "../../../ports/delivery.port";
 import type { MobileDistributionPort } from "../../../ports/mobile-distribution.port";
+import { releasedAs } from "../../../domain/testVersion";
 
 const MobileSettings = z.object({
   app: z.string().describe("The app it ships to the stores and over the air"),
@@ -25,6 +27,8 @@ const DECIDED_BY = {
 interface MobileState {
   /** The version each environment runs. */
   live: Partial<Record<Environment, string>>;
+  /** The tags it is still building once the command ended. */
+  building: readonly string[];
   /** How each tag does where it runs. */
   health: Record<string, Health>;
   requirements: Requirement[];
@@ -44,7 +48,7 @@ export interface Asked {
 export class MobileDistributionFake implements MobileDistributionPort {
   readonly capability = "mobile-distribution";
 
-  private state: MobileState = { live: {}, health: {}, requirements: [] };
+  private state: MobileState = { live: {}, building: [], health: {}, requirements: [] };
   readonly received: Asked[] = [];
 
   seed(state: Partial<MobileState>) {
@@ -68,6 +72,14 @@ export class MobileDistributionFake implements MobileDistributionPort {
         label: `publish ${tag} to ${app} on ${environment} (fake)`,
         local: [{ command: "echo", args: ["update", app, tag] }],
         ci: { ref: tag },
+        // Before a release path, the platform alone knew what was live.
+        ...(input.step
+          ? {
+              record: true,
+              endsLater: this.state.building.includes(tag),
+              files: { [`${input.unit.dir}/binary.json`]: releasedAs(input.unit.version) },
+            }
+          : {}),
       },
     ];
   };
@@ -84,6 +96,15 @@ export class MobileDistributionFake implements MobileDistributionPort {
 
   live = (_context: DecideContext, { unit, environment }: JobInput<Record<string, unknown>>) =>
     Promise.resolve(this.state.live[environment] === unit.version);
+
+  progress = (_context: DecideContext, input: JobInput<Record<string, unknown>>) =>
+    Promise.resolve<Progress>(
+      this.state.building.includes(input.tag)
+        ? "running"
+        : this.state.live[input.environment] === input.unit.version
+          ? "deployed"
+          : "failed",
+    );
 
   health = (_context: DecideContext, input: JobInput<Record<string, unknown>>) => {
     this.ask("health", input);

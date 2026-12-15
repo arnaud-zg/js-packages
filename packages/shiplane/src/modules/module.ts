@@ -17,6 +17,7 @@ import type {
   Health,
   Job,
   JobInput,
+  Progress,
   Requirement,
   Target,
   VersionContribution,
@@ -112,6 +113,8 @@ export interface ReleaseModule {
     context: DecideContext,
     input: AppInput & { bump: AppBump | undefined; chosen?: string },
   ) => Promise<VersionContribution>;
+  /** Where a ship an earlier run started stands, when its platform goes on with it. */
+  readonly progress?: (context: DecideContext, input: AppInput) => Promise<Progress>;
   /** The tagged version runs on the environment, read from its platform; else deploy records say. */
   readonly live?: (context: DecideContext, input: AppInput) => Promise<boolean>;
   /** Decides what an app needs; without it, deploy records decide and `ship` runs. */
@@ -137,7 +140,7 @@ export interface ReleaseModule {
     otp?: string,
   ) => Job | null;
   /** `own` when every branch tried gets its own address; unset when they share one place. */
-  readonly tries?: "own";
+  readonly tries?: "own" | "kept";
   /** What takes a branch's try down; absent when nothing can. */
   readonly removeTry?: (context: DecideContext, input: AppInput) => Promise<Command[]>;
   /** What a tag lands on, for its deploy record: the unit's own name, with no address, when unset. */

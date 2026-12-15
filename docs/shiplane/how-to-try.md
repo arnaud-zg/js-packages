@@ -45,6 +45,13 @@ It holds one branch at a time. When another one is there, shiplane asks before i
 Give it its own data: shiplane refuses a `try` that is the same place as a step, but it cannot see
 which database the app opens.
 
+## Try a mobile app
+
+The branch goes out as an over-the-air update, on an EAS branch of its own. Open it in a build you
+already have from your first step. There is nothing to set up.
+
+When its native code changed, an update can't carry it: the app is left out, with that reason.
+
 ## Try several units
 
 With several units pending, shiplane lists them with where each one goes. Keep the ones you want, or
@@ -61,8 +68,9 @@ There is no command to remember. Once the pull request of a branch is merged or 
 | Cloudflare Pages | `<branch>.<project>.pages.dev` | Yes. Cloudflare may keep a branch's newest one |
 | GitHub Pages     | `<site>/__try/<branch>/`       | Yes                                            |
 | Fly              | The place named `try`          | Replaced by the next try                       |
+| EAS              | The EAS branch `<branch>`      | No. `eas branch:delete <branch>` does          |
 
-`pnpm shiplane status` lists the tries that are up.
+`pnpm shiplane status` lists the tries that are up, except those on EAS.
 
 ## Good to know
 

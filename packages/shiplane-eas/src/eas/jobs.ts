@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { Job } from "shiplane/plugin";
+import type { Environment, Job } from "shiplane/plugin";
 import { entryOf, z } from "shiplane/plugin";
 
 import type { Platform, RetryStep } from "./decide";
@@ -70,6 +70,38 @@ export const updateJob = (input: EasInput, root?: string): Job => {
     ci: { ref: shipRef(input) },
   };
 };
+
+/**
+ * Publishes a branch's update on an EAS branch of its own, with the settings of the step whose build
+ * opens it. Never through the package script: that one publishes to the step itself.
+ */
+export const tryJob = ({
+  input: { unit, tag },
+  trying,
+  basedOn,
+}: {
+  input: EasInput;
+  trying: string;
+  basedOn: Environment;
+}): Job => ({
+  label: `publish ${unit.name} on the EAS branch ${trying}`,
+  local: [
+    easCommand({
+      cwd: unit.dir,
+      environment: basedOn,
+      args: [
+        "update",
+        "--branch",
+        trying,
+        "--message",
+        tag,
+        "--environment",
+        basedOn,
+        "--non-interactive",
+      ],
+    }),
+  ],
+});
 
 /** One eas command on a rollout; no workflow moves a rollout, so it runs here. */
 export const rolloutJob = ({

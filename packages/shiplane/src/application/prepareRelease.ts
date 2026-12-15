@@ -68,12 +68,13 @@ const contributionsOf = async (
     const suggested = await contribute();
     const dragged = along.find(({ app }) => app === unit.name);
     // Its question names an app the person did not pick: say why it ships first.
-    if (dragged && suggested.choice && !unattended(context)) {
+    if (dragged && suggested.choice && !unattended(context) && !context.options.agreed) {
       context.output.line(
         `  ${paint(["bold", "yellow"], "!")} ${paint("bold", `${unit.name} is not picked but ships too:`)} ${paint("dim", dragged.why)}`,
       );
     }
-    const chosen = await choose(context, suggested.choice);
+    // The last step ships what was tested, as the platform suggests: nothing to pick.
+    const chosen = context.options.agreed ? null : await choose(context, suggested.choice);
     contributions[unit.name] =
       chosen && chosen !== suggested.choice?.suggested ? await contribute(chosen) : suggested;
   }

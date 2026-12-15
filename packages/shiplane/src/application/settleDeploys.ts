@@ -7,6 +7,7 @@ import { recordedNames } from "../domain/deploys";
 import { versionIn } from "../domain/tags";
 import { ago } from "../domain/words";
 import { ciLabel } from "./askPath";
+import { atStep } from "./atStep";
 import { fail, hostLabel, paint, reasonOf } from "./say";
 import { checkout, decideContext, moduleOf, unitTarget } from "./targets";
 
@@ -62,20 +63,25 @@ const askPipeline = async (
   return clock.now().getTime() - new Date(at).getTime() < LISTED_WITHIN_MS ? "running" : "failed";
 };
 
-/** What the unit's own platform says: npm, EAS. Null when it has none to ask. */
+/** What the unit's own platform says: npm, EAS. "unknown" when it has none to ask. */
 const askPlatform = async (
   context: ReleaseContext,
   unit: ReleaseUnit,
   { version, environment }: { version: string; environment: Environment },
-) => {
-  const live = moduleOf(context, unit)?.live;
-  if (!live) return null;
-  const target = unitTarget(context, {
+): Promise<Finding> => {
+  // On a release path, the platform is asked as the step that ships there asks it.
+  const { stepped, step } = context.release;
+  const at = stepped && !step ? atStep(context, environment) : context;
+  const target = unitTarget(at, {
     unit: { ...unit, version },
     environment,
     ...(await checkout(context)),
   });
-  return target ? live(decideContext(context), target.input) : null;
+  if (!target) return "unknown";
+  const { progress, live } = target.module;
+  if (progress) return progress(decideContext(at), target.input);
+  if (!live) return "unknown";
+  return (await live(decideContext(at), target.input)) ? "deployed" : "failed";
 };
 
 const findingOf = async (
@@ -85,14 +91,14 @@ const findingOf = async (
   at: { version: string; environment: Environment },
 ): Promise<Finding> => {
   try {
-    const live = await askPlatform(context, unit, at);
-    if (live === true) return "deployed";
+    const platform = await askPlatform(context, unit, at);
+    if (platform === "deployed" || platform === "running") return platform;
     // An upload waits for its approval for as long as the person likes.
     if (saved.details?.awaits) return "running";
     const onPipeline = saved.details?.via === "ci" || saved.logUrl !== undefined;
     const run = onPipeline ? await askPipeline(context, saved) : "unknown";
     // The platform has the last word on a run that ended: npm says what it holds.
-    return live === false && run !== "running" ? "failed" : run;
+    return platform === "failed" && run !== "running" ? "failed" : run;
   } catch {
     return "unknown";
   }

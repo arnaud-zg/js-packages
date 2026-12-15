@@ -109,6 +109,23 @@ next ones from the default branch, where promotion moved their version.
   (`pnpm run eas:update:preview --message mobile@1.0.0`) unless the script already has `--message`,
   `-m` or `--auto`.
 
+### On a release path
+
+With `releasePath: ["preview", "production"]`, a step before users ships a test version, such as
+`mobile@3.1.0-preview.0`. Stores refuse that suffix, so **the app itself says `3.1.0`**.
+
+|                   | What happens                                                                       |
+| ----------------- | ---------------------------------------------------------------------------------- |
+| Build or update   | An update when the last builds of the step can run this code, else a build         |
+| `versionFile`     | Written for the build only, then put back. The release PR moves it for users       |
+| A running build   | Its record stays in progress. The next run asks EAS, and never starts a second one |
+| A failed platform | The next run builds or submits only what is missing                                |
+| `shiplane try`    | An update on an EAS branch named after yours, left out when native code changed    |
+
+- Keep `cli.requireCommit` off in `eas.json`: EAS refuses a version nobody committed when it is on.
+- Two test builds of one release both say `3.1.0`. Testers need the newest one before its updates.
+- To widen a rollout to more users, run `pnpm shiplane ship mobile --channel eas/production`.
+
 `setup` offers this adapter for a folder with an `eas.json`.
 
 A preview build that failed after main moved on is offered again as released: each platform builds

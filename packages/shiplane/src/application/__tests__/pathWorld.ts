@@ -2,12 +2,14 @@ import type { BumpLevel, PlannedChangeset } from "../../domain/changes";
 import type { ReleasePath } from "../../domain/releasePath";
 import type { ReleaseModule } from "../../modules/module";
 import { MemoryFiles } from "../../adapters/files/__fakes__/memory-files.fake";
+import { mobileDistributionFake } from "../../adapters/mobile-distribution/__fakes__/mobile-distribution.fake";
 import { packageRegistryFake } from "../../adapters/package-registry/__fakes__/package-registry.fake";
 import { serverHostingFake } from "../../adapters/server-hosting/__fakes__/server-hosting.fake";
 import { staticHostingFake } from "../../adapters/static-hosting/__fakes__/static-hosting.fake";
 import { flowOfPath } from "../../domain/releasePath";
 import { nextVersion } from "../../domain/versions";
 import { backendService } from "../../modules/backend-service/backend-service.module";
+import { mobileApp } from "../../modules/mobile-app/mobile-app.module";
 import { publishedPackage } from "../../modules/published-package/published-package.module";
 import { webApp } from "../../modules/web-app/web-app.module";
 import { planFrom } from "../../testing/plans";
@@ -19,6 +21,8 @@ export interface WorldUnit {
   package?: boolean;
   /** An app whose host gives every branch its own address. */
   site?: boolean;
+  /** A mobile app, whose platform goes on building once the command ended. */
+  mobile?: boolean;
   /** Its service on each step, and on `try`; `acme-<name>` everywhere unless said. */
   service?: string | Record<string, string>;
   /** Fewer steps than the release's. */
@@ -44,12 +48,15 @@ export const pathWorld = (
   if (typeof flow === "string") throw new Error(flow);
   const registry = packageRegistryFake();
   registry.fake.seed({ recorded: true });
+  const platform = mobileDistributionFake();
   const moduleOf = (unit: WorldUnit): ReleaseModule => {
     const base = unit.package
       ? publishedPackage({ packageRegistry: registry })
       : unit.site
         ? webApp({ staticHosting: staticHostingFake() })
-        : backendService({ serverHosting: serverHostingFake() });
+        : unit.mobile
+          ? mobileApp({ mobileDistribution: platform })
+          : backendService({ serverHosting: serverHostingFake() });
     const named = { ...base, name: `${base.name}-${unit.name}` };
     return unit.path ? { ...named, releasePath: unit.path } : named;
   };
@@ -70,7 +77,9 @@ export const pathWorld = (
           ? {}
           : unit.site
             ? { site: `acme-${unit.name}` }
-            : { service: unit.service ?? `acme-${unit.name}` },
+            : unit.mobile
+              ? { app: `acme-${unit.name}` }
+              : { service: unit.service ?? `acme-${unit.name}` },
       }),
     ),
     modules: given.map(moduleOf),
@@ -219,6 +228,7 @@ export const pathWorld = (
   return {
     ...world,
     registry: registry.fake,
+    platform: platform.fake,
     files,
     merge,
     drags,
