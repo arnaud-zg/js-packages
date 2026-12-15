@@ -483,11 +483,29 @@ describe("Feature: the units are asked first, and one never holds back another",
       "Promote score 1.3.0 to production? Type production:",
     ]);
     const choices = world.prompter.choices["Promote to production?"] ?? [];
-    expect(choices.filter(({ disabled }) => disabled).map(({ value }) => value)).toEqual([
-      "cli",
-      "plugin",
+    expect(
+      choices.filter(({ disabled }) => disabled).map(({ value, hint }) => [value, hint]),
+    ).toEqual([
+      ["cli", "1.3.0 · rc is missing plugin, next: pnpm shiplane"],
+      ["plugin", "1.3.0 · rc is missing plugin, next: pnpm shiplane"],
     ]);
     expect(world.shipped().at(-1)).toBe("score@1.3.0 fake/production success");
+  });
+
+  it("given main moved on for all of cli's group, when score is promoted, then cli says rc runs older code", async () => {
+    // given
+    const world = await halfShipped();
+    world.merge(["cli", "plugin"]);
+    world.prompter.answer(null);
+
+    // when
+    await promoteRelease(world.context, ON);
+
+    // then
+    const choices = world.prompter.choices["Promote to production?"] ?? [];
+    expect(choices.find(({ value }) => value === "cli")?.hint).toBe(
+      "1.3.0 · rc runs older code, next: pnpm shiplane",
+    );
   });
 
   it("given the plugin failed on rc, when shiplane runs again, then only the plugin ships, at the same version", async () => {
