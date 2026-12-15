@@ -43,7 +43,10 @@ Its unit file goes. Changesets still version it.
 app:
   preview: acme-api-preview
   production: acme-api
+  try: acme-api-try # optional, where a branch is tried
 ```
+
+Use the names of your [release path](./how-to-release-path.md), all of them.
 
 ## Read another app's value
 
@@ -86,12 +89,12 @@ checkEnvBeforeDeploy:
 
 Fly reads its secrets and the fly.toml `[env]` keys, EAS its environment's variables, and Cloudflare
 Pages its secrets plus the unit's `build.env`. `shiplane doctor` shows the same check for every
-environment. `release`, `promote` and `ship` check before anything deploys; a release to preview
-checks before it opens the release PR.
+environment. `shiplane`, `promote` and `ship` check before anything deploys, and before the release
+PR opens.
 
 ## Hold an app back
 
-Untick it when `pnpm shiplane` asks what to release. Its changesets wait for the next release.
+Untick it when `pnpm shiplane` asks what to release. Its changesets wait for a later release.
 
 ## Example
 

@@ -13,7 +13,7 @@
 ## Play a round after each release
 
 Play it in the command that versions the release, so the release PR commits `.maturity-score/` with
-the versions. Only a release PR runs that command: a test release never does, and nothing pushes to
+the versions. Only a release PR runs that command: a test version never does, and nothing pushes to
 the default branch. With shiplane and Changesets, in `package.json`:
 
 ```json

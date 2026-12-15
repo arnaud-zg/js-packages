@@ -42,25 +42,34 @@ From `pnpm -s shiplane status --json`, trimmed to one unit:
 
 ```json
 {
-  "environment": "preview",
+  "releasePath": [
+    { "name": "staging", "optional": false, "users": false },
+    { "name": "production", "optional": false, "users": true }
+  ],
   "units": [
     {
       "unit": "api",
-      "target": "fly",
-      "version": "0.0.12",
-      "tag": "api@0.0.12",
-      "tagged": true,
-      "changesets": 3,
-      "pending": true,
-      "hint": "3 changesets"
+      "next": "1.3.0",
+      "steps": {
+        "staging": {
+          "version": "1.3.0-staging.1",
+          "status": "success",
+          "commit": "a1b2c3d",
+          "at": "2026-12-01T10:00:00Z"
+        }
+      }
     }
-  ],
-  "next": { "step": "release-pr" }
+  ]
 }
 ```
 
-`next.step` is `release-pr`, `wait-merge` or `ship`. A unit whose plugin reads its platform (EAS)
-adds `live`. Source: `src/application/readStatus.ts`.
+| Key                   | Holds                                                           |
+| --------------------- | --------------------------------------------------------------- |
+| `next`                | The version your users get next, or `null` when nothing is new  |
+| `steps.<step>.status` | `success`, `in-progress` or `failed`                            |
+| `steps.<step>.commit` | The commit it shipped, or `null` when it shipped before records |
+
+Source: `src/cli/pathStatusCommand.ts`.
 
 ## Example
 

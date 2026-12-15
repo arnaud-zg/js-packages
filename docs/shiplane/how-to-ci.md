@@ -18,7 +18,7 @@ Ship from GitHub Actions, from this machine, or from a script. Every option name
 ## Choose GitHub Actions or this machine
 
 ```sh
-pnpm shiplane ship --via ci         # or --via local
+pnpm shiplane --via ci         # or --via local
 ```
 
 `ci` is the flow's CI pipeline, GitHub Actions by default; `--via github` means the same. Without
@@ -51,12 +51,12 @@ rule: once `main` moved past its tag, it ships through your CI pipeline.
 ## Watch the run until it ends
 
 ```sh
-pnpm shiplane ship --via ci --watch     # or --no-watch
+pnpm shiplane --via ci --watch     # or --no-watch
 ```
 
-Once a ship, a promote or a test release starts runs on your CI pipeline, shiplane follows them all
-at once in your terminal, nothing asked. Each run gets a row from the moment it is dispatched: its
-tags (a link to the run's page), the steps it ended of all, the step going now, and its time:
+Once a ship, a promote or a try starts runs on your CI pipeline, shiplane follows them all at once
+in your terminal, nothing asked. Each run gets a row from the moment it is dispatched: its tags (a
+link to the run's page), the steps it ended of all, the step going now, and its time:
 
 ```
   Following 3 runs on GitHub Actions
@@ -123,7 +123,7 @@ configured adapters read, and only the check and ship steps see them.
 
 ```yaml
 # .github/workflows/ship.yml, as setup writes it
-# Ships with shiplane: `pnpm shiplane ship --via ci`, or Run workflow here.
+# Ships with shiplane: `pnpm shiplane --via ci`, or Run workflow here.
 # Written by `shiplane setup`; `shiplane doctor` keeps the pin current.
 name: Ship
 run-name: Ship to ${{ inputs.destination }}${{ inputs.dry-run && ' (dry run)' || '' }}
@@ -136,12 +136,17 @@ on:
         type: string
         default: ""
       destination:
-        description:
-          "Where to ship the ref this runs on: <provider>/<environment> for apps, a channel for npm
-          packages"
+        description: "Where it ships: <provider>/<step>, or <provider>/try for a branch"
         type: choice
-        options: [cloudflare-pages/preview, cloudflare-pages/production]
+        options: [cloudflare-pages/preview, cloudflare-pages/production, cloudflare-pages/try]
         default: cloudflare-pages/preview
+      ref:
+        description: "The tag to ship; shiplane sets it (empty: the ref this runs on)"
+        type: string
+        default: ""
+      dry-run:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -155,7 +160,10 @@ jobs:
       name: ${{ inputs.destination }}
       deployment: false # shiplane records each deploy; GitHub records none
     steps:
-      - uses: actions/checkout@v5 # at the tag, with its history
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }} # the tag, with its history
+          fetch-depth: 0
       - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<commit> # shiplane@<version>
         with:
           units: ${{ inputs.units }}
@@ -191,8 +199,7 @@ jobs:
 With no adapter that reads a secret, it passes none.
 
 1. **Create one GitHub Environment per choice** (Settings › Environments): one per destination, such
-   as `fly/preview`, `fly/production`, `eas/preview`, `eas/production`; for npm packages, one per
-   channel too: `snapshot`, `nightly`, `alpha`, `beta`, `rc` and `latest`. On npmjs.com, trust
+   as `fly/preview`, `fly/production`, `npm/production` and `npm/try`. On npmjs.com, trust
    `ship.yml` for each package (Settings › Trusted publishing): no npm secret, and no one-time code.
    It is the only npm sign-in GitHub Actions supports: a job without `id-token: write`, or with an
    npm token alone, stops at `shiplane doctor --ci`, before anything is published:
@@ -202,7 +209,7 @@ With no adapter that reads a secret, it passes none.
    `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in `cloudflare-pages/…`, `EXPO_TOKEN` in
    `eas/…`. Each platform's run sees only its own. Setup passes the ones your adapters read; after
    adding an adapter, `pnpm shiplane doctor` offers to add its secret there.
-3. **Ship:** `pnpm shiplane ship --via ci`, or Run workflow in the Actions tab.
+3. **Ship:** `pnpm shiplane --via ci`, or Run workflow in the Actions tab.
 
 A unit that fails never stops the next one. The run page lists what ships before, and how each unit
 went after; the run fails when one did.
@@ -215,7 +222,7 @@ folder.
 export default defineRelease({ prepare: "pnpm turbo run build typecheck --filter=./{dir}" });
 ```
 
-Without `prepare`, a package about to publish from this machine, the runner, or as a test release
+Without `prepare`, a package about to publish, from this machine or the runner,
 [builds only if needed](./reference.md#build-before-publishing).
 
 **Push as an app, not as Actions.** A push with the default token never starts another workflow. Add
@@ -258,8 +265,8 @@ and outputs: [Setup Node project action](./reference-ci.md#setup-node-project-ac
 
 ## Ship with no laptop
 
-Run the **Ship** workflow from the Actions tab, on a tag or `main`, with the units and the
-destination. Where users are runs as soon as you start it.
+Run the **Ship** workflow from the Actions tab, with the units and the destination, on the tag of a
+test version, or on `main` for your last step. It ships as soon as you start it.
 
 ## Use it from a script
 

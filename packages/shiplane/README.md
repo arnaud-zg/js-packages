@@ -26,21 +26,46 @@
 packages, each shipped in order.** Releasing by hand means remembering what changed, in which order
 to ship it, and what each environment runs; shiplane remembers it for you.
 
-- **Users only get what you checked:** an app reaches them after running on the environment before,
-  and its name is typed first.
-- **Nothing to remember:** it finds what changed, versions it, tags it and ships it in order.
-  Stopped halfway, run it again: it picks up where it left off.
+- **One way to release**, for apps and packages: write your steps once, then run two commands.
+- **Users get what was tested:** a release reaches them after the step before ran the same code, and
+  a person types the step's name.
+- **Nothing to remember:** it knows what each step runs and suggests the next move. Stopped halfway,
+  run it again.
 - **See it first:** `--dry-run` prints every command and runs none.
-- **Your hosts, your names:** Fly, Cloudflare Pages, GitHub Pages, EAS, npm, or any deploy command,
-  on the environments you name. One `ship.yml` does it on GitHub Actions too.
+- **Your hosts, your names:** Fly, Cloudflare Pages, GitHub Pages, EAS, npm, or any deploy command.
+  From your machine or GitHub Actions.
 
-[Where your apps deploy and your packages publish](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-destinations.md)
-is yours to say:
+## 🛤️ One path, three commands
 
 ```ts
-releasePath: ["preview", "production"],
-publishPackages: { channels: ["nightly", "latest"] },
+releasePath: ["staging", "production"],
 ```
+
+The order is the flow, and the last step is where your users are.
+
+```sh
+pnpm shiplane            # ship what is new to staging: 1.3.0-staging.0
+pnpm shiplane promote    # take it to production: 1.3.0
+pnpm shiplane try        # ship your branch for a while, before it is merged
+```
+
+`pnpm shiplane status` shows where everything is, and what to run next:
+
+```text
+Release path: staging → production (users)
+
+       staging             production
+  api  1.3.0-staging.1  ✓  1.2.0  ✓
+
+Next: pnpm shiplane promote
+```
+
+Start with `pnpm shiplane setup`: it finds what ships, rehearses a release and writes the config.
+Then
+[choose your release path](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-release-path.md),
+from packages that go straight to npm to apps tested in three steps.
+
+## ⚙️ How it is built
 
 You inject one adapter per port in `shiplane.config.ts`; the core talks to no host itself.
 
@@ -51,14 +76,6 @@ flowchart LR
     CFG --> MODS["Modules: server, static, mobile, package"]
     FLOW --> CORE["shiplane core: changes, versions, tags, order, undo"]
     MODS --> CORE
-```
-
-## ⚡ Three commands
-
-```sh
-pnpm shiplane setup      # find what ships, rehearse, write the config
-pnpm shiplane            # release PR, merge, tags, ship to preview
-pnpm shiplane promote    # what preview validated, to production
 ```
 
 ## 🔌 Ports
@@ -72,9 +89,9 @@ The core only knows these interfaces. Each one is filled by the adapter you give
 | CI pipeline         | Dispatches the ship workflow, reads its runs   | `releaseFlow({ ciPipeline })`    |
 | Versioning          | Pending changes, the next versions, changelogs | `releaseFlow({ versioning })`    |
 | Server hosting      | Runs a service from a tag                      | `backendService(...)`            |
-| Static hosting      | Serves a static build per environment          | `webApp(...)`                    |
+| Static hosting      | Serves a static build per step                 | `webApp(...)`                    |
 | Mobile distribution | Ships a store build or an over-the-air update  | `mobileApp(...)`                 |
-| Package registry    | Publishes a package, moves its dist-tag        | `publishedPackage(...)`          |
+| Package registry    | Publishes a package under the step's npm tag   | `publishedPackage(...)`          |
 
 Source: `src/ports/*.port.ts`.
 

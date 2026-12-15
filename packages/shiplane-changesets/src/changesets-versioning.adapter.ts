@@ -180,9 +180,11 @@ const changesetsFiles = (
         // changeset status writes nothing and exits 1 when no changeset is left.
         if (pendingIds().length === 0) return { changesets: [], releases: [] };
         const args = ["exec", "changeset", "status", `--output=${output}`];
-        const { status, stderr } = await shell.capture("pnpm", args, { cwd: root });
+        const { status, stdout, stderr } = await shell.capture("pnpm", args, { cwd: root });
         if (status !== 0) {
-          throw new Error(`pnpm ${args.join(" ")} exited with ${String(status)}: ${stderr.trim()}`);
+          // changesets prints its own errors on stdout, with their stack below.
+          const [, said = stderr.trim()] = /^Error: (.+)$/m.exec(stdout) ?? [];
+          throw new Error(`pnpm exec changeset status exited with ${String(status)}: ${said}`);
         }
         return StatusPlanSchema.parse(JSON.parse(fs.readFileSync(output, "utf8")));
       } finally {

@@ -6,9 +6,8 @@
 
 **Release your first package.**
 
-You will set shiplane up in a pnpm workspace of npm packages, then release one of them. Every output
-below is copied from a run on a copy of
-[arnaud-zg/js-packages](https://github.com/arnaud-zg/js-packages).
+You will set shiplane up in a pnpm workspace, then release one npm package to your users, and see
+how to test it first. The output below comes from a run on a small workspace with one package.
 
 ```mermaid
 flowchart LR
@@ -16,13 +15,12 @@ flowchart LR
     B --> C["changeset"]
     C --> D["status"]
     D --> E["shiplane"]
+    E --> F["add a test step"]
 ```
 
-**Before you start:** a pnpm workspace with changesets, on GitHub, with `gh` and `npm` signed in. No
-changesets yet? `shiplane setup` asks how you want to release and configures them, then says to run
-`pnpm install`.
+**Before you start:** a pnpm workspace on GitHub, with `gh` and `npm` signed in.
 
-## 1. Install the CLI and its plugins
+## 1. Install
 
 ```sh
 pnpm add -D shiplane @shiplane/git @shiplane/github \
@@ -38,28 +36,22 @@ pnpm shiplane setup --yes
 ```text
   Flow
   ✓ git             .git
-  ✓ GitHub          remote github.com/arnaud-zg/js-packages
+  ✓ GitHub          remote github.com/acme/toolkit
   ✓ GitHub Actions  .github/workflows/ci.yml
   ✓ Changesets      .changeset/config.json
 
   Apps
-  ✓ packages/agent-context-budget  Published package → npm   proof: package.json, public, bin
-  ✓ packages/vite-workspace-resolver  Published package → npm   proof: package.json, public, exports
+  ✓ packages/toolkit  Published package → npm   proof: package.json, public, exports
 
   Rehearsal  · nothing is pushed, published or deployed
-  ✓ build 2 apps
-  ✓ git
-  ✓ gh
-  ✓ npm
   + shiplane.config.ts
-  + packages/agent-context-budget/shiplane.unit.yml
-  + packages/vite-workspace-resolver/shiplane.unit.yml
+  + packages/toolkit/shiplane.unit.yml
 
   ✓ Ready. Add a changeset, merge, and run shiplane
 ```
 
-It rehearsed a release, then wrote `shiplane.config.ts` and a `shiplane.unit.yml` next to each
-package. Without `--yes`, it asks only what it can't tell.
+It wrote `shiplane.config.ts`, and a `shiplane.unit.yml` next to the package. Without `--yes`, it
+asks what it can't tell. Commit both files.
 
 ## 3. Queue a change
 
@@ -67,7 +59,7 @@ package. Without `--yes`, it asks only what it can't tell.
 pnpm changeset
 ```
 
-Pick `vite-workspace-resolver`, `patch`, and write one line its users understand.
+Pick your package, `minor`, and write one line its users understand. Merge it to `main`.
 
 ## 4. See where things stand
 
@@ -76,12 +68,16 @@ pnpm shiplane status
 ```
 
 ```text
-  Unit                     Version     Target            Where it stands
-  agent-context-budget     0.1.0       npm               · 0.1.0 is on preview, nothing new
-  vite-workspace-resolver  0.1.0       npm               ↑ 1 changeset
+Release path: production (users)
 
-→ Next: open the release PR: shiplane
+           production
+  toolkit  1.2.0  ✓     1.3.0 waiting
+
+Next: pnpm shiplane
 ```
+
+Your users have `1.2.0`, and `1.3.0` waits. There is one step: packages go straight to your users
+unless you say otherwise.
 
 ## 5. Release
 
@@ -90,17 +86,28 @@ pnpm shiplane
 ```
 
 ```text
-  Unit                     Version             Ships live
-  agent-context-budget     0.1.0               – nothing changed
-  vite-workspace-resolver  0.1.0 → 0.1.1       ↑ ship  npm
-
-  Steps
-  1. Open the release PR, then wait for you to squash merge it
-  2. Tag each version and publish its release notes
+◆  Release toolkit 1.3.0 to production? Type production:
 ```
 
-Say yes, then squash merge the release PR on GitHub. shiplane tags `vite-workspace-resolver@0.1.1`,
-publishes its notes, and publishes it to npm under `latest`.
+Type `production`. Shiplane opens the release PR: merge it. It then tags `toolkit@1.3.0`, publishes
+its notes, and publishes the package to npm.
 
-🎉 Released. Next: [add an app that deploys](./how-to-apps.md#add-an-app), or
-[promote to production](./how-to-release.md#promote-to-production).
+## 6. Test it first, next time
+
+Add one line to `shiplane.config.ts`:
+
+```ts
+releasePath: ["next", "production"],
+```
+
+From now on, a release takes two commands:
+
+```sh
+pnpm shiplane            # 1.4.0-next.0, installed with npm i my-lib@next
+pnpm shiplane promote    # 1.4.0, for everyone
+```
+
+🎉 That is the whole flow, and it is the same for apps.
+
+**Next:** [choose your release path](./how-to-release-path.md) ·
+[add an app](./how-to-apps.md#add-an-app) · [try a branch](./how-to-try.md)

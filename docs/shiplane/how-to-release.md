@@ -5,45 +5,170 @@
 
 # 🛠️ How-to: release
 
-Pick a version, see it first, promote it, and retry when a ship fails. Every option named here is in
-the [Reference](./reference.md).
+Two commands, on `main`:
 
-- [Pick from a long list](#pick-from-a-long-list)
-- [Fix a build that stops the release](#fix-a-build-that-stops-the-release)
-- [Force another version](#force-another-version)
-- [See every command first](#see-every-command-first)
-- [Promote to production](#promote-to-production)
-- [Widen a production rollout](#widen-a-production-rollout)
-- [Stop a release that is running](#stop-a-release-that-is-running)
-- [Retry a failed release](#retry-a-failed-release)
-
-## Pick from a long list
-
-With more than 15 units, `pnpm shiplane` and `pnpm shiplane promote` ask by parent folder:
-
-```text
-◆  What do you want to release to preview? Greyed units have nothing to release.
-│  42 of 44 selected · 2 with changesets, 40 first release
-│  ❯ ▾ ◼ apps/  2/2 selected · 2 with changesets, 2 with nothing to release
-│        ◼ shop (1 changeset)
-│        ◼ admin (2 changesets)
-│        ◻ blog (0.3.0 is on preview, nothing new)
-│        ◻ docs (nothing new)
-│    ▸ ◼ packages/  40/40 selected · 40 first release
-│  ↑/↓ move • →/← open or close a folder • space select • a all or none
-│  enter confirm • esc cancel
-└
+```sh
+pnpm shiplane            # ship what is new to your first step
+pnpm shiplane promote    # take it to the next step, until your users have it
 ```
 
-- **A folder opens when it holds more than first releases.** One with only first releases or nothing
-  to release starts closed. Its row still counts what is selected, and why.
-- **Space on a folder** selects all of it, or none when all of it was. `◧` is a folder partly
-  selected. Greyed units stay out.
-- **Units with something new come first** in their folder, then first releases, then greyed ones.
-- **First releases start ticked**, as in a short list. To leave 40 of them out, press space on their
-  folder.
+Not sure where you are? `pnpm shiplane status` says what each step runs and what to run next.
 
-`--yes` and a run without a terminal ask nothing and take everything pending.
+**Every release:** [ship what is new](#ship-what-is-new) · [ship a fix](#ship-a-fix) ·
+[promote](#promote-to-the-next-step) · [release to your users](#release-to-your-users) ·
+[skip a step](#skip-a-step) · [see every command first](#see-every-command-first)
+
+**When something happens:** [run it again](#run-it-again) ·
+[main moved on](#main-moved-on-since-the-last-step) · [it stopped](#it-stopped-what-now) ·
+[stop it yourself](#stop-a-release-that-is-running) ·
+[a build fails](#fix-a-build-that-stops-the-release) ·
+[the release PR is out of date](#a-release-pr-goes-out-of-date) ·
+[a mobile build failed](#a-mobile-build-failed-and-main-moved-on)
+
+**Less often:** [force another version](#force-another-version) ·
+[pick from a long list](#pick-from-a-long-list) ·
+[reach more users of a mobile update](#reach-more-users-of-a-mobile-update)
+
+The examples use the path `staging → production`. [Choose yours](./how-to-release-path.md).
+
+## Ship what is new
+
+Merge your change with its changeset, then:
+
+```text
+$ pnpm shiplane
+  ✓ site@1.3.0-staging.0 is shipping to staging
+  Next: pnpm shiplane promote
+```
+
+There is no question when only one move makes sense. With several units, you pick which ones go.
+With several steps to start from, you pick one, and each says why it is there:
+
+```text
+◆  Where do you want to start with api 1.3.0?
+│  ● testing      your last release started here
+│  ○ staging      skips testing
+```
+
+Your changesets stay pending until your users get the release.
+
+## Ship a fix
+
+Merge the fix to `main`, then run the same command. The number goes up, and the fix goes back to the
+step that runs this version:
+
+```text
+$ pnpm shiplane
+  ✓ site@1.3.0-staging.1 is shipping to staging
+```
+
+## Promote to the next step
+
+```text
+$ pnpm shiplane promote
+  ✓ testing runs api@1.3.0-testing.0
+◆  Promote api 1.3.0 to staging?  Yes
+```
+
+The same commit goes on, under the next step's name: `api@1.3.0-staging.0`.
+
+## Release to your users
+
+The last promote asks you to type the step's name:
+
+```text
+$ pnpm shiplane promote
+  ✓ staging runs site@1.3.0-staging.1
+◆  Promote site 1.3.0 to production? Type production:
+```
+
+Then it opens the release PR and waits for your merge. After it, `1.3.0` is tagged and shipped, with
+its release notes. Only now are the changesets used.
+
+## Skip a step
+
+Only an [optional step](./how-to-release-path.md#let-a-step-be-skipped) can be skipped. Pick a
+choice that says "skips testing", or name the step yourself:
+
+```text
+$ pnpm shiplane --to staging
+◆  Skip testing? api 1.3.0 was never tested there.  No / Yes
+```
+
+A required step says no:
+
+```text
+$ pnpm shiplane --to production
+  ✗ Can't skip staging: it is required.
+    pnpm shiplane --to staging
+```
+
+## See every command first
+
+```sh
+pnpm shiplane --dry-run
+pnpm shiplane promote --dry-run
+```
+
+Nothing runs. It prints the version, the release order, then each command, from this machine and
+from CI.
+
+## Run it again
+
+Run the same command again whenever you are not sure. What is done is skipped: an open release PR is
+picked up, a tag is never made twice.
+
+| It finds                  | It does                                      |
+| ------------------------- | -------------------------------------------- |
+| A ship still running      | Says so and stops. A second one never starts |
+| A ship that failed        | Offers the same version again                |
+| An open release PR        | Goes on from its merge                       |
+| Nothing new for this step | Says so, and names the next command          |
+| A ship nobody can tell of | Asks you if it is running. It never guesses  |
+
+A failure outside the code, such as a missing secret: fix it, then run shiplane again. A fix to the
+code is a new changeset, and gets a new version.
+
+To ship your users' version again by hand, name where it goes:
+
+```sh
+pnpm shiplane ship api --channel fly/production
+```
+
+## Main moved on since the last step
+
+Your users only get code the step before ran. When `main` has more, promote says it and offers to
+ship it there first:
+
+```text
+$ pnpm shiplane promote
+  ! staging never ran 2 changes of main: #49, #48
+◆  Ship them to staging first?  Yes
+```
+
+When a merged change makes the version bigger, the count starts again:
+
+```text
+$ pnpm shiplane
+  The next version is now 2.0.0, not 1.3.0.
+  ✓ api@2.0.0-staging.0 is shipping to staging
+```
+
+## It stopped: what now?
+
+| It says                                           | Do                                                         |
+| ------------------------------------------------- | ---------------------------------------------------------- |
+| `You're on feat/login: releases start from main`  | Switch to `main`, or [try the branch](./how-to-try.md)     |
+| `Can't read GitHub deployments … Nothing shipped` | Check your network and `gh auth status`, then run it again |
+| `… was cut off … can't say if it finished`        | Look at the app, then answer the question                  |
+| `deployApps is now releasePath. Write: …`         | Paste the line it gives in your config                     |
+| `production is where users are`                   | Run it in a terminal: `--yes` never ships to users         |
+
+## Stop a release that is running
+
+Press Ctrl-C, then type `stop`. The command running is cut off and its deployment marked failed. A
+Ctrl-C by accident is harmless: answer anything else and the release goes on. See
+[Safety](./reference.md#safety).
 
 ## Fix a build that stops the release
 
@@ -61,92 +186,7 @@ Fix it and run `pnpm shiplane` again, or untick that unit. When a unit has a `bu
 release should not run, give it another command with `buildCommand:` in its `shiplane.unit.yml`.
 What runs is in the [reference](./reference.md#build-before-a-release).
 
-## Force another version
-
-When everything a release moves lands on one version, `pnpm shiplane` asks for it, with the computed
-version selected:
-
-```text
-◆  Release these to preview as (Esc cancels)
-│  ○ 1.0.0  major
-│  ● 0.5.0  minor, computed
-│  ○ 0.4.1  patch
-```
-
-Enter releases the computed version. Pick another and it asks why, in one line:
-
-```text
-◆  Why 1.0.0? Tell users what changed, in one line.
-│  Drops subjectsSince from SourceControlPort
-```
-
-Esc or an empty line goes back to the versions. The line reaches the changelog, the release PR and
-the release notes, as
-`Version forced to 1.0.0 instead of 0.5.0: Drops subjectsSince from SourceControlPort`. Everything
-the release moves takes the forced version, a whole fixed group included, and a changeset's own bump
-gives way when you go lower.
-
-- **Units moving to different versions** get a plain yes: untick the others to force one.
-- **`--yes` and a run without a terminal** keep the computed version.
-- **An open release PR** has its version already: close it and run `pnpm shiplane` to change it.
-- **A release PR replaced because main moved** starts again from the computed version, so force it
-  again. `--yes` will not ask.
-- **Versioning that cannot land there**, a peer dependency pulling a unit further, stops with
-  `Can't force` and writes nothing.
-
-## See every command first
-
-```sh
-pnpm shiplane ship --dry-run        # preview
-pnpm shiplane promote --dry-run     # production
-```
-
-Nothing runs. It prints the release order, then each command, both ways.
-
-## Promote to production
-
-```sh
-pnpm shiplane promote
-```
-
-Type `production` when asked. Web apps redeploy the tag preview runs; the mobile app may first open
-a PR moving its production version, then build after you merge it.
-
-## Widen a production rollout
-
-Run `pnpm shiplane promote` again and pick the mobile app. It shows the rollout, its launches and
-crashes, and suggests the next step: 25%, 50%, everyone, stay, or roll back.
-
-## Stop a release that is running
-
-Press Ctrl-C, then type `stop`. The command running is cut off and its deployment marked failed. A
-Ctrl-C by accident is harmless: answer anything else and the release goes on. See
-[Safety](./reference.md#safety).
-
-## Retry a failed release
-
-```sh
-pnpm shiplane
-```
-
-Run the same command again. It reads what is already done and skips it: an open release PR is picked
-up, a pushed tag is not made twice, notes already published are kept. Only the step that failed runs
-again.
-
-A unit whose ship failed comes back ticked in the first question, as `released, not on preview yet`
-(`not live yet` for a package, `never reached preview: retry` for a mobile app). Press Enter and it
-goes straight to the ship.
-
-To redeploy one unit without the questions:
-
-```sh
-pnpm shiplane ship my-api                      # add --channel production for production
-```
-
-If the unit is greyed out as `deploying already`, a GitHub deployment is still marked in progress.
-Find its run with `gh run list --limit 5` and rerun it from GitHub.
-
-### A release PR goes out of date
+## A release PR goes out of date
 
 A release PR goes out of date when the host can no longer merge it, such as after another release PR
 changed the same changelog, or when main gained work other than releases since it opened, so its
@@ -195,61 +235,103 @@ One run opens one release PR, whatever it moves. Its title names the apps and co
 packages in one collapsed list and shows each app's notes collapsed. A package's notes stay in its
 CHANGELOG.md and the release published with its tag.
 
-### A ship failed after its tag
+## A mobile build failed and main moved on
 
-Once pushed, a tag and its release notes are the release: keep them. A failed ship says so:
+Run `pnpm shiplane` again: only what is missing starts again. EAS keeps what it finished.
 
-```
-    api@0.3.1 stays released: keep its tag and release notes, nothing needs deleting.
-    Run shiplane again: it offers api@0.3.1 again
-    A fix to its own code needs a new version instead.
-```
+| The platform                         | Shiplane                    |
+| ------------------------------------ | --------------------------- |
+| Finished its build, failed to submit | Submits again, nothing else |
+| Is still building                    | Leaves it to finish         |
+| Failed to build                      | Builds that platform only   |
 
-Fix what failed outside the code (a secret, a token, the workflow), then run shiplane: it ships the
-same tag, and what already went out is skipped. A fix to the unit's code is a new changeset and a
-new version; the failed one stays as it was.
+When the version your users wait for failed, and `main` has moved since its tag, it asks first:
 
-### A mobile build failed and main moved on
-
-```sh
-pnpm shiplane ship expo
-```
-
-When a version never reached preview and main has moved since its tag, it offers that version again,
-exactly as released:
-
-```
-  expo 0.6.0 didn't reach preview: the iOS build failed 2h ago.
-  main has 3 commits since its tag (apps/expo/app.config.ts, packages/app/src/home.tsx).
+```text
+  mobile 3.1.0 didn't reach production: the iOS build failed 2h ago.
+  main has 3 commits since its tag (apps/mobile/app.config.ts, packages/app/src/home.tsx).
 ◆  What should ship?
-│  ● Retry 0.6.0 exactly as released
+│  ● Retry 3.1.0 exactly as released
 │  ○ Release the new code instead (pnpm changeset, then shiplane)
 │  ○ Cancel
 ```
 
-With nothing for the version on EAS, it asks
-`Did the last attempt to ship 0.6.0 fail before it got this far?` instead. A retry ships the tag's
-commit, never main, so it runs through GitHub Actions, where the ship workflow checks out the tag:
-this machine ships only its checkout, and main has moved past the tag (`main moved past it` says
-which files). Picking Retry is the go-ahead: no other question follows.
+A retry ships the tag's commit, never `main`, so it runs on GitHub Actions. With no terminal, it
+refuses.
 
-Each platform gets only what it misses, read from EAS:
+## Force another version
+
+The last step gives a release its number. Change it there, when you promote to your users.
+
+When everything a release moves lands on one version, shiplane asks for it, with the computed
+version selected:
 
 ```text
-tag ✓, release notes ✓, Android ✓ build 42, iOS ✗ failed → build iOS, then submit
+◆  Release these to production as (Esc cancels)
+│  ○ 1.0.0  major
+│  ● 0.5.0  minor, computed
+│  ○ 0.4.1  patch
 ```
 
-| The platform                           | shiplane                              |
-| -------------------------------------- | ------------------------------------- |
-| finished its build, failed to submit   | submits again, nothing else           |
-| is still building                      | leaves it to finish                   |
-| failed to submit, main changed only JS | still offers the submission           |
-| already took the tag's update          | counts it as done: nothing is offered |
+Enter releases the computed version. Pick another and it asks why, in one line:
 
-Tags, release notes and PR comments already made are not made twice.
+```text
+◆  Why 1.0.0? Tell users what changed, in one line.
+│  Drops subjectsSince from SourceControlPort
+```
 
-With no terminal, or on CI, it refuses and says the retry is there in a terminal. Preview only, and
-never when main is behind the last preview build.
+Esc or an empty line goes back to the versions. The line reaches the changelog, the release PR and
+the release notes, as
+`Version forced to 1.0.0 instead of 0.5.0: Drops subjectsSince from SourceControlPort`. Everything
+the release moves takes the forced version, a whole fixed group included, and a changeset's own bump
+gives way when you go lower.
+
+- **Units moving to different versions** get a plain yes: untick the others to force one.
+- **`--yes` and a run without a terminal** keep the computed version.
+- **An open release PR** has its version already: close it and run `pnpm shiplane` to change it.
+- **A release PR replaced because main moved** starts again from the computed version, so force it
+  again. `--yes` will not ask.
+- **Versioning that cannot land there**, a peer dependency pulling a unit further, stops with
+  `Can't force` and writes nothing.
+
+## Pick from a long list
+
+With more than 15 units, `pnpm shiplane` and `pnpm shiplane promote` ask by parent folder:
+
+```text
+◆  What do you want to release to production? Greyed units have nothing to release.
+│  42 of 44 selected · 2 with changesets, 40 first release
+│  ❯ ▾ ◼ apps/  2/2 selected · 2 with changesets, 2 with nothing to release
+│        ◼ shop (1 changeset)
+│        ◼ admin (2 changesets)
+│        ◻ blog (0.3.0 is on production, nothing new)
+│        ◻ docs (nothing new)
+│    ▸ ◼ packages/  40/40 selected · 40 first release
+│  ↑/↓ move • →/← open or close a folder • space select • a all or none
+│  enter confirm • esc cancel
+└
+```
+
+- **A folder opens when it holds more than first releases.** One with only first releases or nothing
+  to release starts closed. Its row still counts what is selected, and why.
+- **Space on a folder** selects all of it, or none when all of it was. `◧` is a folder partly
+  selected. Greyed units stay out.
+- **Units with something new come first** in their folder, then first releases, then greyed ones.
+- **First releases start ticked**, as in a short list. To leave 40 of them out, press space on their
+  folder.
+
+`--yes` and a run without a terminal ask nothing and take everything pending.
+
+## Reach more users of a mobile update
+
+An update can start with some of your users. To go on with it:
+
+```sh
+pnpm shiplane ship mobile --channel eas/production
+```
+
+It shows the launches and crashes so far, and suggests what to do next: reach more users, stay, or
+roll back.
 
 ## Example
 

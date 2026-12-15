@@ -29,6 +29,7 @@ release. Every key named here is in the [`shiplane.yml` reference](./reference-y
      codeHost: github
      ciPipeline: github-actions
      versioning: changesets
+   releasePath: [next, production]
    modules:
      - use: published-package
        with:
@@ -154,8 +155,6 @@ What a TS config imports by name, YAML writes as the name:
 | YAML                           | TS config                                             |
 | ------------------------------ | ----------------------------------------------------- |
 | `tag: plugin`                  | `tag: "plugin"`                                       |
-| `testComment: compact`         | `testComment: comments.compact`                       |
-| `testRelease: gitflow`         | `testRelease: testReleases.gitflow`                   |
 | `with: { line: whatsChanged }` | `changesetsVersioning({ line: lines.whatsChanged })`  |
 | `with: { thanks: none }`       | `changesetsVersioning({ thanks: presets.none })`      |
 | `with: { headings: impact }`   | `changesetsVersioning({ headings: headings.impact })` |

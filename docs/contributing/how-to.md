@@ -48,27 +48,27 @@ A breaking change (`!`) is `--minor` below `1.0.0`, and its message starts with 
 Each merged PR carries its own changeset; they pile up on `main` until step 2 cuts a release. Commit
 the generated `.changeset/*.md` file and merge the PR as usual.
 
-**2. Open the release PR, once changesets have piled up on `main`**
+**2. Ship a test version, when the change deserves one**
 
 ```sh
 git checkout main && git pull
-pnpm release
+pnpm release             # builds, then runs shiplane
+pnpm release promote     # the next step
 ```
 
-`pnpm release` builds, then runs shiplane. With changesets pending, it opens the release PR:
-versions bumped and `CHANGELOG.md` written by `changeset version`. Review the diff and merge it like
-any other PR. `pnpm shiplane status` shows what is pending at any time.
+The path is `nightly → alpha → beta → rc → production`, where every step but the last is optional.
+Shiplane suggests the one your last release used. A patch can go straight to `production`.
 
-**3. Publish, after that PR is merged**
+**3. Release to users**
 
 ```sh
-git checkout main && git pull
-npm login           # if you don't already have a session
-pnpm release
+pnpm release promote
 ```
 
-The same command now tags each bumped package, publishes it to npm and writes its GitHub Release
-from the `CHANGELOG.md` entry. It needs `gh` and `npm` signed in.
+Type `production`. It opens the release PR, with the versions bumped and each `CHANGELOG.md`
+written. Review it and merge it like any other PR. The same run then tags each package, publishes it
+to npm and writes its GitHub Release. It needs `gh` and `npm` signed in. `pnpm shiplane status`
+shows where everything is at any time.
 
 Packages are
 [staged](../../packages/shiplane-npm/README.md#%EF%B8%8F-staged-publishing-recommended): approve
@@ -84,24 +84,23 @@ on another. Each starts at `0.1.0`: usable, not yet stable, expect breaking chan
 
 ## Publish from GitHub Actions
 
-`pnpm shiplane test-release` and `pnpm release` ask: GitHub Actions or this machine. Or start the
+`pnpm release` and `pnpm shiplane try` ask: GitHub Actions or this machine. Or start the
 [Ship workflow](../../.github/workflows/ship.yml) yourself, with **dry-run** to only look:
 
 ```sh
-gh workflow run ship.yml --ref main -f destination=nightly -f dry-run=true
+gh workflow run ship.yml --ref main -f destination=npm/production -f dry-run=true
 ```
 
-The environment is also the GitHub Environment, so each run shows under **Deployments**:
+The destination is also the GitHub Environment, so each run shows under **Deployments**:
 
-| Environment                      | Branch | npm gets                                                                           |
-| -------------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| `snapshot`                       | any    | `0.6.0-<branch>.<sha>` under the branch's tag                                      |
-| `nightly`, `alpha`, `beta`, `rc` | `main` | `0.6.0-<channel>.<n>` under that tag                                               |
-| `latest`                         | `main` | the merged release PR's versions under `latest`, staged: approve each on npmjs.com |
+| Destination                                      | Runs on           | npm gets                                                     |
+| ------------------------------------------------ | ----------------- | ------------------------------------------------------------ |
+| `npm/try`                                        | Any branch        | `0.6.0-<branch>.<sha>` under the branch's tag                |
+| `npm/nightly`, `npm/alpha`, `npm/beta`, `npm/rc` | The version's tag | `0.6.0-<step>.<n>` under that tag                            |
+| `npm/production`                                 | `main`            | The released versions, staged: approve each one on npmjs.com |
 
-A test release publishes what the pending changesets release: with none, nothing. When `main` moved
-past the release, such as after npm refused a staged version, `latest` publishes it from a fresh
-checkout of its tag: start it again from `main`, then approve it.
+When npm refuses a staged version, run `pnpm release` again from `main`: it publishes the tagged
+code, then approve it.
 
 **One-time setup, per package**, from your own terminal (npm asks for 2FA; accept skipping it for a
 few minutes). A package must already be on npm. Add a new one to this list:
@@ -130,8 +129,8 @@ do
 done
 ```
 
-No environment: one entry serves every channel. `--allow-publish` is for test releases,
-`--allow-stage-publish` for `latest`. `FAILED`, or a run stopping with
+No environment: one entry serves every destination. `--allow-publish` is for test versions and
+tries, `--allow-stage-publish` for `production`. `FAILED`, or a run stopping with
 `Not signed in: npm trust for …` or `ENEEDAUTH`:
 [npm does not trust the workflow](../../packages/shiplane-npm/README.md#-npm-does-not-trust-the-workflow).
 

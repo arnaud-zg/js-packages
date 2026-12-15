@@ -25,6 +25,7 @@ module: custom
 deploy:
   preview: [npx, my-host, deploy, --env, preview]
   production: [npx, my-host, deploy, --env, production]
+  try: [npx, my-host, deploy, --env, try] # optional, for `pnpm shiplane try`
 ```
 
 ## Swap a provider
@@ -67,27 +68,27 @@ import { releaseCommentPresets } from "@shiplane/github";
 releaseComments({ codeHost, sourceControl, comment: releaseCommentPresets.standard });
 ```
 
-| `comment`                        | A PR reads                                                                     |
-| -------------------------------- | ------------------------------------------------------------------------------ |
-| unset                            | `🚀 Released to **latest** in version **0.2.0** (expo-native-guard).`          |
-| `releaseCommentPresets.standard` | `🎉 Included in **expo-native-guard 0.2.0**`, then release notes and npm links |
-| `releaseCommentPresets.compact`  | `🎉 Included in **expo-native-guard 0.2.0**`                                   |
-| `{ pr, issue }`                  | Your own text, with `{versions}`, `{environment}`, `{prs}` and `{links}`       |
+| `comment`                        | A PR reads                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| unset                            | `🚀 Released to **production** in version **0.2.0** (expo-native-guard).`                        |
+| `releaseCommentPresets.standard` | `🎉 Included in **expo-native-guard 0.2.0** on **production**`, then release notes and npm links |
+| `releaseCommentPresets.compact`  | `🎉 Included in **expo-native-guard 0.2.0** on **production**`                                   |
+| `{ pr, issue }`                  | Your own text, with `{versions}`, `{environment}`, `{prs}` and `{links}`                         |
 
-An issue reads the `issue` text: `✅ Shipped in **expo-native-guard 0.2.0** by #198`.
-`{environment}` is empty on npm's default channel, `latest`, and `{links}` only shows for a single
-release.
+An issue reads the `issue` text:
+`✅ Shipped in **expo-native-guard 0.2.0** on **production** by #198`. `{links}` only shows for a
+single release.
 
 ## Set up the sign-ins
 
-| Plugin                    | On this machine                  | In CI                                                 |
-| ------------------------- | -------------------------------- | ----------------------------------------------------- |
-| shiplane-github           | `gh auth login`                  | `GH_TOKEN`                                            |
-| shiplane-npm              | `npm login`                      | none: it publishes from this machine                  |
-| shiplane-fly              | `flyctl auth login`              | `FLY_API_TOKEN`                                       |
-| shiplane-cloudflare-pages | `npx wrangler login`             | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`       |
-| shiplane-github-pages     | `git push` access                | `GH_TOKEN`, with `contents: write` and `pages: write` |
-| shiplane-eas              | `pnpm exec eas login` in the app | `EXPO_TOKEN`                                          |
+| Plugin                    | On this machine                  | In CI                                                                               |
+| ------------------------- | -------------------------------- | ----------------------------------------------------------------------------------- |
+| shiplane-github           | `gh auth login`                  | `GH_TOKEN`                                                                          |
+| shiplane-npm              | `npm login`                      | none: npm trusts your `ship.yml`, see [CI](./how-to-ci.md#ship-from-github-actions) |
+| shiplane-fly              | `flyctl auth login`              | `FLY_API_TOKEN`                                                                     |
+| shiplane-cloudflare-pages | `npx wrangler login`             | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`                                     |
+| shiplane-github-pages     | `git push` access                | `GH_TOKEN`, with `contents: write` and `pages: write`                               |
+| shiplane-eas              | `pnpm exec eas login` in the app | `EXPO_TOKEN`                                                                        |
 
 `pnpm shiplane doctor` checks each one and offers its fix; `pnpm shiplane` checks them before it
 writes anything.
