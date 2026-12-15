@@ -58,7 +58,7 @@ const shippedIssues = async (
       format: context.tagFormat,
     });
     if (!from) continue;
-    // A test release has no tag: its changes reach up to the commit it was published from.
+    // A try has no tag: its changes reach up to the commit it was published from.
     const subjects = await context.subjectsReaching(unit, from, commit ?? tag);
     for (const number of pullRequestNumbers(subjects)) numbers.add(number);
   }

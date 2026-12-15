@@ -9,16 +9,9 @@ export { isEnvVarName } from "./domain/checkEnvBeforeDeploy";
 export type { PlatformEnvPort } from "./ports/platform-env.port";
 export type { PerEnv } from "./application/config/perEnv";
 export { perEnv } from "./application/config/perEnv";
-export type {
-  DeployApps,
-  PublishPackages,
-  ReleaseConfig,
-} from "./application/config/defineRelease";
+export type { ReleaseConfig } from "./application/config/defineRelease";
 export type { ReleasePath, ReleaseStep } from "./domain/releasePath";
 export { defineRelease } from "./application/config/defineRelease";
-export { comments } from "./domain/branchRelease";
-export type { Channel, TestReleaseBranches } from "./domain/testChannel";
-export { channels, testReleases } from "./domain/testChannel";
 export type { Feature, ReleaseFlow, ReleaseModule } from "./modules/module";
 export type {
   Adapter,
@@ -42,7 +35,6 @@ export type { SourceControlPort } from "./ports/source-control.port";
 export type { VersioningPort } from "./ports/versioning.port";
 export type { MobileDistributionPort } from "./ports/mobile-distribution.port";
 export type { PackageRegistryPort } from "./ports/package-registry.port";
-export type { TaggedVersion } from "./domain/snapshotTags";
 export type { ServerHostingPort } from "./ports/server-hosting.port";
 export type { StaticHostingPort } from "./ports/static-hosting.port";
 export {

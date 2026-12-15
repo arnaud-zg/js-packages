@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { planFrom } from "../../testing/plans";
 import { testContext, testUnit } from "../../testing/releaseContext";
-import { readStatus } from "../readStatus";
+import { readScope } from "../readScope";
 import { missingTags } from "../tagRelease";
 
 const SUMMARY = "A plant not in the catalog yet never blocks its page.";
@@ -42,16 +42,13 @@ describe("Feature: a changeset names its packages however YAML writes them", () 
     ["unquoted", "api", `---\napi: patch\n---\n\n${SUMMARY}\n`],
     ["single-quoted", "@acme/api", `---\n'@acme/api': patch\n---\n\n${SUMMARY}\n`],
   ])(
-    "given a changeset naming api with its key %s, when the status is read, then api has a change pending and a release PR is proposed",
+    "given a changeset naming api with its key %s, when what changed is read, then api has one pending change",
     async (_how, packageName, text) => {
       const { context } = released(packageName, text);
 
-      const status = await readStatus(context, "preview");
-
-      expect(status.units).toEqual([
-        expect.objectContaining({ unit: "api", pending: true, hint: "1 changeset" }),
+      expect(await readScope(context, "preview")).toEqual([
+        expect.objectContaining({ app: "api", changesets: 1 }),
       ]);
-      expect(status.next).toEqual({ step: "release-pr" });
     },
   );
 

@@ -18,10 +18,8 @@ export interface CallerNeeds {
   features: readonly string[];
   /** What the runner's token must be allowed, on top of what every ship needs. */
   permissions?: Readonly<Record<string, "read" | "write">>;
-  /** Where its runs may ship to, destinations then channels, in the order they are offered. */
+  /** Where its runs may ship to, `<provider>/<step>` or `<provider>/try`, in the order they are offered. */
   destinations: readonly string[];
-  /** Those of them apps deploy to: only these take a tag to check out. */
-  apps: readonly string[];
   /** The variables a ship reads from the CI's settings, by name, sorted. */
   variables?: readonly string[];
 }
@@ -68,7 +66,7 @@ export interface RunDetail {
 export interface CiPipelinePort {
   /**
    * The one workflow that ships on CI: `shiplane ship` on a runner, given `units` and a
-   * `destination`, `<provider>/<environment>` or a channel.
+   * `destination`, `<provider>/<step>` or `<provider>/try`.
    */
   readonly shipWorkflow: string;
   /** A workflow's runs, each titled `Deploy <tag> to <environment>` when it deploys. */
@@ -81,7 +79,7 @@ export interface CiPipelinePort {
     options?: { direct?: boolean },
   ) => Promise<void>;
   /**
-   * Whether a workflow file's `content` offers a destination or a channel; packages ship here when
+   * Whether a workflow file's `content` offers a destination; packages ship here when
    * unset.
    */
   offers?: (content: string, destination: string) => boolean;

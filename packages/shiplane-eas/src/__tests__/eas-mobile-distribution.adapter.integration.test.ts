@@ -8,8 +8,7 @@ import {
   openReleasePr,
   planFrom,
   prepareRelease,
-  promote,
-  readStatus,
+  releaseToEntry,
   shipTo,
   testContext,
   testUnit,
@@ -690,71 +689,6 @@ describe("promoting the mobile app after main moved on", () => {
   });
 });
 
-describe("promoting with preview's health", () => {
-  const launches = { installs: 0, failedInstalls: 0, uniqueUsers: 0, crashRatePercent: 0 };
-  const entryRan = (
-    totals: Record<"ios" | "android", Partial<typeof launches>>,
-    updatedFrom = "tag-expo",
-  ) => {
-    const world = setUp({
-      updates: { preview: [{ group: "group-pre", gitCommitHash: updatedFrom }] },
-    });
-    world.shell.seed("pnpm exec eas update:insights group-pre", {
-      stdout: JSON.stringify({
-        groupId: "group-pre",
-        platforms: (["ios", "android"] as const).map((platform) => ({
-          platform,
-          totals: { ...launches, ...totals[platform] },
-        })),
-      }),
-    });
-    world.source.seed({ tags: { "expo@0.1.115": "tag-expo" } });
-    return world;
-  };
-
-  it("given the preview update crashed once, when promoting, then it shows preview's launches, asks before going on and stops when refused", async () => {
-    const { context, prompter, output } = entryRan({
-      ios: { installs: 3 },
-      android: { installs: 12, failedInstalls: 1 },
-    });
-    prompter.answer(["expo"], false);
-
-    expect(await promote(context, undefined)).toBe(true);
-
-    expect(output.text).toContain("Android 12 launches, 1 crash");
-    expect(prompter.asked.at(-1)).toContain("Promote anyway?");
-    expect(prompter.asked).not.toContain('Type "production" to start:');
-  });
-
-  it("given the preview update ran with no crash, when promoting, then it shows its launches and goes on to production", async () => {
-    const { context, prompter, output } = entryRan({
-      ios: { installs: 3 },
-      android: { installs: 12 },
-    });
-    prompter.answer(["expo"], "no");
-
-    await promote(context, undefined);
-
-    expect(output.text).toContain("iOS 3 launches, 0 crashes");
-    expect(prompter.asked).toContain('Type "production" to start:');
-    expect(prompter.asked.some((question) => question.includes("Promote anyway?"))).toBe(false);
-  });
-
-  it("given preview got this release as a build, not an update, when promoting, then no health is shown and it goes on", async () => {
-    const { context, source, prompter, output } = entryRan({ ios: {}, android: {} }, "older");
-    source.seed({
-      tags: { "expo@0.1.115": "tag-expo" },
-      diffs: { "tag-expo..older": ["apps/expo/src/older.ts"] },
-    });
-    prompter.answer(["expo"], "no");
-
-    await promote(context, undefined);
-
-    expect(output.text).not.toContain("launches");
-    expect(prompter.asked).toContain('Type "production" to start:');
-  });
-});
-
 describe("guiding a production rollout", () => {
   const ROLLOUT = "How far should expo@0.1.115 go on production?";
   const onProduction = ({
@@ -879,43 +813,18 @@ describe("guiding a production rollout", () => {
     expect(prompter.asked).not.toContain(ROLLOUT);
     expect(output.text).toContain("expo 0.1.115 is live");
   });
-
-  it("given a production update held at 10%, when the status is read as JSON, then it says how far the rollout went", async () => {
-    const { context } = onProduction({ rolloutPercentage: 10 });
-
-    const status = await readStatus(context, "production");
-
-    expect(status.units.find(({ unit }) => unit === "expo")?.live).toMatchObject({
-      channel: "production",
-      rolloutPercentage: 10,
-    });
-  });
 });
 
-describe("the mobile app's status", () => {
-  it("given the last build carries this native layer, when the status is read as JSON, then each platform says an update ships", async () => {
-    const { context } = setUp();
-
-    const status = await readStatus(context, "preview");
-
-    expect(status.units.find(({ unit }) => unit === "expo")?.live).toMatchObject({
-      channel: "preview",
-      version: "0.1.115",
-      action: "update",
-      platforms: [
-        expect.objectContaining({ platform: "ios", action: "update" }),
-        expect.objectContaining({ platform: "android", action: "update" }),
-      ],
-    });
-  });
-
+describe("whether the mobile app reached its step", () => {
   const expoChoice = async (world: ReturnType<typeof setUp>) => {
     world.source.seed({ tags: { "expo@0.1.115": "head-1" } });
-    const status = await readStatus(world.context, "preview");
-    return status.units.find(({ unit }) => unit === "expo");
+    world.prompter.answer(null);
+    await releaseToEntry(world.context);
+    const [question = ""] = world.prompter.asked;
+    return world.prompter.choices[question]?.find(({ value }) => value === "expo");
   };
 
-  it("given expo@0.1.115 tagged and its only preview build of 0.1.115 errored, when the status is read, then expo is not live and offered as a retry", async () => {
+  it("given expo@0.1.115 tagged and its only preview build of 0.1.115 errored, when a release runs, then expo is offered as a retry", async () => {
     const world = setUp({
       builds: {
         preview: [
@@ -926,20 +835,20 @@ describe("the mobile app's status", () => {
     });
 
     expect(await expoChoice(world)).toMatchObject({
-      pending: true,
+      disabled: false,
       hint: "0.1.115 tagged, never reached preview: retry",
     });
   });
 
-  it("given a finished preview build of 0.1.115 made from its tag, when the status is read, then expo is live and greyed out", async () => {
+  it("given a finished preview build of 0.1.115 made from its tag, when a release runs, then expo is not offered", async () => {
     const world = setUp({
       builds: { preview: [build("ios", "preview", { gitCommitHash: "head-1" })] },
     });
 
-    expect(await expoChoice(world)).toMatchObject({ pending: false });
+    expect(await expoChoice(world)).toBeUndefined();
   });
 
-  it("given a preview build of 0.1.115 still running, when the status is read, then no retry is offered", async () => {
+  it("given a preview build of 0.1.115 still running, when a release runs, then no retry is offered", async () => {
     const world = setUp({
       builds: {
         preview: [
@@ -949,7 +858,7 @@ describe("the mobile app's status", () => {
       },
     });
 
-    expect(await expoChoice(world)).toMatchObject({ pending: false });
+    expect(await expoChoice(world)).toBeUndefined();
   });
 });
 

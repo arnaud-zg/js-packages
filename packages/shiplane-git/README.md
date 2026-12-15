@@ -77,13 +77,12 @@ Source: `GitOptions` in `src/git-source-control.adapter.ts`.
 tool never tagged:
 
 ```text
-  Release status  ·  live
+Release path: production (users)
 
-  Unit      Version     Target            Where it stands
-  scripts   1.0.0       release-only      ↑ 1.0.0 first release
-  Untagged  scripts@1.0.0
+           production
+  scripts  ·            1.0.0 waiting
 
-→ Next: tag what was versioned and ship it: shiplane
+Next: pnpm shiplane
 ```
 
 Pushes skip the pre-push hooks (what a release pushes, main already checked) and retry when the

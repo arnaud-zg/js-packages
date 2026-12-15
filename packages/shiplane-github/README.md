@@ -63,11 +63,11 @@ export default defineRelease({
   flow: releaseFlow({
     sourceControl,
     codeHost,
-    // A ship through GitHub Actions dispatches deploy.yml with `units` and `environment`.
+    // A ship through GitHub Actions dispatches deploy.yml with `units` and `destination`.
     ciPipeline: gitHubActionsCiPipeline({ shipWorkflow: "deploy.yml" }),
     versioning: changesetsVersioning(),
   }),
-  deployApps: { promote: [{ from: "preview", to: "production" }] },
+  releasePath: ["preview", "production"],
   modules: [backendService({ serverHosting: shellServerHosting() })],
   // After a ship, each PR in the version and each issue it relates to hears about it.
   features: [releaseComments({ codeHost, sourceControl })],
@@ -81,7 +81,7 @@ It fills flow ports, so unit files take no key from it. The factories take:
 | Factory                     | Option          | Default    | Means                                                            |
 | --------------------------- | --------------- | ---------- | ---------------------------------------------------------------- |
 | `gitHubCodeHost()`          |                 |            | No option                                                        |
-| `gitHubActionsCiPipeline()` | `shipWorkflow`  | `ship.yml` | The workflow a ship dispatches, given `units` and `environment`  |
+| `gitHubActionsCiPipeline()` | `shipWorkflow`  | `ship.yml` | The workflow a ship dispatches, given `units` and `destination`  |
 | `releaseComments()`         | `codeHost`      | required   | Where the PRs and issues live, and the comments go               |
 | `releaseComments()`         | `sourceControl` | required   | Where the tags are, to find the version a ship follows           |
 | `releaseComments()`         | `apps`          | every app  | The apps whose ships comment                                     |
@@ -92,19 +92,21 @@ Source: `src/github-code-host.adapter.ts`, `src/github-actions-ci-pipeline.adapt
 
 ## 🧪 Example
 
-`pnpm shiplane ship --dry-run` in [`examples/`](./examples/shiplane.config.ts) shows the ship
-through GitHub Actions dispatching `deploy.yml`:
+`pnpm shiplane --dry-run` in [`examples/`](./examples/shiplane.config.ts) shows the ship through
+GitHub Actions dispatching `deploy.yml`:
 
 ```text
+  api@1.0.0-preview.0 would ship to preview
+
   Plan  ·  preview  · nothing runs
   Order  1 api · Latest
 
-  api@1.0.0 → ./deploy.sh  (not tagged yet: release first)
+  api@1.0.0-preview.0 → ./deploy.sh
     this machine
       ./deploy.sh
-      then record api@1.0.0 on shell/preview, on GitHub
+      then record api@1.0.0-preview.0 on shell/preview, on GitHub
     GitHub Actions
-      gh workflow run deploy.yml --ref api@1.0.0 -f units=api -f destination=shell/preview
+      gh workflow run deploy.yml --ref api@1.0.0-preview.0 -f units=api -f destination=shell/preview
 ```
 
 On the runner, the workflow runs `shiplane ship` with the same unit files. Each comment carries a
@@ -142,9 +144,7 @@ flow:
   codeHost: github
   ciPipeline: github-actions
   versioning: changesets
-deployApps:
-  promote:
-    - { from: preview, to: production }
+releasePath: [preview, production]
 modules:
   - use: backend-service
     with:
@@ -170,7 +170,7 @@ features:
           color: purple
           means: Live, the issue closes
 
-      # After a ship to an environment deployApps names, which issues move where
+      # After a ship to a step of releasePath, which issues move where
       onShip:
         preview:
           to: review # every open issue the version carries
@@ -180,16 +180,15 @@ features:
           close: true # once every pull request naming it is live
 ```
 
-`shiplane status` loads it; an environment `deployApps` does not name stops every command:
+`shiplane status` loads it. A step `releasePath` does not name stops every command:
 
 ```text
-  Release status  ·  preview
+Release path: preview → production (users)
 
-  Unit      Version     Target            Where it stands
-  api       1.0.0       shell             ↑ 1.0.0 first release
-  Untagged  api@1.0.0
+       preview   production
+  api  ·         ·            1.0.0 waiting
 
-→ Next: tag what was versioned and ship it: shiplane
+Next: pnpm shiplane
 ```
 
 | Key                           | Default  | Means                                                                              |
@@ -208,27 +207,23 @@ features:
 | an issue already past the move's status | stays: `statuses` lists them in progress order, a ship never moves back |
 | a CI runner without the token           | the board is skipped                                                    |
 
-For packages, `onShip` names the channels `publishPackages` lists. A test release, `nightly` to
-`rc`, moves the issues its changes carry since the last release; `latest` is the release:
+Packages work the same way: `onShip` names the steps of their path.
 
 ```yaml
-publishPackages:
-  channels: [nightly, beta, latest]
+releasePath:
+  - { name: beta, optional: true }
+  - production
 features:
   - use: project-board
     with:
       board: acme/1
       statuses:
-        prerelease: { label: 🧪 Prerelease, color: yellow, means: "On a test channel: try it" }
+        prerelease: { label: 🧪 Prerelease, color: yellow, means: "On npm as beta: try it" }
         released: { label: ✅ Released, color: green, means: Live, the issue closes }
       onShip:
-        nightly: { to: prerelease }
         beta: { to: prerelease }
-        latest: { to: released, close: true }
+        production: { to: released, close: true }
 ```
-
-An apps-only repository names its environments instead, as in the first example, and needs no
-prerelease status.
 
 On a CI runner, a runner's token cannot write a project, so the board needs the
 `SHIPLANE_PROJECT_TOKEN` secret: a classic token with the `project` scope, and `public_repo` to

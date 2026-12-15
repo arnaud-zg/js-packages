@@ -43,7 +43,7 @@ export interface Job {
   /** What a person reads: "deploy api@0.4.2 to acme-api (Fly)". */
   label: string;
   /**
-   * What needs no sign-in, run before `local`: a test release runs every package's first, so the
+   * What needs no sign-in, run before `local`: a try runs every package's first, so the
    * writes that need a one-time code go back to back, such as packing before publishing.
    */
   before?: Command[];

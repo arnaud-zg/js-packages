@@ -52,7 +52,7 @@ export default defineRelease({
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: changesetsVersioning(),
   }),
-  deployApps: { promote: [{ from: "preview", to: "production" }] },
+  releasePath: ["preview", "production"],
   modules: [backendService({ serverHosting: flyServerHosting() })],
 });
 ```
@@ -60,7 +60,7 @@ export default defineRelease({
 ## 📋 Unit file keys
 
 In the app's `shiplane.unit.yml`, next to `module: backend-service`. A key marked per environment
-also takes a map keyed by the environments of `deployApps.promote`.
+also takes a map keyed by the steps of `releasePath`, and `try` for `shiplane try`.
 
 | Key            | Default      | Means                                                                    |
 | -------------- | ------------ | ------------------------------------------------------------------------ |
@@ -91,18 +91,20 @@ url:
   production: https://api.acme.dev
 ```
 
-`pnpm shiplane ship --dry-run` in that repository prints what a ship to preview would run:
+`pnpm shiplane --dry-run` in that repository prints what a release to preview would run:
 
 ```text
+  api@1.0.0-preview.0 would ship to preview
+
   Plan  ·  preview  · nothing runs
   Order  1 api · Latest
 
-  api@1.0.0 → acme-api-preview (Fly)  (not tagged yet: release first)
+  api@1.0.0-preview.0 → acme-api-preview (Fly)
     this machine
       flyctl deploy --remote-only --app acme-api-preview --config apps/api/fly-preview.toml --dockerfile apps/api/Dockerfile
-      then record api@1.0.0 on fly/preview, on GitHub
+      then record api@1.0.0-preview.0 on fly/preview, on GitHub
     GitHub Actions
-      gh workflow run ship.yml --ref api@1.0.0 -f units=api -f destination=fly/preview
+      gh workflow run ship.yml --ref api@1.0.0-preview.0 -f units=api -f destination=fly/preview
 ```
 
 The deploy waits until Fly rolled it out, then records it. `setup` offers this adapter for a folder

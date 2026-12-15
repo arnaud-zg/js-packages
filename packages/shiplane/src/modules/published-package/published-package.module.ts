@@ -20,15 +20,11 @@ export const publishedPackage = ({
     const registry = context.open(packageRegistry);
     if (!registry.publishedVersions) {
       throw new Error(
-        `the ${packageRegistry.name} registry cannot list its versions: publish a snapshot instead`,
+        `the ${packageRegistry.name} registry cannot list its versions: it can only publish the last step`,
       );
     }
     return registry.publishedVersions(context, input);
   },
-  contents: async (context, input) =>
-    (await context.open(packageRegistry).contents?.(context, input)) ?? null,
-  tags: async (context, input) =>
-    (await context.open(packageRegistry).tags?.(context, input)) ?? [],
   // Each branch has its own tag, and a version stays installable by its number without it.
   tries: "own",
   removeTry: (context, input) =>
@@ -37,6 +33,4 @@ export const publishedPackage = ({
         ? []
         : (context.open(packageRegistry).untagJob?.(input, input.distTag).local ?? []),
     ),
-  untagJob: (context, input, tag, otp) =>
-    context.open(packageRegistry).untagJob?.(input, tag, otp) ?? null,
 });

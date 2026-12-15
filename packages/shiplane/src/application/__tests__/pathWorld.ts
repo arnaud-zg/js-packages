@@ -89,7 +89,6 @@ export const pathWorld = (
     interactive,
   });
   const { context, source, host, versioning, prompter } = world;
-  context.release.stepped = true;
   let head = "c1";
   const bumps = new Map(given.map(({ name, bump = "minor" }) => [name, bump]));
   const versions = Object.fromEntries(given.map(({ name }) => [`@acme/${name}`, CURRENT]));

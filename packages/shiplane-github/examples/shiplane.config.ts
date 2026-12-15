@@ -10,11 +10,11 @@ export default defineRelease({
   flow: releaseFlow({
     sourceControl,
     codeHost,
-    // A ship through GitHub Actions dispatches deploy.yml with `units` and `environment`.
+    // A ship through GitHub Actions dispatches deploy.yml with `units` and `destination`.
     ciPipeline: gitHubActionsCiPipeline({ shipWorkflow: "deploy.yml" }),
     versioning: changesetsVersioning(),
   }),
-  deployApps: { promote: [{ from: "preview", to: "production" }] },
+  releasePath: ["preview", "production"],
   modules: [backendService({ serverHosting: shellServerHosting() })],
   // After a ship, each PR in the version and each issue it relates to hears about it.
   features: [releaseComments({ codeHost, sourceControl })],

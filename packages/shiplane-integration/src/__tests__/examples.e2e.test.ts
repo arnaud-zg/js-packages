@@ -3,7 +3,7 @@ import path from "node:path";
 import type { ConsumerRepository } from "shiplane/testing";
 import { afterAll, describe, expect, it } from "vitest";
 
-import { exampleRepository, quoted, REPOSITORY_ROOT } from "../examples";
+import { exampleRepository, neverShipped, quoted, REPOSITORY_ROOT } from "../examples";
 
 interface Example {
   name: string;
@@ -20,6 +20,7 @@ interface Example {
 }
 
 // Each package's page quotes its example and what the built CLI prints for it, so neither drifts.
+// A page leaves out what the CLI says while it works.
 const EXAMPLES: Example[] = [
   // Runs packages/shiplane/examples/repository/shiplane.config.ts in a consumer repository.
   {
@@ -43,35 +44,35 @@ const EXAMPLES: Example[] = [
     package: "packages/shiplane-fly",
     folder: "examples",
     shows: ["shiplane.config.ts", "apps/api/shiplane.unit.yml"],
-    runs: [["ship", "--dry-run"]],
+    runs: [["--dry-run"]],
   },
   {
     name: "shiplane-cloudflare-pages",
     package: "packages/shiplane-cloudflare-pages",
     folder: "examples",
     shows: ["shiplane.config.ts", "apps/site/shiplane.unit.yml"],
-    runs: [["ship", "--dry-run"]],
+    runs: [["--dry-run"]],
   },
   {
     name: "shiplane-github-pages",
     package: "packages/shiplane-github-pages",
     folder: "examples",
     shows: ["shiplane.config.ts", "apps/site/shiplane.unit.yml"],
-    runs: [["ship", "--dry-run"]],
+    runs: [["--dry-run"]],
   },
   {
     name: "shiplane-eas",
     package: "packages/shiplane-eas",
     folder: "examples",
     shows: ["shiplane.config.ts", "apps/mobile/shiplane.unit.yml"],
-    runs: [["ship", "--dry-run"]],
+    runs: [["--dry-run"]],
   },
   {
     name: "shiplane-npm",
     package: "packages/shiplane-npm",
     folder: "examples",
     shows: ["shiplane.config.ts", "packages/toolkit/shiplane.unit.yml"],
-    runs: [["ship", "--dry-run"]],
+    runs: [["--dry-run"]],
   },
   {
     name: "shiplane-git",
@@ -86,9 +87,9 @@ const EXAMPLES: Example[] = [
     package: "packages/shiplane-github",
     folder: "examples",
     shows: ["shiplane.config.ts"],
-    runs: [["ship", "--dry-run"]],
+    runs: [["--dry-run"]],
   },
-  // Loads packages/shiplane-github/examples/project-board/shiplane.yml: its onShip names environments deployApps has.
+  // Loads packages/shiplane-github/examples/project-board/shiplane.yml: its onShip names steps releasePath has.
   {
     name: "shiplane-github project board",
     package: "packages/shiplane-github",
@@ -107,9 +108,6 @@ const EXAMPLES: Example[] = [
 
 const repositories: ConsumerRepository[] = [];
 afterAll(() => repositories.forEach((repository) => repository.remove()));
-
-// The page shows a repository on GitHub; this one is a bare folder, which status says first.
-const OFFLINE = /^ {2}! Can't read GitHub deployments: .*\n\n/m;
 
 describe.each(EXAMPLES)("the $name example", (example) => {
   const readme = () =>
@@ -135,11 +133,11 @@ describe.each(EXAMPLES)("the $name example", (example) => {
     (_command, args) => {
       const repository = exampleRepository(exampleFolder, { branch: example.branch });
       repositories.push(repository);
+      neverShipped(repository);
 
-      const { status, output } = repository.shiplane(args);
-
+      const { status, output } = repository.shiplane([...args, "--no-verbose"]);
       expect(status).toBe(0);
-      expect(readme()).toContain(quoted(output.replace(OFFLINE, "")));
+      expect(readme()).toContain(quoted(output));
     },
   );
 });

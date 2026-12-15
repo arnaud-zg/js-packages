@@ -127,7 +127,6 @@ describe("rehearsing a delivery in memory while a custom adapter is written", ()
         await port.health?.(DECIDE, inputFor({ app: "mobile" })),
         await port.health?.(DECIDE, inputFor({ app: "mobile" }, "2.0.0")),
       ],
-      inspect: await port.inspect?.(DECIDE, inputFor({ app: "mobile" })),
       describe: port.describe(inputFor({ app: "mobile" })),
       decidedBy: adapter.decidedBy,
       minutes: adapter.typicalMinutes,
@@ -136,7 +135,6 @@ describe("rehearsing a delivery in memory while a custom adapter is written", ()
     }).toEqual({
       live: [true, false],
       health: [{ ok: true, summary: "0 crashes" }, null],
-      inspect: { live: "1.0.0" },
       describe: "mobile on preview (fake)",
       decidedBy: {
         platform: "the fake platform",
@@ -153,14 +151,7 @@ describe("rehearsing a delivery in memory while a custom adapter is written", ()
       "jobs app@1.1.0",
       "health app@1.0.0",
       "health app@2.0.0",
-      "inspect app@1.0.0",
     ]);
-  });
-
-  it("given a mobile app never shipped, when its status is checked, then nothing is live", async () => {
-    const port = mobileDistributionMemory().create(CONTEXT);
-
-    expect(await port.inspect?.(DECIDE, inputFor({ app: "mobile" }))).toEqual({ live: null });
   });
 
   it("given a package published at one version, when that version and a newer one are released, then only the newer one publishes, under its dist-tag", async () => {

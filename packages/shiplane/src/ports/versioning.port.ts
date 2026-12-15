@@ -27,7 +27,7 @@ export interface VersioningPort {
   dependencies: () => Promise<Record<string, string[]>>;
   /**
    * The packages that always release at one version, by name, such as changesets' `fixed`; each
-   * group's test releases share one number. Absent or empty when nothing is fixed.
+   * group's test versions share one number. Absent or empty when nothing is fixed.
    */
   fixedGroups?: () => Promise<readonly (readonly string[])[]>;
   /** Each workspace package's folder, relative to the root, by package name. */

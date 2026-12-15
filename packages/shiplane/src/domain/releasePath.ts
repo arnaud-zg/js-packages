@@ -1,5 +1,4 @@
 import type { DeployFlow, Environment } from "./environment";
-import { isTagWord } from "./testChannel";
 
 /**
  * One step of a release path: its name when the step is required, or `{ name, optional: true }` when
@@ -10,8 +9,21 @@ export type ReleaseStep = Environment | { name: Environment; optional?: boolean 
 /** The steps a release goes through, in order: the last one is where users are. */
 export type ReleasePath = readonly ReleaseStep[];
 
+/**
+ * The path of a release that names none: packages go straight to users. The only step shiplane
+ * names itself, since somebody types it before anything reaches them.
+ */
+export const STRAIGHT_TO_USERS: DeployFlow = { path: ["production"], users: "production" };
+
 /** Where a branch is tried, outside every path: no step may take its name. */
 export const TRY = "try";
+
+const STEP_NAME = /^[a-z][a-z0-9-]*$/;
+// npm refuses a dist-tag it can read as a semver range.
+const SEMVER_RANGE = /^v?(\d+|x)$/;
+
+/** Whether a word can name a step: lowercase, and one npm takes as a tag. */
+const isTagWord = (name: string) => STEP_NAME.test(name) && !SEMVER_RANGE.test(name);
 
 const isStep = (step: unknown): step is ReleaseStep =>
   typeof step === "string" ||

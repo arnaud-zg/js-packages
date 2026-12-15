@@ -3,9 +3,6 @@ import path from "node:path";
 import type { CallerNeeds, CallerWorkflow } from "../ports/ci-pipeline.port";
 import type { Release } from "./config/loadRelease";
 import type { SetupContext } from "./setupContext";
-import { RELEASE_CHANNEL } from "../domain/environment";
-import { channels } from "../domain/testChannel";
-import { deploysApps } from "./chooseEnvironments";
 import { destinations, tryDestinations } from "./destinations";
 import { requirementsOf } from "./requirements";
 import { paint, reasonOf } from "./say";
@@ -27,38 +24,14 @@ const PUBLISHING = {
   "pull-requests": "write",
 } as const;
 
-/**
- * Where a release ships: with `releasePath`, each platform's steps and where it tries a branch;
- * before it, its apps' environments and its packages' channels.
- */
-const placesOf = (release: Release) => {
-  const shipping = release.units.flatMap((unit) => {
-    const module = release.modules.find(({ name }) => name === unit.module);
-    return module && !module.releaseOnly ? [module] : [];
-  });
-  const isPackage = ({ capability }: (typeof shipping)[number]) =>
-    capability === "package-registry";
-  const packages = shipping.some(isPackage);
-  if (release.stepped) {
-    return {
-      apps: [...destinations(release), ...tryDestinations(release)],
-      channels: [],
-      packages,
-    };
-  }
-  const onBranch = release.onBranch === false ? [] : [channels.snapshot];
-  const every = [
-    ...Object.values(channels),
-    ...Object.values(release.testRelease ?? {}),
-    RELEASE_CHANNEL,
-  ];
-  const named = release.channels ?? every.filter((name) => name !== channels.snapshot);
-  return {
-    apps: shipping.some(deploysApps) ? destinations(release) : [],
-    channels: packages ? [...new Set([...onBranch, ...named])] : [],
-    packages,
-  };
-};
+/** Whether a release publishes packages: a runner then signs in to their registry. */
+const publishesPackages = ({ modules, units }: Release) =>
+  modules.some(
+    ({ name, capability, releaseOnly }) =>
+      capability === "package-registry" &&
+      !releaseOnly &&
+      units.some(({ module }) => module === name),
+  );
 
 /** The secrets apps pass on a runner besides sign-ins: their jobs' and their own scripts'. */
 const passedOf = (release: Release) =>
@@ -78,12 +51,8 @@ export const callerNeedsOf = (release: Release): CallerNeeds => {
     if (permissions[name] !== "write") permissions[name] = level;
   }
   const variables = [...new Set(requirements.flatMap((r) => r.variables ?? []))].sort();
-  const { apps, channels: named } = placesOf(release);
-  const destinations = [...apps, ...named];
   return {
-    apps,
-    // A repository with nothing to ship still has a list to write.
-    destinations: destinations.length > 0 ? destinations : [RELEASE_CHANNEL],
+    destinations: [...destinations(release), ...tryDestinations(release)],
     secrets: [
       ...new Set([...requirements.flatMap(({ secrets = [] }) => secrets), ...passedOf(release)]),
     ]
@@ -104,18 +73,9 @@ const callerOf = ({ version, root, shell, files }: SetupContext, release: Releas
   // A release that ships from this machine runs no workflow; one already there is still checked.
   if (release.via === "local" && !files.exists(file)) return null;
   const base = callerNeedsOf(release);
-  // One already there lists the channels its person chose, unless the config names them.
-  const written = files.read(file);
-  const channelsNamed =
-    written === null || release.channels !== undefined || release.onBranch !== undefined;
-  const destinations = base.destinations.filter(
-    (name) => base.apps.includes(name) || channelsNamed || ci.offers?.(written, name),
-  );
-  const publishes = (release.stepped === true || channelsNamed) && placesOf(release).packages;
   const needs: CallerNeeds = {
     ...base,
-    destinations,
-    ...(publishes ? { permissions: { ...base.permissions, ...PUBLISHING } } : {}),
+    ...(publishesPackages(release) ? { permissions: { ...base.permissions, ...PUBLISHING } } : {}),
   };
   return {
     file,

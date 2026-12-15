@@ -5,7 +5,6 @@ import type { Environment } from "../domain/environment";
 import type { ReleasePath } from "../domain/releasePath";
 import type { Approval } from "../domain/releasePr";
 import type { DecidedBy } from "../domain/scope";
-import type { TaggedVersion } from "../domain/snapshotTags";
 import type { ReleaseUnit } from "../domain/unit";
 import type { Adapter, AdapterContext, ServiceAdapter } from "../ports/adapter.port";
 import type { CiPipelinePort } from "../ports/ci-pipeline.port";
@@ -22,7 +21,7 @@ import type {
   Target,
   VersionContribution,
 } from "../ports/delivery.port";
-import type { PublishedContents, ReleasePage } from "../ports/package-registry.port";
+import type { ReleasePage } from "../ports/package-registry.port";
 import type { PlatformEnvPort } from "../ports/platform-env.port";
 import type { SourceControlPort } from "../ports/source-control.port";
 import type { VersioningPort } from "../ports/versioning.port";
@@ -46,7 +45,7 @@ export interface Shipped {
   /** Where people get this version, when its module says, such as its npm page. */
   page?: ReleasePage;
   /**
-   * A test release's commit: no tag names a test version, so a feature reads its changes up to this
+   * A try's commit: no tag names it, so a feature reads its changes up to this
    * commit. Unset for a release, whose `tag` is in git.
    */
   commit?: string;
@@ -123,22 +122,8 @@ export interface ReleaseModule {
   readonly publishedName?: (context: DecideContext, input: AppInput) => string;
   /** Where people get the version it ships, such as its npm page; absent when it cannot say. */
   readonly page?: (context: DecideContext, input: AppInput) => ReleasePage | undefined;
-  /** Every version its registry ever took, for a numbered test release; absent when it cannot say. */
+  /** Every version its registry ever took, so a step never reuses one; absent when it cannot say. */
   readonly publishedVersions?: (context: DecideContext, input: AppInput) => Promise<string[]>;
-  /** What the published version holds, for a test release's summary; null when it cannot say. */
-  readonly contents?: (
-    context: DecideContext,
-    input: AppInput,
-  ) => Promise<PublishedContents | null>;
-  /** Every dist-tag its registry holds, for `shiplane prune-snapshots`; absent when it cannot say. */
-  readonly tags?: (context: DecideContext, input: AppInput) => Promise<TaggedVersion[]>;
-  /** The job that removes one dist-tag, `otp` passed to the registry; absent when it cannot. */
-  readonly untagJob?: (
-    context: DecideContext,
-    input: AppInput,
-    tag: string,
-    otp?: string,
-  ) => Job | null;
   /** `own` when every branch tried gets its own address; unset when they share one place. */
   readonly tries?: "own" | "kept";
   /** What takes a branch's try down; absent when nothing can. */
@@ -149,8 +134,6 @@ export interface ReleaseModule {
   readonly ship: (context: DecideContext, input: AppInput) => ShipPlan;
   /** How the tagged version does on an environment, read before promoting it. Null when nothing says. */
   readonly health?: (context: DecideContext, input: AppInput) => Promise<Health | null>;
-  /** What `status --json` shows for an app, read from its platform. */
-  readonly inspect?: (context: DecideContext, input: AppInput) => Promise<unknown>;
 }
 
 /** What happens around a release, after the ship, such as telling issues what shipped. */
@@ -163,7 +146,7 @@ export interface Feature {
   readonly options?: object;
   readonly requirements?: () => Requirement[];
   /**
-   * Why its options do not fit this repository, such as an environment or channel the release never
+   * Why its options do not fit this repository, such as a step the release never
    * ships to, or null when they do. Read once the config loads.
    */
   readonly check?: (release: {

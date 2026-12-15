@@ -5,7 +5,6 @@ import { mobileDistributionFake } from "../../adapters/mobile-distribution/__fak
 import { mobileApp } from "../../modules/mobile-app/mobile-app.module";
 import { planFrom } from "../../testing/plans";
 import { changesetText, testContext, testUnit } from "../../testing/releaseContext";
-import { readStatus } from "../readStatus";
 import { releaseToEntry } from "../releaseToEntry";
 import { shipTo } from "../ship";
 import { waitForMerge } from "../waitForMerge";
@@ -33,50 +32,6 @@ const setUp = () => {
   });
   return world;
 };
-
-describe("the status of a release", () => {
-  it("given a changeset naming api and admin 0.1.1 already on preview, when the status is read, then api has a change to release and admin has nothing new", async () => {
-    const { context } = setUp();
-
-    const status = await readStatus(context, "preview");
-
-    expect(status.units).toEqual([
-      expect.objectContaining({
-        unit: "api",
-        version: "0.0.1",
-        pending: true,
-        hint: "1 changeset",
-      }),
-      expect.objectContaining({
-        unit: "admin",
-        pending: false,
-        hint: "0.1.1 is on preview, nothing new",
-      }),
-    ]);
-    expect(status.next).toEqual({ step: "release-pr" });
-  });
-
-  it("given someone's own PR from chore/release-notes, when the status is read, then it is not taken for a release PR", async () => {
-    const { context, host } = setUp();
-    host.seed({ openPrs: [{ branch: "chore/release-notes", pr: { number: 1789, url: "u" } }] });
-
-    const status = await readStatus(context, "preview");
-
-    expect(status.releasePrs).toEqual([]);
-    expect(status.next).toEqual({ step: "release-pr" });
-  });
-
-  it("given a release PR open, when the status is read, then the next step is its merge", async () => {
-    const { context, host } = setUp();
-    host.seed({
-      openPrs: [{ branch: "shiplane/release-2026-10-12-0900", pr: { number: 1790, url: "u" } }],
-    });
-
-    const status = await readStatus(context, "preview");
-
-    expect(status.next).toEqual({ step: "wait-merge", prs: [{ number: 1790, url: "u" }] });
-  });
-});
 
 describe("waiting for the release pull request", () => {
   it("given the PR merges after two checks, when waiting, then the release carries on", async () => {

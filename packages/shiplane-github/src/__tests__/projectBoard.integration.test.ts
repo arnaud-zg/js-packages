@@ -250,7 +250,7 @@ describe("moving each shipped issue on a GitHub project", () => {
     expect(board.writes).toEqual([`move ${REPO}#101 to o-done`, `close ${REPO}#101`]);
   });
 
-  it("given onShip names an environment deployApps does not have, when the config is checked, then it names the environments there are", () => {
+  it("given onShip names a step releasePath does not have, when the config is checked, then it names the environments there are", () => {
     const { feature } = setUp({ config: { onShip: { prodution: { to: "done" } } } });
 
     expect(feature?.check?.({ environments: ["preview", "production"] })).toBe(
@@ -297,7 +297,7 @@ describe("moving each shipped issue on a GitHub project", () => {
   });
 });
 
-/** A beta of app, published from commit c30: no tag names a test release. */
+/** A beta of app, published from commit c30: its changesets still pending. */
 const BETA: Shipped = {
   unit: { ...APP, version: "0.3.0-beta.0" },
   tag: tagName("app", "0.3.0-beta.0"),
@@ -305,8 +305,8 @@ const BETA: Shipped = {
   commit: "c30",
 };
 
-/** What a feature is told once a test release is out, keeping which changes it read. */
-const testReleaseContext = (open: AfterShipContext["open"]) => {
+/** What a feature is told once a test version is out, keeping which changes it read. */
+const testVersionContext = (open: AfterShipContext["open"]) => {
   const read: [string, string][] = [];
   const context: AfterShipContext = {
     open,
@@ -325,10 +325,10 @@ const runAll = async (feature: Feature | undefined, context: AfterShipContext) =
   return followUps;
 };
 
-describe("a test release on the board, for packages", () => {
+describe("a test version on the board, for packages", () => {
   it("given onShip names beta, when a beta is out, then the issues its changes carry since the last release move", async () => {
     const world = setUp({ config: { onShip: { beta: { to: "review" } } } });
-    const { context, read } = testReleaseContext(world.context.open);
+    const { context, read } = testVersionContext(world.context.open);
 
     await runAll(world.feature, context);
 
@@ -336,9 +336,9 @@ describe("a test release on the board, for packages", () => {
     expect(world.board.writes).toEqual([`move ${REPO}#101 to o-review`]);
   });
 
-  it("given onShip names only app environments, when a beta is out, then the board is left alone", async () => {
+  it("given onShip names only other steps, when a beta is out, then the board is left alone", async () => {
     const world = setUp();
-    const { context } = testReleaseContext(world.context.open);
+    const { context } = testVersionContext(world.context.open);
 
     expect(await runAll(world.feature, context)).toEqual([]);
     expect(world.board.writes).toEqual([]);
@@ -376,7 +376,7 @@ describe("a project board written in a TypeScript config", () => {
 
     expect(feature.requirements?.()).toEqual([]);
     expect(
-      await feature.afterShip(testReleaseContext(() => ({}) as never).context, [BETA]),
+      await feature.afterShip(testVersionContext(() => ({}) as never).context, [BETA]),
     ).toEqual([]);
   });
 

@@ -289,7 +289,11 @@ describe("Feature: doctor on a release that publishes packages", () => {
     "packages/lib/shiplane.unit.yml": "module: published-package\n",
   };
 
-  const publishing = (shipYml: string, channels?: string[]) => {
+  const STEPS = "fake/nightly, fake/production, fake/try";
+  const ALLOWED =
+    "permissions: { contents: write, id-token: write, issues: write, pull-requests: write }";
+
+  const publishing = (shipYml = "") => {
     const offering = [
       "name: Ship",
       "on:",
@@ -301,6 +305,7 @@ describe("Feature: doctor on a release that publishes packages", () => {
       [
         ...offering,
         `        options: [${options}]`,
+        ALLOWED,
         "jobs:",
         "  ship:",
         "    steps:",
@@ -319,7 +324,7 @@ describe("Feature: doctor on a release that publishes packages", () => {
           callerWorkflow: () =>
             Promise.resolve({
               file: SHIP_YML,
-              content: made("snapshot, nightly, latest"),
+              content: made(STEPS),
               pin: "sha-0.6.0",
             }),
         }),
@@ -331,7 +336,8 @@ describe("Feature: doctor on a release that publishes packages", () => {
       const registry = publishedPackage({ packageRegistry: packageRegistryFake() });
       return {
         ...release,
-        ...(channels ? { channels } : {}),
+        pathNamed: true,
+        appFlow: { path: ["nightly", "production"], users: "production" },
         modules: [registry],
         units: [testUnit("lib", { dir: "packages/lib", module: registry.name })],
       };
@@ -339,35 +345,23 @@ describe("Feature: doctor on a release that publishes packages", () => {
     return { ...repo, context };
   };
 
-  it("given ship.yml lacks the config's channels, when the person agrees, then it offers them", async () => {
-    const { context, output, prompter, files } = publishing("", ["nightly", "latest"]);
-    prompter.answer(true, true);
+  it("given ship.yml lacks the steps of the path, when the person agrees, then it offers them", async () => {
+    const { context, output, prompter, files } = publishing();
+    prompter.answer(true);
 
     await doctor(context);
 
-    expect(output.text).toContain("ship.yml does not offer snapshot, nightly, latest");
-    expect(files.read(SHIP_YML)).toContain("options: [snapshot, nightly, latest]");
-  });
-
-  it("given no channels in the config, when doctor runs, then ship.yml's list is the person's", async () => {
-    const { context, output, prompter } = publishing("");
-
-    await doctor(context);
-
-    expect(output.text).not.toContain("does not offer");
-    expect(prompter.asked).toEqual([]);
+    expect(output.text).toContain(`ship.yml does not offer ${STEPS}`);
+    expect(files.read(SHIP_YML)).toContain(`options: [${STEPS}]`);
   });
 
   it.each(["./.github/actions/ship", "./packages/shiplane/.github/actions/ship"])(
     "given ship.yml uses the action in its own repository at %s, when doctor runs, then it asks no pin and no replacement",
     async (local) => {
       const { context, output, prompter } = publishing(
-        [
-          "name: Ship",
-          "        options: [snapshot, nightly, alpha, beta, rc, latest]",
-          `      - uses: ${local}`,
-          "",
-        ].join("\n"),
+        ["name: Ship", `        options: [${STEPS}]`, ALLOWED, `      - uses: ${local}`, ""].join(
+          "\n",
+        ),
       );
 
       await doctor(context);

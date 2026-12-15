@@ -33,5 +33,4 @@ export const mobileApp = ({
   },
   health: async (context, input) =>
     (await context.open(mobileDistribution).health?.(context, input)) ?? null,
-  inspect: async (context, input) => context.open(mobileDistribution).inspect?.(context, input),
 });

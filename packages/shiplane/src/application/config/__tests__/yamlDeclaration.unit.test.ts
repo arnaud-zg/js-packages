@@ -134,11 +134,4 @@ describe("a shiplane.yml made into a release declaration", () => {
       message: "flow is missing: an adapter per port the release runs on",
     });
   });
-
-  it("given a testRelease preset no one wrote, when it is declared, then it lists the presets", () => {
-    expect(problem({ flow: FLOW, testRelease: "weekly" })).toMatchObject({
-      message: 'no testRelease preset named "weekly"',
-      hint: expect.stringContaining("gitflow"),
-    });
-  });
 });

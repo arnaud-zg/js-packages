@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { branchRelease } from "../branchRelease";
+import { atStep } from "../atStep";
 import { planShips } from "../planShips";
 import { shipTo } from "../ship";
 import { branchWorld, lib, manifest } from "./releaseBranchWorld";
@@ -131,12 +131,16 @@ describe("Feature: building a package right before it publishes, only when neede
     expect(commands()).toEqual(["sh -c make lib", PUBLISH]);
   });
 
-  it("given a test release, when its version is written, then it builds at that version before publishing", async () => {
-    const { context, commands } = world();
+  it("given a test version, when it ships, then it builds at that version before publishing", async () => {
+    const { context, commands, source } = world();
+    source.seed({ tags: { "lib@1.3.0-preview.0": "abc" } });
+    const versions = new Map([["lib", "1.3.0-preview.0"]]);
 
-    await branchRelease(context, { onDefault: "publish", channel: "beta" });
+    expect(await shipTo(atStep(context, "preview", versions), "preview", { via: "local" })).toBe(
+      true,
+    );
 
-    expect(commands()).toEqual(["npm run build", "echo publish @acme/lib 1.3.0-beta.0"]);
+    expect(commands()).toEqual(["npm run build", "echo publish @acme/lib 1.3.0-preview.0"]);
   });
 
   it("given a dry run, when planned, then the build is shown and nothing runs", async () => {

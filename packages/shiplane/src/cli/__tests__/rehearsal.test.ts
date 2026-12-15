@@ -16,7 +16,7 @@ import { rehearsal } from "shiplane/rehearsal";
 
 const fakes = rehearsal();
 
-export default defineRelease({ deployApps: { promote: [{ from: "preview", to: "production" }] },
+export default defineRelease({ releasePath: ["preview", "production"],
   flow: releaseFlow({
     sourceControl: fakes.sourceControl,
     codeHost: fakes.codeHost,
@@ -75,35 +75,35 @@ const setUp = (answers: Parameters<ScriptedPrompter["answer"]> = []) => {
 };
 
 describe("a release rehearsed on Fakes, through the CLI's entry", () => {
-  it("given two tagged apps, when shipped to preview through CI, then each app's workflow is dispatched on its tag, in release order", async () => {
-    const { fakes, run } = setUp();
+  it("given two tagged apps, when shipped to their users through CI, then each app's workflow is dispatched on its tag, in release order", async () => {
+    const { fakes, run } = setUp(["production", true]);
 
-    expect(await run("ship", "--via", "ci", "--yes")).toBe(0);
+    expect(await run("ship", "--to", "production", "--via", "ci")).toBe(0);
 
     expect(fakes.serverHosting.fake.received).toEqual([
-      { tag: "api@1.0.0", environment: "preview", service: "api" },
+      { tag: "api@1.0.0", environment: "production", service: "api" },
     ]);
     expect(fakes.staticHosting.fake.received).toEqual([
-      { tag: "site@1.0.0", environment: "preview", site: "site" },
+      { tag: "site@1.0.0", environment: "production", site: "site" },
     ]);
     expect(fakes.ciPipeline.fake.received).toEqual([
       {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "api@1.0.0",
-        inputs: { units: "api", destination: "fake/preview" },
+        inputs: { units: "api", destination: "fake/production" },
       },
       {
         type: "dispatch",
         workflow: "ship.yml",
         ref: "site@1.0.0",
-        inputs: { units: "site", destination: "fake/preview" },
+        inputs: { units: "site", destination: "fake/production" },
       },
     ]);
   });
 
-  it("given both apps on preview, when promoted through CI, then each is dispatched to production and both runs are followed without asking", async () => {
-    const { fakes, prompter, run } = setUp([["api", "site"], "production", true]);
+  it("given both apps released and not with users yet, when promoted through CI, then each is dispatched to production and both runs are followed", async () => {
+    const { fakes, prompter, run } = setUp(["production"]);
     fakes.codeHost.fake.seed({
       deployments: [
         { title: "Deploy api@1.0.0 to preview", state: "done" },
@@ -114,19 +114,15 @@ describe("a release rehearsed on Fakes, through the CLI's entry", () => {
     const code = await run("promote", "--via", "github");
 
     expect(code).toBe(0);
-    expect(prompter.asked).toEqual([
-      "What do you want to release to production? Greyed units have nothing to release.",
-      'Type "production" to start:',
-      "Ship api@1.0.0, site@1.0.0 to production through Fake CI?",
-    ]);
+    expect(prompter.asked).toEqual(["Promote api and site to production? Type production:"]);
     expect(fakes.ciPipeline.fake.watched).toEqual(["run-1", "run-2"]);
     expect(
       fakes.ciPipeline.fake.received.map(({ ref, inputs }) => `${ref} ${inputs.destination ?? ""}`),
     ).toEqual(["api@1.0.0 fake/production", "site@1.0.0 fake/production"]);
   });
 
-  it("given both apps on preview, when promoted through CI with --no-watch, then no run is followed", async () => {
-    const { fakes, run } = setUp([["api", "site"], "production", true]);
+  it("given both apps released and not with users yet, when promoted through CI with --no-watch, then no run is followed", async () => {
+    const { fakes, run } = setUp(["production"]);
     fakes.codeHost.fake.seed({
       deployments: [
         { title: "Deploy api@1.0.0 to preview", state: "done" },

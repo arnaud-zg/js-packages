@@ -53,7 +53,7 @@ export default defineRelease({
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: changesetsVersioning(),
   }),
-  deployApps: { promote: [{ from: "preview", to: "production" }] },
+  releasePath: ["next", "production"],
   modules: [publishedPackage({ packageRegistry: npmPackageRegistry() })],
 });
 ```
@@ -62,16 +62,21 @@ export default defineRelease({
 
 In the package's `shiplane.unit.yml`, next to `module: published-package`.
 
-| Key         | Default  | Means                                                                                                          |
-| ----------- | -------- | -------------------------------------------------------------------------------------------------------------- |
-| `tag`       | `latest` | The dist-tag a release moves; one per environment of `deployApps.promote`, as below, publishes under the first |
-| `access`    | `public` | Who can install it: `public` or `restricted`                                                                   |
-| `publishAs` |          | The name it publishes under, when its workspace name is not a valid npm name                                   |
+| Key         | Default  | Means                                                                        |
+| ----------- | -------- | ---------------------------------------------------------------------------- |
+| `tag`       | `latest` | The npm tag users install from, moved by the last step                       |
+| `access`    | `public` | Who can install it: `public` or `restricted`                                 |
+| `publishAs` |          | The name it publishes under, when its workspace name is not a valid npm name |
 
 Source: `NpmOptions` in `src/npm-package-registry.adapter.ts`.
 
-A release moves this tag; a test release uses its channel's. See
-[every channel and its npm tag](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference-ci.md#channels-and-npm-tags).
+Each step has an npm tag of its own name:
+
+| Ship                | Version                    | Install                   |
+| ------------------- | -------------------------- | ------------------------- |
+| The last step       | `1.3.0`                    | `npm i my-lib`            |
+| A step before it    | `1.3.0-next.0`             | `npm i my-lib@next`       |
+| `pnpm shiplane try` | `1.3.0-feat-login.a1b2c3d` | `npm i my-lib@feat-login` |
 
 ## 🛡️ Staged publishing (recommended)
 
@@ -82,7 +87,7 @@ publishedPackage({ packageRegistry: npmPackageRegistry({ staged: true }) });
 Off by default. A release is uploaded with
 [`npm stage publish`](https://docs.npmjs.com/staged-publishing) and is not installable until a
 maintainer approves it with 2FA: on npmjs.com (Staged Packages), or `npm stage approve <stage-id>`
-(npm 11.15 or later). Shipping again while it waits uploads nothing. Test releases still publish at
+(npm 11.15 or later). Shipping again while it waits uploads nothing. Test versions still publish at
 once.
 
 It needs Node 22.14, pnpm 10 (`pnpm pack --out`), and 2FA on your npm account; shiplane fetches a
@@ -99,37 +104,31 @@ From [`examples/packages/toolkit/shiplane.unit.yml`](./examples/packages/toolkit
 
 ```yaml
 module: published-package
-tag:
-  preview: next
-  production: latest
 ```
 
-`pnpm shiplane ship --dry-run` in that repository prints what a ship to preview could run:
+`pnpm shiplane --dry-run` in that repository prints what a release to next would run:
 
 ```text
-  Plan  ·  live  · nothing runs
+  toolkit@1.0.0-next.0 would ship to next
+
+  Plan  ·  next  · nothing runs
   Order  1 toolkit · Latest
 
-  toolkit@1.0.0 → @acme/toolkit on npm (next)  (not tagged yet: release first)
+  toolkit@1.0.0-next.0 → @acme/toolkit on npm (next)
     this machine
       pnpm run --if-present prepublishOnly
       pnpm pack --out .shiplane-stage.tgz
       npm publish ./.shiplane-stage.tgz --access public --tag next
-      then record toolkit@1.0.0 on npm/preview, on GitHub
-    this machine
-      npm dist-tag add @acme/toolkit@1.0.0 next
-      then record toolkit@1.0.0 on npm/preview, on GitHub
+      then record toolkit@1.0.0-next.0 on npm/next, on GitHub
 ```
 
-A ship asks npm first: a version not published yet is published, one already out only has its tag
-moved, so nothing publishes twice. When main moved past the tag, such as when a staged version was
-refused and shipped again later, it publishes from a fresh checkout of the tag, never main's newer
-code; a later environment waits for a version the one before published. `setup` offers this adapter
-for a public package with a `bin`, `exports` or `main`.
+A ship asks npm first, so nothing publishes twice. When main moved past the tag, such as when a
+staged version was refused and shipped again later, it publishes from a fresh checkout of the tag,
+never main's newer code. `setup` offers this adapter for a public package with a `bin`, `exports` or
+`main`.
 
-Each publish and tag move is recorded on the code host under `npm/<environment or channel>`, as an
-app's deploy is under its own provider's name, so the deployments page shows every publish, from
-this machine or from CI.
+Each publish is recorded on GitHub as a deployment, under `npm/<step>`, from this machine or from
+CI.
 
 ## 🔑 Tools and sign-ins
 

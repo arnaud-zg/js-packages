@@ -6,7 +6,7 @@ import type { Detection, FolderView } from "../ports/delivery.port";
 import type { SetupContext } from "./setupContext";
 import type { ModuleEntry } from "./setupFiles";
 import type { Write } from "./setupWrites";
-import { NO_APPS } from "../domain/environment";
+import { STRAIGHT_TO_USERS } from "../domain/releasePath";
 import { moduleFor } from "../modules/suggest";
 import { chooseEnvironments, needsEnvironments } from "./chooseEnvironments";
 import { UNIT_FILE } from "./config/readUnitFile";
@@ -336,7 +336,7 @@ export const initRelease = async (
         ? existing.appFlow.path
         : environments.length > 0
           ? environments
-          : NO_APPS.path,
+          : STRAIGHT_TO_USERS.path,
     ),
     created: !files.exists(SCHEMA_FILE),
   });

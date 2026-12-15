@@ -1,9 +1,7 @@
-import fs from "node:fs";
-import path from "node:path";
 import type { ConsumerRepository } from "shiplane/testing";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { exampleRepository, REPOSITORY_ROOT } from "../examples";
+import { exampleRepository } from "../examples";
 
 // The built CLI on a release path: real git, a local origin, and gh offline or a Fake code host.
 const config = (codeHost: "fake" | "github") => `
@@ -37,16 +35,6 @@ const withChangeset = (codeHost: "fake" | "github") => {
       "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
     },
   });
-  // The changesets CLI, as a repository that versions with it has it installed.
-  const bin = path.join(repository.root, "node_modules/.bin");
-  fs.mkdirSync(bin, { recursive: true });
-  fs.writeFileSync(
-    path.join(bin, "changeset"),
-    `#!/bin/sh
-exec "${path.join(REPOSITORY_ROOT, "node_modules/.bin/changeset")}" "$@"
-`,
-    { mode: 0o755 },
-  );
   const { name } = JSON.parse(repository.read("apps/api/package.json")) as { name: string };
   repository.write(
     ".changeset/config.json",

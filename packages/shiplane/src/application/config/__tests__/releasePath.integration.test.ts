@@ -16,10 +16,10 @@ import { optionsFor } from "../optionsFor";
 let workspace: Workspace | undefined;
 afterEach(() => workspace?.remove());
 
-const PROMOTE = 'deployApps: { promote: [{ from: "preview", to: "production" }] },';
+const PROMOTE = 'releasePath: ["preview", "production"],';
 const SERVER = "backendService({ serverHosting: server })";
 
-/** The config with its path in place of the old steps, and the API's own path when it has one. */
+/** The config with its path in place of its usual one, and the API's own path when it has one. */
 const configWith = (releasePath: string, own?: string) =>
   MODULE_CONFIG.replace(PROMOTE, `releasePath: ${releasePath},`).replace(
     SERVER,
@@ -66,7 +66,7 @@ describe("the steps a release goes through", () => {
     const fromYaml = await loadWith({
       "shiplane/adapters/fakes.ts": FAKES_CATALOG,
       "shiplane.yml": YAML_MODULE_CONFIG.replace(
-        "deployApps:\n  promote: [{ from: preview, to: production }]",
+        "releasePath: [preview, production]",
         "releasePath:\n  - { name: testing, optional: true }\n  - preview\n  - production",
       ).replace(
         "- use: backend-service\n",
@@ -106,17 +106,6 @@ describe("the steps a release goes through", () => {
 
     expect(problems).toContain("releasePath: ");
     expect(problems).toContain(said);
-  });
-
-  it("given the old keys beside releasePath, when the release loads, then it says which to remove", async () => {
-    const problems = await messages({
-      "shiplane.config.ts": MODULE_CONFIG.replace(
-        PROMOTE,
-        `${PROMOTE}\n  releasePath: ["preview", "production"],`,
-      ),
-    });
-
-    expect(problems).toContain("releasePath replaces deployApps: keep releasePath only");
   });
 });
 

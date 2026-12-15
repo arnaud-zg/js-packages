@@ -158,8 +158,8 @@ export const CHANGESETS_CLI = { name: "@changesets/cli", version: "^3.0.1" };
 const pathLineOf = (path: readonly string[]) =>
   `  releasePath: [${path.map((step) => JSON.stringify(step)).join(", ")}],`;
 
-/** What says already how a release reaches its users: `releasePath` never goes next to it. */
-export const NAMES_PATH = /\b(?:releasePath|deployApps|publishPackages|testRelease)\b/;
+/** A config that names its release path already. */
+export const NAMES_PATH = /\breleasePath\b/;
 
 /** An existing config with its release path, or null when it has one or its shape is not ours. */
 export const withReleasePath = (config: string, path: readonly string[]): string | null =>

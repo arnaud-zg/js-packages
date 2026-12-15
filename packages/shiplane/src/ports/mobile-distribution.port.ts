@@ -34,12 +34,10 @@ export interface MobileDistributionPort<
       chosen?: string;
     },
   ): Promise<VersionContribution>;
-  /** The channel carries the tagged version, or a build of it is running. */
+  /** The step carries the tagged version, or a build of it is running. */
   live?(context: DecideContext, input: JobInput<Options>): Promise<boolean>;
   /** Where the tagged version's build or update stands, for a ship an earlier run started. */
   progress?(context: DecideContext, input: JobInput<Options>): Promise<Progress>;
-  /** What `status --json` shows for the app, read from its platform. */
-  inspect?(context: DecideContext, input: JobInput<Options>): Promise<unknown>;
   /** How the tagged version does on an environment, read before promoting it. Null when nothing says. */
   health?(context: DecideContext, input: JobInput<Options>): Promise<Health | null>;
 }

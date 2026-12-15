@@ -40,7 +40,6 @@ const setUp = () => {
     yes: true,
     files,
   });
-  world.context.release.stepped = true;
   world.source.seed({ tags: { "api@1.2.0": "old", "sdk@1.2.0": "old" } });
   world.versioning.seed({
     pending: [{ id: "a", text: "" }],

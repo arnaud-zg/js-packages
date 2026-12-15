@@ -140,7 +140,7 @@ export const readScope = async (
           !tagged &&
           brought !== null &&
           firstRelease(unit.name, unit.version, tags, context.release.tagFormat),
-        onChannel: await live(environment),
+        onStep: await live(environment),
         onPrevious: previous === null || (await live(previous)),
         ...(decidedBy ? { decidedBy } : {}),
         ...(target?.releaseOnly ? { releaseOnly: true } : {}),

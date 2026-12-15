@@ -540,45 +540,6 @@ describe("shipping to an environment, fire and forget", () => {
   });
 });
 
-describe("declining preview", () => {
-  const INSTEAD = "Ship to production instead?";
-
-  it("given preview declined, when asked what next, then production is offered with No preselected and nothing ships on a No", async () => {
-    const { context, host, ci, shell, prompter } = setUp();
-    prompter.answer("ci", "ci", false, false);
-
-    expect(await shipTo(context, "preview", {})).toBe(true);
-
-    expect(prompter.asked).toContain(INSTEAD);
-    expect(prompter.initials[INSTEAD]).toBe(false);
-    expect(host.received).toEqual([]);
-    expect(ci.received).toEqual([]);
-    expect(shell.calls).toEqual([]);
-  });
-
-  it("given preview declined and production picked instead, when production's name is typed, then what preview validated ships to production", async () => {
-    const { context, host, prompter } = setUp();
-    host.seed({ deployments: [{ title: "Deploy api@0.0.3 to preview", state: "done" }] });
-    prompter.answer("local", false, true, "production", "local", true);
-
-    expect(await shipTo(context, "preview", {})).toBe(true);
-
-    expect(prompter.asked).toContain('Type "production" to start:');
-    expect(host.received).toEqual([
-      { type: "record", ref: "api@0.0.3", destination: "fly/production" },
-    ]);
-  });
-
-  it("given --yes, when shipping to preview, then production is never offered", async () => {
-    const { context, prompter } = setUp();
-    prompter.answer("ci", "ci");
-
-    await shipTo({ ...context, options: { ...context.options, yes: true } }, "preview", {});
-
-    expect(prompter.asked).not.toContain(INSTEAD);
-  });
-});
-
 describe("a dry run", () => {
   it("given api and admin, when planned, then every command is printed and nothing runs or is asked", async () => {
     const { context, host, shell, prompter, output } = setUp();

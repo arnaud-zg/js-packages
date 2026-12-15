@@ -411,10 +411,10 @@ describe("doctor checking release comments can reach GitHub and git", () => {
   });
 });
 
-describe("release comments and a test release", () => {
+describe("release comments and a test version", () => {
   it("given a beta published from a commit, when it is out, then no PR or issue hears of it", async () => {
     const unread = () => {
-      throw new Error("a test release reads nothing");
+      throw new Error("a test version reads nothing");
     };
     const feature = releaseComments({
       codeHost: { name: "github", create: unread },

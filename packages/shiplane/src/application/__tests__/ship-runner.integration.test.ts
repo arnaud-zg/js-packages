@@ -55,7 +55,7 @@ describe("Feature: shipping every unit on a runner, whatever fails", () => {
     );
     const summary = files.read(SUMMARY);
     expect(summary).toContain(
-      "### Ship to preview\n\n| Unit | Target | Version | Where it stands |\n| --- | --- | --- | --- |\n| api | fake | 0.1.0 |",
+      "### Ship to preview\n\n| Unit | Target | Version |\n| --- | --- | --- |\n| api | fake | 0.1.0 |",
     );
     expect(summary?.indexOf("| api |")).toBeLessThan(summary?.indexOf("| worker |") ?? 0);
     expect(summary).toContain(

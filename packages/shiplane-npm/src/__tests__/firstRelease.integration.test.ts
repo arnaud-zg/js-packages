@@ -1,5 +1,5 @@
 import { publishedPackage } from "shiplane/plugin";
-import { planFrom, readStatus, releaseToEntry, testContext, testUnit } from "shiplane/testing";
+import { changesetText, planFrom, releaseToEntry, testContext, testUnit } from "shiplane/testing";
 import { describe, expect, it } from "vitest";
 
 import { npmPackageRegistry } from "../npm-package-registry.adapter";
@@ -38,20 +38,6 @@ const setUp = (tags: Record<string, string> = {}) => {
 };
 
 describe("the first release of a new package", () => {
-  it("given a package added at 0.1.0 with no changeset and never tagged, when the status is read, then its first release is pending", async () => {
-    const { context } = setUp();
-
-    const status = await readStatus(context, "preview");
-
-    expect(status.units).toEqual([
-      expect.objectContaining({
-        unit: "vite-workspace-resolver",
-        pending: true,
-        hint: "0.1.0 first release",
-      }),
-    ]);
-  });
-
   it("given a package added at 0.1.0 and never tagged, when a release runs, then it is tagged on the commit that added it and published, with no release PR", async () => {
     const { context, source, host, shell } = setUp();
 
@@ -67,17 +53,15 @@ describe("the first release of a new package", () => {
     });
   });
 
-  it("given an earlier version was tagged, when a version moved by hand is read, then it is not taken for a first release", async () => {
-    const { context } = setUp({ "vite-workspace-resolver@0.0.9": "old" });
+  it("given an earlier version was tagged, when a version moved by hand is released, then it is not taken for a first release", async () => {
+    const { context, source } = setUp({ "vite-workspace-resolver@0.0.9": "old" });
 
-    const status = await readStatus(context, "preview");
+    await releaseToEntry(context);
 
-    expect(status.units).toEqual([
-      expect.objectContaining({ unit: "vite-workspace-resolver", pending: false }),
-    ]);
+    expect(source.received).toEqual([]);
   });
 
-  it("given a package at 0.0.0, never versioned, when the status is read, then it waits for its first changeset", async () => {
+  it("given a package at 0.0.0, never versioned, when a release runs, then it waits for its first changeset", async () => {
     const world = testContext({
       units: [{ ...RESOLVER, version: "0.0.0" }],
       modules: [publishedPackage({ packageRegistry: npmPackageRegistry() })],
@@ -92,24 +76,29 @@ describe("the first release of a new package", () => {
       },
     });
 
-    const status = await readStatus(world.context, "preview");
+    await releaseToEntry(world.context);
 
-    expect(status.units).toEqual([
-      expect.objectContaining({ unit: "vite-workspace-resolver", pending: false }),
-    ]);
+    expect(world.source.received).toEqual([]);
   });
 
-  it("given a never-tagged package a pending changeset names, when tags are looked for, then it waits for its release PR", async () => {
-    const { context, versioning } = setUp();
+  it("given a never-tagged package a pending changeset names, when a release runs, then its release PR opens first and nothing is tagged", async () => {
+    const { context, versioning, host, source } = setUp();
+    host.seed({ prStates: { 1800: ["CLOSED"] } });
+    const renamed = {
+      id: "renamed",
+      summary: "Renamed.",
+      releases: [{ name: "vite-workspace-resolver", type: "minor" as const }],
+    };
     versioning.seed({
       pending: [
-        { id: "renamed", text: '---\n"vite-workspace-resolver": minor\n---\n\nRenamed.\n' },
+        { id: renamed.id, text: changesetText({ "vite-workspace-resolver": "minor" }, "Renamed.") },
       ],
+      plan: planFrom([renamed], { "vite-workspace-resolver": "0.1.0" }),
     });
 
-    const status = await readStatus(context, "preview");
+    await releaseToEntry(context);
 
-    expect(status.untagged).toEqual([]);
-    expect(status.next).toEqual({ step: "release-pr" });
+    expect(host.received.map(({ type }) => type)).toContain("pr");
+    expect(source.received.filter(({ type }) => type === "tag")).toEqual([]);
   });
 });

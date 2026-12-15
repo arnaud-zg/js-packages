@@ -1,9 +1,7 @@
 import { z } from "zod";
 
 import type { CatalogEntry, SlotPort } from "../../ports/catalog.port";
-import { comments } from "../../domain/branchRelease";
 import { TAG_FORMATS } from "../../domain/tags";
-import { testReleases } from "../../domain/testChannel";
 import { FLOW_SLOTS, isFlowPort } from "./yamlDeclaration";
 
 type JsonSchema = Record<string, unknown>;
@@ -191,52 +189,6 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
             anyOf: [{ type: "boolean" }, { type: "object", additionalProperties: strings }],
           },
         },
-      },
-      deployApps: {
-        description:
-          "How deployed apps reach their users: promote lists the steps, a release deploys to the first from, each promote takes it to to. Not for packages.",
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          promote: {
-            type: "array",
-            minItems: 1,
-            items: {
-              type: "object",
-              additionalProperties: false,
-              minProperties: 1,
-              properties: { from: { type: "string" }, to: { type: "string" } },
-            },
-          },
-          onBranch: {
-            description:
-              "Where a test release deploys a branch's apps, never where users are; false for nowhere.",
-            anyOf: [{ type: "string" }, { const: false }],
-          },
-        },
-      },
-      publishPackages: {
-        description:
-          "How packages are published: channels, from the earliest to latest, and onBranch, what any branch may publish. Not for apps, nor internal packages.",
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          channels: { type: "array", minItems: 1, items: { type: "string" } },
-          onBranch: { enum: ["snapshot", false] },
-        },
-      },
-      testComment: {
-        description:
-          "The pull request comment of a test version: a preset's name, or a template with {branch}, {commit}, {table}, {install} and {history}.",
-        anyOf: [{ enum: Object.keys(comments) }, { type: "string" }],
-      },
-      testRelease: {
-        description:
-          "Which channel each branch's test release publishes on: a preset's name, or a map of branch to channel.",
-        anyOf: [
-          { enum: Object.keys(testReleases) },
-          { type: "object", additionalProperties: { type: "string" } },
-        ],
       },
       prepare: {
         type: "string",

@@ -5,7 +5,7 @@ export const notifyFeature = ({ on }: { on: readonly string[] }): Feature => ({
   type: "feature",
   name: "notify",
   adapters: [],
-  // Read once the config loads: a name deployApps does not have stops every command.
+  // Read once the config loads: a step releasePath does not have stops every command.
   check: ({ environments }) => {
     const unknown = on.find((name) => !environments.includes(name));
     return unknown === undefined

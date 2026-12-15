@@ -7,8 +7,13 @@ import type { Step } from "./steps";
 import { moves } from "../domain/changes";
 import { destinationOf } from "../domain/deploys";
 import { tagName } from "../domain/tags";
-import { sharedNumbers } from "../domain/testChannel";
-import { nextStepVersion, releasedAs, stepVersion, taggedOn } from "../domain/testVersion";
+import {
+  nextStepVersion,
+  releasedAs,
+  sharedNumbers,
+  stepVersion,
+  taggedOn,
+} from "../domain/testVersion";
 import { readManifest } from "./manifest";
 import { MANIFEST } from "./readScope";
 import { readDeploys, versionOf } from "./settleDeploys";

@@ -305,7 +305,7 @@ const askBeforeStopping = async <T>(
 
 /** What a ship is recorded as. */
 export interface ShipRecord {
-  /** The release tag, or the commit a test release published. */
+  /** The release tag, or the commit a try published. */
   ref: string;
   environment: Environment;
   /** The provider that ships it, whose name the record's environment starts with; none: plain. */

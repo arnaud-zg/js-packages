@@ -13,7 +13,7 @@
 # https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md#github-actions-workflow
 
 name: Ship with shiplane
-description: "Sets the project up, checks what ships, then ships it: apps to a destination, npm packages to a channel."
+description: "Sets the project up, checks what ships, then ships it to a destination."
 
 inputs:
   destination:

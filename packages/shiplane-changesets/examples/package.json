@@ -1,7 +1,4 @@
 {
   "name": "acme",
-  "private": true,
-  "workspaces": [
-    "tools/*"
-  ]
+  "private": true
 }

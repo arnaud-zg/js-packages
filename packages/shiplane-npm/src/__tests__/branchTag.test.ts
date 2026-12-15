@@ -67,7 +67,7 @@ describe("publishing a branch release to npm", () => {
   });
 });
 
-describe("the versions npm holds, for a numbered test release", () => {
+describe("the versions npm holds, for the next test version", () => {
   const versionsFrom = (reply: { status?: number; stdout?: string; stderr?: string }) => {
     const shell = new RecordingShell();
     shell.seed("npm view kit-workspace time", reply);
