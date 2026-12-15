@@ -75,7 +75,7 @@ describe("every first-party plugin's catalog", () => {
     const entry = github.find(({ name }) => name === "release-comments");
 
     const feature = entry?.make(
-      { apps: ["api"] },
+      { apps: ["api"], commentOnReleasesTo: ["rc"] },
       { codeHost: flow.codeHost, sourceControl: flow.sourceControl },
     );
 
@@ -83,6 +83,7 @@ describe("every first-party plugin's catalog", () => {
       type: "feature",
       name: "release-comments",
       adapters: [flow.codeHost, flow.sourceControl],
+      options: { apps: ["api"], commentOnReleasesTo: ["rc"] },
     });
   });
 

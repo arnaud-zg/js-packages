@@ -20,7 +20,14 @@ import { preflight } from "./requirements";
 import { confirm, fail, listed, paint } from "./say";
 import { shipTest } from "./shipStep";
 import { pullDefault } from "./steps";
-import { afterShipContext, checkout, decideContext, isRegistry, unitTarget } from "./targets";
+import {
+  afterShipContext,
+  checkout,
+  decideContext,
+  flowOf,
+  isRegistry,
+  unitTarget,
+} from "./targets";
 import { planTestVersions } from "./testVersions";
 import { tryBranch } from "./tryBranch";
 import { unattended } from "./unattended";
@@ -121,56 +128,67 @@ const isRunning = ({ units }: PathView) =>
     [...latest.values()].some(({ status, awaits }) => status === "in-progress" && !awaits),
   );
 
-const hintOf = ({ why, units }: Choice, all: number) =>
-  units.length < all ? `${why} · ${listed(units)}` : why;
+/** What a step got last of these units, when they all have the same version there. */
+const lastThere = ({ clock }: ReleaseContext, units: readonly UnitView[], step: Environment) => {
+  const runs = units.map((unit) => unit.runs.get(step));
+  const [run] = runs;
+  if (!run || runs.some((other) => other?.version !== run.version)) return "";
+  return run.at ? `${run.version}, ${ago(new Date(run.at), clock.now())}` : run.version;
+};
 
-const OTHERS = "other steps";
+/** Nobody can pick the step, and shiplane never picks one: the commands that name it. */
+const sayNameStep = (context: ReleaseContext, choices: readonly Choice[], command: Command) => {
+  const last = flowOf(context).path.at(-1);
+  // One that skips a step, or reaches users, needs a person: naming it would be refused too.
+  const free = choices.filter(({ step, skips }) => skips.length === 0 && step !== last);
+  const run = command === "start" ? START : PROMOTE;
+  fail(
+    context,
+    "Which step?",
+    `${listed(choices.map(({ step }) => step))} are possible: name one with --to.`,
+    free.length > 0 ? free.map(({ step }) => `${run} --to ${step}`) : [run],
+  );
+};
 
 /**
  * The move to make: the only one, or the person's pick, which is their consent to what it skips.
- * With nobody to ask, the suggestion, or the first that skips nothing. Null when cancelled.
+ * With nobody to ask it stops: the step is named, never guessed. Null when cancelled.
  */
 const choose = async (
   context: ReleaseContext,
-  { choices, selected, others }: Moves,
-  { question, dryRun }: { question: string; dryRun: boolean },
+  { choices, selected }: Moves,
+  {
+    view,
+    question,
+    command,
+    dryRun,
+  }: { view: PathView; question: string; command: Command; dryRun: boolean },
 ): Promise<Choice | null> => {
   const suggested = choices.find(({ step }) => step === selected) ?? choices[0] ?? null;
+  // A rehearsal ships nothing: it shows the suggestion.
   if (dryRun) return suggested;
-  const only = choices.length === 1 && suggested?.skips.length === 0;
-  if (only) return suggested;
+  if (choices.length === 1 && suggested?.skips.length === 0) return suggested;
   if (unattended(context)) {
-    const free = [suggested, ...others, ...choices].find((choice) => choice?.skips.length === 0);
-    if (free) return free;
-    fail(context, "Nobody to ask", `${suggested?.why ?? ""}, which a person agrees to.`, [START]);
+    sayNameStep(context, choices, command);
     return null;
   }
-  const all = Math.max(...[...choices, ...others].map(({ units }) => units.length));
-  const entries = (from: readonly Choice[]) =>
-    from.map((choice) => ({
+  const all = Math.max(...choices.map(({ units }) => units.length));
+  const step = await context.prompter.select(
+    question,
+    choices.map((choice) => ({
       value: choice.step,
       label: choice.step,
-      hint: hintOf(choice, all),
-    }));
-  const answer = await context.prompter.select(
-    question,
-    [
-      ...entries(choices),
-      ...(others.length > 0
-        ? [
-            {
-              value: OTHERS,
-              label: "Other steps",
-              hint: others.map(({ step }) => step).join(", "),
-            },
-          ]
-        : []),
-    ],
+      hint: [
+        lastThere(context, chosenOf(view, choice.units), choice.step),
+        choice.why,
+        choice.units.length < all ? listed(choice.units) : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    })),
     suggested?.step,
   );
-  const step =
-    answer === OTHERS ? await context.prompter.select(question, entries(others)) : answer;
-  return [...choices, ...others].find((choice) => choice.step === step) ?? null;
+  return choices.find((choice) => choice.step === step) ?? null;
 };
 
 /** Units that always release together count as one thing to pick. */
@@ -479,7 +497,7 @@ const sayNewVersion = ({ output }: ReleaseContext, units: readonly UnitView[]) =
 /** A promote with code no step ran: it goes to its step first, when the person agrees. */
 const catchUp = async (context: ReleaseContext, view: PathView, moves: Moves) => {
   const behind = view.units.filter(isBehind);
-  const [choice] = moves.choices;
+  const choice = moves.choices.find(({ step }) => step === moves.selected);
   const step = choice?.step ?? view.flow.path[0];
   if (behind.length === 0) {
     const units = chosenOf(view, choice?.units ?? []);
@@ -541,10 +559,19 @@ const move = async (
   }
   const largest = [...moves.choices].sort((a, b) => b.units.length - a.units.length)[0];
   const what = whatOf(ready, chosenOf(settled, largest?.units ?? []));
-  const choice = await choose(ready, moves, {
-    question: as === "start" ? `Where do you want to start with ${what}?` : `Promote ${what} to?`,
-    dryRun: options.dryRun === true,
-  });
+  // Agreeing to ship to the step catching up named is the answer: it is not asked again.
+  const agreed =
+    asks && !options.dryRun && !unattended(ready)
+      ? moves.choices.find(({ step, skips }) => step === moves.selected && skips.length === 0)
+      : undefined;
+  const choice =
+    agreed ??
+    (await choose(ready, moves, {
+      view: settled,
+      question: as === "start" ? `Where should ${what} go?` : `Promote ${what} to?`,
+      command: as,
+      dryRun: options.dryRun === true,
+    }));
   if (choice === null) return unattended(ready) ? false : nothing(ready);
   return go(ready, settled, {
     ...options,

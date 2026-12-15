@@ -136,7 +136,7 @@ describe("Feature: steps a release may skip", () => {
     await startRelease(world.context, ON);
 
     // then
-    expect(world.asked).toEqual(["Where do you want to start with api 1.3.0?"]);
+    expect(world.asked).toEqual(["Where should api 1.3.0 go?"]);
     expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging success"]);
   });
 
@@ -195,7 +195,7 @@ describe("Feature: steps a release may skip", () => {
     expect(world.shipped()).toEqual([]);
   });
 
-  it("given --yes, when the last release started past testing, then it starts at testing instead of skipping it", async () => {
+  it("given --yes and several steps possible, when none is named, then it stops and says to name one", async () => {
     // given
     const world = pathWorld(THREE, [{ name: "api" }], { yes: true });
     world.source.seed({
@@ -203,9 +203,25 @@ describe("Feature: steps a release may skip", () => {
     });
 
     // when
-    await startRelease(world.context, ON);
+    const ok = await startRelease(world.context, ON);
 
     // then
+    expect(ok).toBe(false);
+    expect(world.output.text).toContain("testing and staging are possible: name one with --to.");
+    expect(world.output.text).toContain("pnpm shiplane --to testing");
+    expect(world.output.text).not.toContain("pnpm shiplane --to staging");
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given --yes and the step named, when it skips nothing, then it ships there with no question", async () => {
+    // given
+    const world = pathWorld(THREE, [{ name: "api" }], { yes: true });
+
+    // when
+    await startRelease(world.context, { ...ON, to: "testing" });
+
+    // then
+    expect(world.asked).toEqual([]);
     expect(world.shipped()).toEqual(["api@1.3.0-testing.0 fake/testing success"]);
   });
 });
@@ -374,13 +390,67 @@ describe("Feature: run it again", () => {
       [{ name: "lib", package: true }],
     );
     world.registry.seed({ recorded: true, published: ["@acme/lib@1.3.0-rc.13"] });
+    world.prompter.answer("rc");
 
     // when
     await startRelease(world.context, ON);
 
     // then
-    expect(world.asked).toEqual([]);
+    expect(world.asked).toEqual(["Where should lib 1.3.0 go?"]);
     expect(world.shipped()).toEqual(["lib@1.3.0-rc.14 fake/rc success"]);
+  });
+});
+
+describe("Feature: the step is asked, never guessed", () => {
+  const QUESTION = "Where should api 1.3.0 go?";
+  const MANY = [optional("alpha"), optional("beta"), optional("rc"), "production"];
+  const onRc = async () => {
+    const world = pathWorld(MANY, [{ name: "api" }]);
+    world.prompter.answer("rc");
+    await startRelease(world.context, ON);
+    world.merge(["api"]);
+    return world;
+  };
+
+  it("given 1.3.0 is on rc and a fix merged, when shiplane runs, then it offers every step, shows what rc runs and selects it", async () => {
+    // given
+    const world = await onRc();
+    world.prompter.answer("rc");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.prompter.initials[QUESTION]).toBe("rc");
+    const offered = world.prompter.choices[QUESTION] ?? [];
+    expect(offered.map(({ value }) => value)).toEqual(["alpha", "beta", "rc", "production"]);
+    expect(offered[2]?.hint).toMatch(/^1\.3\.0-rc\.0, .+ · continue here$/);
+    expect(world.shipped().at(-1)).toBe("api@1.3.0-rc.1 fake/rc success");
+  });
+
+  it("given 1.3.0 is on rc, when the person picks beta, then beta gets it", async () => {
+    // given
+    const world = await onRc();
+    world.prompter.answer("beta");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.shipped().at(-1)).toBe("api@1.3.0-beta.0 fake/beta success");
+  });
+
+  it("given rc is behind main, when a promote offers to ship there first and the person agrees, then the step is not asked twice", async () => {
+    // given
+    const world = await onRc();
+    world.prompter.answer(true);
+
+    // when
+    await promoteRelease(world.context, ON);
+
+    // then
+    expect(world.asked.at(-1)).toBe("Ship them to rc first?");
+    expect(world.shipped().at(-1)).toBe("api@1.3.0-rc.1 fake/rc success");
   });
 });
 

@@ -79,6 +79,29 @@ An issue reads the `issue` text:
 `✅ Shipped in **expo-native-guard 0.2.0** on **production** by #198`. `{links}` only shows for a
 single release.
 
+### Choose which releases comment
+
+By default only a release to your users comments. After a test version, the run says nobody was
+told. To comment earlier, name every step that should:
+
+```ts
+releaseComments({
+  codeHost,
+  sourceControl,
+  // One public comment per PR when it first reaches rc, then one at production. No other step.
+  commentOnReleasesTo: ["rc", "production"],
+});
+```
+
+| What it implies               |                                                                       |
+| ----------------------------- | --------------------------------------------------------------------- |
+| Who is notified               | Everyone following the PR, once per step you name                     |
+| A step you leave out          | Comments nowhere, the last one included                               |
+| The next test version, `rc.1` | Comments only on the PRs merged since `rc.0`                          |
+| A test version that fails     | Comments nowhere. The next number does not go back to the PRs it held |
+| Issues                        | Only hear at the last step, when you name it                          |
+| A step that does not exist    | Is refused when the config loads                                      |
+
 ## Set up the sign-ins
 
 | Plugin                    | On this machine                  | In CI                                                                               |

@@ -56,6 +56,8 @@ export interface Release {
   page?: ReleasePage;
   /** The repository its tag and GitHub Release are in; the commented one when absent. */
   repository?: string;
+  /** A test version, which has no release notes. */
+  test?: boolean;
 }
 
 /**
@@ -155,7 +157,7 @@ const fromTemplate = ({
     "{links}":
       releases.length === 1 && only
         ? [
-            `[Release notes](${notesOf(about, only)})`,
+            ...(only.test ? [] : [`[Release notes](${notesOf(about, only)})`]),
             ...(only.page ? [`[${only.page.label}](${only.page.url})`] : []),
           ].join(" · ")
         : "",

@@ -41,8 +41,19 @@ export default defineRelease({
   // Each run a ship starts on GitHub Actions is followed until it ends, never asked.
   watch: true,
   features: [
-    // Once a version ships, each PR it holds and each issue those relate to get one comment saying so.
-    releaseComments({ codeHost, sourceControl, comment: releaseCommentPresets.standard }),
+    // Once a version is released, each PR it holds gets one comment saying so.
+    releaseComments({
+      codeHost,
+      sourceControl,
+      comment: releaseCommentPresets.standard,
+      // Post comments when a version is released to these steps, and no other. What it implies:
+      // - One public comment per PR and per step, and GitHub notifies everyone following the PR: a PR
+      //   that goes through all five steps gets five comments.
+      // - The next version on a step (rc.15 after rc.14) only comments on the PRs merged since.
+      // - Issues only hear at production, whatever the other steps: their fix is not out before.
+      // Remove a step to silence it, production included. Without this line: production only.
+      commentOnReleasesTo: ["nightly", "alpha", "beta", "rc", "production"],
+    }),
     // Each issue a version carries moves on https://github.com/users/arnaud-zg/projects/5: to Prerelease
     // on a test version, to Released in production. On GitHub Actions it writes with SHIPLANE_PROJECT_TOKEN.
     projectBoard({

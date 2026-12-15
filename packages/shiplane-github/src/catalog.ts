@@ -53,12 +53,18 @@ export const catalog: readonly CatalogEntry[] = [
         .describe(
           `The comment's text: a ready-made one (${Object.keys(releaseCommentPresets).join(", ")}), or { pr, issue } with {versions}, {environment}, {prs} and {links}. Unset: the one-line comment`,
         ),
+      commentOnReleasesTo: z
+        .array(z.string())
+        .optional()
+        .describe(
+          "The steps whose releases post comments: these and no other. One public comment per pull request and step, which notifies its followers; issues only hear at the last step. Unset: the last step only",
+        ),
     }),
     slots: {
       codeHost: { port: "codeHost" },
       sourceControl: { port: "sourceControl" },
     },
-    make: ({ apps, comment }, { codeHost, sourceControl }) => {
+    make: ({ apps, comment, commentOnReleasesTo }, { codeHost, sourceControl }) => {
       if (!codeHost || !sourceControl) {
         throw new Error("release-comments needs a codeHost and a sourceControl");
       }
@@ -69,6 +75,7 @@ export const catalog: readonly CatalogEntry[] = [
         ...(comment
           ? { comment: typeof comment === "string" ? releaseCommentPresets[comment] : comment }
           : {}),
+        ...(commentOnReleasesTo ? { commentOnReleasesTo } : {}),
       });
     },
   }),

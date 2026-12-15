@@ -1,5 +1,5 @@
 import type { Environment } from "./environment";
-import { tagName, versionIn } from "./tags";
+import { previousTag, tagName, versionIn } from "./tags";
 import { compareVersions } from "./versions";
 
 /** Whether a version is one users never get: `1.3.0-<step>.1`. */
@@ -24,6 +24,34 @@ export const taggedOn = (
     .flatMap((tag) => versionIn(tag, unit, format) ?? [])
     .filter((version) => stepOf(version) === step)
     .sort((left, right) => compareVersions(right, left));
+
+/**
+ * The tag a test version follows on its own step: `1.3.0-<step>.0` for `1.3.0-<step>.1`. The first
+ * one a release has there follows the last version users got. Null when there was none.
+ */
+export const previousOnStep = ({
+  tags,
+  unit,
+  version,
+  format,
+}: {
+  tags: ReadonlySet<string>;
+  unit: string;
+  version: string;
+  format: string;
+}) => {
+  const step = stepOf(version);
+  const before =
+    step === null
+      ? undefined
+      : taggedOn(tags, { unit, step, format }).find(
+          (tagged) =>
+            releasedAs(tagged) === releasedAs(version) && compareVersions(tagged, version) < 0,
+        );
+  return before === undefined
+    ? previousTag({ tags, unit, version: releasedAs(version), format })
+    : tagName(unit, before, format);
+};
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

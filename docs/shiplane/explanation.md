@@ -156,8 +156,9 @@ branch: a commit cannot move, so nothing changes what runs on your secrets until
 already runs this code is hidden, and so is one a required step still blocks. When one move is left,
 there is no menu.
 
-When several are left, your last release answers first: teams tend to take the same steps each time.
-The steps it did not use stay one choice away, under "Other steps".
+When several are left, it always asks, because the step decides who gets the version. Your last
+release only sets the one selected: a fix goes on where this version went last, and a new version
+starts where the last one started. With nobody to ask, it stops until `--to` names the step.
 
 Two things never depend on a suggestion: a required step is never skipped, and users only get code
 the step before ran. The full list is in [Release path](reference.md#release-path).

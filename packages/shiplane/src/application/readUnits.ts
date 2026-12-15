@@ -172,6 +172,14 @@ const viewOf = async (
     [...tagged, ...published].some(
       (version) => stepOf(version) === step && releasedAs(version) === released,
     );
+  const reached =
+    next === null ? [] : tests.filter((step) => isUnderWay(runs.get(step)?.version ?? ""));
+  const [lastReached] = reached
+    .flatMap((step) => {
+      const at = runs.get(step)?.at;
+      return at ? [{ step, at }] : [];
+    })
+    .sort((left, right) => Date.parse(right.at) - Date.parse(left.at));
   return {
     unit: unit.name,
     source: unit,
@@ -179,7 +187,8 @@ const viewOf = async (
     next,
     ...(finishing ? { finishing } : {}),
     current,
-    reached: next === null ? [] : tests.filter((step) => isUnderWay(runs.get(step)?.version ?? "")),
+    reached,
+    ...(lastReached ? { lastReached } : {}),
     lastPath: released === undefined ? null : flow.path.filter(wentThrough),
     latest,
     runs,
