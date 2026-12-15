@@ -231,3 +231,27 @@ describe("deploying to Fly", () => {
     });
   });
 });
+
+describe("what a Fly deploy record names", () => {
+  const targetOf = (options: Record<string, unknown>) =>
+    fly.create({ root: "/repo", shell: new RecordingShell() }).target?.({
+      flow: TEST_FLOW,
+      unit: testUnit("api", { module: "backend-service" }),
+      tag: "api@1.0.0",
+      environment: "preview",
+      commit: "abc1234",
+      defaultBranch: "main",
+      options: fly.settings.parse({ app: "acme-api-preview", ...options }),
+    });
+
+  it("given a unit with no address of its own, when it ships, then the record holds the app and its fly.dev address", () => {
+    expect(targetOf({})).toEqual({
+      name: "acme-api-preview",
+      url: "https://acme-api-preview.fly.dev",
+    });
+  });
+
+  it("given a unit with its own address, when it ships, then the record holds that one", () => {
+    expect(targetOf({ url: "https://api.acme.com" })?.url).toBe("https://api.acme.com");
+  });
+});

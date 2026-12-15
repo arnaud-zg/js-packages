@@ -95,9 +95,20 @@ beside shiplane's.
 Older setups keep working: records written under the plain name still count when shiplane reads them
 back, and a run in a plain environment still ships every app.
 
-An npm record is for people: npm says what is live, so a record GitHub refuses only warns. A record
-a stopped run left in progress for over an hour is marked failed by the next ship, so it never
-blocks one as deploying already.
+**No ship without its record.** shiplane saves it before anything runs, or before it starts a run on
+GitHub Actions. When GitHub refuses it, nothing ships. When GitHub cannot be read, nothing ships
+either: what runs where would be a guess.
+
+**A ship starts, and the next run checks it.** You never have to wait: run shiplane again, and it
+looks at each ship still in progress.
+
+| It finds                 | It does                                               |
+| ------------------------ | ----------------------------------------------------- |
+| The ship went out        | Marks it succeeded and goes on                        |
+| Its run is still going   | Says so, and starts no second ship                    |
+| Its run failed           | Marks it failed and offers the same version again     |
+| It waits for an approval | Says what to approve, such as a staged version on npm |
+| Nothing can tell         | Asks you. With nobody to ask, it stops                |
 
 ## A mobile app takes an update unless its native layer changed
 

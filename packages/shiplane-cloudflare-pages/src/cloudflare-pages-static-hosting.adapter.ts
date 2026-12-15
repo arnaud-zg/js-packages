@@ -111,6 +111,13 @@ export const cloudflarePagesStaticHosting = (): CloudflarePagesStaticHostingAdap
     env: pagesEnv,
     typicalMinutes: 5,
     describe: (input) => `${input.options.project} on Pages (${branchOf(input)})`,
+    target: (input) => {
+      const { project } = input.options;
+      const branch = branchOf(input);
+      const site = `${project}.pages.dev`;
+      // Pages serves the project's own branch at the root, any other under its name.
+      return { name: project, url: `https://${branch === "main" ? site : `${branch}.${site}`}` };
+    },
     detect: (folder) => {
       const wrangler = folder.files.find((file) => /^wrangler\.(toml|jsonc?)$/.test(file));
       if (wrangler) {

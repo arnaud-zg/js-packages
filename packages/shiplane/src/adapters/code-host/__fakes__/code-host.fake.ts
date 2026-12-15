@@ -1,3 +1,4 @@
+import type { RecordDetails, SavedDeploy } from "../../../domain/deployRecord";
 import type { Environment } from "../../../domain/environment";
 import type { IssueRef, LinkedPr } from "../../../domain/issues";
 import type { MergeMethod, MergeMethods, OpenPr } from "../../../domain/releasePr";
@@ -8,6 +9,7 @@ import type {
   Deploy,
   DeployOutcome,
 } from "../../../ports/code-host.port";
+import { stateOf } from "../../../domain/deployRecord";
 import { issueName } from "../../../domain/issues";
 
 interface HostState {
@@ -180,7 +182,19 @@ export class CodeHostFake implements CodeHostPort {
     return Promise.resolve();
   };
 
-  deployments = () => Promise.resolve(this.state.deployments);
+  private readError: Error | null = null;
+
+  /** Every read of the deploys throws `error`. */
+  failDeployments(error: Error) {
+    this.readError = error;
+    return this;
+  }
+
+  /** Newest first, as a host lists them; every one of them, whatever the destinations asked. */
+  deployments = () =>
+    this.readError
+      ? Promise.reject(this.readError)
+      : Promise.resolve([...this.state.deployments].reverse());
 
   private recordError: Error | null = null;
 
@@ -190,34 +204,65 @@ export class CodeHostFake implements CodeHostPort {
     return this;
   }
 
-  /** Each deploy record opened, by id: in progress until it is finished. */
-  private readonly open = new Map<string, { ref: string; destination: Environment; at: Deploy }>();
+  /** Every deploy record opened, by id, as the host keeps it. */
+  readonly records = new Map<string, SavedDeploy>();
 
-  startDeployment = ({ ref, destination }: { ref: string; destination: Environment }) => {
-    if (this.recordError) return Promise.reject(this.recordError);
-    const at: Deploy = { title: `Deploy ${ref} to ${destination}`, state: "running" };
-    this.state.deployments.push(at);
-    const id = `deploy-${this.open.size + 1}`;
-    this.open.set(id, { ref, destination, at });
-    return Promise.resolve(id);
-  };
-
-  /** Records a stopped run left in progress, as `closeAbandonedDeployments` finds them. */
-  private abandoned: { ref: string; destination: Environment }[] = [];
-
-  /** Seeds records a stopped run left in progress, each closed by the next ship. */
-  leaveInProgress(...records: { ref: string; destination: Environment }[]) {
-    this.abandoned.push(...records);
-    return this;
+  /** Seeds a record as an earlier run left it: in progress unless `status` says otherwise. */
+  leave({
+    ref,
+    destination,
+    details = null,
+    ...rest
+  }: Pick<SavedDeploy, "ref" | "destination"> & Partial<SavedDeploy>) {
+    const saved: SavedDeploy = {
+      id: `deploy-${this.records.size + 1}`,
+      ref,
+      destination,
+      commit: "head",
+      status: "in-progress",
+      at: "2026-10-12T08:50:00Z",
+      details,
+      ...rest,
+    };
+    const deploy: Deploy = {
+      title: `Deploy ${ref} to ${destination}`,
+      get state() {
+        return stateOf(saved.status);
+      },
+      saved,
+    };
+    this.records.set(saved.id, saved);
+    this.state.deployments.push(deploy);
+    return saved.id;
   }
 
-  closeAbandonedDeployments = () => {
-    const closed = this.abandoned;
-    this.abandoned = [];
-    closed.forEach(({ ref, destination }) =>
-      this.received.push({ type: "record-failure", ref, destination }),
+  startDeployment = ({
+    ref,
+    destination,
+    logUrl,
+    details,
+  }: {
+    ref: string;
+    destination: Environment;
+    logUrl?: string;
+    details?: RecordDetails;
+  }) => {
+    if (this.recordError) return Promise.reject(this.recordError);
+    return Promise.resolve(
+      this.leave({
+        ref,
+        destination,
+        ...(logUrl ? { logUrl } : {}),
+        ...(details ? { details } : {}),
+      }),
     );
-    return Promise.resolve(closed);
+  };
+
+  resumeDeployment = ({ id, logUrl }: { id: string; logUrl?: string }) => {
+    const saved = this.records.get(id);
+    if (!saved) return Promise.reject(new Error(`no deploy record ${id}`));
+    if (logUrl) saved.logUrl = logUrl;
+    return Promise.resolve();
   };
 
   /** A success is received as `record`, a failure as `record-failure`; `logUrl` only when given. */
@@ -230,10 +275,10 @@ export class CodeHostFake implements CodeHostPort {
     outcome: DeployOutcome;
     logUrl?: string;
   }) => {
-    const opened = this.open.get(id);
-    if (!opened) return Promise.reject(new Error(`no deploy record ${id}`));
-    const { ref, destination, at } = opened;
-    at.state = outcome === "success" ? "done" : "none";
+    const saved = this.records.get(id);
+    if (!saved) return Promise.reject(new Error(`no deploy record ${id}`));
+    const { ref, destination } = saved;
+    saved.status = outcome === "success" ? "success" : "failed";
     this.received.push({
       type: outcome === "success" ? "record" : "record-failure",
       ref,

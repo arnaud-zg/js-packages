@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { ScriptedPrompter } from "../../adapters/terminal/__fakes__/terminal.fake";
 import type { ReleaseModule } from "../../modules/module";
 import type { Job } from "../../ports/delivery.port";
+import type { ShipRecord } from "../targets";
 import { serverHostingFake } from "../../adapters/server-hosting/__fakes__/server-hosting.fake";
 import { RecordingShell } from "../../adapters/shell/__fakes__/shell.fake";
 import { staticHostingFake } from "../../adapters/static-hosting/__fakes__/static-hosting.fake";
@@ -149,7 +150,7 @@ describe("Feature: shipping an app from this machine", () => {
     });
 
     expect(seen).toEqual(["running"]);
-    expect(await host.deployments()).toEqual([
+    expect(await host.deployments()).toMatchObject([
       { title: "Deploy api@0.1.0 to fake/preview", state: "done" },
     ]);
   });
@@ -278,23 +279,7 @@ describe("Feature: shipping an app from this machine", () => {
     expect(process.listenerCount("SIGINT")).toBe(before);
   });
 
-  it("given a record only people read, when the host refuses it, then the job still runs and it says the record is not saved", async () => {
-    const { context, host, shell, output } = world();
-    host.failRecord(new Error("HTTP 422: No ref found"));
-
-    await runHere(context, job({ record: true }), {
-      ref: "abc1234",
-      environment: "nightly",
-      readBack: false,
-    });
-
-    expect(lines(shell)).toEqual(["hostctl deploy"]);
-    expect(output.lines).toEqual([
-      "  ! abc1234 on nightly: deploy record not saved: HTTP 422: No ref found",
-    ]);
-  });
-
-  it("given a record shiplane reads back, when the host refuses it, then nothing deploys and the ship fails", async () => {
+  it("given a host that refuses the record, when the job runs, then nothing deploys and the ship fails", async () => {
     const { context, host, shell } = world();
     host.failRecord(new Error("HTTP 403"));
 
@@ -304,7 +289,9 @@ describe("Feature: shipping an app from this machine", () => {
         provider: "fake",
         environment: "preview",
       }),
-    ).rejects.toThrow("HTTP 403");
+    ).rejects.toThrow(
+      "api@0.1.0 on preview: deploy record not saved, so nothing shipped: HTTP 403",
+    );
 
     expect(shell.calls).toEqual([]);
   });
@@ -440,15 +427,19 @@ describe("Feature: aiming an app at an environment", () => {
     expect(versionFiles(context)).toEqual(new Set(["apps/api/app.json"]));
   });
 
-  it("given apps of one platform to ship through CI, when the release dispatches them on a ref, then the ship workflow runs once with every app, in the platform's environment", async () => {
-    const { context, ci } = world();
+  it("given apps of one platform to ship through CI, when the release dispatches them on a ref, then each is recorded and the ship workflow runs once with every app, in the platform's environment", async () => {
+    const { context, ci, host } = world();
 
-    await dispatchShip(
-      context,
-      { ref: "main", units: ["api", "web"], provider: "some-host" },
-      "production",
-    );
+    await dispatchShip(context, {
+      ref: "main",
+      destination: "some-host/production",
+      records: ["api", "web"].map((unit) => shipRecord(unit)),
+    });
 
+    expect([...host.records.values()]).toMatchObject([
+      { ref: "api@0.1.0", destination: "some-host/production", status: "in-progress" },
+      { ref: "web@0.1.0", destination: "some-host/production", status: "in-progress" },
+    ]);
     expect(ci.received).toEqual([
       {
         type: "dispatch",
@@ -458,6 +449,23 @@ describe("Feature: aiming an app at an environment", () => {
       },
     ]);
   });
+});
+
+const shipRecord = (unit: string): ShipRecord => ({
+  ref: `${unit}@0.1.0`,
+  environment: "production",
+  provider: "some-host",
+  details: {
+    format: 1,
+    unit,
+    version: "0.1.0",
+    branch: "main",
+    environment: "production",
+    provider: "some-host",
+    target: unit,
+    url: null,
+    via: "ci",
+  },
 });
 
 describe("Feature: shipping an app only when its code changed", () => {

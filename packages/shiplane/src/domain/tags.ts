@@ -32,6 +32,14 @@ export const tagFormatNamed = (format: string): string =>
 export const tagName = (app: string, version: string, format: string = DEFAULT_TAG_FORMAT) =>
   format.replaceAll("{name}", app).replaceAll("{version}", version);
 
+/** The version a tag names for a unit, or null when the tag is not one of its own. */
+export const versionIn = (tag: string, unit: string, format: string = DEFAULT_TAG_FORMAT) => {
+  const [before = "", after = ""] = tagName(unit, "\0", format).split("\0");
+  if (!tag.startsWith(before) || !tag.endsWith(after)) return null;
+  const version = tag.slice(before.length, tag.length - after.length);
+  return /^\d/.test(version) ? version : null;
+};
+
 /** The tag a unit had before this version, by version order. Null for its first release. */
 export const previousTag = ({
   tags,
@@ -44,11 +52,9 @@ export const previousTag = ({
   version: string;
   format?: string;
 }) => {
-  const [before = "", after = ""] = tagName(unit, "\0", format).split("\0");
   const [newest] = [...tags]
-    .filter((tag) => tag.startsWith(before) && tag.endsWith(after))
-    .map((tag) => tag.slice(before.length, tag.length - after.length))
-    .filter((candidate) => /^\d/.test(candidate) && compareVersions(candidate, version) < 0)
+    .flatMap((tag) => versionIn(tag, unit, format) ?? [])
+    .filter((candidate) => compareVersions(candidate, version) < 0)
     .sort((left, right) => compareVersions(right, left));
   return newest === undefined ? null : tagName(unit, newest, format);
 };

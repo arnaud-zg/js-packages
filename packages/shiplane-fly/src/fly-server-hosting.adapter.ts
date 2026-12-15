@@ -96,6 +96,10 @@ export const flyServerHosting = (): FlyServerHostingAdapter =>
     // The ship workflow typechecks before Fly builds the image remotely.
     typicalMinutes: 13,
     describe: ({ options }) => `${options.app} (Fly)`,
+    target: ({ options }) => ({
+      name: options.app,
+      url: options.url ?? `https://${options.app}.fly.dev`,
+    }),
     detect: (folder) => {
       const tomls = folder.files.filter((file) => /^fly(-[\w-]+)?\.toml$/.test(file)).sort();
       if (tomls.length === 0) {

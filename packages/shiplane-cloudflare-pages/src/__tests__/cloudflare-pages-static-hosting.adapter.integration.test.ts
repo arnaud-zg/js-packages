@@ -215,3 +215,25 @@ describe("building and uploading to Cloudflare Pages", () => {
     expect(jobFor({ env: {} })?.local[0]).not.toHaveProperty("env");
   });
 });
+
+describe("what a Cloudflare Pages deploy record names", () => {
+  it.each([
+    ["preview", "https://preview.acme-site.pages.dev"],
+    ["production", "https://acme-site.pages.dev"],
+  ])(
+    "given a site, when it ships to %s, then the record holds the project and %s",
+    (environment, url) => {
+      const target = pages.create({ root: "/repo", shell: new RecordingShell() }).target?.({
+        unit: testUnit("site", { module: "web-app" }),
+        tag: "site@1.0.0",
+        environment,
+        flow: TEST_FLOW,
+        commit: "abc1234",
+        defaultBranch: "main",
+        options: pages.settings.parse({ project: "acme-site" }),
+      });
+
+      expect(target).toEqual({ name: "acme-site", url });
+    },
+  );
+});

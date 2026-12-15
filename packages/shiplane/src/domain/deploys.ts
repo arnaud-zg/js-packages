@@ -7,12 +7,6 @@ export const deployRunTitle = (tag: string, environment: Environment) =>
 
 export type DeployState = "none" | "running" | "done";
 
-/** How long a deploy record may stay in progress before its run counts as stopped: an hour. */
-const ABANDONED_AFTER_MS = 60 * 60 * 1000;
-
-/** The time before which a record still in progress was left by a run that stopped. */
-export const abandonedBefore = (now: Date) => new Date(now.getTime() - ABANDONED_AFTER_MS);
-
 /**
  * A destination: one platform in one environment, `<provider>/<environment>`. A deploy
  * is recorded under it, so each platform shows on its own row.

@@ -17,6 +17,7 @@ import type {
   Job,
   JobInput,
   Requirement,
+  Target,
   VersionContribution,
 } from "../ports/delivery.port";
 import type { PublishedContents, ReleasePage } from "../ports/package-registry.port";
@@ -134,6 +135,8 @@ export interface ReleaseModule {
     tag: string,
     otp?: string,
   ) => Job | null;
+  /** What a tag lands on, for its deploy record: the unit's own name, with no address, when unset. */
+  readonly target?: (context: DecideContext, input: AppInput) => Target;
   /** Where a tag lands and the jobs that ship it: data, never run by the module itself. */
   readonly ship: (context: DecideContext, input: AppInput) => ShipPlan;
   /** How the tagged version does on an environment, read before promoting it. Null when nothing says. */

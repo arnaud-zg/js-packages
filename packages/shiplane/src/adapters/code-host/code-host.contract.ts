@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { RecordDetails } from "../../domain/deployRecord";
 import type { IssueRef } from "../../domain/issues";
 import type { CodeHostPort } from "../../ports/code-host.port";
 
@@ -111,10 +112,31 @@ export const codeHostContract = (name: string, subject: () => Promise<CodeHostSu
       const id = await port.startDeployment({ ref: name, destination: "fake/preview" });
       await port.finishDeployment({ id, outcome: "success" });
 
-      expect(await port.deployments(["fake/preview"])).toContainEqual({
-        title: `Deploy ${name} to fake/preview`,
-        state: "done",
-      });
+      expect(await port.deployments(["fake/preview"])).toContainEqual(
+        expect.objectContaining({ title: `Deploy ${name} to fake/preview`, state: "done" }),
+      );
+    });
+
+    it("given a ship recorded with what it shipped, when it is read back in progress, then it holds every detail", async () => {
+      const { port, tag } = await subject();
+      const name = await tag();
+      const details: RecordDetails = {
+        format: 1,
+        unit: "api",
+        version: "1.3.0-preview.1",
+        branch: "main",
+        environment: "preview",
+        provider: "fake",
+        target: "acme-api-preview",
+        url: "https://acme-api-preview.example.com",
+        via: "ci",
+      };
+
+      const id = await port.startDeployment({ ref: name, destination: "fake/preview", details });
+      const read = await port.deployments(["fake/preview"]);
+
+      const saved = read.map((deploy) => deploy.saved).find((record) => record?.id === id);
+      expect(saved).toMatchObject({ ref: name, status: "in-progress", details });
     });
 
     it("given a comment posted, when the comments are read, then it is among them", async () => {

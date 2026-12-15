@@ -42,4 +42,8 @@ export const deliveryModule = <Port extends Delivery & { capability: string }>(
     const port = open(adapter);
     return { where: port.describe(input), jobs: port.jobs(input) };
   },
+  target: ({ open }, input) => {
+    const port = open(adapter);
+    return port.target?.(input) ?? { name: port.describe(input), url: null };
+  },
 });

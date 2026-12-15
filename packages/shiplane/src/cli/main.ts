@@ -24,6 +24,7 @@ import { prepareRelease } from "../application/prepareRelease";
 import { promote } from "../application/promote";
 import { pruneSnapshots } from "../application/pruneSnapshots";
 import { paint, reasonOf } from "../application/say";
+import { RecordsUnreadable } from "../application/settleDeploys";
 import { setup } from "../application/setup";
 import { CONFIG_FILE, refreshEditorSchema } from "../application/setupFiles";
 import { shipTo } from "../application/ship";
@@ -333,5 +334,12 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
     },
     io,
   );
-  return (await run(context)) === false ? 1 : 0;
+  try {
+    return (await run(context)) === false ? 1 : 0;
+  } catch (error) {
+    // Said in one line, as any refusal: what runs where is unknown, so nothing shipped.
+    if (!(error instanceof RecordsUnreadable)) throw error;
+    out(`${paint("red", "✗")}  ${error.message}`);
+    return 1;
+  }
 };

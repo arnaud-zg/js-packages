@@ -34,9 +34,9 @@ import { writeTestPlan, writeTestResult } from "./shipSteps";
 import { runSteps } from "./steps";
 import {
   decideContext,
+  detailsOf,
   entry,
   isRegistry,
-  readsRecordsBack,
   runHere,
   shippedOf,
   shipPlanOf,
@@ -206,7 +206,7 @@ const publishingOf = (
     ref: here.head,
     environment: channel,
     provider: target.module.provider,
-    readBack: readsRecordsBack(target.module),
+    details: detailsOf(context, target.module, input, { via: "local", jobs, branch: here.branch }),
   };
   const phase = (label: string, job: Job): Step => ({
     label,

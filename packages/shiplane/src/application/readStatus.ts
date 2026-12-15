@@ -29,6 +29,8 @@ export interface ReleaseStatus {
   units: UnitStatus[];
   releasePrs: OpenPr[];
   untagged: ReleaseTag[];
+  /** The deploy records could not be read: what runs where is unknown. */
+  unread?: true;
   next: ReleaseStep;
 }
 
@@ -37,7 +39,12 @@ export const readStatus = async (
   context: ReleaseContext,
   environment: Environment,
 ): Promise<ReleaseStatus> => {
-  const info = await readScope(context, environment);
+  let unread: true | undefined;
+  const info = await readScope(context, environment, {
+    unreadable: () => {
+      unread = true;
+    },
+  });
   const choices = scopeChoices(info, environment, context.release.appFlow);
   const [releasePrs, untagged] = await Promise.all([
     context.services.codeHost.openPrsFrom(RELEASE_BRANCH_PREFIX).catch(() => []),
@@ -77,6 +84,7 @@ export const readStatus = async (
     units,
     releasePrs,
     untagged,
+    ...(unread ? { unread } : {}),
     next: nextStep({
       pending: info.reduce((sum, { changesets }) => sum + changesets, 0),
       releasePrs,

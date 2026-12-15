@@ -108,6 +108,9 @@ const EXAMPLES: Example[] = [
 const repositories: ConsumerRepository[] = [];
 afterAll(() => repositories.forEach((repository) => repository.remove()));
 
+// The page shows a repository on GitHub; this one is a bare folder, which status says first.
+const OFFLINE = /^ {2}! Can't read GitHub deployments: .*\n\n/m;
+
 describe.each(EXAMPLES)("the $name example", (example) => {
   const readme = () =>
     quoted(
@@ -136,7 +139,7 @@ describe.each(EXAMPLES)("the $name example", (example) => {
       const { status, output } = repository.shiplane(args);
 
       expect(status).toBe(0);
-      expect(readme()).toContain(quoted(output));
+      expect(readme()).toContain(quoted(output.replace(OFFLINE, "")));
     },
   );
 });

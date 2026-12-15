@@ -311,10 +311,23 @@ export type Resolved<Value> =
         ? { [Key in keyof Value]: Resolved<Value[Key]> }
         : Value;
 
+/** What a tag lands on: `acme-api` at `https://acme-api.fly.dev`. */
+export interface Target {
+  /** Its real name on the platform: the Fly app, the Pages project, the published package. */
+  name: string;
+  /** Where to open it; null when there is nothing to open. */
+  url: string | null;
+}
+
 /** What every delivery port does: say where a tag lands, and build the jobs that ship it. */
 export interface Delivery<Options = Record<string, unknown>> {
   /** Where a tag lands, as a person reads it. */
   describe(input: JobInput<Options>): string;
+  /**
+   * What a tag lands on, kept in its deploy record: its name on the platform, and where to open it.
+   * What `describe` says, with no address, when unset.
+   */
+  target?(input: JobInput<Options>): Target;
   /** What shipping a tag runs: commands as data, never run by the adapter itself. */
   jobs(input: JobInput<Options>): Job[];
 }

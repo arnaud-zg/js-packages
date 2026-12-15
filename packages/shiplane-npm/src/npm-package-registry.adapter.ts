@@ -79,6 +79,9 @@ const ManifestSchema = z.object({
 
 const nameOf = ({ unit, options }: JobInput<Options>) => options.publishAs ?? unit.packageName;
 
+const pageOf = (input: JobInput<Options>) =>
+  `https://www.npmjs.com/package/${nameOf(input)}/v/${input.unit.version}`;
+
 const published = async (context: DecideContext, name: string, version: string) => {
   const result = await context.shell.capture("npm", ["view", `${name}@${version}`, "version"]);
   return result.status === 0 && result.stdout.trim() === version;
@@ -211,6 +214,8 @@ const stageJob = (input: JobInput<Options>): Job => {
     label: `stage ${name}@${unit.version} under ${options.tag}, public once approved on npmjs.com`,
     local: [...(options.publishAs ? [rename(options.publishAs)] : []), ...stageCommands(input)],
     needsBuild: true,
+    // Recorded as in progress until npm shows it, once a person approved it.
+    record: true,
     awaitsApproval: `approve ${name}@${unit.version} on npmjs.com to publish it under ${options.tag}`,
     cleanup: [
       { command: "rm", args: ["-f", TARBALL], cwd: unit.dir },
@@ -351,11 +356,12 @@ export const npmPackageRegistry = (
     name: "npm",
     settings: NpmOptions,
     describe: (input) => `${nameOf(input)} on npm (${input.options.tag})`,
+    target: (input) => ({ name: nameOf(input), url: pageOf(input) }),
     // A branch release publishes once under its own tag: there is no tag to move.
     publishedName: nameOf,
     page: (input) => ({
       label: "npm",
-      url: `https://www.npmjs.com/package/${nameOf(input)}/v/${input.unit.version}`,
+      url: pageOf(input),
     }),
     // A numbered test release, such as 0.6.0-beta.<n>, takes the next number npm does not hold.
     publishedVersions,

@@ -1,3 +1,4 @@
+import type { RecordDetails, SavedDeploy } from "../domain/deployRecord";
 import type { DeployState } from "../domain/deploys";
 import type { Environment } from "../domain/environment";
 import type { IssueRef, LinkedPr } from "../domain/issues";
@@ -10,6 +11,8 @@ export interface Deploy {
   /** The run title every deploy records: `Deploy <tag> to <environment>`. */
   title: string;
   state: DeployState;
+  /** The record itself, when the code host keeps one; a workflow run has none. */
+  saved?: SavedDeploy;
 }
 
 /** A comment's text, or what writes it from the one it replaces (null when there is none). */
@@ -45,24 +48,20 @@ export interface CodeHostPort {
   releasedTags: () => Promise<Set<string>>;
   /** Publishes a tag's notes; with the tag before it, they end on a link comparing the two. */
   createRelease: (tag: string, notes: string, latest: boolean, previous?: string) => Promise<void>;
-  /** Every deploy recorded at these destinations, by a workflow or by this machine. */
+  /** The latest deploys recorded at each destination, newest first. Throws when it cannot read them. */
   deployments: (destinations: readonly Environment[]) => Promise<Deploy[]>;
   /**
    * Opens a deploy record of `ref` at a destination, in progress, and returns its id. `logUrl` links
-   * the run doing it, when one does.
+   * the run doing it, when one does. `details` say what shipped, for the next run to read back.
    */
   startDeployment: (deploy: {
     ref: string;
     destination: Environment;
     logUrl?: string;
+    details?: RecordDetails;
   }) => Promise<string>;
-  /**
-   * Closes as failed each record `startDeployment` opened before `before` and left in progress, its
-   * run stopped hard, and returns what each one recorded. None closed when unset.
-   */
-  closeAbandonedDeployments?: (
-    before: Date,
-  ) => Promise<{ ref: string; destination: Environment }[]>;
+  /** Links an open record to the run that took it over, such as the CI run it was dispatched to. */
+  resumeDeployment: (deploy: { id: string; logUrl?: string }) => Promise<void>;
   /** Closes a deploy record `startDeployment` opened, as it went. */
   finishDeployment: (deploy: {
     id: string;
