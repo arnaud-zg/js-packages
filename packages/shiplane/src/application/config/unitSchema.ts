@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Environment } from "../../domain/environment";
 import type { ReleaseModule } from "../../modules/module";
 import { ENV_VAR_NAME } from "../../domain/checkEnvBeforeDeploy";
+import { stepNames, TRY } from "../../domain/releasePath";
 import { ENVIRONMENT_KEY } from "./perEnv";
 
 interface Inspectable {
@@ -30,8 +31,11 @@ const mapShape = (shape: Record<string, z.ZodType>, map: (schema: z.ZodType) => 
 /** The environments a unit file may name; undefined while the config does not say. */
 type Path = readonly Environment[] | undefined;
 
-const keyed = (path: readonly Environment[], value: z.ZodType) =>
-  Object.fromEntries(path.map((environment) => [environment, value]));
+/** A value per environment, and where a branch is tried when it says. */
+const keyed = (path: readonly Environment[], value: z.ZodType) => ({
+  ...Object.fromEntries(path.map((environment) => [environment, value])),
+  [TRY]: value.optional().describe("Where `shiplane try` ships a branch, one at a time"),
+});
 
 /**
  * The same schema, refusing unknown keys at every depth, its per-environment maps keyed by `path`,
@@ -110,9 +114,14 @@ export const checkEnvBeforeDeploySchema = (path: Path) =>
       "Before each deploy, shiplane checks these env var names are set on the platform; you set the values",
     );
 
+/** The steps a module's unit files may name: its own when it has some, else the release's. */
+const stepsOf = ({ releasePath }: ReleaseModule, path: Path): Path =>
+  releasePath ? stepNames(releasePath) : path;
+
 /** What a unit file naming this module may hold: `module`, then its adapter's settings. */
-export const unitSchema = (module: ReleaseModule, path: Path) =>
-  z.strictObject({
+export const unitSchema = (module: ReleaseModule, releasePath: Path) => {
+  const path = stepsOf(module, releasePath);
+  return z.strictObject({
     module: z
       .literal(module.name)
       .describe(`The module that ships this app, with ${module.provider}`),
@@ -128,6 +137,7 @@ export const unitSchema = (module: ReleaseModule, path: Path) =>
       ),
     ...mapShape(module.settings.shape, (schema) => deepStrict(schema, path)),
   });
+};
 
 /** The JSON Schema editors read for `shiplane.unit.yml`: the module an app names picks its keys. */
 export const unitJsonSchema = (modules: readonly ReleaseModule[], path: readonly Environment[]) =>

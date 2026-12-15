@@ -16,6 +16,7 @@ import type { ConfigProblem } from "./problem";
 import type { UnitFile } from "./readUnitFile";
 import { NO_APPS, reachesUsers, RELEASE_CHANNEL } from "../../domain/environment";
 import { PrepareSchema } from "../../domain/prepare";
+import { flowOfPath, ownPathProblem, stepNames } from "../../domain/releasePath";
 import { DEFAULT_TAG_FORMAT, TAG_FORMATS, tagFormatNamed } from "../../domain/tags";
 import { channelProblem, channels } from "../../domain/testChannel";
 import { ConfigError } from "../../ports/config.port";
@@ -24,7 +25,7 @@ import { releaseFlow } from "../releaseFlow";
 import { reasonOf } from "../say";
 import { sortProblems } from "./problem";
 import { readUnitFile, UNIT_FILE, UNIT_FILES } from "./readUnitFile";
-import { isRecord, referencesIn, valueAt } from "./values";
+import { isPerEnvValue, isRecord, referencesIn, valueAt } from "./values";
 import { expandPatterns, workspacePatterns } from "./workspaceFolders";
 
 /** A file still under its name from before shiplane, and the name it takes. */
@@ -51,7 +52,10 @@ export interface Release {
   problems: ConfigProblem[];
   /** How a tag names a version, such as `{name}@{version}`. */
   tagFormat: string;
-  /** The way apps go to their users (`deployApps.promote`); live at once when none deploys. */
+  /**
+   * The way a release goes to its users (`releasePath`, or `deployApps.promote` before it); live at
+   * once when no app deploys.
+   */
   appFlow: DeployFlow;
   /** The channels packages publish on (`publishPackages.channels`); any when unset. */
   channels?: readonly string[];
@@ -224,7 +228,9 @@ const checkConfig = (loaded: unknown): Composed => {
     ? loaded.units.filter((unit): unit is string => typeof unit === "string")
     : undefined;
   const display = isRecord(loaded.display) ? loaded.display : {};
-  const deployApps = deployAppsOf(loaded.deployApps);
+  const releasePath = releasePathOf(loaded);
+  checkOwnPaths(modules, releasePath);
+  const deployApps = releasePath ? { appFlow: releasePath } : deployAppsOf(loaded.deployApps);
   const path = deployApps.appFlow?.path ?? [];
   const publishPackages = publishPackagesOf(loaded.publishPackages, path);
   checkFeatures(features, [...path, ...(publishPackages.channels ?? [])]);
@@ -246,6 +252,36 @@ const checkConfig = (loaded: unknown): Composed => {
     ...prepareOf(loaded.prepare),
     ...prLabelsOf(loaded.prLabels),
   };
+};
+
+/** The keys `releasePath` says in one line. */
+const REPLACED = ["deployApps", "publishPackages", "testRelease"];
+
+/** `releasePath`: the steps every release goes through, or undefined while the config names none. */
+const releasePathOf = (loaded: Record<string, unknown>): DeployFlow | undefined => {
+  if (loaded.releasePath === undefined) return undefined;
+  const flow = flowOfPath(loaded.releasePath);
+  if (typeof flow === "string") throw new Error(`releasePath: ${flow}`);
+  const replaced = REPLACED.filter((key) => loaded[key] !== undefined);
+  if (replaced.length > 0) {
+    throw new Error(`releasePath replaces ${replaced.join(" and ")}: keep releasePath only`);
+  }
+  return flow;
+};
+
+/** Each module's own path fits the release's: the same steps, in the same order, fewer of them. */
+const checkOwnPaths = (modules: readonly ReleaseModule[], release: DeployFlow | undefined) => {
+  for (const { name, releasePath } of modules) {
+    if (releasePath === undefined) continue;
+    const own = flowOfPath(releasePath);
+    const problem =
+      typeof own === "string"
+        ? own
+        : release
+          ? ownPathProblem(own, release)
+          : "give the release a releasePath first, with every step";
+    if (problem) throw new Error(`the releasePath of ${name}: ${problem}`);
+  }
 };
 
 const EnvironmentName = z.string().regex(/^[a-z][a-z0-9-]*$/);
@@ -448,15 +484,33 @@ const inReleaseOrder = (read: readonly Read[], modules: readonly ReleaseModule[]
   );
 };
 
-const referenceProblems = ({ unit, file }: Read, ordered: readonly Read[]): ConfigProblem[] =>
+const referenceProblems = (
+  { unit, file }: Read,
+  ordered: readonly Read[],
+  stepsOf: (unit: ReleaseUnit) => readonly Environment[],
+): ConfigProblem[] =>
   referencesIn(unit.options).flatMap(({ unit: name, key, at }) => {
     const other = ordered.find((candidate) => candidate.unit.name === name)?.unit;
     const line = file.lineOf(at);
     if (!other) {
       return [{ file: unit.file, line, message: `"${name}" has no ${UNIT_FILE} to read from` }];
     }
-    if (valueAt(other.options, key.split(".")) === undefined) {
+    const value = valueAt(other.options, key.split("."));
+    if (value === undefined) {
       return [{ file: unit.file, line, message: `"${name}" has no "${key}" in ${other.file}` }];
+    }
+    const missing = isPerEnvValue(value, stepsOf(other))
+      ? stepsOf(unit).filter((step) => !(step in value))
+      : [];
+    if (missing.length > 0) {
+      return [
+        {
+          file: unit.file,
+          line,
+          message: `"${unit.name}" reads ${name}.${key} on ${missing.join(", ")}, where ${name} never goes`,
+          hint: `write the value for ${missing.join(", ")} in ${unit.file}`,
+        },
+      ];
     }
     const position = (target: ReleaseUnit) =>
       ordered.findIndex((candidate) => candidate.unit === target);
@@ -593,11 +647,15 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
     problems.push({
       file: path.basename(configFile),
       message: `${apps.map(({ unit }) => unit.name).join(", ")} deploy${apps.length === 1 ? "s" : ""}, and nothing says where`,
-      hint: 'add deployApps: { promote: [{ from: "<first>", to: "<where users are>" }] }, with the names your unit files use',
+      hint: 'add releasePath: ["<first>", "<where users are>"], with the names your unit files use',
     });
   }
 
   const ordered = inReleaseOrder(read, config.modules);
+  const stepsOfUnit = (unit: ReleaseUnit) => {
+    const own = config.modules.find(({ name }) => name === unit.module)?.releasePath;
+    return own ? stepNames(own) : (config.appFlow ?? NO_APPS).path;
+  };
   ordered.forEach((entry, index) => {
     const twin = ordered.findIndex(({ unit }) => unit.name === entry.unit.name);
     if (twin !== index) {
@@ -607,26 +665,25 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
         hint: `rename one of ${ordered[twin]?.unit.dir} and ${entry.unit.dir}`,
       });
     }
-    problems.push(...referenceProblems(entry, ordered));
+    problems.push(...referenceProblems(entry, ordered, stepsOfUnit));
     entry.unit.after = [
       ...new Set(referencesIn(entry.unit.options).map(({ unit }) => unit)),
     ].filter((name) => name !== entry.unit.name && ordered.some(({ unit }) => unit.name === name));
   });
 
   // Such a platform builds what users get from what runs before it: one of each, or no users yet.
-  const { path: names = [], users = null } = config.appFlow ?? {};
-  if (named && names.length !== (users === null ? 1 : 2)) {
-    apps
-      .filter(({ unit }) =>
-        config.modules.some(({ name, decidedBy }) => name === unit.module && decidedBy),
-      )
-      .forEach(({ unit }) =>
-        problems.push({
-          file: path.basename(configFile),
-          message: `${unit.name} needs two environments, one before users and theirs: not ${names.join(", ") || "none"}`,
-          hint: "name one step with from and to in deployApps.promote",
-        }),
-      );
+  if (config.appFlow) {
+    for (const { unit } of apps) {
+      const module = config.modules.find(({ name }) => name === unit.module);
+      if (!module?.decidedBy) continue;
+      const names = module.releasePath ? stepNames(module.releasePath) : config.appFlow.path;
+      if (names.length === (config.appFlow.users === null ? 1 : 2)) continue;
+      problems.push({
+        file: path.basename(configFile),
+        message: `${unit.name} needs two environments, one before users and theirs: not ${names.join(", ")}`,
+        hint: `give ${module.name} its own two steps, such as releasePath: ["<before users>", "${names.at(-1)}"]`,
+      });
+    }
   }
 
   if (ordered.length > 1 && !config.tagFormat.includes("{name}")) {

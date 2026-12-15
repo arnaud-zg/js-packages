@@ -1,0 +1,200 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import type { Workspace } from "../../../testing/workspace";
+import { loadReleaseOnDisk } from "../../../cli/compose";
+import { pathLine } from "../../../domain/releasePath";
+import {
+  FAKES_CATALOG,
+  MODULE_CONFIG,
+  SERVER_UNIT,
+  YAML_MODULE_CONFIG,
+} from "../../../testing/moduleConfig";
+import { createWorkspace, packageJson, SOURCE_ALIASES } from "../../../testing/workspace";
+import { pathsOf, unitFlow } from "../../targets";
+import { optionsFor } from "../optionsFor";
+
+let workspace: Workspace | undefined;
+afterEach(() => workspace?.remove());
+
+const PROMOTE = 'deployApps: { promote: [{ from: "preview", to: "production" }] },';
+const SERVER = "backendService({ serverHosting: server })";
+
+/** The config with its path in place of the old steps, and the API's own path when it has one. */
+const configWith = (releasePath: string, own?: string) =>
+  MODULE_CONFIG.replace(PROMOTE, `releasePath: ${releasePath},`).replace(
+    SERVER,
+    own ? `backendService({ serverHosting: server, releasePath: ${own} })` : SERVER,
+  );
+
+const loadWith = (files: Record<string, string>) => {
+  workspace = createWorkspace({
+    "pnpm-workspace.yaml": "packages:\n  - apps/*\n",
+    "apps/api/package.json": packageJson("@acme/api", "0.4.2"),
+    "apps/api/shiplane.unit.yml": SERVER_UNIT,
+    "apps/admin/package.json": packageJson("@acme/admin", "0.1.2"),
+    ...files,
+  });
+  return loadReleaseOnDisk(workspace.root, { aliases: SOURCE_ALIASES });
+};
+
+const messages = async (files: Record<string, string>) =>
+  (await loadWith(files)).problems.map(({ message }) => message).join("\n");
+
+describe("the steps a release goes through", () => {
+  it.each([
+    ['["preview", "production"]', "preview → production (users)"],
+    [
+      '[{ name: "preview", optional: true }, "production"]',
+      "preview (optional) → production (users)",
+    ],
+    ['[{ name: "preview" }, "production"]', "preview → production (users)"],
+  ])("given releasePath %s, when the release loads, then it reads %s", async (written, line) => {
+    const release = await loadWith({ "shiplane.config.ts": configWith(written) });
+
+    expect(release.problems).toEqual([]);
+    expect(pathLine(release.appFlow)).toBe(line);
+  });
+
+  it("given the same path in TypeScript and in YAML, when each loads, then both give the same steps to the release and to a module", async () => {
+    const fromTs = await loadWith({
+      "shiplane.config.ts": configWith(
+        '[{ name: "testing", optional: true }, "preview", "production"]',
+        '["preview", "production"]',
+      ),
+    });
+    workspace?.remove();
+    const fromYaml = await loadWith({
+      "shiplane/adapters/fakes.ts": FAKES_CATALOG,
+      "shiplane.yml": YAML_MODULE_CONFIG.replace(
+        "deployApps:\n  promote: [{ from: preview, to: production }]",
+        "releasePath:\n  - { name: testing, optional: true }\n  - preview\n  - production",
+      ).replace(
+        "- use: backend-service\n",
+        "- use: backend-service\n    releasePath: [preview, production]\n",
+      ),
+    });
+    const steps = ({ problems, appFlow, modules }: typeof fromTs) => ({
+      problems,
+      appFlow,
+      api: unitFlow({ release: { appFlow, modules } }, { module: "backend-service" }).path,
+    });
+
+    expect(steps(fromTs)).toEqual({
+      problems: [],
+      appFlow: {
+        path: ["testing", "preview", "production"],
+        users: "production",
+        optional: ["testing"],
+      },
+      api: ["preview", "production"],
+    });
+    expect(steps(fromYaml)).toEqual(steps(fromTs));
+  });
+
+  it.each([
+    ["[]", "it names at least one step"],
+    ['"production"', "it is a list of steps"],
+    ['[{ name: "production", when: "later" }]', "it is a list of steps"],
+    ['["preview", "preview"]', "preview is named twice"],
+    ['["preview", { name: "production", optional: true }]', "production is the last step"],
+    ['["try", "production"]', '"try" is where a branch is tried'],
+    ['["preview", "latest"]', "give the step another name"],
+    ['["v1", "production"]', '"v1" cannot name a step'],
+    ['["Pre View", "production"]', '"Pre View" cannot name a step'],
+  ])("given releasePath %s, when the release loads, then it says %s", async (written, said) => {
+    const problems = await messages({ "shiplane.config.ts": configWith(written) });
+
+    expect(problems).toContain("releasePath: ");
+    expect(problems).toContain(said);
+  });
+
+  it("given the old keys beside releasePath, when the release loads, then it says which to remove", async () => {
+    const problems = await messages({
+      "shiplane.config.ts": MODULE_CONFIG.replace(
+        PROMOTE,
+        `${PROMOTE}\n  releasePath: ["preview", "production"],`,
+      ),
+    });
+
+    expect(problems).toContain("releasePath replaces deployApps: keep releasePath only");
+  });
+});
+
+describe("a module with fewer steps than the release", () => {
+  const THREE = '["testing", "preview", "production"]';
+
+  it("given an app on its own two steps of three, when its values are read, then its unit file names only those two", async () => {
+    const release = await loadWith({
+      "shiplane.config.ts": configWith(THREE, '["preview", "production"]'),
+    });
+    const [api] = release.units;
+
+    expect(release.problems).toEqual([]);
+    expect(api && optionsFor(api, "preview", release.units, pathsOf({ release }))).toMatchObject({
+      app: "api-preview",
+    });
+  });
+
+  it.each([
+    ['["production", "preview"]', "its steps keep the release's order"],
+    ['["qa", "production"]', "qa is not a step of the release's"],
+    ['["testing", "preview"]', "it ends at production, where users are"],
+    ["[]", "it names at least one step"],
+  ])("given its path is %s, when the release loads, then it says %s", async (own, said) => {
+    const problems = await messages({ "shiplane.config.ts": configWith(THREE, own) });
+
+    expect(problems).toContain(`the releasePath of backend-service: ${said}`);
+  });
+
+  it("given an app on more steps reads its address, when the release loads, then it names the step with no address", async () => {
+    const release = await loadWith({
+      "shiplane.config.ts": configWith(THREE, '["preview", "production"]'),
+      "apps/admin/shiplane.unit.yml":
+        "module: web-app\nproject: admin\nbuild:\n  env:\n    API_URL: ${units.api.url}\n",
+    });
+
+    expect(release.problems).toEqual([
+      expect.objectContaining({
+        file: "apps/admin/shiplane.unit.yml",
+        line: 5,
+        message: '"admin" reads api.url on testing, where api never goes',
+      }),
+    ]);
+  });
+});
+
+describe("where a unit file says a branch is tried", () => {
+  const config = { "shiplane.config.ts": configWith('["preview", "production"]') };
+  const withTry = (value: string) => ({
+    ...config,
+    "apps/api/shiplane.unit.yml": SERVER_UNIT.replace(
+      "  production: api-production\n",
+      `  production: api-production\n  try: ${value}\n`,
+    ),
+  });
+
+  it("given one shared place named try, when the release loads, then the steps keep their own values", async () => {
+    const release = await loadWith(withTry("api-try"));
+    const [api] = release.units;
+
+    expect(release.problems).toEqual([]);
+    expect(api && optionsFor(api, "production", release.units, pathsOf({ release }))).toMatchObject(
+      { app: "api-production" },
+    );
+  });
+
+  it.each(["[api-try-1, api-try-2]", '"api-{branch}"'])(
+    "given try is %s, when the release loads, then it asks for one place, with its line",
+    async (value) => {
+      const release = await loadWith(withTry(value));
+
+      expect(release.problems).toEqual([
+        {
+          file: "apps/api/shiplane.unit.yml",
+          line: 5,
+          message: "try takes one place for now, such as api-production-try",
+        },
+      ]);
+    },
+  );
+});

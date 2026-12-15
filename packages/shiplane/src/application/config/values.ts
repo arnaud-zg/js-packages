@@ -1,15 +1,19 @@
 import type { Environment } from "../../domain/environment";
+import { TRY } from "../../domain/releasePath";
 
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** A map keyed by exactly the environments: one of its values is picked per environment. */
+/**
+ * A map keyed by exactly the environments, and `try` when it says where a branch is tried: one of its
+ * values is picked per environment.
+ */
 export const isPerEnvValue = (
   value: unknown,
   path: readonly Environment[],
 ): value is Record<Environment, unknown> =>
   isRecord(value) &&
-  Object.keys(value).length === path.length &&
+  Object.keys(value).filter((key) => key !== TRY).length === path.length &&
   path.every((environment) => environment in value);
 
 /** `${units.<name>.<key>}`, where key may be dotted. */

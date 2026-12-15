@@ -1,0 +1,83 @@
+import type { DeployFlow, Environment } from "./environment";
+import { isTagWord } from "./testChannel";
+
+/**
+ * One step of a release path: its name when the step is required, or `{ name, optional: true }` when
+ * a release may skip it.
+ */
+export type ReleaseStep = Environment | { name: Environment; optional?: boolean };
+
+/** The steps a release goes through, in order: the last one is where users are. */
+export type ReleasePath = readonly ReleaseStep[];
+
+/** Where a branch is tried, outside every path: no step may take its name. */
+export const TRY = "try";
+
+const isStep = (step: unknown): step is ReleaseStep =>
+  typeof step === "string" ||
+  (typeof step === "object" &&
+    step !== null &&
+    "name" in step &&
+    typeof step.name === "string" &&
+    Object.keys(step).every((key) => key === "name" || key === "optional") &&
+    (!("optional" in step) || typeof step.optional === "boolean"));
+
+const nameOf = (step: ReleaseStep) => (typeof step === "string" ? step : step.name);
+const isOptional = (step: ReleaseStep) => typeof step !== "string" && step.optional === true;
+
+/** The names of a path's steps, in order. */
+export const stepNames = (path: ReleasePath): Environment[] => path.map(nameOf);
+
+/** Why a word cannot name a step, or null when it can. */
+const nameProblem = (name: string) => {
+  if (name === TRY) return `"${TRY}" is where a branch is tried: give the step another name`;
+  if (name === "latest") {
+    return '"latest" is the npm tag the last step publishes under: give the step another name';
+  }
+  return isTagWord(name)
+    ? null
+    : `"${name}" cannot name a step: take a lowercase word such as staging, [a-z][a-z0-9-]*`;
+};
+
+/** The flow a `releasePath` describes, or why it describes none. */
+export const flowOfPath = (value: unknown): DeployFlow | string => {
+  if (!Array.isArray(value) || !value.every(isStep)) {
+    return 'it is a list of steps, such as ["<first>", "<where users are>"], each a name or { name: "<first>", optional: true }';
+  }
+  const steps: ReleasePath = value;
+  const names = stepNames(steps);
+  const [first, ...rest] = names;
+  const last = steps.at(-1);
+  if (first === undefined || last === undefined) return "it names at least one step";
+  const problem = names.map(nameProblem).find((found) => found !== null);
+  if (problem) return problem;
+  const twice = names.find((name, index) => names.indexOf(name) !== index);
+  if (twice) return `${twice} is named twice`;
+  if (isOptional(last)) return `${nameOf(last)} is the last step, where users are: never optional`;
+  const optional = steps.filter(isOptional).map(nameOf);
+  return {
+    path: [first, ...rest],
+    users: nameOf(last),
+    ...(optional.length > 0 ? { optional } : {}),
+  };
+};
+
+/** Why a module's own path does not fit the release's, or null when it does. */
+export const ownPathProblem = (own: DeployFlow, release: DeployFlow): string | null => {
+  const unknown = own.path.find((name) => !release.path.includes(name));
+  if (unknown) return `${unknown} is not a step of the release's: ${release.path.join(", ")}`;
+  const order = own.path.map((name) => release.path.indexOf(name));
+  if (order.some((at, index) => index > 0 && at < (order[index - 1] ?? 0))) {
+    return `its steps keep the release's order: ${release.path.join(", ")}`;
+  }
+  return own.users === release.users ? null : `it ends at ${release.users}, where users are`;
+};
+
+/** A path on one line: `<first> (optional) → <next> → <last> (users)`. */
+export const pathLine = ({ path, users, optional = [] }: DeployFlow) =>
+  path
+    .map((name) => {
+      if (name === users) return `${name} (users)`;
+      return optional.includes(name) ? `${name} (optional)` : name;
+    })
+    .join(" → ");

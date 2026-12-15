@@ -7,7 +7,7 @@ import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import { findUnset } from "../domain/checkEnvBeforeDeploy";
 import { paint, reasonOf } from "./say";
-import { resolvedOptions } from "./targets";
+import { pathsOf, resolvedOptions, unitFlow } from "./targets";
 import { unattended } from "./unattended";
 
 export const STEP = "Check env before deploy";
@@ -41,8 +41,8 @@ export const platformEnvOf = (
   if (!module?.env) return { cannotList: module?.provider ?? unit.module };
   const port = module.env({ root: release.root, shell });
   const options = (environment: Environment) =>
-    resolvedOptions(module, unit, environment, release.units, release.appFlow.path);
-  const flow = release.appFlow;
+    resolvedOptions(module, unit, environment, release.units, pathsOf({ release }));
+  const flow = unitFlow({ release }, unit);
   return {
     listNames: (input) => port.listNames({ ...input, flow, options: options(input.environment) }),
     setCommand: (input) => port.setCommand({ ...input, flow, options: options(input.environment) }),

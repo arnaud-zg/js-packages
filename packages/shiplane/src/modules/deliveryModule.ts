@@ -1,12 +1,24 @@
+import type { ReleasePath } from "../domain/releasePath";
 import type { DeliveryAdapter } from "../ports/adapter.port";
 import type { Delivery } from "../ports/delivery.port";
 import type { ReleaseModule } from "./module";
 
-/** What every module of apps takes besides its adapter: a name, when two of a kind sit side by side. */
+/** What every module takes besides its adapter. */
 export interface Named {
   /** What an app's unit file names; the module's kind by default. */
   name?: string;
+  /**
+   * The steps its units go through, when fewer than the release's `releasePath`: the same names, in
+   * the same order, up to the same last one.
+   */
+  releasePath?: ReleasePath;
 }
+
+/** A module following its own path, or the release's when it names none. */
+export const following = (
+  module: ReleaseModule,
+  releasePath: ReleasePath | undefined,
+): ReleaseModule => (releasePath === undefined ? module : { ...module, releasePath });
 
 /** The stages every delivery adapter answers: its settings, where a tag lands and its jobs. */
 export const deliveryModule = <Port extends Delivery & { capability: string }>(

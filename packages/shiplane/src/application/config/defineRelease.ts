@@ -1,5 +1,6 @@
 import type { DisplayChoice } from "../../domain/display";
 import type { Environment } from "../../domain/environment";
+import type { ReleasePath } from "../../domain/releasePath";
 import type { TagFormatName } from "../../domain/tags";
 import type { Channel, TestReleaseBranches } from "../../domain/testChannel";
 import type { Feature, ReleaseFlow, ReleaseModule } from "../../modules/module";
@@ -54,6 +55,13 @@ export interface ReleaseConfig {
   modules: ReleaseModule[];
   /** What happens around a release, after the ship, in this order. */
   features?: Feature[];
+  /**
+   * The steps a release goes through, in order, under names of your own: it ships to the first, each
+   * promote takes it to the next, and the last one is where users are. A step is required, unless it
+   * is written `{ name: "<first>", optional: true }`. Required as soon as an app
+   * deploys; a module with fewer steps names its own.
+   */
+  releasePath?: ReleasePath;
   /**
    * How a tag names a version: `"package"` (`{name}@{version}`, the default), `"plugin"` (`{name}--v{version}`), `"single"` (`v{version}`, one unit only), `"module"` (`{name}/v{version}`), or a format of your own.
    */

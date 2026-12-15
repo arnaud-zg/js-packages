@@ -31,6 +31,23 @@ const optionsOf = (entry: CatalogEntry) => {
   };
 };
 
+const releasePathSchema = (description: string): JsonSchema => ({
+  description,
+  type: "array",
+  minItems: 1,
+  items: {
+    anyOf: [
+      { type: "string" },
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["name"],
+        properties: { name: { type: "string" }, optional: { type: "boolean" } },
+      },
+    ],
+  },
+});
+
 const needsWith = (entry: CatalogEntry) =>
   optionsOf(entry).required.length > 0 ||
   Object.values(entry.slots).some(({ port }) => !isFlowPort(port));
@@ -40,7 +57,11 @@ const needsWith = (entry: CatalogEntry) =>
  * name, and once `use` names one, the keys its `with` takes. Editors complete and check from it.
  */
 export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema => {
-  const named = (entries: readonly CatalogEntry[], what: string): JsonSchema => {
+  const named = (
+    entries: readonly CatalogEntry[],
+    what: string,
+    beside: Record<string, JsonSchema> = {},
+  ): JsonSchema => {
     const short = entries
       .filter((entry) => !needsWith(entry))
       .map((entry) => ({ const: entry.name, description: entry.description }));
@@ -72,6 +93,7 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
         use: {
           anyOf: entries.map((entry) => ({ const: entry.name, description: entry.description })),
         },
+        ...beside,
         with: { type: "object" },
       },
       allOf: entries.map((entry) => ({
@@ -122,13 +144,20 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
         description:
           "What gets released, in this order. The first app is the repository's Latest release.",
         type: "array",
-        items: named(ofKind("module"), "A module"),
+        items: named(ofKind("module"), "A module", {
+          releasePath: releasePathSchema(
+            "The steps its units go through, when fewer than the release's: the same names, in the same order.",
+          ),
+        }),
       },
       features: {
         description: "What happens around a release, after the ship, in this order.",
         type: "array",
         items: named(ofKind("feature"), "A feature"),
       },
+      releasePath: releasePathSchema(
+        "The steps a release goes through, in order: it ships to the first, each promote takes it to the next, the last one is where users are. A step is required unless optional: true.",
+      ),
       units: {
         ...strings,
         description: "Folders to look in, dir/* or exact. Without it, the workspace file decides.",

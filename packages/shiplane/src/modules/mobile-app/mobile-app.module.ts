@@ -2,7 +2,7 @@ import type { DeliveryAdapter } from "../../ports/adapter.port";
 import type { MobileDistributionPort } from "../../ports/mobile-distribution.port";
 import type { Named } from "../deliveryModule";
 import type { ReleaseModule } from "../module";
-import { deliveryModule } from "../deliveryModule";
+import { deliveryModule, following } from "../deliveryModule";
 
 /**
  * A mobile app: its distribution decides between a store build and an over-the-air update, adds to
@@ -10,9 +10,10 @@ import { deliveryModule } from "../deliveryModule";
  */
 export const mobileApp = ({
   name,
+  releasePath,
   mobileDistribution,
 }: Named & { mobileDistribution: DeliveryAdapter<MobileDistributionPort> }): ReleaseModule => ({
-  ...deliveryModule("mobile-app", mobileDistribution, name),
+  ...following(deliveryModule("mobile-app", mobileDistribution, name), releasePath),
   versionFiles: (unit, units, open) => open(mobileDistribution).versionFiles?.(unit, units) ?? [],
   version: async (context, input) =>
     (await context.open(mobileDistribution).beforeVersion?.(context, input)) ?? {

@@ -7,6 +7,8 @@ export interface DeployFlow {
   path: readonly [Environment, ...Environment[]];
   /** The one users are on: guarded. Null when nothing is promoted to them. */
   users: Environment | null;
+  /** The ones a release may skip, when its person agrees; every other one is required. */
+  optional?: readonly Environment[];
 }
 
 /** The channel of a real release: the packages are tagged, then published under their own npm tag. */

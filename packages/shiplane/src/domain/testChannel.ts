@@ -70,10 +70,13 @@ const CHANNEL_NAME = /^[a-z][a-z0-9-]*$/;
 // npm refuses a dist-tag it can read as a semver range.
 const SEMVER_RANGE = /^v?(\d+|x)$/;
 
+/** Whether a word can name a channel or a step: lowercase, and one npm takes as a tag. */
+export const isTagWord = (name: string) => CHANNEL_NAME.test(name) && !SEMVER_RANGE.test(name);
+
 /** Why a channel name cannot be one, or null when it can. */
 export const channelProblem = (name: string): string | null => {
   if (name === "latest") return "latest is the real release's tag, never a test release's";
-  if (!CHANNEL_NAME.test(name) || SEMVER_RANGE.test(name)) {
+  if (!isTagWord(name)) {
     return `"${name}" is not a channel: a lowercase word such as beta, [a-z][a-z0-9-]*`;
   }
   return null;

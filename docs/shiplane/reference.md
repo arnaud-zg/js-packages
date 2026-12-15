@@ -112,11 +112,33 @@ export default defineRelease({
 | `testRelease`     | Which channel each branch's test release takes: `testReleases.nightly`, `.prerelease`, `.gitflow`, or `{ branch: channel }` with `*` patterns; unlisted branches publish a snapshot ([how-to](./how-to-test-versions.md#give-each-branch-a-channel))                                                                                                    |
 | `via`             | `"ci"` (the flow's CI pipeline) or `"local"` (this machine): how an app ships when both ways can, so a ship stops asking. `--via` wins for one run; a way that cannot ship takes the other                                                                                                                                                              |
 | `watch`           | `true` follows every CI run a ship starts until it ends, `false` never does (it prints the command instead); unset, a ship follows them in a terminal or with `--yes`. `--watch`/`--no-watch` win for one run. [Every case](./how-to-ci.md#watch-the-run-until-it-ends)                                                                                 |
+| `releasePath`     | The steps a release goes through, in order, the last one where users are: `["staging", "production"]`. A step is required unless written `{ name: "testing", optional: true }`. [Rules](#release-path)                                                                                                                                                  |
 | `deployApps`      | Deployed apps only, **required as soon as one deploys**: `{ promote: [{ from, to }], onBranch }`, the way to users and where a branch may deploy. [How-to](./how-to-destinations.md#deploy-apps-through-your-environments)                                                                                                                              |
 | `publishPackages` | Published packages only: `{ channels, onBranch }`, where they publish and what a branch may publish. [How-to](./how-to-destinations.md#publish-packages-on-channels)                                                                                                                                                                                    |
 | `prepare`         | A shell command run from the root before each unit ships from this machine or a runner, never before a CI dispatch, and [before a release](#build-before-a-release): `{unit}` its name, `{dir}` its folder, such as `"pnpm --filter {unit}... build"`. A failure fails that unit. Any other `{…}` fails loading: `unknown placeholder {app} in prepare` |
 | `prLabels`        | The labels a release PR carries, such as `["type: chore"]`; each one the repository lacks is made first. None when unset                                                                                                                                                                                                                                |
 | `runtime`         | The runtime the builds run on: `nodeRuntime()` (default). `nodeRuntime({ versions: ["~/tools/node/*"] })` looks in folders of your own first, one version per `*`. [Build before a release](#build-before-a-release)                                                                                                                                    |
+
+### Release path
+
+`releasePath` replaces `deployApps`, `publishPackages` and `testRelease`: one list for apps and
+packages. The commands that follow it step by step land before 0.6.0.
+
+```ts
+releasePath: [{ name: "testing", optional: true }, "staging", "production"],
+modules: [
+  backendService({ serverHosting: flyServerHosting() }), // all three steps
+  mobileApp({
+    mobileDistribution: easMobileDistribution(),
+    releasePath: ["staging", "production"], // fewer steps of its own
+  }),
+],
+```
+
+- The last step is where users are: it is never optional.
+- A module's own `releasePath` keeps the same names, in the same order, up to the same last step.
+- `try` and `latest` cannot name a step: `try` is where a branch is tried, `latest` is the npm tag
+  of the last step.
 
 Source: `src/application/config/defineRelease.ts`. A `release.config.ts` still loads, with a line
 saying to rename it.
@@ -187,7 +209,8 @@ secrets: # secrets the app's own scripts read in CI, passed by ship.yml
   - SENTRY_AUTH_TOKEN
 ```
 
-- A map keyed by the environments of `deployApps.promote`, all of them, is a value per environment.
+- A map keyed by the steps its module goes through, all of them, is a value per environment. It may
+  also hold `try`: the one place a branch is tried.
 - An unknown key or module is refused, with its line and the closest match.
 - `shiplane docs <module>` lists every key and its default. Keys per plugin:
   [Plugins](./plugins.md).

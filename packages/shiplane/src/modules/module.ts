@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import type { AppBump } from "../domain/changes";
 import type { Environment } from "../domain/environment";
+import type { ReleasePath } from "../domain/releasePath";
 import type { Approval } from "../domain/releasePr";
 import type { DecidedBy } from "../domain/scope";
 import type { TaggedVersion } from "../domain/snapshotTags";
@@ -78,6 +79,8 @@ export interface ReleaseModule {
   readonly kind: string;
   /** The provider its apps ship with, as output names it: "fly". */
   readonly provider: string;
+  /** The steps its units go through, when fewer than the release's `releasePath`. */
+  readonly releasePath?: ReleasePath;
   /** What its apps' unit files hold besides `module`. */
   readonly settings: z.ZodObject;
   /** The adapters it was given. */
@@ -153,7 +156,7 @@ export interface Feature {
    * ships to, or null when they do. Read once the config loads.
    */
   readonly check?: (release: {
-    /** The environments `deployApps` names, then the channels `publishPackages` names. */
+    /** The steps of `releasePath`, in order. */
     environments: readonly Environment[];
   }) => string | null;
   /** What to do once apps ship: it only reads, a ship runs each one, a plan lists them. */

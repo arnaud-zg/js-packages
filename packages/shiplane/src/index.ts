@@ -14,6 +14,7 @@ export type {
   PublishPackages,
   ReleaseConfig,
 } from "./application/config/defineRelease";
+export type { ReleasePath, ReleaseStep } from "./domain/releasePath";
 export { defineRelease } from "./application/config/defineRelease";
 export { comments } from "./domain/branchRelease";
 export type { Channel, TestReleaseBranches } from "./domain/testChannel";
