@@ -104,14 +104,14 @@ describe("building and publishing to GitHub Pages", () => {
     const job = jobFor("preview");
 
     expect(job?.label).toBe(
-      "build site@1.0.0 and publish it to https://acme.github.io/site/preview/",
+      "build site@1.0.0 and publish it to https://acme.github.io/site/__preview/",
     );
     expect(job?.local[0]).toEqual({
       command: "pnpm",
       args: ["--filter=@acme/site", "run", "build"],
-      env: { BASE_PATH: "/site/preview/" },
+      env: { BASE_PATH: "/site/__preview/" },
     });
-    expect(job?.local[2]?.args).toContain("--dest=preview");
+    expect(job?.local[2]?.args).toContain("--dest=__preview");
     expect(job?.ci).toEqual({ ref: "site@1.0.0" });
   });
 
@@ -153,11 +153,11 @@ describe("publishing to environments named otherwise", () => {
         },
       })[0]?.local[2]?.args;
 
-  it("given one users are not on, when it publishes, then it goes to a folder of its name", () => {
-    expect(argsOn("review")).toContain("--dest=review");
+  it("given one users are not on, when it publishes, then it goes to a folder of its name, after two underscores", () => {
+    expect(argsOn("review")).toContain("--dest=__review");
   });
 
-  it("given the one users are on, when it publishes, then it replaces all but the others' folders", () => {
-    expect(argsOn("public")).toContain("--remove={!(CNAME|dev|review),!(CNAME|dev|review)/**}");
+  it("given the one users are on, when it publishes, then it replaces all but CNAME and the folders starting with __", () => {
+    expect(argsOn("public")).toContain("--remove={!(CNAME|__*),!(CNAME|__*)/**}");
   });
 });

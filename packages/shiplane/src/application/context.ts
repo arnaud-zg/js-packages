@@ -27,6 +27,8 @@ export interface ReleaseContext {
   shell: Shell;
   /** The repository's files, as a branch release writes and puts back its versions. */
   files: Files;
+  /** The files of another checkout, such as a tag's, by its root; `files` serves it too when unset. */
+  filesAt?: (root: string) => Files;
   /**
    * The one runtime the builds run on, such as Node.js, checked against what the packages ask of
    * it. Not shiplane's own engine: the toolchain of the repository being released.
@@ -37,6 +39,8 @@ export interface ReleaseContext {
   options: {
     /** Answers yes to every confirmation; where users are never accepts it. */
     yes: boolean;
+    /** The person already agreed to this whole release: nothing asks whether to go on. */
+    agreed?: boolean;
     /** Running inside GitHub Actions: a ship runs on this runner, never dispatching another. */
     ci: boolean;
     /** Follows the runs a ship starts on the CI pipeline: true always, false never; in a terminal when unset. */

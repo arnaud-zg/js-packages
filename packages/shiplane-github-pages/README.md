@@ -25,7 +25,7 @@ flowchart LR
     CFG["shiplane.config.ts"] --> MOD["webApp"]
     MOD --> GH["githubPagesStaticHosting()"]
     GH --> BUILD["build with BASE_PATH"]
-    BUILD --> PRE["preview: /preview/"]
+    BUILD --> PRE["preview: /__preview/"]
     BUILD --> PRODUCTION["production: the rest of the branch"]
 ```
 
@@ -100,11 +100,11 @@ url: https://acme.github.io/acme/
   Plan  ·  preview  · nothing runs
   Order  1 site · Latest
 
-  site@1.0.0 → https://acme.github.io/acme/preview/ (GitHub Pages)  (not tagged yet: release first)
+  site@1.0.0 → https://acme.github.io/acme/__preview/ (GitHub Pages)  (not tagged yet: release first)
     this machine
-      BASE_PATH=/acme/preview/ pnpm --filter=@acme/site run build
+      BASE_PATH=/acme/__preview/ pnpm --filter=@acme/site run build
       sh -c [ -z "$GITHUB_ACTIONS" ] || { git config --global user.name "github-actions[bot]" && git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com" && git config --global credential.https://github.com.helper "!gh auth git-credential"; } && { git ls-remote --exit-code --heads origin "$1" >/dev/null || git push origin "$(git commit-tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904 -m "start $1")":"refs/heads/$1"; } sh gh-pages
-      npx --yes gh-pages@6.3.0 --dist=apps/site/dist --branch=gh-pages --message=site@1.0.0 --dotfiles --nojekyll --dest=preview
+      npx --yes gh-pages@6.3.0 --dist=apps/site/dist --branch=gh-pages --message=site@1.0.0 --dotfiles --nojekyll --dest=__preview
       sh -c [ -z "$GITHUB_ACTIONS" ] || gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || echo "Pages was not asked to build: ship again, or build it from Settings > Pages"
       then record site@1.0.0 on github-pages/preview, on GitHub
     GitHub Actions

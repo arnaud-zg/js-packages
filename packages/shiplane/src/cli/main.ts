@@ -29,6 +29,7 @@ import { setup } from "../application/setup";
 import { CONFIG_FILE, refreshEditorSchema } from "../application/setupFiles";
 import { shipTo } from "../application/ship";
 import { shipPackages } from "../application/shipPackages";
+import { shipTagged } from "../application/shipStep";
 import { missingTags, tagRelease } from "../application/tagRelease";
 import { entry, flowOf } from "../application/targets";
 import { RELEASE_CHANNEL } from "../domain/environment";
@@ -195,6 +196,11 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
     tag: async (context) => tagRelease(context, await missingTags(context)),
     // Where it ships says what: an environment apps, live the released packages, a channel test ones.
     ship: (context) => {
+      if (context.release.stepped) {
+        const at = atDestination(context.release, environment);
+        const names = units.length > 0 ? units : (at?.units ?? []);
+        return shipTagged(context, at?.environment ?? environment, { names, via });
+      }
       if (values.channel === RELEASE_CHANNEL) return shipPackages(context, units);
       if (
         flowOf(context).path.includes(environment) ||

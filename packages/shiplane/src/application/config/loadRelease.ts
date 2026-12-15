@@ -12,6 +12,7 @@ import type { ServiceAdapter } from "../../ports/adapter.port";
 import type { ConfigReader } from "../../ports/config.port";
 import type { ManifestReader } from "../../ports/manifest.port";
 import type { Runtime } from "../../ports/runtime.port";
+import type { PathOf } from "./optionsFor";
 import type { ConfigProblem } from "./problem";
 import type { UnitFile } from "./readUnitFile";
 import { NO_APPS, reachesUsers, RELEASE_CHANNEL } from "../../domain/environment";
@@ -57,6 +58,16 @@ export interface Release {
    * once when no app deploys.
    */
   appFlow: DeployFlow;
+  /** Whether the config says it with `releasePath`: a release then goes step by step to its last. */
+  stepped?: boolean;
+  /** Set while one step of `releasePath` ships, and `appFlow` holds that step alone. */
+  step?: {
+    name: Environment;
+    /** Its units ship at test versions: any step but the last. */
+    test: boolean;
+    /** The steps each unit's values are keyed by. */
+    paths: PathOf;
+  };
   /** The channels packages publish on (`publishPackages.channels`); any when unset. */
   channels?: readonly string[];
   /** Where a branch may deploy apps (`deployApps.onBranch`). */
@@ -106,6 +117,7 @@ type Composed = Pick<
   units?: string[];
   /** Unset while the config names no environment. */
   appFlow?: DeployFlow;
+  stepped?: boolean;
 };
 
 export interface LoadOptions {
@@ -230,7 +242,9 @@ const checkConfig = (loaded: unknown): Composed => {
   const display = isRecord(loaded.display) ? loaded.display : {};
   const releasePath = releasePathOf(loaded);
   checkOwnPaths(modules, releasePath);
-  const deployApps = releasePath ? { appFlow: releasePath } : deployAppsOf(loaded.deployApps);
+  const deployApps = releasePath
+    ? { appFlow: releasePath, stepped: true }
+    : deployAppsOf(loaded.deployApps);
   const path = deployApps.appFlow?.path ?? [];
   const publishPackages = publishPackagesOf(loaded.publishPackages, path);
   checkFeatures(features, [...path, ...(publishPackages.channels ?? [])]);
@@ -703,6 +717,7 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
     ...(config.watch === undefined ? {} : { watch: config.watch }),
     ...(config.runtime === undefined ? {} : { runtime: config.runtime }),
     appFlow: config.appFlow ?? NO_APPS,
+    ...(config.stepped ? { stepped: true } : {}),
     ...(config.channels ? { channels: config.channels } : {}),
     ...(config.deployOnBranch === undefined ? {} : { deployOnBranch: config.deployOnBranch }),
     ...(config.onBranch === undefined ? {} : { onBranch: config.onBranch }),

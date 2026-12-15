@@ -46,6 +46,7 @@ import {
   unitTag,
   versionFiles,
 } from "./targets";
+import { writeVersions } from "./testVersions";
 import { watchRuns } from "./watchRuns";
 
 interface Ready {
@@ -274,6 +275,19 @@ const movedPast = async (context: ReleaseContext, input: AppInput) =>
     versionFiles(context),
   );
 
+/** Packages to publish, one run for each commit tagged: a runner reads its versions from its tags. */
+const byCommit = async (context: ReleaseContext, packages: readonly Ready[]) => {
+  const groups = new Map<string, Ready[]>();
+  for (const entry of packages) {
+    const { tag } = entry.input;
+    const commit = (await context.services.sourceControl.tagCommit(tag)) ?? tag;
+    groups.set(commit, [...(groups.get(commit) ?? []), entry]);
+  }
+  return [...groups.values()].flatMap((entries) =>
+    entries[0] ? [{ ref: entries[0].input.tag, entries }] : [],
+  );
+};
+
 /** A checkout of the tag is offered to a person or taken with --via local; a script keeps CI. */
 const checksOutTags = (context: ReleaseContext, forced: DeployPath | undefined) =>
   context.services.sourceControl.checkoutAt !== undefined &&
@@ -410,7 +424,7 @@ const shipQuestion = (
 /** Where users are refuses --yes and asks for its name; on a runner, the person typed it before the dispatch. */
 const mayStart = async (context: ReleaseContext, environment: Environment) => {
   const { output, prompter, options } = context;
-  if (options.ci) return true;
+  if (options.ci || options.agreed) return true;
   const flow = flowOf(context);
   if (!yesAllowed(environment, options.yes, flow)) {
     fail(context, `No --yes on ${environment}`, `every ${environment} step asks a person.`, [
@@ -516,18 +530,23 @@ const jobSteps = (context: ReleaseContext, entry: Ready): ShipStep[] =>
     stage: "ship",
   }));
 
-/** A tag main moved past ships from a fresh checkout of it, installed apart, removed in any case. */
+/**
+ * A tag main moved past ships from a fresh checkout of it, installed apart, removed in any case.
+ * Every unit going with it has its version there too: a package reads those it depends on.
+ */
 const fromCheckout = (
   context: ReleaseContext,
   entry: Ready,
-  built: ReadonlySet<string>,
+  { built, going }: { built: ReadonlySet<string>; going: readonly Ready[] },
 ): ShipStep => ({
   label: `ship ${entry.input.tag} from a fresh checkout of it`,
   run: async () => {
     const checkout = await context.services.sourceControl.checkoutAt?.(entry.input.tag);
     if (!checkout) throw new Error(`no checkout of ${entry.input.tag}`);
     try {
-      const at = { ...context, release: { ...context.release, root: checkout.root } };
+      const files = context.filesAt?.(checkout.root) ?? context.files;
+      const at = { ...context, files, release: { ...context.release, root: checkout.root } };
+      if (context.release.step?.test) writeVersions(at, testUnits(going));
       await runCommands(at, [installCommandOf(context)], checkout.root);
       for (const step of [...prepareStep(at, entry, built), ...jobSteps(at, entry)]) {
         await step.run();
@@ -540,6 +559,8 @@ const fromCheckout = (
   unit: entry.unit.name,
   stage: "ship",
 });
+
+const testUnits = (going: readonly Ready[]) => going.map(({ unit }) => unit);
 
 /** What a job still waits on a person for, when one of its jobs says so. */
 const approvalOf = ({ jobs }: Ready) =>
@@ -654,11 +675,18 @@ export const shipTo = async (
             jobs.some(({ needsBuild }) => needsBuild),
         )
       : [];
-  const defaultBranch = packages[0]?.input.defaultBranch;
-  if (defaultBranch !== undefined) {
+  // A step ships the tagged commits, at its own destination; before steps, the runner tags main itself.
+  const [firstPackage] = packages;
+  const stepped = context.release.step !== undefined;
+  const publishRef = stepped ? firstPackage?.input.tag : firstPackage?.input.defaultBranch;
+  const publishTo =
+    stepped && firstPackage
+      ? destinationOf(firstPackage.module.provider, environment)
+      : RELEASE_CHANNEL;
+  if (publishRef !== undefined) {
     const route = await publishRoute(context, {
-      environment: RELEASE_CHANNEL,
-      ref: defaultBranch,
+      environment: publishTo,
+      ref: publishRef,
       what: packages.map(({ input }) => input.tag).join(", "),
       via,
     });
@@ -683,6 +711,7 @@ export const shipTo = async (
     return false;
   }
   if (
+    !options.agreed &&
     going.some(({ confirmed }) => !confirmed) &&
     !(await confirm(
       context,
@@ -703,7 +732,7 @@ export const shipTo = async (
   const steps: ShipStep[] = [
     ...here.flatMap((entry) =>
       entry.movedPast
-        ? [fromCheckout(context, entry, built)]
+        ? [fromCheckout(context, entry, { built, going })]
         : [...prepareStep(context, entry, built), ...jobSteps(context, entry)],
     ),
     ...runs.map((run) => ({
@@ -721,17 +750,25 @@ export const shipTo = async (
       stage: "ship" as const,
     })),
   ];
-  if (defaultBranch !== undefined && toDispatch.length > 0) {
-    const names = toDispatch.map(({ unit }) => unit.name);
+  const publishes =
+    publishRef === undefined
+      ? []
+      : stepped
+        ? await byCommit(context, toDispatch)
+        : toDispatch.length > 0
+          ? [{ ref: publishRef, entries: toDispatch }]
+          : [];
+  for (const { ref, entries } of publishes) {
+    const names = entries.map(({ unit }) => unit.name);
     steps.push({
-      label: `publish ${names.join(", ")} from ${defaultBranch} (${workflow})`,
+      label: `publish ${names.join(", ")} from ${ref} (${workflow})`,
       run: () =>
         dispatchShip(context, {
-          ref: defaultBranch,
-          destination: RELEASE_CHANNEL,
-          records: toDispatch.map((entry) => recordOf(context, entry, "ci")),
+          ref,
+          destination: publishTo,
+          records: entries.map((entry) => recordOf(context, entry, "ci")),
         }),
-      tags: toDispatch.map(({ input }) => input.tag),
+      tags: entries.map(({ input }) => input.tag),
       unit: names.join(", "),
       stage: "ship",
     });
@@ -739,7 +776,11 @@ export const shipTo = async (
   await writePlan(context, environment, new Set(going.map(({ unit }) => unit.name)));
   const outcomes: Outcomes = new Map();
   const since = context.clock.now();
-  const shipped = await runShipSteps(context, steps, outcomes);
+  // The build and the publish read the test version from package.json, put back right after.
+  const putBack = context.release.step?.test
+    ? writeVersions(context, testUnits(here.filter(({ movedPast }) => !movedPast)))
+    : () => undefined;
+  const shipped = await runShipSteps(context, steps, outcomes).finally(putBack);
   writeResult(context, outcomes);
   if (!shipped) return false;
   output.line();
@@ -754,9 +795,7 @@ export const shipTo = async (
     ...runs.map((run) =>
       going.filter(({ unit }) => run.units.includes(unit.name)).map(({ input }) => input.tag),
     ),
-    ...(defaultBranch !== undefined && toDispatch.length > 0
-      ? [toDispatch.map(({ input }) => input.tag)]
-      : []),
+    ...publishes.map(({ entries }) => entries.map(({ input }) => input.tag)),
   ];
   const labels = names.map((tags) => runLabel(tags, "unit"));
   const watched =
@@ -769,7 +808,7 @@ export const shipTo = async (
     );
   }
   // A package has no channel to read, so status has nothing to show for one.
-  if (going.some(({ module }) => module.kind !== "published-package")) {
+  if (!stepped && going.some(({ module }) => module.kind !== "published-package")) {
     output.line(`    ${paint("cyan", `shiplane status --channel ${environment}`)}`);
   }
   output.line();

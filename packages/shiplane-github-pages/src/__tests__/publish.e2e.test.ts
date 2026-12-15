@@ -91,7 +91,7 @@ afterEach(() => {
 
 describe("publishing to the branch GitHub Pages serves", () => {
   it.each([
-    ["preview", ["preview/index.html"]],
+    ["preview", ["__preview/index.html"]],
     ["production", ["index.html"]],
   ] as const)(
     "given no branch yet, when the site first ships to %s, then the branch holds the site and none of the source",
@@ -113,21 +113,21 @@ describe("publishing to the branch GitHub Pages serves", () => {
 
     expect(published()).toEqual([
       ".nojekyll",
+      "__preview/a/old.js",
+      "__preview/index.html",
+      "__preview/old.js",
       "a/new.js",
       "index.html",
-      "preview/a/old.js",
-      "preview/index.html",
-      "preview/old.js",
     ]);
 
     ship("preview", "site@1.1.0");
 
     expect(published()).toEqual([
       ".nojekyll",
+      "__preview/a/new.js",
+      "__preview/index.html",
       "a/new.js",
       "index.html",
-      "preview/a/new.js",
-      "preview/index.html",
     ]);
     expect(commits()).toEqual([
       "site@1.1.0",
@@ -135,6 +135,29 @@ describe("publishing to the branch GitHub Pages serves", () => {
       "site@1.0.0",
       "site@1.0.0",
       "start gh-pages",
+    ]);
+  });
+
+  it("given a preview and a try on the branch, and the folder of an older shiplane, when production ships, then only the folders starting with __ are kept", () => {
+    build({ "index.html": "v1" });
+    ship("preview", "site@1.0.0");
+    const clone = path.join(home, "pages");
+    run("git", ["clone", "-q", "-b", "gh-pages", path.join(home, "origin.git"), clone]);
+    for (const folder of ["__try/feat-login", "preview"]) {
+      fs.mkdirSync(path.join(clone, folder), { recursive: true });
+      fs.writeFileSync(path.join(clone, folder, "index.html"), "v0");
+    }
+    run("git", ["-C", clone, "add", "."]);
+    run("git", ["-C", clone, "commit", "-q", "-m", "more"]);
+    run("git", ["-C", clone, "push", "-q"]);
+
+    ship("production", "site@1.0.0");
+
+    expect(published()).toEqual([
+      ".nojekyll",
+      "__preview/index.html",
+      "__try/feat-login/index.html",
+      "index.html",
     ]);
   });
 

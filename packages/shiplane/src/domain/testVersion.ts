@@ -1,0 +1,66 @@
+import type { Environment } from "./environment";
+import { tagName, versionIn } from "./tags";
+import { nextNumber } from "./testChannel";
+import { compareVersions } from "./versions";
+
+/** Whether a version is one users never get: `1.3.0-<step>.1`. */
+export const isPrerelease = (version: string) => version.includes("-");
+
+/** The version a release gives its users, whatever step it is at: `1.3.0` of `1.3.0-<step>.1`. */
+export const releasedAs = (version: string) => version.split("-")[0] ?? version;
+
+/** `1.3.0-<step>.<n>`: the version a step before the last one runs. */
+export const stepVersion = (next: string, step: Environment, n: number) => `${next}-${step}.${n}`;
+
+/** Every version of a unit a step ever had a tag for, newest first. */
+export const taggedOn = (
+  tags: Iterable<string>,
+  { unit, step, format }: { unit: string; step: Environment; format: string },
+) =>
+  [...tags]
+    .flatMap((tag) => versionIn(tag, unit, format) ?? [])
+    .filter((version) => {
+      const [, suffix = ""] = /^[^-]+-(.+)\.\d+$/.exec(version) ?? [];
+      return suffix === step;
+    })
+    .sort((left, right) => compareVersions(right, left));
+
+/**
+ * The version a step takes next. A tag of the same version on this commit that never shipped is
+ * taken again; else the next number neither a tag nor the registry holds, so none is ever reused.
+ */
+export const nextStepVersion = ({
+  next,
+  step,
+  unit,
+  format,
+  commits,
+  published,
+  commit,
+  shipped,
+}: {
+  /** What the release will be: `1.3.0`. */
+  next: string;
+  step: Environment;
+  unit: string;
+  format: string;
+  /** Each tag of the step, with its commit. */
+  commits: ReadonlyMap<string, string | null>;
+  /** The versions its registry holds; none for an app. */
+  published: readonly string[];
+  commit: string;
+  /** The versions with a deploy record: their number is spent. */
+  shipped: ReadonlySet<string>;
+}): { version: string; number: number; tagged: boolean } => {
+  const versions = taggedOn(commits.keys(), { unit, step, format });
+  const number = nextNumber({ published: [...versions, ...published], next, channel: step });
+  const last = number === 0 ? undefined : stepVersion(next, step, number - 1);
+  const left =
+    last !== undefined &&
+    !shipped.has(last) &&
+    !published.includes(last) &&
+    commits.get(tagName(unit, last, format)) === commit;
+  return left
+    ? { version: last, number: number - 1, tagged: true }
+    : { version: stepVersion(next, step, number), number, tagged: false };
+};
