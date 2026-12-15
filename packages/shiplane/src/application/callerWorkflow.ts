@@ -6,7 +6,7 @@ import type { SetupContext } from "./setupContext";
 import { RELEASE_CHANNEL } from "../domain/environment";
 import { channels } from "../domain/testChannel";
 import { deploysApps } from "./chooseEnvironments";
-import { destinations } from "./destinations";
+import { destinations, tryDestinations } from "./destinations";
 import { requirementsOf } from "./requirements";
 import { paint, reasonOf } from "./say";
 
@@ -27,7 +27,10 @@ const PUBLISHING = {
   "pull-requests": "write",
 } as const;
 
-/** Where a release ships: its apps' environments, and its packages' channels. */
+/**
+ * Where a release ships: with `releasePath`, each platform's steps and where it tries a branch;
+ * before it, its apps' environments and its packages' channels.
+ */
 const placesOf = (release: Release) => {
   const shipping = release.units.flatMap((unit) => {
     const module = release.modules.find(({ name }) => name === unit.module);
@@ -36,6 +39,13 @@ const placesOf = (release: Release) => {
   const isPackage = ({ capability }: (typeof shipping)[number]) =>
     capability === "package-registry";
   const packages = shipping.some(isPackage);
+  if (release.stepped) {
+    return {
+      apps: [...destinations(release), ...tryDestinations(release)],
+      channels: [],
+      packages,
+    };
+  }
   const onBranch = release.onBranch === false ? [] : [channels.snapshot];
   const every = [
     ...Object.values(channels),
@@ -46,6 +56,7 @@ const placesOf = (release: Release) => {
   return {
     apps: shipping.some(deploysApps) ? destinations(release) : [],
     channels: packages ? [...new Set([...onBranch, ...named])] : [],
+    packages,
   };
 };
 
@@ -100,7 +111,7 @@ const callerOf = ({ version, root, shell, files }: SetupContext, release: Releas
   const destinations = base.destinations.filter(
     (name) => base.apps.includes(name) || channelsNamed || ci.offers?.(written, name),
   );
-  const publishes = channelsNamed && placesOf(release).channels.length > 0;
+  const publishes = (release.stepped === true || channelsNamed) && placesOf(release).packages;
   const needs: CallerNeeds = {
     ...base,
     destinations,
@@ -145,6 +156,10 @@ const OPTIONS = /^([ \t]*)options:[ \t]*\[.*\][ \t]*$/m;
 /** The job environment once written, named on a run and left off a dry run: its secrets too. */
 const HIDING =
   /^([ \t]+)(?:# A dry run names none.*\n\1)?environment:[ \t]*\$\{\{[ \t]*!inputs\.dry-run && inputs\.destination \|\| ''[ \t]*\}\}[ \t]*$/m;
+/** The default of the destinations list, on the line under it. */
+const DEFAULT = /(options:[ \t]*\[(.*)\][ \t]*\n[ \t]*default:[ \t]*)(\S+)/;
+/** The line checking out the tag a run ships, for the destinations it lists. */
+const CHECKED_OUT = /^([ \t]*)ref:[ \t]*\$\{\{[^\n]*\binputs\.ref\b[^\n]*\}\}[ \t]*$/m;
 const indentOf = (line = "") => /^[ \t]*/.exec(line)?.[0] ?? "";
 
 /** The block that starts at `start`, as [start, end): the lines indented under it. */
@@ -214,10 +229,23 @@ const withVariables = (text: string, names: readonly string[]) =>
     return key.startsWith("env") ? `${found}${lines}` : `${indent}env:\n${lines}${found}`;
   });
 
-/** `text` offering the environments `content` does; a list written another way is left as it is. */
+/**
+ * `text` offering the destinations `content` does, and checking out the tag for each of them; a list
+ * written another way is left as it is.
+ */
 const reoffered = (text: string, content: string) => {
   const line = OPTIONS.exec(content)?.[0].trim();
-  return line ? text.replace(OPTIONS, (_line, indent: string) => `${indent}${line}`) : text;
+  const ref = CHECKED_OUT.exec(content)?.[0].trim();
+  const first = DEFAULT.exec(content)?.[3];
+  if (!line) return text;
+  return text
+    .replace(OPTIONS, (_line, indent: string) => `${indent}${line}`)
+    .replace(DEFAULT, (found, before: string, offered: string, current: string) =>
+      first === undefined || offered.split(",").some((name) => name.trim() === current)
+        ? found
+        : `${before}${first}`,
+    )
+    .replace(CHECKED_OUT, (found, indent: string) => (ref ? `${indent}${ref}` : found));
 };
 
 /** `text` binding its job to the environment on a dry run too, with no deployment GitHub records. */

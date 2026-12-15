@@ -3,9 +3,8 @@ import type { ReleaseModule } from "../modules/module";
 import type { Release } from "./config/loadRelease";
 import type { SetupContext } from "./setupContext";
 import type { ModuleEntry } from "./setupFiles";
+import { flowOfPath, pathLine } from "../domain/releasePath";
 import { paint } from "./say";
-
-const NAME = /^[a-z][a-z0-9-]*$/;
 
 /** Whether a module deploys apps: it neither publishes packages nor only releases. */
 export const deploysApps = ({ capability, releaseOnly }: ReleaseModule) =>
@@ -23,7 +22,7 @@ const addsApps = (
     return entries.some((entry) => entry.name === name && entry.port !== "packageRegistry");
   });
 
-/** Whether setup has to name environments: it adds an app to a release that had none. */
+/** Whether setup has to name the release path: it adds an app to a release that has none. */
 export const needsEnvironments = ({
   modules,
   entries,
@@ -33,9 +32,10 @@ export const needsEnvironments = ({
   modules: readonly ReleaseModule[];
   entries: readonly ModuleEntry[];
   placed: readonly { module: string }[];
-  existing: Pick<Release, "units"> | null;
+  existing: Pick<Release, "units" | "stepped"> | null;
 }) =>
   addsApps(modules, entries, placed) &&
+  !existing?.stepped &&
   !existing?.units.some((unit) =>
     modules.some((module) => module.name === unit.module && deploysApps(module)),
   );
@@ -50,7 +50,7 @@ const read = (text: string) => [
 ];
 
 /**
- * The environments apps go through, as the person names them: never assumed. Named on the command
+ * The steps a release goes through, as the person names them: never assumed. Named on the command
  * line, or asked with what the repository shows to start from. Null when cancelled, or when there is
  * nobody to ask: `needsPerson` then says so.
  */
@@ -62,29 +62,32 @@ export const chooseEnvironments = async (
     needsPerson,
   }: { found: readonly Environment[]; yes: boolean; needsPerson: string[] },
 ): Promise<readonly Environment[] | null> => {
-  if (environments) return environments;
+  const show = (names: readonly Environment[]) => {
+    const flow = flowOfPath(names);
+    if (typeof flow === "string") return flow;
+    output.line(`  Release path: ${pathLine(flow)}`);
+    return null;
+  };
+  if (environments) {
+    show(environments);
+    return environments;
+  }
   const seen = [...new Set(found)].join(", ");
   if (yes || !prompter.interactive) {
     needsPerson.push(
-      `the environments apps go through, in order${seen ? ` (found: ${seen})` : ""}: add --environments <first>,<where users are>`,
+      `the steps a release goes through, in order${seen ? ` (found: ${seen})` : ""}: add --environments <first>,<where users are>`,
     );
     return null;
   }
   for (;;) {
     const typed = await prompter.text(
-      "Which environments do your apps go through, in order, where users are last? (comma separated)",
+      "Which steps does a release go through, in order, your users last? (comma separated)",
       seen,
     );
     if (typed === null) return null;
     const names = read(typed);
-    if (names.length > 0 && names.every((name) => NAME.test(name))) return names;
-    output.line(`  ${paint("red", "✗")} lowercase words, such as a-name: try again`);
+    const problem = show(names);
+    if (problem === null) return names;
+    output.line(`  ${paint("red", "✗")} ${problem}`);
   }
-};
-
-/** The steps of a path: one to the next, or straight to the only one. */
-export const stepsOf = (path: readonly Environment[]): { from?: string; to?: string }[] => {
-  const [first] = path;
-  if (path.length === 1 && first !== undefined) return [{ to: first }];
-  return path.slice(1).map((to, index) => ({ from: path[index], to }));
 };

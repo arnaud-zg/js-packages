@@ -16,7 +16,7 @@ import {
   renderUnit,
   SCHEMA_FILE,
   schemaText,
-  withPromote,
+  withReleasePath,
 } from "./setupFiles";
 
 /** A new module joins the config's modules, or the person is told where to add it. */
@@ -91,7 +91,7 @@ export const addUnit = async (context: SetupContext, dir: string): Promise<boole
   }
   files.write(file, renderUnit(placed.name, options, { reason: guess?.detection.reason }));
   if (placed.entry) addModule(context, { entry: placed.entry, pkg });
-  const named = environments && withPromote(files.read(CONFIG_FILE) ?? "", environments);
+  const named = environments && withReleasePath(files.read(CONFIG_FILE) ?? "", environments);
   if (named) files.write(CONFIG_FILE, named);
   const modules = placed.entry ? [...release.modules, module] : release.modules;
   files.write(SCHEMA_FILE, schemaText(modules, environments ?? release.appFlow.path));

@@ -138,8 +138,10 @@ const permissionsOf = ({ features, permissions = {} }: CallerNeeds) => {
 };
 
 /** An npm channel publishes the ref the run is on: its environment's branch rule holds. */
-const checkedOut = (apps: readonly string[]) =>
-  `\${{ contains(fromJSON('[${apps.map((name) => JSON.stringify(name)).join(", ")}]'), inputs.destination) && inputs.ref || '' }}`;
+const checkedOut = ({ apps, destinations }: CallerNeeds) =>
+  destinations.every((name) => apps.includes(name))
+    ? "${{ inputs.ref }}"
+    : `\${{ contains(fromJSON('[${apps.map((name) => JSON.stringify(name)).join(", ")}]'), inputs.destination) && inputs.ref || '' }}`;
 
 /** The job: its GitHub Environment and permissions, and one step that ships, given secrets by name. */
 const shipJob = (pin: string, needs: CallerNeeds) => [
@@ -158,7 +160,7 @@ const shipJob = (pin: string, needs: CallerNeeds) => [
   "    steps:",
   "      - uses: actions/checkout@v5",
   "        with:",
-  `          ref: ${checkedOut(needs.apps)}`,
+  `          ref: ${checkedOut(needs)}`,
   "          fetch-depth: 0",
   `      - uses: ${SHIPLANE_REPO}/packages/shiplane/.github/actions/ship@${pin}`,
   "        with:",
@@ -186,7 +188,11 @@ const callerContent = (sha: string, version: string, needs: CallerNeeds) => {
     "        type: string",
     '        default: ""',
     "      destination:",
-    '        description: "Where to ship the ref this runs on: <provider>/<environment> for apps, a channel for npm packages"',
+    `        description: "Where to ship the ref this runs on: ${
+      destinations.every((name) => needs.apps.includes(name))
+        ? "<provider>/<step>, or <provider>/try for a branch"
+        : "<provider>/<environment> for apps, a channel for npm packages"
+    }"`,
     "        type: choice",
     `        options: [${destinations.join(", ")}]`,
     `        default: ${destinations[0]}`,

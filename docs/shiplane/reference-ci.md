@@ -32,6 +32,30 @@ Each unit gets its own log group.
 | Secrets           | Each picked unit's: `FLY_API_TOKEN`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`; the flow's `GH_TOKEN` | `api ships with fly: FLY_API_TOKEN missing in "preview"`                                                                           |
 | Working directory | The repository root, or the `working-directory` input naming a folder holding `shiplane.config.ts` or `shiplane.yml`         | `no shiplane.config.ts or shiplane.yml in apps/x`                                                                                  |
 
+## On a release path
+
+With [`releasePath`](./reference.md#release-path), one name says where a run ships, for apps and
+packages alike: `<provider>/<step>`.
+
+| Destination      | Ships                                                       |
+| ---------------- | ----------------------------------------------------------- |
+| `fly/staging`    | The Fly apps, at the test version the commit is tagged with |
+| `npm/staging`    | The packages, under npm's `staging` tag                     |
+| `npm/production` | The released packages, under `latest`                       |
+| `npm/try`        | A branch, for a while. See [Try a branch](./how-to-try.md)  |
+
+Each one is also a GitHub Environment, which holds that platform's secrets and branch rules. Plain
+names (`staging`, `latest`) are refused.
+
+`pnpm shiplane setup` writes `ship.yml` with these destinations. For an older `ship.yml`,
+`pnpm shiplane doctor` offers to update the list, its default and the ref it checks out. The rest of
+your file stays as it is.
+
+On npm, trusted publishing can be limited to one GitHub Environment. If yours is, add the new names
+there first.
+
+The sections below are for a config without `releasePath`.
+
 ## Channels and npm tags
 
 A channel is the npm tag it publishes under:

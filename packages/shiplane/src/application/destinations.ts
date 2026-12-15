@@ -1,8 +1,9 @@
 import type { ReleaseModule } from "../modules/module";
 import type { Release } from "./config/loadRelease";
-import { destinationsOf } from "../domain/deploys";
+import { destinationOf, destinationsOf } from "../domain/deploys";
 import { TRY } from "../domain/releasePath";
 import { deploysApps } from "./chooseEnvironments";
+import { tryValues } from "./config/optionsFor";
 import { unitFlow } from "./targets";
 
 type Shipping = Pick<Release, "modules" | "units" | "appFlow" | "stepped">;
@@ -28,6 +29,29 @@ export const destinations = (release: Shipping) => [
     ),
   ),
 ];
+
+/** Whether a branch can be tried on a module's platform, here or at a place its units name. */
+const tries = (release: Shipping, module: ReleaseModule) =>
+  module.tries !== undefined ||
+  (!module.decidedBy &&
+    release.units
+      .filter((unit) => unit.module === module.name)
+      .some((unit) => {
+        const { named, missing } = tryValues(unit.options, pathOf(release, module));
+        return named.length > 0 && missing.length === 0;
+      }));
+
+/** Where a run can try a branch, platform by platform: none before `releasePath`. */
+export const tryDestinations = (release: Shipping) =>
+  release.stepped
+    ? [
+        ...new Set(
+          shippingModules(release)
+            .filter((module) => tries(release, module))
+            .map(({ provider }) => destinationOf(provider, TRY)),
+        ),
+      ]
+    : [];
 
 /** The environment and units a run at a destination ships; null for any name that is no destination. */
 export const atDestination = (release: Shipping, name: string) => {

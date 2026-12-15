@@ -270,3 +270,17 @@ export const offerCleaning = async (
   }
   return kept;
 };
+
+/** Units whose `try` is the same place as one of their steps: trying a branch would ship over it. */
+export const triesOverAStep = async (context: ReleaseContext) => {
+  const trying = atTry(context, "a-branch", new Map());
+  const found: { unit: string; step: string }[] = [];
+  for (const unit of trying.release.units) {
+    const module = moduleOf(context, unit);
+    if (!module || module.releaseOnly || module.tries || nowhere(context, unit, module)) continue;
+    const place = await aimed(trying, unit);
+    const step = place && (await sameAs(context, place));
+    if (step) found.push({ unit: unit.name, step });
+  }
+  return found;
+};

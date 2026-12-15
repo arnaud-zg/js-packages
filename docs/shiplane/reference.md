@@ -52,7 +52,7 @@ Source: `src/cli/main.ts`. Here, `pnpm shiplane` builds the CLI first when its s
 | `--blank`                 | Deprecated: `init` writes commented templates, not guesses                                                      |
 | `--verbose`, `--mascot`   | On by default; `--no-` turns off. Defaults: `display` in config                                                 |
 | `--dry-run`               | `shiplane`, `ship`, `promote`: every command it would run, run none                                             |
-| `--environments a,b`      | `setup`: the environments apps go through, in order, where users are last; asked without it                     |
+| `--environments a,b`      | `setup`: the steps of the release path, in order, where users are last; asked without it                        |
 | `--ci`                    | `doctor`: check this runner can ship, installing a missing tool                                                 |
 
 ## Exit codes
