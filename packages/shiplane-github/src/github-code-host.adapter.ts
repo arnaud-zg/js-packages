@@ -170,6 +170,12 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
     ]);
   };
   let lastPost = 0;
+  /** Waits until GitHub takes another comment, posted or edited. */
+  const commentTurn = async () => {
+    const wait = lastPost + POST_GAP_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastPost = Date.now();
+  };
 
   return {
     label: "GitHub",
@@ -391,12 +397,11 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
         ? ["PATCH", `repos/{owner}/{repo}/issues/comments/${found.id}`]
         : ["POST", `repos/{owner}/{repo}/issues/${on.number}/comments`];
       const text = typeof body === "function" ? body(found?.body ?? null) : body;
+      await commentTurn();
       await must(["api", "-X", method, endpoint, "-f", `body=${text}`]);
     },
     comment: async ({ repository, number }, body) => {
-      const wait = lastPost + POST_GAP_MS - Date.now();
-      if (wait > 0) await sleep(wait);
-      lastPost = Date.now();
+      await commentTurn();
       // The issues endpoint, not `gh issue comment`: it takes pull request numbers too.
       await must([
         "api",

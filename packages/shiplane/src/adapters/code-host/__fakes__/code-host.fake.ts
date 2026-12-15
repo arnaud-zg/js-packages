@@ -57,7 +57,7 @@ export type HostEvent =
   | { type: "upsert-comment"; issue: string; body: string; edited: boolean };
 
 /** A pull request in this repository as an issue, by the repository its URL names. */
-const issueOf = ({ url, number }: OpenPr): IssueRef => ({
+const issueOf = ({ url, number }: Pick<OpenPr, "number" | "url">): IssueRef => ({
   repository: new URL(url).pathname.split("/").slice(1, 3).join("/"),
   number,
 });
@@ -329,7 +329,7 @@ export class CodeHostFake implements CodeHostPort {
     marker,
     body: write,
   }: {
-    on: OpenPr;
+    on: Pick<OpenPr, "number" | "url">;
     marker: string;
     body: CommentBody;
   }) => {

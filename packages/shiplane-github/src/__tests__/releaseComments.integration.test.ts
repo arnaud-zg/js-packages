@@ -2,7 +2,7 @@ import type { AfterShipContext, Shipped } from "shiplane/plugin";
 import type { HostEvent } from "shiplane/testing";
 import { backendService, tagName } from "shiplane/plugin";
 import { planShips, serverHostingFake, shipTo, testContext, testUnit } from "shiplane/testing";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CommentTemplate } from "../issues";
 import { releaseCommentPresets } from "../issues";
@@ -151,7 +151,7 @@ describe("telling PRs and issues a release shipped them", () => {
     expect(onPrs(host.received)[0]).toEqual({
       type: "comment",
       issue: `${REPO}#1912`,
-      body: `🎉 Included in **expo 0.4.2** on **preview**\n\n[Release notes](https://github.com/${REPO}/releases/tag/expo%400.4.2)\n\n<!-- shiplane-release: expo@0.4.2 preview -->`,
+      body: `🎉 Released in **expo 0.4.2** on **preview**\n\n[Release notes](https://github.com/${REPO}/releases/tag/expo%400.4.2)\n\n<!-- shiplane-release: expo@0.4.2 preview -->`,
     });
     expect(onIssues(host.received)[0]?.body.split("\n")[0]).toBe(
       "✅ Shipped in **expo 0.4.2** on **preview** by #1912 and #1913",
@@ -421,12 +421,21 @@ describe("release comments and a test version", () => {
     page: { label: "npm", url: "https://npm.test/lib" },
   };
 
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-15T20:00:00Z"), toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   const told = async (
     options: { commentOnReleasesTo?: string[] },
     tags: string[],
-    shipped: Shipped = RC,
+    shipped: Shipped | Shipped[] = RC,
+    before: string[] = [],
   ) => {
     const { context, host, source } = setUp();
+    host.seed({ comments: { [`${REPO}#1912`]: before } });
     source.seed({ tags: Object.fromEntries(tags.map((tag) => [tag, tag])) });
     const codeHost = { name: "github", create: () => host };
     const sourceControl = { name: "git", create: () => source };
@@ -445,9 +454,17 @@ describe("release comments and a test version", () => {
       comment: releaseCommentPresets.standard,
       ...options,
     });
-    const followUps = await feature.afterShip(after, [shipped]);
+    const followUps = await feature.afterShip(after, [shipped].flat());
     for (const { run } of followUps) await run();
-    return { read, labels: followUps.map(({ label }) => label), comments: posted(host.received) };
+    const tables = host.received.flatMap((event) =>
+      event.type === "upsert-comment" ? [event] : [],
+    );
+    return {
+      read,
+      labels: followUps.map(({ label }) => label),
+      comments: posted(host.received),
+      tables,
+    };
   };
 
   it("given no step named, when an rc is out, then no PR or issue hears of it and the run says why", async () => {
@@ -460,15 +477,101 @@ describe("release comments and a test version", () => {
     ]);
   });
 
-  it("given rc named, when an rc is out, then its PR gets one comment with no release notes link, and its issue none", async () => {
-    const { comments } = await told({ commentOnReleasesTo: ["rc"] }, ["lib@1.2.0"]);
+  it("given rc named, when an rc is out, then its PR gets a table with where to get it, and its issue nothing", async () => {
+    const { comments, tables } = await told({ commentOnReleasesTo: ["rc"] }, ["lib@1.2.0"]);
 
-    expect(comments).toEqual([
+    expect(comments).toEqual([]);
+    expect(tables).toEqual([
       {
-        type: "comment",
+        type: "upsert-comment",
         issue: `${REPO}#1912`,
-        body: "🎉 Included in **lib 1.3.0-rc.1** on **rc**\n\n[npm](https://npm.test/lib)\n\n<!-- shiplane-release: lib@1.3.0-rc.1 rc -->",
+        edited: false,
+        body: [
+          "🧪 Ready to test in **lib 1.3.0-rc.1** on **rc**",
+          "",
+          "| Step | Version | Shipped | |",
+          "| --- | --- | --- | --- |",
+          "| **rc** | lib 1.3.0-rc.1 | 15 Dec 2026 | [npm](https://npm.test/lib) |",
+          "",
+          "<!-- shiplane-test-versions -->",
+          "<!-- shiplane-release: lib@1.3.0-rc.1 rc -->",
+        ].join("\n"),
       },
+    ]);
+  });
+
+  const BETA_ROW = "| **beta** | lib 1.3.0-beta.0 | 10 Dec 2026 | [npm](https://npm.test/lib) |";
+  const BETA = [
+    "🧪 Ready to test in **lib 1.3.0-beta.0** on **beta**",
+    "",
+    "| Step | Version | Shipped | |",
+    "| --- | --- | --- | --- |",
+    BETA_ROW,
+    "",
+    "<!-- shiplane-test-versions -->",
+    "<!-- shiplane-release: lib@1.3.0-beta.0 beta -->",
+  ].join("\n");
+
+  it("given its PR told about a beta, when an rc is out, then that comment is edited: the rc on top, the beta's row kept", async () => {
+    const { comments, tables } = await told(
+      { commentOnReleasesTo: ["beta", "rc"] },
+      ["lib@1.2.0"],
+      RC,
+      [BETA],
+    );
+
+    expect(comments).toEqual([]);
+    expect(tables).toHaveLength(1);
+    expect(tables[0]?.edited).toBe(true);
+    expect(tables[0]?.body.split("\n")).toEqual([
+      "🧪 Ready to test in **lib 1.3.0-rc.1** on **rc**",
+      "",
+      "| Step | Version | Shipped | |",
+      "| --- | --- | --- | --- |",
+      "| **rc** | lib 1.3.0-rc.1 | 15 Dec 2026 | [npm](https://npm.test/lib) |",
+      BETA_ROW,
+      "",
+      "<!-- shiplane-test-versions -->",
+      "<!-- shiplane-release: lib@1.3.0-rc.1 rc -->",
+      "<!-- shiplane-release: lib@1.3.0-beta.0 beta -->",
+    ]);
+  });
+
+  it("given its PR told about a version already, when the ship runs again on that step, then its comment is left alone", async () => {
+    const { labels, tables } = await told(
+      { commentOnReleasesTo: ["beta"] },
+      ["lib@1.2.0"],
+      {
+        ...RC,
+        unit: testUnit("lib", { version: "1.3.0-beta.0", module: "published-package" }),
+        tag: "lib@1.3.0-beta.0",
+        environment: "beta",
+      },
+      [BETA],
+    );
+
+    expect(labels).toEqual([]);
+    expect(tables).toEqual([]);
+  });
+
+  it("given a family of packages on rc, when its PR hears of it, then one row names the root and collapses the others", async () => {
+    const plugin = {
+      ...RC,
+      unit: testUnit("lib-fly", { version: "1.3.0-rc.1", module: "published-package" }),
+      tag: "lib-fly@1.3.0-rc.1",
+      name: "@lib/fly",
+    };
+
+    const { tables } = await told(
+      { commentOnReleasesTo: ["rc"] },
+      ["lib@1.2.0", "lib-fly@1.2.0"],
+      [RC, plugin],
+    );
+
+    const lines = tables[0]?.body.split("\n") ?? [];
+    expect(lines[0]).toBe("🧪 Ready to test in **lib 1.3.0-rc.1** (+1 more) on **rc**");
+    expect(lines.filter((line) => line.startsWith("| **"))).toEqual([
+      "| **rc** | <details><summary>lib 1.3.0-rc.1 (+1 more)</summary>@lib/fly</details> | 15 Dec 2026 | [npm](https://npm.test/lib) |",
     ]);
   });
 
@@ -524,6 +627,18 @@ describe("release comments and a test version", () => {
     );
 
     expect(comments.map(({ issue }) => issue)).toEqual([`${REPO}#1912`, `${REPO}#1549`]);
+  });
+
+  it("given its PR holds a table of test versions, when the release reaches users, then a new comment says so and the table stays", async () => {
+    const { comments, tables } = await told(
+      { commentOnReleasesTo: ["beta", "production"] },
+      ["lib@1.2.0", "lib@1.3.0-beta.0"],
+      RELEASED,
+      [BETA],
+    );
+
+    expect(comments[0]?.body.split("\n")[0]).toBe("🎉 Released in **lib 1.3.0** on **production**");
+    expect(tables).toEqual([]);
   });
 
   it.each([

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { CommentTemplate, Release } from "../issues";
 import {
   pullRequestNumbers,
   relatedIssues,
@@ -122,7 +123,7 @@ describe("the standard preset's comment a shipped PR or issue reads", () => {
         template: releaseCommentPresets.standard,
       }),
     ).toBe(
-      `🎉 Included in **expo-native-guard 0.2.0** on **production**\n\n[Release notes](${NOTES}) · [npm](https://www.npmjs.com/package/expo-native-guard/v/0.2.0)\n\n${MARKER}`,
+      `🎉 Released in **expo-native-guard 0.2.0** on **production**\n\n[Release notes](${NOTES}) · [npm](https://www.npmjs.com/package/expo-native-guard/v/0.2.0)\n\n${MARKER}`,
     );
   });
 
@@ -155,7 +156,7 @@ describe("the standard preset's comment a shipped PR or issue reads", () => {
         mention: { kind: "issue", refs: [] },
         template: releaseCommentPresets.standard,
       }).split("\n")[0],
-    ).toBe("🎉 Included in **shiplane 0.9.0** and **@shiplane/github 0.6.0** on **production**");
+    ).toBe("🎉 Released in **shiplane 0.9.0** and **@shiplane/github 0.6.0** on **production**");
   });
 
   it("given an app deployed to production, when its PR hears of it, then the environment is named and only its release notes are linked", () => {
@@ -168,7 +169,56 @@ describe("the standard preset's comment a shipped PR or issue reads", () => {
         template: releaseCommentPresets.standard,
       }),
     ).toBe(
-      `🎉 Included in **api 1.4.0** on **production**\n\n[Release notes](https://github.com/${REPO}/releases/tag/api%401.4.0)\n\n<!-- shiplane-release: api@1.4.0 production -->`,
+      `🎉 Released in **api 1.4.0** on **production**\n\n[Release notes](https://github.com/${REPO}/releases/tag/api%401.4.0)\n\n<!-- shiplane-release: api@1.4.0 production -->`,
+    );
+  });
+});
+
+describe("a family of packages released at one version", () => {
+  const family = ["shiplane", "shiplane-fly", "shiplane-npm"].map((unit) => ({
+    unit,
+    version: "0.6.0",
+    tag: `${unit}@0.6.0`,
+    name: unit.replace("shiplane-", "@shiplane/"),
+    page: { label: "npm", url: `https://npm.test/${unit}` },
+  }));
+  const comment = (template?: CommentTemplate, releases: Release[] = family) =>
+    releaseComment({
+      about: { repository: REPO, number: 12 },
+      releases,
+      environment: "production",
+      mention: { kind: "issue", refs: [] },
+      ...(template ? { template } : {}),
+    });
+
+  it("given the standard preset, when its PR hears of the release, then the root names them all, its links show and the others are collapsed", () => {
+    expect(comment(releaseCommentPresets.standard).split("\n\n").slice(0, 3)).toEqual([
+      "🎉 Released in **shiplane 0.6.0** (+2 more) on **production**",
+      `[Release notes](https://github.com/${REPO}/releases/tag/shiplane%400.6.0) · [npm](https://npm.test/shiplane)`,
+      "<details><summary>Released with it</summary>@shiplane/fly 0.6.0<br>@shiplane/npm 0.6.0</details>",
+    ]);
+  });
+
+  it("given no template, when its PR hears of the release, then the root names them all", () => {
+    expect(comment().split("\n")[0]).toBe(
+      "🚀 Released to **production** in version **0.6.0** (shiplane and 2 more).",
+    );
+  });
+
+  it("given the comment names the root alone, when the ship runs again, then every package's tag is still marked as told", () => {
+    const text = comment(releaseCommentPresets.compact);
+
+    for (const { tag } of family)
+      expect(text).toContain(`<!-- shiplane-release: ${tag} production -->`);
+  });
+
+  it("given one of them at another version, when its PR hears of the release, then it is named apart", () => {
+    const apart = family.map((release) =>
+      release.unit === "shiplane-npm" ? { ...release, version: "0.7.0" } : release,
+    );
+
+    expect(comment(releaseCommentPresets.compact, apart).split("\n")[0]).toBe(
+      "🎉 Released in **shiplane 0.6.0** (+1 more) and **@shiplane/npm 0.7.0** on **production**",
     );
   });
 });

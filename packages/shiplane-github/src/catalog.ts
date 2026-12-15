@@ -51,13 +51,13 @@ export const catalog: readonly CatalogEntry[] = [
         ])
         .optional()
         .describe(
-          `The comment's text: a ready-made one (${Object.keys(releaseCommentPresets).join(", ")}), or { pr, issue } with {versions}, {environment}, {prs} and {links}. Unset: the one-line comment`,
+          `The comment's text: a ready-made one (${Object.keys(releaseCommentPresets).join(", ")}), or { pr, issue } with {versions}, {environment}, {prs}, {links} and {packages}. Unset: the one-line comment`,
         ),
       commentOnReleasesTo: z
         .array(z.string())
         .optional()
         .describe(
-          "The steps whose releases post comments: these and no other. One public comment per pull request and step, which notifies its followers; issues only hear at the last step. Unset: the last step only",
+          "The steps whose releases post comments: these and no other. One comment per pull request for its test versions, edited at each step, and one for its release; issues only hear at the last step. Unset: the last step only",
         ),
     }),
     slots: {
