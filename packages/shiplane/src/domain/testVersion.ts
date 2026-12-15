@@ -12,6 +12,10 @@ export const releasedAs = (version: string) => version.split("-")[0] ?? version;
 /** `1.3.0-<step>.<n>`: the version a step before the last one runs. */
 export const stepVersion = (next: string, step: Environment, n: number) => `${next}-${step}.${n}`;
 
+/** The step a test version was made for; null for any other version. */
+export const stepOf = (version: string): Environment | null =>
+  /^\d+\.\d+\.\d+-(.+)\.\d+$/.exec(version)?.[1] ?? null;
+
 /** Every version of a unit a step ever had a tag for, newest first. */
 export const taggedOn = (
   tags: Iterable<string>,
@@ -19,10 +23,7 @@ export const taggedOn = (
 ) =>
   [...tags]
     .flatMap((tag) => versionIn(tag, unit, format) ?? [])
-    .filter((version) => {
-      const [, suffix = ""] = /^[^-]+-(.+)\.\d+$/.exec(version) ?? [];
-      return suffix === step;
-    })
+    .filter((version) => stepOf(version) === step)
     .sort((left, right) => compareVersions(right, left));
 
 /**
@@ -49,7 +50,7 @@ export const nextStepVersion = ({
   /** The versions its registry holds; none for an app. */
   published: readonly string[];
   commit: string;
-  /** The versions with a deploy record: their number is spent. */
+  /** The versions that shipped, or are shipping: their number is spent. A failed one ships again. */
   shipped: ReadonlySet<string>;
 }): { version: string; number: number; tagged: boolean } => {
   const versions = taggedOn(commits.keys(), { unit, step, format });

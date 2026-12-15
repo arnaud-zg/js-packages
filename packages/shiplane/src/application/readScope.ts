@@ -78,7 +78,14 @@ export const readScope = async (
   context: ReleaseContext,
   environment: Environment,
   // Status only shows: it says what it could not read, and goes on as if nothing was deployed.
-  { unreadable }: { unreadable?: (error: unknown) => void } = {},
+  {
+    unreadable,
+    deploys,
+  }: {
+    unreadable?: (error: unknown) => void;
+    /** The deploys the caller read already. */
+    deploys?: readonly Deploy[];
+  } = {},
 ): Promise<ScopeInfo[]> => {
   const { release, services } = context;
   const previous = previousOf(flowOf(context), environment);
@@ -86,11 +93,12 @@ export const readScope = async (
   const refs = unitRefs(release.units);
   const named = pending.map(({ text }) => changesetApps(text, refs));
   const [deployed, tags, dependencies] = await Promise.all([
-    readDeploys(context, recordedPath(release)).catch((error: unknown) => {
-      if (!unreadable) throw error;
-      unreadable(error);
-      return [];
-    }),
+    deploys ??
+      readDeploys(context, recordedPath(release)).catch((error: unknown) => {
+        if (!unreadable) throw error;
+        unreadable(error);
+        return [];
+      }),
     services.sourceControl.tags(),
     services.versioning.dependencies(),
   ]);

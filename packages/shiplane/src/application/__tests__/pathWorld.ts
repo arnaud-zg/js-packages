@@ -1,0 +1,217 @@
+import type { BumpLevel, PlannedChangeset } from "../../domain/changes";
+import type { ReleasePath } from "../../domain/releasePath";
+import type { ReleaseModule } from "../../modules/module";
+import { MemoryFiles } from "../../adapters/files/__fakes__/memory-files.fake";
+import { packageRegistryFake } from "../../adapters/package-registry/__fakes__/package-registry.fake";
+import { serverHostingFake } from "../../adapters/server-hosting/__fakes__/server-hosting.fake";
+import { flowOfPath } from "../../domain/releasePath";
+import { nextVersion } from "../../domain/versions";
+import { backendService } from "../../modules/backend-service/backend-service.module";
+import { publishedPackage } from "../../modules/published-package/published-package.module";
+import { planFrom } from "../../testing/plans";
+import { changesetText, testContext, testUnit } from "../../testing/releaseContext";
+
+/** A unit of the world: an app unless `package`, released at 1.2.0 unless `first`. */
+export interface WorldUnit {
+  name: string;
+  package?: boolean;
+  /** Fewer steps than the release's. */
+  path?: ReleasePath;
+  /** What its pending changeset bumps; none when nothing is new. */
+  bump?: BumpLevel | null;
+  /** Never released: no tag names it. */
+  first?: boolean;
+}
+
+const CURRENT = "1.2.0";
+
+/**
+ * A repository on main with one release path, over Fakes of every port. Merging a pull request of
+ * the release moves the versions and uses the changesets, as it does for real.
+ */
+export const pathWorld = (
+  path: ReleasePath,
+  given: readonly WorldUnit[],
+  { yes = false, interactive = true }: { yes?: boolean; interactive?: boolean } = {},
+) => {
+  const flow = flowOfPath(path);
+  if (typeof flow === "string") throw new Error(flow);
+  const registry = packageRegistryFake();
+  registry.fake.seed({ recorded: true });
+  const moduleOf = (unit: WorldUnit): ReleaseModule => {
+    const base = unit.package
+      ? publishedPackage({ packageRegistry: registry })
+      : backendService({ serverHosting: serverHostingFake() });
+    const named = { ...base, name: `${base.name}-${unit.name}` };
+    return unit.path ? { ...named, releasePath: unit.path } : named;
+  };
+  const files = new MemoryFiles(
+    Object.fromEntries(
+      given.map(({ name }) => [
+        `apps/${name}/package.json`,
+        `${JSON.stringify({ name: `@acme/${name}`, version: CURRENT }, null, 2)}\n`,
+      ]),
+    ),
+  );
+  const world = testContext({
+    units: given.map((unit) =>
+      testUnit(unit.name, {
+        version: CURRENT,
+        module: moduleOf(unit).name,
+        options: unit.package ? {} : { service: `acme-${unit.name}` },
+      }),
+    ),
+    modules: given.map(moduleOf),
+    appFlow: flow,
+    files,
+    yes,
+    interactive,
+  });
+  const { context, source, host, versioning, prompter } = world;
+  context.release.stepped = true;
+  let head = "c1";
+  const bumps = new Map(given.map(({ name, bump = "minor" }) => [name, bump]));
+  const versions = Object.fromEntries(given.map(({ name }) => [`@acme/${name}`, CURRENT]));
+  const released = given.filter(({ first }) => !first);
+  const tags: Record<string, string> = Object.fromEntries(
+    released.map(({ name }) => [`${name}@${CURRENT}`, "c0"]),
+  );
+  const versionCommits: Record<string, { sha: string; subject: string }> = {};
+  const diffs: Record<string, string[]> = {};
+  const commits: Record<string, { subject: string; files: string[] }[]> = {};
+  source.seed({
+    tags,
+    versionCommits,
+    diffs,
+    commits,
+    position: { branch: "main", head, originMain: head },
+  });
+  // A record is on the commit its tag names, as the host reads it.
+  host.startDeployment = async (record) =>
+    host.leave({ ...record, commit: (await source.tagCommit(record.ref)) ?? head });
+  released.forEach(({ name }) =>
+    host.leave({
+      ref: `${name}@${CURRENT}`,
+      destination: "fake/production",
+      commit: "c0",
+      status: "success",
+    }),
+  );
+  registry.fake.seed({
+    recorded: true,
+    published: released.map(({ name }) => `@acme/${name}@${CURRENT}`),
+  });
+
+  const dependencies: Record<string, string[]> = {};
+  const plan = () => {
+    const changesets = [...bumps].flatMap(([name, type]): PlannedChangeset[] =>
+      type
+        ? [
+            {
+              id: `c-${name}`,
+              summary: `${name} changed.`,
+              releases: [{ name: `@acme/${name}`, type }],
+            },
+          ]
+        : [],
+    );
+    versioning.seed({
+      pending: changesets.map(({ id, summary, releases }) => ({
+        id,
+        text: changesetText(
+          Object.fromEntries(releases.map(({ name, type }) => [name, type])),
+          summary,
+        ),
+      })),
+      plan: planFrom(changesets, versions),
+      dependencies,
+      folders: Object.fromEntries(given.map(({ name }) => [`@acme/${name}`, `apps/${name}`])),
+    });
+  };
+  plan();
+
+  /** Main gains a commit that changes these units. */
+  const merge = (names: readonly string[], subject = "fix: a bug (#48)", bump?: BumpLevel) => {
+    const before = head;
+    head = `c${Number(head.slice(1)) + 1}`;
+    const changed = names.map((name) => `apps/${name}/src/index.ts`);
+    for (let at = Number(before.slice(1)); at >= 0; at -= 1) {
+      const key = `c${at}..HEAD`;
+      diffs[key] = [...(diffs[key] ?? []), ...changed];
+      commits[key] = [{ subject, files: changed }, ...(commits[key] ?? [])];
+    }
+    names.forEach((name) => {
+      if (bump) bumps.set(name, bump);
+    });
+    source.seed({ position: { branch: "main", head, originMain: head } });
+    plan();
+  };
+
+  /** One unit uses another: releasing the one used moves both, whatever is held back. */
+  const drags = (used: string, user: string) => {
+    dependencies[`@acme/${user}`] = [`@acme/${used}`];
+    const planned = versioning.plan;
+    versioning.plan = async (...asked) => {
+      const { changesets, releases } = await planned(...asked);
+      const moves = releases.some(({ name }) => name === `@acme/${user}`)
+        ? releases
+        : [
+            ...releases,
+            {
+              name: `@acme/${user}`,
+              type: "patch" as const,
+              oldVersion: CURRENT,
+              newVersion: nextVersion(CURRENT, "patch"),
+              changesets: [],
+            },
+          ];
+      return { changesets, releases: moves };
+    };
+  };
+
+  // What merging the release PR does: the units it covers move, their changesets are gone.
+  context.load = () => {
+    const moved = versioning.applied.at(-1)?.held.flatMap(({ releases }) => releases) ?? [];
+    const held = new Set(moved.map(({ name }) => name));
+    head = `c${Number(head.slice(1)) + 1}`;
+    source.seed({ position: { branch: "main", head, originMain: head } });
+    const units = context.release.units.map((unit) => {
+      const bump = bumps.get(unit.name);
+      if (!bump || held.has(unit.packageName)) return unit;
+      const version = nextVersion(unit.version, bump);
+      versionCommits[`${unit.dir}@${version}`] = {
+        sha: head,
+        subject: `chore(release): ${unit.name} v${version}`,
+      };
+      bumps.set(unit.name, null);
+      return { ...unit, version };
+    });
+    plan();
+    // The next run reads main as it is now.
+    context.release = { ...context.release, units };
+    return Promise.resolve(context.release);
+  };
+  const open = host.createPr;
+  host.createPr = async (pr) => {
+    const created = await open(pr);
+    host.seed({ prStates: { [created.number]: ["MERGED"] } });
+    return created;
+  };
+
+  /** What shipped, as `<tag> <destination>`, in order, the versions users had before left out. */
+  const shipped = () =>
+    [...host.records.values()]
+      .filter(({ commit }) => commit !== "c0")
+      .map(({ ref, destination, status }) => `${ref} ${destination} ${status}`);
+  const opened = () => host.received.filter(({ type }) => type === "pr");
+  return {
+    ...world,
+    registry: registry.fake,
+    files,
+    merge,
+    drags,
+    shipped,
+    opened,
+    asked: prompter.asked,
+  };
+};

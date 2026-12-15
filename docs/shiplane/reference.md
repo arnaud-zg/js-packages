@@ -44,6 +44,7 @@ Source: `src/cli/main.ts`. Here, `pnpm shiplane` builds the CLI first when its s
 | Flag                      | Means                                                                                                           |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `--channel <environment>` | The environment worked on (the first by default)                                                                |
+| `--to <step>`             | `shiplane`, `promote`: the step of `releasePath` to ship to ([rules](#release-path))                            |
 | `--via ci\|local`         | Ship through the CI pipeline or this machine, without asking                                                    |
 | `--watch`, `--no-watch`   | Follow the CI runs a ship starts until they end, or never ([cases](./how-to-ci.md#watch-the-run-until-it-ends)) |
 | `--yes`, `-y`             | Yes to every question, at the computed version. Refused where users are                                         |
@@ -122,7 +123,12 @@ export default defineRelease({
 ### Release path
 
 `releasePath` replaces `deployApps`, `publishPackages` and `testRelease`: one list for apps and
-packages. The commands that follow it step by step land before 0.6.0.
+packages. Two commands follow it:
+
+| Command                 | Does                                                                        |
+| ----------------------- | --------------------------------------------------------------------------- |
+| `pnpm shiplane`         | Ships what is new on main to the step where it starts                       |
+| `pnpm shiplane promote` | Takes what a step runs to the next one, until the last one, where users are |
 
 ```ts
 releasePath: [{ name: "testing", optional: true }, "staging", "production"],
@@ -139,6 +145,24 @@ modules: [
 - A module's own `releasePath` keeps the same names, in the same order, up to the same last step.
 - `try` and `latest` cannot name a step: `try` is where a branch is tried, `latest` is the npm tag
   of the last step.
+
+They suggest the step from what each one runs and how your last release went:
+
+| Situation                                      | What happens                                                |
+| ---------------------------------------------- | ----------------------------------------------------------- |
+| Only one move makes sense                      | No menu. A promote and a ship to users still ask to confirm |
+| A required step has not run this code          | It comes first, and nothing after it is offered             |
+| This version already reached a step            | A fix goes back to that step                                |
+| A new version                                  | The step your last release started at is selected           |
+| A step already runs this code                  | It is hidden                                                |
+| An optional step your last release did not use | It is under "Other steps"                                   |
+| The first release ever                         | Every step is shown, the first one selected                 |
+| A ship is still running                        | It says so and stops: a second one never starts             |
+| Main has changes the step before never ran     | It offers to ship them there first                          |
+
+`--to <step>` names the step yourself. Going past an optional step asks first; a required one cannot
+be skipped. `--yes` takes the suggestion, never skips a step and never ships to users: there, a
+person types the step's name. Source: `src/domain/nextMove.ts`.
 
 Source: `src/application/config/defineRelease.ts`. A `release.config.ts` still loads, with a line
 saying to rename it.
