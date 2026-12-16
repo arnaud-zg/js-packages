@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { RecordDetails } from "../../domain/deployRecord";
+import type { RecordDetails, SavedDeploy } from "../../domain/deployRecord";
 import { shipTo } from "../ship";
 import { decidingModule, jobOn, shipWorld } from "./shipWorld";
 
@@ -270,19 +270,21 @@ describe("Feature: the next run checks a ship left in progress", () => {
     });
   });
 
-  it("given an upload that waits for approval, when shipping again, then its record stays open and says what to do", async () => {
+  it("given an upload that waits for approval on a platform that cannot list what it holds, when shipping again, then its record stays open, says what to do, and nothing ships over it", async () => {
     // given
-    const { context, host, output } = shipWorld([], {
+    const { context, host, output, shell } = shipWorld([], {
       yes: true,
-      deciding: decidingModule(() => ({ action: "none", status: "staged" }), {
-        live: () => Promise.resolve(false),
-      }),
+      deciding: decidingModule(
+        () => ({ action: "ship", kind: "publish", jobs: [jobOn("stage sdk")] }),
+        { progress: () => Promise.resolve("unknown") },
+      ),
       decided: ["sdk"],
     });
     const id = host.leave({
       ref: "sdk@0.1.0",
       destination: "store/preview",
       details: details({ unit: "sdk", provider: "store", awaits: "approve it on the store" }),
+      at: "2026-10-12T08:00:00Z",
     });
 
     // when
@@ -290,7 +292,9 @@ describe("Feature: the next run checks a ship left in progress", () => {
 
     // then
     expect(host.records.get(id)?.status).toBe("in-progress");
-    expect(output.lines).toContain("  ○ sdk@0.1.0 waits for you: approve it on the store");
+    expect(output.lines).toContain("  ○ sdk@0.1.0 waits for you: approve it on the store  1h ago");
+    expect(output.lines).toContain("  · sdk@0.1.0  not out yet");
+    expect(shell.calls).toEqual([]);
   });
 
   it("given the platform holds an upload that waits for approval, when shipping again, then it counts as done and never asks if it was refused", async () => {
@@ -312,8 +316,165 @@ describe("Feature: the next run checks a ship left in progress", () => {
 
     // then
     expect(host.records.get(id)?.status).toBe("in-progress");
-    expect(output.lines).toContain("  ✓ sdk@0.1.0 is uploaded: approve it on the store");
+    expect(output.lines).toContain(
+      "  ✓ sdk@0.1.0 is uploaded: approve it on the store  10 min ago",
+    );
     expect(prompter.asked).toEqual([]);
+  });
+
+  describe("given an upload that waits for approval, which its platform is sure it no longer holds", () => {
+    const AWAITS = "approve it on the store";
+    const gone = (
+      at: string,
+      {
+        via = "local",
+        ...rest
+      }: Partial<RecordDetails> & Pick<Partial<SavedDeploy>, "logUrl"> = {},
+    ) => {
+      const { logUrl, ...overrides } = rest;
+      const world = shipWorld([], {
+        yes: true,
+        deciding: decidingModule(
+          () => ({
+            action: "ship",
+            kind: "publish",
+            jobs: [{ ...jobOn("stage sdk"), record: true, awaitsApproval: AWAITS }],
+          }),
+          { progress: () => Promise.resolve("absent") },
+        ),
+        decided: ["sdk"],
+      });
+      const id = world.host.leave({
+        ref: "sdk@0.1.0",
+        destination: "store/preview",
+        details: details({ unit: "sdk", provider: "store", via, awaits: AWAITS, ...overrides }),
+        at,
+        ...(logUrl ? { logUrl } : {}),
+      });
+      const staged = () => world.shell.calls.some(({ args }) => args.join(" ") === "stage sdk");
+      return { ...world, status: () => world.host.records.get(id)?.status, staged };
+    };
+
+    it("when shipping again later, then it was refused: the record closes as failed and the same version ships again, unasked", async () => {
+      // given
+      const { context, output, prompter, status, staged } = gone("2026-10-12T08:00:00Z");
+
+      // when
+      await shipTo(context, "preview", {});
+
+      // then
+      expect(status()).toBe("failed");
+      expect(output.lines).toContain(
+        "  ✗ sdk@0.1.0 is gone from store: refused, or never uploaded. The same version is offered again.",
+      );
+      expect(staged()).toBe(true);
+      expect(prompter.asked).toEqual([]);
+    });
+
+    it("when shipping again within minutes of its record, then it still waits: its upload may be under way", async () => {
+      // given
+      const { context, output, status, staged } = gone("2026-10-12T08:58:00Z");
+
+      // when
+      await shipTo(context, "preview", {});
+
+      // then
+      expect(status()).toBe("in-progress");
+      expect(output.lines).toContain(`  ○ sdk@0.1.0 waits for you: ${AWAITS}  2 min ago`);
+      expect(staged()).toBe(false);
+    });
+
+    it("when its CI run is still going, then it is still shipping and nothing ships beside it", async () => {
+      // given
+      const { context, ci, status, staged } = gone("2026-10-12T08:00:00Z", {
+        via: "ci",
+        logUrl: RUN,
+      });
+      ci.seed({ outcomes: { "run-7": "running" } });
+
+      // when
+      await shipTo(context, "preview", {});
+
+      // then
+      expect(status()).toBe("in-progress");
+      expect(staged()).toBe(false);
+    });
+
+    it("when its CI run failed, then the record closes as failed and the same version ships again", async () => {
+      // given
+      const { context, ci, status, staged } = gone("2026-10-12T08:58:00Z", {
+        via: "ci",
+        logUrl: RUN,
+      });
+      ci.seed({ outcomes: { "run-7": "failed" } });
+
+      // when
+      await shipTo(context, "preview", {});
+
+      // then
+      expect(status()).toBe("failed");
+      expect(staged()).toBe(true);
+    });
+
+    it("when its CI run succeeded minutes ago, then it was refused since: the record closes as failed", async () => {
+      // given
+      const { context, status } = gone("2026-10-12T08:58:00Z", { via: "ci", logUrl: RUN });
+
+      // when
+      await shipTo(context, "preview", {});
+
+      // then
+      expect(status()).toBe("failed");
+    });
+  });
+
+  it("given a unit with two uploads left in progress, when shipping again, then both are settled, not only the latest", async () => {
+    // given
+    const { context, host } = shipWorld([], {
+      yes: true,
+      deciding: decidingModule(() => ({ action: "none", status: "staged" }), {
+        progress: () => Promise.resolve("deployed"),
+      }),
+      decided: ["sdk"],
+    });
+    const record = (version: string) =>
+      host.leave({
+        ref: `sdk@${version}`,
+        destination: "store/preview",
+        details: details({ unit: "sdk", version, provider: "store", awaits: "approve it" }),
+      });
+    const older = record("0.1.0");
+    const newer = record("0.1.1");
+
+    // when
+    await shipTo(context, "preview", {});
+
+    // then
+    expect(host.records.get(older)?.status).toBe("success");
+    expect(host.records.get(newer)?.status).toBe("success");
+  });
+
+  it("given an upload that has waited more than a week, when shipping again, then its line is flagged", async () => {
+    // given
+    const { context, host, output } = shipWorld([], {
+      yes: true,
+      deciding: decidingModule(() => ({ action: "none", status: "staged" }), {
+        progress: () => Promise.resolve("running"),
+      }),
+      decided: ["sdk"],
+    });
+    host.leave({
+      ref: "sdk@0.1.0",
+      destination: "store/preview",
+      details: details({ unit: "sdk", provider: "store", awaits: "approve it on the store" }),
+      at: "2026-10-04T09:00:00Z",
+    });
+
+    // when
+    await shipTo(context, "preview", {});
+
+    // then
+    expect(output.lines).toContain("  ! sdk@0.1.0 is uploaded: approve it on the store  8d ago");
   });
 
   it("given a job a person still approves, when this machine ran it, then its record stays in progress", async () => {

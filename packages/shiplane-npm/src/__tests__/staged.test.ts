@@ -115,17 +115,19 @@ describe("staging a package on npm", () => {
 describe("running shiplane again after staging a release", () => {
   const AWAITS = "approve kit@0.2.0 on npmjs.com to publish it under latest";
   const REFUSED = "Was kit@0.2.0 refused? Ship it again";
-  const leftStaged = () => {
+  /** The record of a staged release, left in progress an hour ago unless `at` says otherwise. */
+  const leftStaged = (at = "2026-10-12T08:00:00Z", environment = "production") => {
     const world = setUp();
     const id = world.host.leave({
       ref: "kit@0.2.0",
-      destination: "npm/production",
+      destination: `npm/${environment}`,
+      at,
       details: {
         format: 1,
         unit: "kit",
         version: "0.2.0",
         branch: "main",
-        environment: "production",
+        environment,
         provider: "npm",
         target: "kit",
         url: null,
@@ -133,7 +135,8 @@ describe("running shiplane again after staging a release", () => {
         awaits: AWAITS,
       },
     });
-    return { ...world, status: () => world.host.records.get(id)?.status };
+    const staged = () => world.ran().some((line) => line.startsWith(STAGE));
+    return { ...world, staged, status: () => world.host.records.get(id)?.status };
   };
 
   it("given npm lists it as staged, when shiplane runs again, then it counts as done and it never asks if it was refused", async () => {
@@ -148,17 +151,54 @@ describe("running shiplane again after staging a release", () => {
     expect(status()).toBe("in-progress");
   });
 
-  it.each([
-    ["npm does not list it", { stdout: "[]" }],
-    ["npm cannot list", { status: 1 }],
-  ])("given %s, when shiplane runs again, then it asks if it was refused", async (_, reply) => {
-    const { context, shell, prompter } = leftStaged();
-    shell.seed(LIST, reply);
-    prompter.answer("production", false, false);
+  it("given npm no longer lists it, when shiplane runs again later, then it was refused: its record closes as failed and the same version is staged again, unasked", async () => {
+    const { context, shell, prompter, output, status, staged } = leftStaged(undefined, "preview");
+    shell.seed(LIST, { stdout: "[]" });
+    prompter.answer(true);
+
+    expect(await shipTo(context, "preview", {})).toBe(true);
+
+    expect(output.text).toContain(
+      "✗ kit@0.2.0 is gone from npm: refused, or never uploaded. The same version is offered again.",
+    );
+    expect(prompter.asked).not.toContain(REFUSED);
+    expect(status()).toBe("failed");
+    expect(staged()).toBe(true);
+  });
+
+  it("given npm no longer lists it minutes after the upload, when shiplane runs again, then it asks if it was refused: the upload may be under way", async () => {
+    const { context, shell, prompter } = leftStaged("2026-10-12T08:58:00Z");
+    shell.seed(LIST, { stdout: "[]" });
+    prompter.answer("production", false);
 
     await shipTo(context, "production", {});
 
     expect(prompter.asked).toContain(REFUSED);
+  });
+
+  it("given npm cannot list what it holds staged, when shiplane runs again, then it asks if it was refused and stages nothing over it", async () => {
+    const { context, shell, prompter, output, status, staged } = leftStaged();
+    shell.seed(LIST, { status: 1 });
+    prompter.answer("production", false);
+
+    await shipTo(context, "production", {});
+
+    expect(prompter.asked).toContain(REFUSED);
+    expect(output.text).toContain(`○ kit@0.2.0 waits for you: ${AWAITS}  1h ago`);
+    expect(status()).toBe("in-progress");
+    expect(staged()).toBe(false);
+  });
+
+  it("given it was approved and a later version took latest since, when shiplane runs again, then its record still closes as a success", async () => {
+    const { context, shell, prompter, status } = leftStaged();
+    prompter.answer("production");
+    shell.seed(LIST, { stdout: "[]" });
+    shell.seedOnce("npm view kit@0.2.0 version", { stdout: "0.2.0" });
+    shell.seedOnce("npm view kit dist-tags", { stdout: JSON.stringify({ latest: "0.3.0" }) });
+
+    await shipTo(context, "production", {});
+
+    expect(status()).toBe("success");
   });
 
   it("given it was approved, when shiplane runs again, then its record closes as a success", async () => {

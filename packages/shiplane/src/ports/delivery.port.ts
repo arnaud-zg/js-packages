@@ -109,9 +109,11 @@ export interface JobInput<Options> {
 
 /**
  * Where a ship its platform goes on with stands. `failed` when the platform saw it fail; `absent` when
- * it has nothing of it: never sent, or the command that sends it still runs.
+ * it is sure it has nothing of it: never sent, refused, or the command that sends it still runs;
+ * `unknown` when it cannot say right now, such as a listing that needs a sign-in this machine lacks.
+ * An adapter that never answers `unknown` keeps working: its `absent` is read as sure.
  */
-export type Progress = "deployed" | "running" | "failed" | "absent";
+export type Progress = "deployed" | "running" | "failed" | "absent" | "unknown";
 
 /** What a module's per-app stages may read and run. */
 export interface DecideContext {

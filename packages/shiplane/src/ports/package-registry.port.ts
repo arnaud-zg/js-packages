@@ -25,6 +25,9 @@ export interface PackageRegistryPort<Options = Record<string, unknown>> extends 
   untagJob?(input: JobInput<Options>, tag: string, otp?: string): Job;
   /** The version is out on the environment: published, and its dist-tag points at it. */
   live(context: DecideContext, input: JobInput<Options>): Promise<boolean>;
-  /** Where an upload stands: `running` while it waits for its approval. `live` alone says when unset. */
+  /**
+   * Where an upload stands: `running` while it waits for its approval, `absent` once the registry is
+   * sure it no longer holds it, `unknown` when it cannot list what it holds. `live` alone says when unset.
+   */
   progress?(context: DecideContext, input: JobInput<Options>): Promise<Progress>;
 }

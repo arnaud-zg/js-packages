@@ -32,10 +32,10 @@ const asJson = ({ flow, units, unread }: PathView, tries: readonly LiveTry[]) =>
 
 /**
  * `shiplane status` on a release path: every unit on every step, then what to run next. A ship left in
- * progress that went out since is closed on the way.
+ * progress is closed on the way as it turned out, when that is sure; nothing is asked.
  */
 export const pathStatusCommand = async (context: ReleaseContext, { json }: { json: boolean }) => {
-  const view = await readUnits(context, { settle: "shipped", offline: true });
+  const view = await readUnits(context, { settle: "quiet", offline: true });
   if (view === null) return;
   const tries = view.unread ? [] : await readTries(context).catch(() => []);
   if (json) {
