@@ -11,6 +11,7 @@ import {
   missingBefore,
   moveTo,
   promoteMoves,
+  requiredBefore,
   startMoves,
   toUsers,
 } from "../domain/nextMove";
@@ -554,7 +555,11 @@ const goTo = async (
   const { to } = options;
   const { units, skips, blockedBy } = moveTo(view.units, view.flow, to);
   if (units.length === 0 && blockedBy) {
-    fail(context, `Can't skip ${blockedBy}`, "it is required.", [`${START} --to ${blockedBy}`]);
+    const required = view.flow.path.filter((step) =>
+      view.units.some((unit) => unit.next !== null && requiredBefore(unit, to).includes(step)),
+    );
+    fail(context, `Can't go to ${to} yet`, `${whyRequired(required)}.`);
+    exampleTo(required, to).forEach((line) => context.output.line(paint("dim", `    ${line}`)));
     return false;
   }
   if (units.length === 0) {
@@ -614,6 +619,16 @@ const sayNewVersion = ({ output }: ReleaseContext, units: readonly UnitView[]) =
   }
 };
 
+/** `staging is required first`. */
+const whyRequired = (required: readonly Environment[]) =>
+  `${listed(required)} ${required.length === 1 ? "is" : "are"} required first`;
+
+/** How to get to `step` through the required ones, and what to write to be allowed past them. */
+const exampleTo = (required: readonly Environment[], step: Environment) => [
+  `Example: ${[...required, step].map((name) => `${START} --to ${name}`).join(", then ")}`,
+  `To allow skipping, in releasePath: ${required.map((name) => `{ name: "${name}", optional: true }`).join(", ")}`,
+];
+
 /** Promote has nothing for users yet: what main has that no step ran, and the command that goes on. */
 const sayNotReady = async (context: ReleaseContext, view: PathView) => {
   const last = lastOf(view);
@@ -626,11 +641,18 @@ const sayNotReady = async (context: ReleaseContext, view: PathView) => {
       `  ${paint("yellow", "!")} No step ran ${what} of main${named.length > 0 ? `: ${named.join(", ")}` : ""}`,
     );
   }
+  const required = view.flow.path.filter((step) =>
+    view.units.some((unit) => unit.next !== null && requiredBefore(unit, last).includes(step)),
+  );
+  const why = required.length > 0 ? `${whyRequired(required)}.` : "no step runs what is new.";
+  const example = required.length > 0 ? exampleTo(required, last) : [];
   if (unattended(context)) {
-    fail(context, `Nothing can go to ${last} yet`, "another step runs it first.", [START]);
+    fail(context, `Nothing can go to ${last} yet`, why, [START]);
+    example.forEach((line) => context.output.line(paint("dim", `    ${line}`)));
     return false;
   }
-  context.output.line(`  Nothing can go to ${last} yet: another step runs it first.`);
+  context.output.line(`  Nothing can go to ${last} yet: ${why}`);
+  example.forEach((line) => context.output.line(paint("dim", `    ${line}`)));
   sayNext(context, START);
   return true;
 };
@@ -688,7 +710,13 @@ const askWhatAndWhere = async (
       // Promote only goes to users: its question says where.
       return command === "promote"
         ? choice
-        : { ...choice, steps: moves.map((move) => stepOf(context, view, { move, names })) };
+        : {
+            ...choice,
+            steps: [
+              ...moves.map((move) => stepOf(context, view, { move, names })),
+              ...blockedSteps(chosenOf(view, names), moves),
+            ],
+          };
     }),
   );
   const picked = await pickUnits(
@@ -711,6 +739,27 @@ const askWhatAndWhere = async (
     if (move) byStep.set(move.step, [...(byStep.get(move.step) ?? []), ...move.units]);
   }
   return [...byStep].map(([step, names]) => ({ step, units: chosenOf(view, names) }));
+};
+
+/** The steps these units can't go to yet, shown with the required ones to go through first. */
+const blockedSteps = (units: readonly UnitView[], moves: readonly Choice[]) => {
+  const [first] = units;
+  const path: readonly Environment[] = first?.flow.path ?? [];
+  return path.flatMap((step) => {
+    const required = path.filter((name) =>
+      units.some((unit) => requiredBefore(unit, step).includes(name)),
+    );
+    if (required.length === 0 || moves.some((move) => move.step === step)) return [];
+    return [
+      {
+        value: step,
+        label: step,
+        disabled: true,
+        hint: `not yet: ${whyRequired(required)}`,
+        example: exampleTo(required, step),
+      },
+    ];
+  });
 };
 
 /** One step in the list: what it got last, what going there means, who goes when not all do. */

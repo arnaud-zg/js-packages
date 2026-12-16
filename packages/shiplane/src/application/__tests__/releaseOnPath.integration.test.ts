@@ -77,7 +77,19 @@ describe("Feature: tested first, then users", () => {
     // then
     expect(world.asked).toEqual([WHAT]);
     expect(folders(world, WHAT)).toEqual([["apps/", ["site"]]]);
-    expect(choicesOf(world, WHAT)[0]?.steps?.map(({ value }) => value)).toEqual(["staging"]);
+    expect(choicesOf(world, WHAT)[0]?.steps).toEqual([
+      { value: "staging", label: "staging", hint: "" },
+      {
+        value: "production",
+        label: "production",
+        disabled: true,
+        hint: "not yet: staging is required first",
+        example: [
+          "Example: pnpm shiplane --to staging, then pnpm shiplane --to production",
+          'To allow skipping, in releasePath: { name: "staging", optional: true }',
+        ],
+      },
+    ]);
     expect(world.shipped()).toEqual(["site@1.3.0-staging.0 fake/staging success"]);
     expect(world.versioning.applied).toEqual([]);
     expect(world.output.text).toContain("Next: pnpm shiplane promote");
@@ -207,7 +219,10 @@ describe("Feature: steps a release may skip", () => {
 
     // then
     expect(world.asked).toEqual([WHAT]);
-    expect(world.output.text).toContain("Nothing can go to production yet");
+    expect(world.output.text).toContain(
+      "Nothing can go to production yet: staging is required first.",
+    );
+    expect(world.output.text).toContain('{ name: "staging", optional: true }');
     expect(world.output.lines.at(-1)).toBe("  Next: pnpm shiplane");
     expect(world.shipped()).toHaveLength(1);
   });
@@ -234,7 +249,7 @@ describe("Feature: steps a release may skip", () => {
 
     // then
     expect(ok).toBe(false);
-    expect(world.output.text).toContain("Can't skip staging: it is required.");
+    expect(world.output.text).toContain("Can't go to production yet: staging is required first.");
     expect(world.output.text).toContain("pnpm shiplane --to staging");
   });
 

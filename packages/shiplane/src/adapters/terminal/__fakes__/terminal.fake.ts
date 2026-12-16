@@ -81,7 +81,7 @@ export class ScriptedPrompter implements Prompter {
     const offered = groups.flatMap(({ choices }) => choices);
     for (const { value, step } of picked ?? []) {
       const steps = offered.find((choice) => choice.value === value)?.steps;
-      if (steps && !steps.some((choice) => choice.value === step))
+      if (steps && !steps.some((choice) => choice.value === step && !choice.disabled))
         throw new Error(`${message} ${value} can't go to ${step ?? "no step"}`);
     }
     return Promise.resolve(picked);

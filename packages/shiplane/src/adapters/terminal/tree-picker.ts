@@ -1,11 +1,6 @@
 import type { styleText } from "node:util";
 
-import type {
-  ChoiceGroup,
-  GroupedChoice,
-  Choice as Option,
-  Picked,
-} from "../../ports/terminal.port";
+import type { ChoiceGroup, GroupedChoice, Picked, StepChoice } from "../../ports/terminal.port";
 
 type Style = Parameters<typeof styleText>[0];
 
@@ -42,7 +37,7 @@ type Row = { type: "group"; group: Group } | { type: "choice"; group: Group; cho
 /** The step being asked for what was just picked. */
 interface Asking {
   values: readonly string[];
-  steps: readonly Option<string>[];
+  steps: readonly StepChoice[];
   /** The step the cursor is on; -1 on the question itself, so no step is ever suggested. */
   cursor: number;
 }
@@ -98,10 +93,12 @@ const ask = (tree: Tree, choices: readonly Choice[]): Tree => {
   const steps = (first?.steps ?? []).flatMap((step) => {
     const same = others.map((other) => other.steps?.find(({ value }) => value === step.value));
     if (same.includes(undefined)) return [];
+    const blocked = [step, ...same].find((other) => other?.disabled);
+    if (blocked) return [blocked];
     // What a step says of one unit is not said of the others.
     return same.every((other) => other?.hint === step.hint) ? [step] : [{ ...step, hint: "" }];
   });
-  if (steps.length === 0) return tree;
+  if (steps.every(({ disabled }) => disabled)) return tree;
   return { ...tree, asking: { values: choices.map(({ value }) => value), steps, cursor: -1 } };
 };
 
@@ -120,7 +117,7 @@ const toggle = (tree: Tree, choices: readonly Choice[]): Tree => {
 
 const pickStep = (tree: Tree, { values, steps, cursor }: Asking): Tree => {
   const step = steps[cursor];
-  if (!step) return tree;
+  if (!step || step.disabled) return tree;
   const selected = new Map(tree.selected);
   values.forEach((value) => selected.set(value, step.value));
   return { ...tree, selected, asking: undefined };
@@ -135,18 +132,22 @@ const leaveSteps = (tree: Tree, { values }: Asking): Tree => ({
   asking: undefined,
 });
 
+/** The cursor on the next step that can be picked, past those that can't. */
+const moveStep = (tree: Tree, asking: Asking, by: 1 | -1): Tree => {
+  const free = asking.steps.flatMap(({ disabled }, index) => (disabled ? [] : [index]));
+  const at = free.indexOf(asking.cursor);
+  const next = at < 0 && by < 0 ? free.length - 1 : (at + by + free.length) % free.length;
+  return { ...tree, asking: { ...asking, cursor: free[next] ?? -1 } };
+};
+
 const pressStep = (tree: Tree, asking: Asking, key: string): Tree => {
-  const { length } = asking.steps;
   switch (key) {
     case "up":
     case "k":
-      return {
-        ...tree,
-        asking: { ...asking, cursor: asking.cursor <= 0 ? length - 1 : asking.cursor - 1 },
-      };
+      return moveStep(tree, asking, -1);
     case "down":
     case "j":
-      return { ...tree, asking: { ...asking, cursor: (asking.cursor + 1) % length } };
+      return moveStep(tree, asking, 1);
     case "space":
       return pickStep(tree, asking);
     case "left":
@@ -295,17 +296,32 @@ const choiceLine = (
   ];
 };
 
+const EXAMPLE_INDENT = 10;
+
 /** The steps asked, under what was just picked. */
-const stepLines = (tree: Tree, { values, steps }: Asking, glyphs: Glyphs): Line[] => [
+const stepLines = (
+  tree: Tree,
+  { values, steps }: Asking,
+  { glyphs, columns }: Pick<View, "glyphs" | "columns">,
+): Line[] => [
   [{ text: `        ${values.length === 1 ? "Where?" : `Where do these ${values.length} go?`}` }],
-  ...steps.map(({ value, label, hint }): Line => {
+  ...steps.map(({ value, label, hint, disabled }): Line => {
     const on = values.every((name) => tree.selected.get(name) === value);
     return [
       { text: `        ${on ? glyphs.picked : glyphs.unpicked}`, style: on ? "green" : "dim" },
-      { text: ` ${label}` },
-      ...(hint ? [{ text: `  ${hint}`, style: "dim" as const }] : []),
+      { text: " " },
+      { text: label, style: disabled ? ["strikethrough", "dim"] : undefined },
+      ...(hint
+        ? [{ text: `  ${hint}`, style: disabled ? ("yellow" as const) : ("dim" as const) }]
+        : []),
     ];
   }),
+  // One example is enough: the furthest step's goes through the others.
+  ...(steps.filter(({ example }) => example).at(-1)?.example ?? []).flatMap((text) =>
+    wrap(text, columns - EXAMPLE_INDENT - 6).map((part): Line => [
+      { text: `${" ".repeat(EXAMPLE_INDENT)}${part}`, style: "dim" },
+    ]),
+  ),
 ];
 
 const BETWEEN = " • ";
@@ -360,7 +376,7 @@ export const drawTree = (tree: Tree, { message, columns, rows, glyphs }: View): 
     row.type === "group"
       ? groupLine(tree, row.group, glyphs)
       : choiceLine(tree, row.choice, glyphs),
-    ...(asking && index === tree.cursor ? stepLines(tree, asking, glyphs) : []),
+    ...(asking && index === tree.cursor ? stepLines(tree, asking, { glyphs, columns }) : []),
   ]);
   // The question is right under the row it is asked for, its steps after it.
   const cursor = asking ? tree.cursor + asking.cursor + 2 : tree.cursor;

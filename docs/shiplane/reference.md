@@ -150,17 +150,17 @@ modules: [
 
 `shiplane` lists the steps each unit can go to, from what each one runs. It never selects one:
 
-| Situation                                        | What happens                                                      |
-| ------------------------------------------------ | ----------------------------------------------------------------- |
-| Only one move makes sense                        | It is still asked                                                 |
-| A required step has not run this code            | It comes first, and nothing after it is offered                   |
-| This version already reached a step              | Every step is shown, the one it went to last says "continue here" |
-| A new version                                    | Every step is shown, the one your last release started at says so |
-| A step already runs this code                    | It is hidden, and the steps after it are offered                  |
-| Units always release together                    | Picking one picks them all, for the same step                     |
-| Several steps are possible and nobody can answer | It stops and asks for `--to`                                      |
-| A ship is still running                          | It says so and stops: a second one never starts                   |
-| Nothing is ready for users when you promote      | It says what no step ran, and ships nothing                       |
+| Situation                                        | What happens                                                               |
+| ------------------------------------------------ | -------------------------------------------------------------------------- |
+| Only one move makes sense                        | It is still asked                                                          |
+| A required step has not run this code            | It comes first. The steps after it are greyed out, with why and an example |
+| This version already reached a step              | Every step is shown, the one it went to last says "continue here"          |
+| A new version                                    | Every step is shown, the one your last release started at says so          |
+| A step already runs this code                    | It is hidden, and the steps after it are offered                           |
+| Units always release together                    | Picking one picks them all, for the same step                              |
+| Several steps are possible and nobody can answer | It stops and asks for `--to`                                               |
+| A ship is still running                          | It says so and stops: a second one never starts                            |
+| Nothing is ready for users when you promote      | It says what no step ran, and ships nothing                                |
 
 `--to <step>` names the step yourself. Going past an optional step asks first; a required one cannot
 be skipped. `--yes` never picks a step, never skips one and never ships to users: there, a person

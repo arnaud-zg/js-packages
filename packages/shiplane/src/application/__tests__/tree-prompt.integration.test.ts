@@ -327,6 +327,33 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     expect(await answer).toEqual([]);
   });
 
+  it("given a step another one is required before, when the step is asked, then it shows why with an example, and can't be picked", async () => {
+    const blocked = {
+      value: "production",
+      label: "production",
+      disabled: true,
+      hint: "not yet: staging is required first",
+      example: ["Example: staging, then production"],
+    };
+    const choice = {
+      ...unit("site", "to release"),
+      hint: "",
+      steps: [...steps("staging"), blocked],
+    };
+    const { answer, type, screen } = ask([{ label: "apps/", open: true, choices: [choice] }]);
+
+    await type("down", "space", "down", "down");
+
+    expect(screen().slice(4, -2)).toEqual([
+      "│            Where?",
+      "│  ❯         ○ staging",
+      "│            ○ production  not yet: staging is required first",
+      "│              Example: staging, then production",
+    ]);
+    await type("up", "enter", "enter");
+    expect(await answer).toEqual([{ value: "site", step: "staging" }]);
+  });
+
   it("given a small terminal and a step asked deep in a list, when moving through the steps, then the cursor stays on screen", async () => {
     const choices = numbered(40).map((choice) => ({ ...choice, steps: ALL }));
     const { type, screen } = ask([{ label: "packages/", open: true, choices }], { rows: 15 });

@@ -157,10 +157,10 @@ branch: a commit cannot move, so nothing changes what runs on your secrets until
 ## It always asks, and never suggests by selecting
 
 `shiplane` reads what each step runs before it asks anything. A step that already runs this code is
-hidden, and so is one a required step still blocks. What is left is a real choice: it decides who
-gets the version. So shiplane asks even when one step is left, and none starts selected. A note
-beside a step says where this version, or your last release, went. With nobody to ask, it stops
-until `--to` names the step.
+hidden. One a required step still blocks is greyed out, with why and how to get there. What is left
+is a real choice: it decides who gets the version. So shiplane asks even when one step is left, and
+none starts selected. A note beside a step says where this version, or your last release, went. With
+nobody to ask, it stops until `--to` names the step.
 
 `shiplane promote` is a shortcut to the same list, cut down to what is ready for your users.
 

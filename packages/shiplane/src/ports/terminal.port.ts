@@ -12,6 +12,12 @@ export interface Choice<Value extends string> {
   disabled?: boolean;
 }
 
+/** A step something can go to; one that is `disabled` shows, with why, and can't be picked. */
+export interface StepChoice extends Choice<string> {
+  /** Shown under the steps: how to get to a disabled one. */
+  example?: string[];
+}
+
 /** A choice inside a group. */
 export interface GroupedChoice<Value extends string> extends Choice<Value> {
   /** What its group counts it as: `first release`. */
@@ -21,7 +27,7 @@ export interface GroupedChoice<Value extends string> extends Choice<Value> {
   /** Drawn under the choice above it, which it goes with. */
   nested?: boolean;
   /** Where it can go, asked as soon as it is picked. Not asked when absent. */
-  steps?: Choice<string>[];
+  steps?: StepChoice[];
 }
 
 /** A choice picked, and the step picked for it when it had some. */

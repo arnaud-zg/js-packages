@@ -70,7 +70,7 @@ describe("a release path with the built CLI", () => {
     const { status, output } = withChangeset("fake").shiplane(["--to", "production"]);
 
     expect(status).toBe(1);
-    expect(output).toContain("Can't skip preview: it is required.");
+    expect(output).toContain("preview is required first.");
   });
 
   it("given an app with no place to try a branch, when the maintainer tries one, then it names the key to add and ships nothing", () => {

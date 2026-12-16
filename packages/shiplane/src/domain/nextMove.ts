@@ -45,15 +45,20 @@ const lastOf = ({ path }: DeployFlow) => path[path.length - 1] ?? path[0];
 const furthest = ({ path }: DeployFlow, steps: readonly Environment[]) =>
   Math.max(-1, ...steps.map((step) => path.indexOf(step)));
 
-/** The first required step that has not run this code and comes before `step`; null when none does. */
-export const missingBefore = (
+/** The required steps that have not run this code and come before `step`, in order. */
+export const requiredBefore = (
   { flow, current, finishing }: UnitState,
   step: Environment,
-): Environment | null => {
-  if (finishing) return null;
-  const before = flow.path.slice(0, flow.path.indexOf(step));
-  return before.find((name) => !isOptional(flow, name) && !current.includes(name)) ?? null;
-};
+): Environment[] =>
+  finishing
+    ? []
+    : flow.path
+        .slice(0, Math.max(0, flow.path.indexOf(step)))
+        .filter((name) => !isOptional(flow, name) && !current.includes(name));
+
+/** The first of them; null when there is none. */
+export const missingBefore = (state: UnitState, step: Environment): Environment | null =>
+  requiredBefore(state, step)[0] ?? null;
 
 /**
  * The optional steps a unit goes past to reach `step`, from the furthest one that runs this code.

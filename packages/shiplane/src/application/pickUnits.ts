@@ -1,11 +1,11 @@
 import type { ScopeChoice } from "../domain/scope";
-import type { Choice } from "../ports/terminal.port";
+import type { StepChoice } from "../ports/terminal.port";
 import type { ReleaseContext } from "./context";
 import { byFolder } from "../domain/scope";
 
 /** A unit to pick, and the steps it can go to when the question asks where too. */
 export interface UnitChoice extends ScopeChoice {
-  steps?: Choice<string>[];
+  steps?: StepChoice[];
 }
 
 /** A unit picked, and the step picked for it when asked. */

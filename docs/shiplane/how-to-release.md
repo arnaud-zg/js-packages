@@ -125,12 +125,24 @@ $ pnpm shiplane --to staging
 ◆  Skip testing? api 1.3.0 was never tested there.  No / Yes
 ```
 
-A required step says no:
+A required step can't be skipped. The tree shows what comes after it greyed out, with why and an
+example:
+
+```text
+│  ❯         Where?
+│            ○ staging
+│            ○ production  not yet: staging is required first
+│              Example: pnpm shiplane --to staging, then pnpm shiplane --to production
+│              To allow skipping, in releasePath: { name: "staging", optional: true }
+```
+
+`--to` says the same:
 
 ```text
 $ pnpm shiplane --to production
-  ✗ Can't skip staging: it is required.
-    pnpm shiplane --to staging
+  ✗ Can't go to production yet: staging is required first.
+    Example: pnpm shiplane --to staging, then pnpm shiplane --to production
+    To allow skipping, in releasePath: { name: "staging", optional: true }
 ```
 
 ## See every command first
@@ -174,7 +186,9 @@ ships nothing:
 ```text
 $ pnpm shiplane promote
   ! No step ran 2 changes of main: #49, #48
-  Nothing can go to production yet: another step runs it first.
+  Nothing can go to production yet: staging is required first.
+    Example: pnpm shiplane --to staging, then pnpm shiplane --to production
+    To allow skipping, in releasePath: { name: "staging", optional: true }
   Next: pnpm shiplane
 ```
 
