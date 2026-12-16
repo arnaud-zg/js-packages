@@ -1,6 +1,6 @@
 {
   "name": "@maturity-score/github",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "GitHub quests for maturity-score: no serious bug open, and outside people who opened issues or wrote commits.",
   "keywords": [
     "maturity-score",
