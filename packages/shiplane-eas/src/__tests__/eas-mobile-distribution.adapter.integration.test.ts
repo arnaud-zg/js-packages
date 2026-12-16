@@ -952,7 +952,9 @@ describe("retrying a mobile release that never reached preview", () => {
     const { context, ci, shell, prompter, output } = iosFailed();
     prompter.answer("retry");
 
-    expect(await shipTo(context, "preview", { scope: new Set(["expo"]), via: "local" })).toBe(true);
+    expect(await shipTo(context, "preview", { scope: new Set(["expo"]), via: "local" })).toBe(
+      false,
+    );
 
     expect(output.text).toContain("main moved past it (packages/app/src/home.tsx changed since)");
     expect(easCalls(shell, "build")).toEqual([]);

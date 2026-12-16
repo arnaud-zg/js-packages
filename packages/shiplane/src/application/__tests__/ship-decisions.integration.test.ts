@@ -467,7 +467,7 @@ describe("Feature: declining a ship", () => {
     expect(prompter.asked).toHaveLength(2);
   });
 
-  it("given no terminal and no --yes, when shipping, then it says to pass --yes and nothing ships", async () => {
+  it("given no terminal and no --yes, when shipping, then it says to pass --yes, nothing ships and the run fails", async () => {
     // given
     const { context, output, ci } = shipWorld(["api"], { interactive: false });
 
@@ -475,7 +475,7 @@ describe("Feature: declining a ship", () => {
     const ok = await shipTo(context, "preview", { via: "ci" });
 
     // then
-    expect(ok).toBe(true);
+    expect(ok).toBe(false);
     expect(output.lines).toContain("Not a terminal: pass --yes to run it.");
     expect(ci.received).toEqual([]);
   });

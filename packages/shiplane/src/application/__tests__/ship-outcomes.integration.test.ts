@@ -77,7 +77,7 @@ describe("Feature: where a package publishes from decides whether the ship worke
 });
 
 describe("Feature: a ship where nothing can go", () => {
-  it("given the only app skipped by the forced way, when shipping, then the run is fine and nothing else is said or run", async () => {
+  it("given the only app skipped by the forced way, when shipping, then the run fails and nothing else is said or run", async () => {
     // given
     const { context, source, output, shell, ci } = shipWorld(["api"], { yes: true });
     source.seed({ files: {} });
@@ -86,7 +86,7 @@ describe("Feature: a ship where nothing can go", () => {
     const ok = await shipTo(context, "preview", { via: "ci" });
 
     // then
-    expect(ok).toBe(true);
+    expect(ok).toBe(false);
     expect(output.lines).toEqual(["  ! api@0.1.0  no ship.yml: ship it from this machine"]);
     expect(shell.calls).toEqual([]);
     expect(ci.received).toEqual([]);
