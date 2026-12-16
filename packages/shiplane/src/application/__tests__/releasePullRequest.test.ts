@@ -75,7 +75,7 @@ describe("opening the release pull request", () => {
     expect(prs).toHaveLength(1);
   });
 
-  it("given four packages of one family, when the release opens, then the family is one release PR titled by its root", async () => {
+  it("given four packages fixed together, when the release opens, then the family is one release PR titled by its main package", async () => {
     const units = ["kit", "kit-cli", "kit-react", "kit-vue"].map((name) =>
       testUnit(name, { version: "1.0.0", module: "published-package" }),
     );
@@ -98,6 +98,8 @@ describe("opening the release pull request", () => {
         Object.fromEntries(units.map(({ packageName }) => [packageName, "1.0.0"])),
       ),
     });
+    world.context.services.versioning.fixedGroups = () =>
+      Promise.resolve([units.map(({ packageName }) => packageName)]);
     world.prompter.answer("minor");
 
     await openReleasePr(
@@ -107,7 +109,7 @@ describe("opening the release pull request", () => {
 
     expect(
       world.host.received.flatMap((event) => (event.type === "pr" ? [event.title] : [])),
-    ).toEqual(["chore(release): kit 1.1.0, kit-cli 1.1.0, kit-react 1.1.0, kit-vue 1.1.0"]);
+    ).toEqual(["chore(release): kit 1.1.0"]);
   });
 
   it("given changesets for api and admin, when the release opens, then both are versioned on one branch with one PR saying what each ships", async () => {
@@ -387,13 +389,14 @@ describe("the release commit's hooks", () => {
     return world;
   };
 
-  it("given four apps one changeset ties together, when their names overflow one header, then their one PR counts them and its commit keeps the hooks", async () => {
+  it("given four apps one changeset ties together, when their names overflow one header, then their one PR names those that fit, counts the rest, and its commit keeps the hooks", async () => {
     const { context, host, source, prompter } = setUpMany();
     prompter.answer("minor");
 
     await openReleasePr(context, await prepareRelease(context, new Set(NAMES)));
 
-    const title = "chore(release): 4 apps";
+    const title =
+      "chore(release): customer-billing-gateway 1.1.0, partner-onboarding-portal 1.1.0 and 2 more";
     expect(host.received).toEqual([expect.objectContaining({ type: "pr", title })]);
     expect(source.received.filter(({ type }) => type === "commit")).toEqual([
       expect.not.objectContaining({ skipHooks: true }),

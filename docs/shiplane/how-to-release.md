@@ -41,10 +41,10 @@ $ pnpm shiplane
   Next: pnpm shiplane promote
 ```
 
-With several units, you pick which ones go first. Each shows the version it runs now. Those with
-something new that cannot go are greyed out, with why and the command that moves them. With several
-steps possible, shiplane then asks where. Each one shows what it got last, and the one you used last
-is selected, so Enter goes on from there:
+With several units, you pick which ones go first. Those with something new that cannot go are greyed
+out, with why and the command that moves them. With several steps possible, shiplane then asks
+where. Each one shows what it got last, and the one you used last is selected, so Enter goes on from
+there:
 
 ```text
 ◆  Where should api 1.3.0 go?
@@ -90,7 +90,7 @@ The last promote asks you to type the step's name:
 ```text
 $ pnpm shiplane promote
   ✓ staging runs site@1.3.0-staging.1
-◆  Promote site 1.3.0 to production? Type production:
+◆  Promote site 1.3.0 to production? Type "production":
 ```
 
 Then it opens the release PR and waits for your merge. After it, `1.3.0` is tagged and shipped, with
@@ -242,7 +242,9 @@ release commit whose own `package.json` change moved it to that version, whateve
 counts; a release merged before this reads its title as it always did.
 
 One run opens one release PR, whatever it moves. Its title names the apps and counts the packages,
-`chore(release): web 2.1.0, api 1.4.0, mobile 3.0.0 with 24 packages`; its commit body holds one
+`chore(release): web 2.1.0, api 1.4.0, mobile 3.0.0 with 24 packages`. It names three units at most,
+then counts the rest, `and 2 more`. Packages that changesets keeps `fixed` together show as their
+main one: `kit 1.1.0` stands for `kit-cli` and `@kit/vue` too. Its commit body holds one
 `name old -> new` line per unit. The PR body tables what deploys or builds, lists the release-only
 packages in one collapsed list and shows each app's notes collapsed. A package's notes stay in its
 CHANGELOG.md and the release published with its tag.

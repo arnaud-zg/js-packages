@@ -86,7 +86,7 @@ pnpm shiplane
 ```
 
 ```text
-◆  Release toolkit 1.3.0 to production? Type production:
+◆  Release toolkit 1.3.0 to production? Type "production":
 ```
 
 Type `production`. Shiplane opens the release PR: merge it. It then tags `toolkit@1.3.0`, publishes
