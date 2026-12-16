@@ -116,6 +116,10 @@ looks at each ship still in progress.
 | It waits for an approval | Counts it as done, and says what to approve, such as a staged version on npm |
 | Nothing can tell         | Asks you. With nobody to ask, it stops                                       |
 
+`shiplane status` does the first row only: run it after you approve a staged version, and its
+deployment is marked succeeded, with no release to run. It asks nothing and leaves the rest as it
+is.
+
 ## A mobile app takes an update unless its native layer changed
 
 An over-the-air update only reaches binaries built from the same native layer and version.
