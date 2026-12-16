@@ -160,12 +160,14 @@ jobs:
       name: ${{ inputs.destination }}
       deployment: false # shiplane records each deploy; GitHub records none
     steps:
-      - name: Get the code of ${{ inputs.ref || github.ref_name }}
+      - name: Download the code of ${{ inputs.ref || github.ref_name }}
         uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }} # the tag, with its history
           fetch-depth: 0
-      - name: ${{ inputs.dry-run && 'Show what would ship' || 'Install, check and ship' }}
+      - name:
+          ${{ inputs.dry-run && 'Only show what would ship' || 'Check, then ship' }} to ${{
+          inputs.destination }}
         uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<commit> # shiplane@<version>
         with:
           units: ${{ inputs.units }}
@@ -189,7 +191,9 @@ permissions:
 jobs:
   ship:
     steps:
-      - name: ${{ inputs.dry-run && 'Show what would ship' || 'Install, check and ship' }}
+      - name:
+          ${{ inputs.dry-run && 'Only show what would ship' || 'Check, then ship' }} to ${{
+          inputs.destination }}
         uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<commit> # shiplane@<version>
         with:
           # units, destination and dry-run as above

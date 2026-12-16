@@ -126,7 +126,7 @@ runs:
         yarn --version
 
     # The installed tree, keyed on the exact lockfile and Node: a hit skips the install.
-    - name: Read the exact Node version
+    - name: Read the installed Node version
       id: node
       shell: bash
       working-directory: ${{ inputs.working-directory }}
@@ -134,7 +134,7 @@ runs:
 
     # Restores now; its post step saves node_modules at the end of the job, after a miss and
     # only when the job succeeded, so a failed install is never cached.
-    - name: Reuse installed dependencies
+    - name: Reuse the dependencies of an earlier run
       id: modules
       if: ${{ inputs.install-command == '' }}
       uses: actions/cache@v4

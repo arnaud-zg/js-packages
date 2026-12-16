@@ -101,7 +101,8 @@ It passes, by name, only the secrets the configured adapters and apps read (thei
 job's `env:`, by name.
 
 The action declares the secrets it accepts, and gives them, with `GH_TOKEN`, only to its
-`Check everything is ready to ship` and `Ship` steps' `env:`; nothing goes to `$GITHUB_ENV`:
+`Check everything is ready to ship` and `Ship (a dry run only shows what would ship)` steps' `env:`;
+nothing goes to `$GITHUB_ENV`:
 
 | Secret                   | Read by                        |
 | ------------------------ | ------------------------------ |
