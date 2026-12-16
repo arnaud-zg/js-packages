@@ -6,15 +6,17 @@ import {
   S_BAR_END,
   S_CHECKBOX_INACTIVE,
   S_CHECKBOX_SELECTED,
+  S_RADIO_ACTIVE,
+  S_RADIO_INACTIVE,
   S_STEP_ACTIVE,
   S_STEP_CANCEL,
   S_STEP_SUBMIT,
   unicodeOr,
 } from "@clack/prompts";
 
-import type { ChoiceGroup } from "../../ports/terminal.port";
+import type { ChoiceGroup, Picked } from "../../ports/terminal.port";
 import type { Glyphs, Line } from "./tree-picker";
-import { drawAnswer, drawTree, press, treeOf, valuesOf } from "./tree-picker";
+import { drawAnswer, drawTree, enter, press, treeOf, valuesOf } from "./tree-picker";
 
 const GLYPHS: Glyphs = {
   bar: S_BAR,
@@ -25,6 +27,8 @@ const GLYPHS: Glyphs = {
   on: S_CHECKBOX_SELECTED,
   some: unicodeOr("◧", "[-]"),
   off: S_CHECKBOX_INACTIVE,
+  picked: S_RADIO_ACTIVE,
+  unpicked: S_RADIO_INACTIVE,
   opened: unicodeOr("▾", "v"),
   closed: unicodeOr("▸", ">"),
   cursor: unicodeOr("❯", ">"),
@@ -49,15 +53,15 @@ export interface TreeTerminal {
 }
 
 /**
- * Asks with a tree whose folders open, close and select as a whole. Resolves with the values
- * selected, or null when cancelled.
+ * Asks with a tree whose folders open, close and select as a whole, and where each thing selected
+ * goes. Resolves with what is selected, or null when cancelled.
  */
 export const treePrompt = <Value extends string>(
-  { message, groups, initial }: { message: string; groups: ChoiceGroup<Value>[]; initial: Value[] },
+  { message, groups }: { message: string; groups: ChoiceGroup<Value>[] },
   { input, output }: TreeTerminal = { input: process.stdin, output: process.stdout },
 ) =>
-  new Promise<Value[] | null>((resolve) => {
-    let tree = treeOf(groups, initial);
+  new Promise<Picked<Value>[] | null>((resolve) => {
+    let tree = treeOf(groups);
     let drawn = 0;
     const view = () => ({
       message,
@@ -77,15 +81,14 @@ export const treePrompt = <Value extends string>(
       input.pause();
       show(drawAnswer(tree, view(), !answered));
       output.write(SHOW_CURSOR);
-      const values = new Set<string>(valuesOf(tree));
-      const choices = groups.flatMap((group) => group.choices.map(({ value }) => value));
-      resolve(answered ? choices.filter((value) => values.has(value)) : null);
+      resolve(answered ? (valuesOf(tree) as Picked<Value>[]) : null);
     };
     const onKey = (_text: string | undefined, { name = "", ctrl = false }: Key) => {
-      if (name === "escape" || (ctrl && name === "c")) finish(false);
-      else if (name === "return" || name === "enter") finish(true);
+      const next = name === "return" || name === "enter" ? enter(tree) : press(tree, name);
+      if ((ctrl && name === "c") || (name === "escape" && !tree.asking)) finish(false);
+      else if (next === null) finish(true);
       else if (!ctrl) {
-        tree = press(tree, name);
+        tree = next;
         draw();
       }
     };

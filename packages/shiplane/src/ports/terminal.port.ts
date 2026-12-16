@@ -16,6 +16,18 @@ export interface Choice<Value extends string> {
 export interface GroupedChoice<Value extends string> extends Choice<Value> {
   /** What its group counts it as: `first release`. */
   kind: string;
+  /** Choices with the same one are picked together, and go to the same step. */
+  together?: string;
+  /** Drawn under the choice above it, which it goes with. */
+  nested?: boolean;
+  /** Where it can go, asked as soon as it is picked. Not asked when absent. */
+  steps?: Choice<string>[];
+}
+
+/** A choice picked, and the step picked for it when it had some. */
+export interface Picked<Value extends string> {
+  value: Value;
+  step?: string;
 }
 
 /** Choices asked under one heading, such as a folder; it opens, closes and selects as a whole. */
@@ -43,12 +55,11 @@ export interface Prompter {
     choices: Choice<Value>[],
     initial: Value[],
   ) => Promise<Value[] | null>;
-  /** As `multiselect`, for a list too long to read flat. */
+  /** As `multiselect`, in a tree, with where each choice goes: no step starts selected. */
   multiselectGroups: <Value extends string>(
     message: string,
     groups: ChoiceGroup<Value>[],
-    initial: Value[],
-  ) => Promise<Value[] | null>;
+  ) => Promise<Picked<Value>[] | null>;
   text: (message: string, initial?: string) => Promise<string | null>;
   /**
    * As `text`, for a secret such as a one-time code: what is typed shows as `*`. Enter does nothing

@@ -1,4 +1,11 @@
-import type { Choice, ChoiceGroup, Clock, Output, Prompter } from "../../../ports/terminal.port";
+import type {
+  Choice,
+  ChoiceGroup,
+  Clock,
+  Output,
+  Picked,
+  Prompter,
+} from "../../../ports/terminal.port";
 
 /** Everything the CLI printed, in order, without colours. */
 export class MemoryOutput implements Output {
@@ -14,7 +21,8 @@ export class MemoryOutput implements Output {
   }
 }
 
-type Answer = boolean | string | string[] | null;
+/** A tree is answered with the values picked, or with the step picked for each. */
+type Answer = boolean | string | string[] | Record<string, string> | null;
 
 /** A person who answers from a script, in order; every question asked is kept. */
 export class ScriptedPrompter implements Prompter {
@@ -63,14 +71,20 @@ export class ScriptedPrompter implements Prompter {
     return Promise.resolve(this.next(message) as Value[] | null);
   };
 
-  multiselectGroups = <Value extends string>(
-    message: string,
-    groups: ChoiceGroup<Value>[],
-    initial: Value[],
-  ) => {
-    this.initials[message] = initial;
+  multiselectGroups = <Value extends string>(message: string, groups: ChoiceGroup<Value>[]) => {
     this.groups[message] = groups;
-    return Promise.resolve(this.next(message) as Value[] | null);
+    const answer = this.next(message) as Value[] | Record<Value, string> | null;
+    const picked: Picked<Value>[] | null =
+      answer === null || Array.isArray(answer)
+        ? (answer?.map((value) => ({ value })) ?? null)
+        : (Object.entries(answer) as [Value, string][]).map(([value, step]) => ({ value, step }));
+    const offered = groups.flatMap(({ choices }) => choices);
+    for (const { value, step } of picked ?? []) {
+      const steps = offered.find((choice) => choice.value === value)?.steps;
+      if (steps && !steps.some((choice) => choice.value === step))
+        throw new Error(`${message} ${value} can't go to ${step ?? "no step"}`);
+    }
+    return Promise.resolve(picked);
   };
 
   text = (message: string) => Promise.resolve(this.next(message) as string | null);

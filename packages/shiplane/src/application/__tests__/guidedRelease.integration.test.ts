@@ -181,22 +181,23 @@ describe("resuming a mobile release whose build never shipped", () => {
     return world;
   };
 
-  it("given expo@0.6.0 tagged with its notes out but preview still on 0.5.0, when release runs again, then expo is offered as a retry, not ticked", async () => {
+  it("given expo@0.6.0 tagged with its notes out but preview still on 0.5.0, when release runs again, then expo is offered as a retry", async () => {
     const { context, prompter } = setUpExpo();
     prompter.answer(null);
 
     await releaseToEntry(context);
 
     const [question = ""] = prompter.asked;
-    expect(prompter.choices[question]).toEqual([
+    expect(prompter.groups[question]?.flatMap(({ choices }) => choices)).toEqual([
       {
         value: "expo",
         label: "expo",
+        kind: "to retry",
+        nested: false,
         hint: "0.6.0 tagged, never reached preview: retry",
         disabled: false,
       },
     ]);
-    expect(prompter.initials[question]).toEqual([]);
   });
 
   it("given expo@0.6.0 tagged and its ship job fails, when shipped, then it says a rerun offers expo@0.6.0 again", async () => {

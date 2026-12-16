@@ -41,8 +41,8 @@ const PITCH = `${paint("bold", "shiplane")}: ships what is new, then takes it st
 /** What `shiplane help` shows: the commands a person runs day to day, and where the rest are. */
 const SHORT_HELP = `${PITCH}
 
-  shiplane                        ship what is new on main to the first step of your release path
-  shiplane promote                take it to the next step, until your users have it
+  shiplane                        pick what to ship, and the step of your release path it goes to
+  shiplane promote                pick what goes to your users, among what is ready for them
   shiplane try                    ship a temporary version of your branch, outside the path
   shiplane status                 what each step runs, and what to run next
   shiplane setup                  set up releases, or add an app
@@ -53,8 +53,8 @@ const SHORT_HELP = `${PITCH}
 
 const HELP = `${PITCH}
 
-  shiplane                        ship what is new on main to the first step of your release path
-  shiplane promote                take it to the next step, until your users have it
+  shiplane                        pick what to ship, and the step of your release path it goes to
+  shiplane promote                pick what goes to your users, among what is ready for them
   shiplane try [unit...]          ship a temporary version of your branch, outside the path;
                                   it offers to remove those of merged branches
   shiplane status [--json]        what each step runs, and what to run next

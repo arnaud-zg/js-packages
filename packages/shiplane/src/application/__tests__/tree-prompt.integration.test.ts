@@ -39,11 +39,7 @@ const GROUPS: ChoiceGroup<string>[] = [
 /** A question asked on a terminal of that size, answered key by key. */
 const ask = (
   groups = GROUPS,
-  {
-    columns = 100,
-    rows = 40,
-    initial,
-  }: { columns?: number; rows?: number; initial?: string[] } = {},
+  { columns = 100, rows = 40 }: { columns?: number; rows?: number } = {},
 ) => {
   const writes: string[] = [];
   const modes: boolean[] = [];
@@ -62,11 +58,6 @@ const ask = (
     {
       message: "What do you want to release?",
       groups,
-      initial:
-        initial ??
-        groups.flatMap(({ choices }) =>
-          choices.filter(({ disabled }) => !disabled).map(({ value }) => value),
-        ),
     },
     { input: input as never, output: output as never },
   );
@@ -90,8 +81,11 @@ const ask = (
 const line = (screen: string[], text: string) => screen.find((shown) => shown.includes(text));
 
 describe("Feature: picking from a tree of folders", () => {
-  it("given an open and a closed folder, when asked, then each says how many are selected and why, with the keys", () => {
-    const { screen } = ask();
+  it("given an open and a closed folder, when everything is ticked, then each says how many are selected and why, with the keys", async () => {
+    const { screen, type } = ask();
+    expect(line(screen(), "of 8")).toBe("│  0 of 8 selected");
+
+    await type("a");
 
     expect(line(screen(), "apps/")).toContain(
       "▾ ◼ apps/  1/1 selected · 1 with changesets, 1 with nothing to release",
@@ -107,30 +101,32 @@ describe("Feature: picking from a tree of folders", () => {
   it("given everything ticked, when a folder is unticked as a whole, then only the rest is released", async () => {
     const { answer, type, screen } = ask();
 
-    await type("down", "down", "down", "space");
+    await type("a", "down", "down", "down", "space");
     expect(line(screen(), "packages/")).toContain("◻ packages/  0/6 selected");
     await type("enter");
 
-    expect(await answer).toEqual(["shop"]);
+    expect(await answer).toEqual([{ value: "shop" }]);
     expect(screen()).toEqual(["◇  What do you want to release?", "│  apps/ shop"]);
   });
 
   it("given a folder opened, when one of its units is unticked, then the folder is partly selected", async () => {
     const { answer, type, screen } = ask();
 
-    await type("up", "right", "down", "space");
+    await type("a", "up", "right", "down", "space");
     expect(line(screen(), "packages/")).toContain("◧ packages/  5/6 selected");
     await type("enter");
 
-    expect(await answer).toEqual(["shop", "lib-1", "lib-2", "lib-3", "lib-4", "lib-5"]);
+    expect(await answer).toEqual(
+      ["shop", "lib-1", "lib-2", "lib-3", "lib-4", "lib-5"].map((value) => ({ value })),
+    );
   });
 
   it("given a partly selected folder, when it is selected, then all of it is", async () => {
-    const { answer, type } = ask(GROUPS, { initial: ["lib-3"] });
+    const { answer, type } = ask();
 
-    await type("up", "space", "enter");
+    await type("up", "right", "down", "space", "up", "space", "enter");
 
-    expect(await answer).toEqual(["lib-0", "lib-1", "lib-2", "lib-3", "lib-4", "lib-5"]);
+    expect(await answer).toEqual(numbered(6).map(({ value }) => ({ value })));
   });
 
   it("given the cursor on a unit, when its folder is closed, then the cursor is on the folder", async () => {
@@ -138,31 +134,31 @@ describe("Feature: picking from a tree of folders", () => {
 
     await type("up", "right", "down", "down", "left");
 
-    expect(line(screen(), "❯")).toContain("▸ ◼ packages/");
+    expect(line(screen(), "❯")).toContain("▸ ◻ packages/");
     expect(line(screen(), "lib-0")).toBeUndefined();
   });
 
   it("given a greyed unit, when space is pressed on it, then it stays out", async () => {
-    const { answer, type } = ask(GROUPS, { initial: [] });
+    const { answer, type } = ask();
 
     await type("down", "down", "space", "x", "enter");
 
     expect(await answer).toEqual([]);
   });
 
-  it("given a twice, when pressed, then nothing is selected, then all that can be", async () => {
+  it("given a twice, when pressed, then all that can be is selected, then nothing", async () => {
     const { type, screen } = ask();
 
     await type("a");
-    expect(line(screen(), "of 8")).toBe("│  0 of 8 selected");
-    await type("a");
     expect(line(screen(), "of 8")).toContain("7 of 8 selected");
+    await type("a");
+    expect(line(screen(), "of 8")).toBe("│  0 of 8 selected");
   });
 
   it("given nothing selected, when confirmed, then the answer is none, and says so", async () => {
     const { answer, type, screen } = ask();
 
-    await type("a", "enter");
+    await type("enter");
 
     expect(await answer).toEqual([]);
     expect(screen().at(-1)).toBe("│  nothing");
@@ -171,7 +167,7 @@ describe("Feature: picking from a tree of folders", () => {
   it("given many units of a folder, when confirmed, then the answer counts them", async () => {
     const { answer, type, screen } = ask();
 
-    await type("enter");
+    await type("a", "enter");
 
     expect(await answer).toHaveLength(7);
     expect(screen().at(-1)).toBe("│  packages/ 6 first release");
@@ -216,5 +212,128 @@ describe("Feature: picking from a tree of folders", () => {
     output.emit("resize");
 
     expect(Math.max(...screen().map(({ length }) => length))).toBeLessThan(30);
+  });
+});
+
+describe("Feature: picking where each thing goes, in the tree", () => {
+  const steps = (...names: string[]) => names.map((value) => ({ value, label: value }));
+  const ALL = steps("beta", "rc", "production");
+  const cli = { ...unit("cli", "to release"), hint: "", together: "cli", steps: ALL };
+  const TREE: ChoiceGroup<string>[] = [
+    {
+      label: "apps/",
+      open: true,
+      choices: [{ ...unit("site", "to release"), hint: "on rc", steps: steps("production") }],
+    },
+    {
+      label: "packages/",
+      open: true,
+      choices: [
+        cli,
+        { ...cli, value: "cli-git", label: "cli-git", nested: true },
+        { ...unit("sdk", "to release"), hint: "", steps: ALL },
+      ],
+    },
+  ];
+  const toCli = ["down", "down", "down"] as const;
+
+  it("given units that release together, when one is ticked, then the others are too and their step is asked, none selected", async () => {
+    const { type, screen } = ask(TREE);
+
+    await type(...toCli, "down", "space");
+
+    expect(screen().slice(2, -2)).toEqual([
+      "│    ▾ ◻ apps/  0/1 selected · 1 to release",
+      "│        ◻ site (on rc)",
+      "│    ▾ ◧ packages/  2/3 selected · 3 to release",
+      "│        ◼ cli",
+      "│          ◼ cli-git",
+      "│  ❯         Where do these 2 go?",
+      "│            ○ beta",
+      "│            ○ rc",
+      "│            ○ production",
+      "│        ◻ sdk",
+    ]);
+  });
+
+  it("given the step is asked, when enter is pressed with none under the cursor, then none is picked", async () => {
+    const { type, screen } = ask(TREE);
+
+    await type(...toCli, "space", "enter", "enter");
+
+    expect(line(screen(), "❯")).toContain("Where do these 2 go?");
+    expect(line(screen(), " cli")).toBe("│        ◼ cli");
+  });
+
+  it("given two things ticked, when each gets its step, then both are answered", async () => {
+    const { answer, type, screen } = ask(TREE);
+
+    await type("down", "space", "down", "enter", "down", "down", "space", "down", "down", "enter");
+    expect(line(screen(), "cli-git")).toContain("◼ cli-git → rc");
+    await type("enter");
+
+    expect(await answer).toEqual([
+      { value: "site", step: "production" },
+      { value: "cli", step: "rc" },
+      { value: "cli-git", step: "rc" },
+    ]);
+    expect(screen().slice(1)).toEqual([
+      "│  apps/ site → production",
+      "│  packages/ cli, cli-git → rc",
+    ]);
+  });
+
+  it("given a folder ticked, when its step is picked, then everything in it goes there, and one can still change", async () => {
+    const { answer, type } = ask(TREE);
+
+    await type("down", "down", "space", "down", "enter");
+    await type("down", "down", "down", "right", "up", "enter", "enter");
+
+    expect(await answer).toEqual([
+      { value: "cli", step: "beta" },
+      { value: "cli-git", step: "beta" },
+      { value: "sdk", step: "production" },
+    ]);
+  });
+
+  it("given everything ticked, when no step suits all, then enter asks each in turn instead of confirming", async () => {
+    const apart = TREE.map((group) => ({
+      ...group,
+      choices: group.choices.map((choice) =>
+        choice.value === "site" ? { ...choice, steps: steps("preview") } : choice,
+      ),
+    }));
+    const { answer, type, screen } = ask(apart);
+
+    await type("a", "enter");
+    expect(line(screen(), "preview")).toContain("○ preview");
+    await type("down", "enter", "enter", "down", "enter", "enter", "down", "enter", "enter");
+
+    expect(await answer).toEqual([
+      { value: "site", step: "preview" },
+      { value: "cli", step: "beta" },
+      { value: "cli-git", step: "beta" },
+      { value: "sdk", step: "beta" },
+    ]);
+  });
+
+  it("given the step is asked, when the person goes back, then what had no step is not ticked", async () => {
+    const { answer, type, screen } = ask(TREE);
+
+    await type(...toCli, "space", "left");
+    expect(line(screen(), "of 4")).toBe("│  0 of 4 selected");
+    await type("enter");
+
+    expect(await answer).toEqual([]);
+  });
+
+  it("given a small terminal and a step asked deep in a list, when moving through the steps, then the cursor stays on screen", async () => {
+    const choices = numbered(40).map((choice) => ({ ...choice, steps: ALL }));
+    const { type, screen } = ask([{ label: "packages/", open: true, choices }], { rows: 15 });
+
+    await type(...Array.from({ length: 20 }, () => "down" as const), "space", "down", "down");
+
+    expect(line(screen(), "❯")).toContain("○ rc");
+    expect(screen().length).toBeLessThan(15);
   });
 });

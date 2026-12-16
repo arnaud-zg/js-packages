@@ -255,12 +255,23 @@ export const promoteMoves = (units: readonly UnitState[], flow: DeployFlow): Mov
   });
 };
 
+/** Whether what runs on `step` may go to users next: no required step is left between them. */
+export const isLastTest = (flow: DeployFlow, step: Environment) =>
+  flow.path.slice(flow.path.indexOf(step) + 1, -1).every((name) => isOptional(flow, name));
+
+/** The moves of `promote`: only those that bring what a step runs to users. */
+export const toUsers = ({ choices }: Moves, flow: DeployFlow): Moves => {
+  const last = choices.filter(({ step }) => step === lastOf(flow));
+  return { choices: last, selected: last[0]?.step ?? null };
+};
+
 /** The command to run next, or null when users have everything. */
 export const nextCommand = (
   units: readonly UnitState[],
   flow: DeployFlow,
 ): "start" | "promote" | null => {
   if (units.some(isBehind)) return "start";
-  if (units.some(isMoving)) return "promote";
+  if (units.some(isMoving))
+    return toUsers(promoteMoves(units, flow), flow).choices.length > 0 ? "promote" : "start";
   return startMoves(units, flow).choices.length > 0 ? "start" : null;
 };

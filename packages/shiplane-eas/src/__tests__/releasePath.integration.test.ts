@@ -162,7 +162,7 @@ const FRESH = { version: "3.1.0", fingerprint: "native-2", commit: HEAD };
 /** The app, once the person picked it and its first step. */
 const starting = (options: Parameters<typeof setUp>[0] = {}) => {
   const world = setUp(options);
-  world.prompter.answer(["mobile"], "preview");
+  world.prompter.answer({ mobile: "preview" });
   return world;
 };
 
@@ -216,8 +216,11 @@ describe("Feature: a mobile app on a step before users", () => {
   });
 
   it("given both builds were submitted, when the release runs again, then its record is closed as done", async () => {
-    const { context, builds, submissions, ran, statuses } = starting({ native: "native-2" });
+    const { context, builds, submissions, ran, statuses, prompter } = starting({
+      native: "native-2",
+    });
     await startRelease(context, ON);
+    prompter.answer(null);
     builds.ios.unshift(FRESH);
     builds.android.unshift(FRESH);
     submissions.ios.push({ build: "ios-0", status: "FINISHED" });
@@ -251,7 +254,7 @@ describe("Feature: a mobile app on a step before users", () => {
     builds.ios.unshift(FRESH);
     builds.android.unshift({ ...FRESH, status: "ERRORED" });
     submissions.ios.push({ build: "ios-0", status: "FINISHED" });
-    prompter.answer(["mobile"], "preview", true, true);
+    prompter.answer({ mobile: "preview" }, true, true);
 
     await startRelease(context, ON);
 
@@ -289,14 +292,13 @@ describe("Feature: what testers saw, before users get it", () => {
 
   it("given the update crashed once on preview, when promoting, then it shows the launches, asks before going on and stops when refused", async () => {
     const { context, output, prompter, ran } = await onPreview(1);
-    prompter.answer(["mobile"], "production", false);
+    prompter.answer(["mobile"], false);
 
     await promoteRelease(context, ON);
 
     expect(output.text).toContain("Android 12 launches, 1 crash");
     expect(prompter.asked).toEqual([
-      "Promote to production?",
-      "Promote mobile 3.1.0 to?",
+      "What do you want to promote to production?",
       expect.stringContaining("Promote anyway?"),
     ]);
     expect(ran).toHaveLength(1);
@@ -304,14 +306,13 @@ describe("Feature: what testers saw, before users get it", () => {
 
   it("given the update ran with no crash on preview, when promoting, then it shows the launches and goes on to its users", async () => {
     const { context, output, prompter } = await onPreview(0);
-    prompter.answer(["mobile"], "production", null);
+    prompter.answer(["mobile"], null);
 
     await promoteRelease(context, ON);
 
     expect(output.text).toContain("iOS 3 launches, 0 crashes");
     expect(prompter.asked).toEqual([
-      "Promote to production?",
-      "Promote mobile 3.1.0 to?",
+      "What do you want to promote to production?",
       'Promote mobile 3.1.0 to production? Type "production":',
     ]);
   });

@@ -9,23 +9,31 @@ const optional = (name: string) => ({ name, optional: true });
 const STAGED = ["staging", "production"];
 const THREE = [optional("testing"), "staging", "production"];
 const ON = { via: "local" } as const;
+const WHAT = "What do you want to release, and where?";
+const TO_USERS = "What do you want to promote to production?";
+
+type World = ReturnType<typeof pathWorld>;
+/** The tree a question showed: each folder and its units, those that go with the one above indented. */
+const folders = ({ prompter }: World, question: string) =>
+  (prompter.groups[question] ?? []).map(({ label, choices }) => [
+    label,
+    choices.map((choice) => `${choice.nested ? "  " : ""}${choice.label}`),
+  ]);
+const choicesOf = ({ prompter }: World, question: string) =>
+  (prompter.groups[question] ?? []).flatMap(({ choices }) => choices);
 
 describe("Feature: one step, straight to users", () => {
   it("given a package with a changeset, when shiplane runs and its step is typed, then the release PR merges and 1.3.0 ships", async () => {
     // given
     const world = pathWorld(["production"], [{ name: "lib", package: true }]);
-    world.prompter.answer(["lib"], "production", "production");
+    world.prompter.answer({ lib: "production" }, "production");
 
     // when
     const ok = await startRelease(world.context, ON);
 
     // then
     expect(ok).toBe(true);
-    expect(world.asked).toEqual([
-      "What do you want to release to production?",
-      "Where should lib 1.3.0 go?",
-      'Release lib 1.3.0 to production? Type "production":',
-    ]);
+    expect(world.asked).toEqual([WHAT, 'Release lib 1.3.0 to production? Type "production":']);
     expect(world.opened()).toHaveLength(1);
     expect(world.shipped()).toEqual(["lib@1.3.0 fake/production success"]);
   });
@@ -33,7 +41,7 @@ describe("Feature: one step, straight to users", () => {
   it("given another word typed, when users are next, then nothing is opened nor shipped", async () => {
     // given
     const world = pathWorld(["production"], [{ name: "lib", package: true }]);
-    world.prompter.answer(["lib"], "production", "prod");
+    world.prompter.answer({ lib: "production" }, "prod");
 
     // when
     await startRelease(world.context, ON);
@@ -63,15 +71,13 @@ describe("Feature: tested first, then users", () => {
     const world = pathWorld(STAGED, [{ name: "site" }]);
 
     // when
-    world.prompter.answer(["site"], "staging");
+    world.prompter.answer({ site: "staging" });
     await startRelease(world.context, ON);
 
     // then
-    expect(world.asked).toEqual([
-      "What do you want to release to staging?",
-      "Where should site 1.3.0 go?",
-    ]);
-    expect(world.prompter.initials["What do you want to release to staging?"]).toEqual([]);
+    expect(world.asked).toEqual([WHAT]);
+    expect(folders(world, WHAT)).toEqual([["apps/", ["site"]]]);
+    expect(choicesOf(world, WHAT)[0]?.steps?.map(({ value }) => value)).toEqual(["staging"]);
     expect(world.shipped()).toEqual(["site@1.3.0-staging.0 fake/staging success"]);
     expect(world.versioning.applied).toEqual([]);
     expect(world.output.text).toContain("Next: pnpm shiplane promote");
@@ -80,7 +86,7 @@ describe("Feature: tested first, then users", () => {
   it("given staging.0 and a fix merged since, when shiplane runs again, then staging.1 ships", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "site" }]);
-    world.prompter.answer(["site"], "staging", ["site"], "staging");
+    world.prompter.answer({ site: "staging" }, { site: "staging" });
     await startRelease(world.context, ON);
     world.merge(["site"]);
 
@@ -97,9 +103,9 @@ describe("Feature: tested first, then users", () => {
   it("given staging runs main, when it is promoted, then the release PR merges and users get 1.3.0", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "site" }]);
-    world.prompter.answer(["site"], "staging");
+    world.prompter.answer({ site: "staging" });
     await startRelease(world.context, ON);
-    world.prompter.answer(["site"], "production", "production");
+    world.prompter.answer(["site"], "production");
 
     // when
     const ok = await promoteRelease(world.context, ON);
@@ -107,27 +113,44 @@ describe("Feature: tested first, then users", () => {
     // then
     expect(ok).toBe(true);
     expect(world.output.text).toContain("✓ staging runs site@1.3.0-staging.0");
-    expect(world.asked.slice(2)).toEqual([
-      "Promote to production?",
-      "Promote site 1.3.0 to?",
+    expect(world.asked.slice(1)).toEqual([
+      TO_USERS,
       'Promote site 1.3.0 to production? Type "production":',
     ]);
     expect(world.opened()).toHaveLength(1);
     expect(world.shipped().at(-1)).toBe("site@1.3.0 fake/production success");
   });
 
-  it("given staging runs main, when shiplane runs again, then it ships nothing and names the next command", async () => {
+  it("given staging runs main, when shiplane runs again, then it offers to take it to users, the same list as promote", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "site" }]);
-    world.prompter.answer(["site"], "staging");
+    world.prompter.answer({ site: "staging" });
     await startRelease(world.context, ON);
+    world.prompter.answer({ site: "production" }, "production");
 
     // when
     await startRelease(world.context, ON);
 
     // then
+    const [site] = choicesOf(world, WHAT);
+    expect(site?.hint).toBe("on staging");
+    expect(site?.steps?.map(({ value }) => value)).toEqual(["production"]);
+    expect(world.shipped().at(-1)).toBe("site@1.3.0 fake/production success");
+  });
+
+  it("given --yes and staging runs main, when shiplane runs again, then it ships nothing and names the next command", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "site" }], { yes: true });
+    await startRelease(world.context, ON);
+
+    // when
+    const ok = await startRelease(world.context, ON);
+
+    // then
+    expect(ok).toBe(true);
     expect(world.shipped()).toHaveLength(1);
     expect(world.output.text).toContain("✓ Staging runs everything on main.");
+    expect(world.output.text).toContain("Next: pnpm shiplane promote");
   });
 
   it("given nothing new on main, when shiplane runs, then users have everything", async () => {
@@ -146,31 +169,47 @@ describe("Feature: steps a release may skip", () => {
   it("given a first release, when the person picks staging, then picking is the consent to skip testing", async () => {
     // given
     const world = pathWorld(THREE, [{ name: "api", first: true }]);
-    world.prompter.answer(["api"], "staging");
+    world.prompter.answer({ api: "staging" });
 
     // when
     await startRelease(world.context, ON);
 
     // then
-    expect(world.asked).toEqual(["What do you want to release?", "Where should api 1.3.0 go?"]);
+    expect(world.asked).toEqual([WHAT]);
     expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging success"]);
   });
 
-  it("given testing runs main, when it is promoted, then staging gets the same commit under its own name", async () => {
+  it("given testing runs main and staging is required, when shiplane runs, then staging gets the same commit under its own name", async () => {
     // given
     const world = pathWorld(THREE, [{ name: "api", first: true }]);
-    world.prompter.answer(["api"], "testing", ["api"], "staging", true);
+    world.prompter.answer({ api: "testing" }, { api: "staging" });
     await startRelease(world.context, ON);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.shipped()).toEqual([
+      "api@1.3.0-testing.0 fake/testing success",
+      "api@1.3.0-staging.0 fake/staging success",
+    ]);
+  });
+
+  it("given testing runs main and staging is required, when it is promoted, then nothing is offered and it names shiplane", async () => {
+    // given
+    const world = pathWorld(THREE, [{ name: "api", first: true }]);
+    world.prompter.answer({ api: "testing" });
+    await startRelease(world.context, ON);
+    expect(world.output.lines.at(-1)).toBe("  Next: pnpm shiplane");
 
     // when
     await promoteRelease(world.context, ON);
 
     // then
-    expect(world.asked.at(-1)).toBe("Promote api 1.3.0 to staging?");
-    expect(world.shipped()).toEqual([
-      "api@1.3.0-testing.0 fake/testing success",
-      "api@1.3.0-staging.0 fake/staging success",
-    ]);
+    expect(world.asked).toEqual([WHAT]);
+    expect(world.output.text).toContain("Nothing can go to production yet");
+    expect(world.output.lines.at(-1)).toBe("  Next: pnpm shiplane");
+    expect(world.shipped()).toHaveLength(1);
   });
 
   it("given --to staging, when the person refuses to skip testing, then nothing ships", async () => {
@@ -246,8 +285,8 @@ describe("Feature: apps and packages together", () => {
   it("given an app and a package, when both are picked, then both ship to staging and go to users in one promote", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }, { name: "sdk", package: true }]);
-    world.prompter.answer(["api", "sdk"], "staging", "staging");
-    world.prompter.answer(["api", "sdk"], "production", "production", "production");
+    world.prompter.answer({ api: "staging", sdk: "staging" });
+    world.prompter.answer(["api", "sdk"], "production");
     await startRelease(world.context, ON);
 
     // when
@@ -255,12 +294,8 @@ describe("Feature: apps and packages together", () => {
 
     // then
     expect(world.asked).toEqual([
-      "What do you want to release to staging?",
-      "Where should api 1.3.0 go?",
-      "Where should sdk 1.3.0 go?",
-      "Promote to production?",
-      "Promote api 1.3.0 to?",
-      "Promote sdk 1.3.0 to?",
+      WHAT,
+      TO_USERS,
       'Promote api and sdk to production? Type "production":',
     ]);
     expect(world.output.text).toContain("npm i @acme/sdk@staging");
@@ -278,18 +313,17 @@ describe("Feature: apps and packages together", () => {
       { name: "cli", package: true },
       { name: "sdk", package: true },
     ]);
-    world.prompter.answer(["cli", "sdk"], "staging", "staging");
-    world.prompter.answer(["sdk"], "production", "production");
-    world.prompter.answer(["cli"], "production", "production");
+    world.prompter.answer({ cli: "staging", sdk: "staging" });
+    world.prompter.answer(["sdk"], "production");
+    world.prompter.answer(["cli"], "production");
     await startRelease(world.context, ON);
 
     // when
     await promoteRelease(world.context, ON);
 
     // then
-    expect(world.asked.slice(3)).toEqual([
-      "Promote to production?",
-      "Promote sdk 1.3.0 to?",
+    expect(world.asked.slice(1)).toEqual([
+      TO_USERS,
       'Promote sdk 1.3.0 to production? Type "production":',
     ]);
     expect(world.shipped().slice(2)).toEqual(["sdk@1.3.0 fake/production success"]);
@@ -311,13 +345,12 @@ describe("Feature: apps and packages together", () => {
         { name: "sdk", package: true, path: ["production"] },
       ],
     );
-    world.prompter.answer(["api"], "testing", ["api", "mobile"], "preview", "preview", true);
-    const users = "production";
-    world.prompter.answer(["api", "mobile", "sdk"], users, users, users, users);
+    world.prompter.answer({ api: "testing" }, { api: "preview", mobile: "preview" });
+    world.prompter.answer(["api", "mobile", "sdk"], "production");
 
     // when
     await startRelease(world.context, ON);
-    await promoteRelease(world.context, ON);
+    await startRelease(world.context, ON);
     await promoteRelease(world.context, ON);
 
     // then
@@ -329,30 +362,30 @@ describe("Feature: apps and packages together", () => {
       "mobile@1.3.0 fake/production success",
       "sdk@1.3.0 fake/production success",
     ]);
-    expect(world.output.text).toContain("1.3.0 waiting");
   });
 });
 
 describe("Feature: main moved on", () => {
-  it("given two changes staging never ran, when it is promoted, then it offers to ship them to staging first and users get nothing", async () => {
+  it("given two changes staging never ran, when it is promoted, then nothing is offered, it names them, and shiplane ships them to staging", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }]);
-    world.prompter.answer(["api"], "staging");
+    world.prompter.answer({ api: "staging" }, { api: "staging" });
     await startRelease(world.context, ON);
-    world.asked.length = 0;
     world.merge(["api"], "fix: one (#48)");
     world.merge(["api"], "fix: two (#49)");
-    world.prompter.answer(true, ["api"]);
 
     // when
     await promoteRelease(world.context, ON);
 
     // then
-    expect(world.output.text).toContain("staging never ran 2 changes of main: #49, #48");
-    expect(world.asked).toEqual([
-      "Ship them to staging first?",
-      "What do you want to release to staging?",
-    ]);
+    expect(world.output.text).toContain("No step ran 2 changes of main: #49, #48");
+    expect(world.output.lines.at(-1)).toBe("  Next: pnpm shiplane");
+    expect(world.asked).toEqual([WHAT]);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
     expect(world.shipped().at(-1)).toBe("api@1.3.0-staging.1 fake/staging success");
     expect(world.opened()).toEqual([]);
   });
@@ -360,7 +393,7 @@ describe("Feature: main moved on", () => {
   it("given a breaking change after staging.0, when shiplane runs, then it says the version changed and starts 2.0.0 again at 0", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }]);
-    world.prompter.answer(["api"], "staging", ["api"], "staging");
+    world.prompter.answer({ api: "staging" }, { api: "staging" });
     await startRelease(world.context, ON);
     world.merge(["api"], "feat!: break (#50)", "major");
 
@@ -375,10 +408,10 @@ describe("Feature: main moved on", () => {
   it("given another unit changed only, when api is promoted, then it still goes to users", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }, { name: "web", bump: null }]);
-    world.prompter.answer(["api"], "staging");
+    world.prompter.answer({ api: "staging" });
     await startRelease(world.context, ON);
     world.merge(["web"], "feat: new (#48)", "minor");
-    world.prompter.answer(["api"], "production", "production");
+    world.prompter.answer(["api"], "production");
 
     // when
     await promoteRelease(world.context, ON);
@@ -393,9 +426,9 @@ describe("Feature: run it again", () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }]);
     world.shell.seedOnce("echo deploy", { status: 1 });
-    world.prompter.answer(["api"], "staging");
+    world.prompter.answer({ api: "staging" });
     expect(await startRelease(world.context, ON)).toBe(false);
-    world.prompter.answer(["api"], "staging", true);
+    world.prompter.answer({ api: "staging" }, true);
 
     // when
     await startRelease(world.context, ON);
@@ -451,13 +484,13 @@ describe("Feature: run it again", () => {
       [{ name: "lib", package: true }],
     );
     world.registry.seed({ recorded: true, published: ["@acme/lib@1.3.0-rc.13"] });
-    world.prompter.answer(["lib"], "rc");
+    world.prompter.answer({ lib: "rc" });
 
     // when
     await startRelease(world.context, ON);
 
     // then
-    expect(world.asked).toEqual(["What do you want to release?", "Where should lib 1.3.0 go?"]);
+    expect(world.asked).toEqual([WHAT]);
     expect(world.shipped()).toEqual(["lib@1.3.0-rc.14 fake/rc success"]);
   });
 });
@@ -469,9 +502,9 @@ describe("Feature: the units are asked first, and one never holds back another",
     const world = pathWorld(MANY, [{ name: "score" }, { name: "cli" }, { name: "plugin" }]);
     world.context.services.versioning.fixedGroups = () =>
       Promise.resolve([["@acme/cli", "@acme/plugin"]]);
-    world.prompter.answer(["score"], "rc");
+    world.prompter.answer({ score: "rc" });
     await startRelease(world.context, ON);
-    world.prompter.answer(["cli"], "rc");
+    world.prompter.answer({ cli: "rc" });
     world.shell.seedOnce("echo deploy acme-plugin", { status: 1 });
     expect(await startRelease(world.context, ON)).toBe(false);
     expect(world.shipped()).toEqual([
@@ -483,7 +516,7 @@ describe("Feature: the units are asked first, and one never holds back another",
     return world;
   };
 
-  it("given several steps possible, when shiplane runs, then it asks what to release before where, and greys what rc runs", async () => {
+  it("given score runs on rc and the plugin failed there, when shiplane runs, then each is offered, with where it can go", async () => {
     // given
     const world = await halfShipped();
     world.prompter.answer(null);
@@ -492,35 +525,39 @@ describe("Feature: the units are asked first, and one never holds back another",
     await startRelease(world.context, ON);
 
     // then
-    expect(world.asked).toEqual(["What do you want to release?"]);
-    const choices = world.prompter.choices["What do you want to release?"] ?? [];
-    expect(choices.map(({ value, disabled }) => [value, disabled])).toEqual([
-      ["cli", false],
-      ["plugin", false],
-      ["score", true],
+    expect(world.asked).toEqual([WHAT]);
+    expect(
+      choicesOf(world, WHAT).map(({ value, disabled, steps }) => [
+        value,
+        disabled,
+        steps?.map((step) => step.value),
+      ]),
+    ).toEqual([
+      ["score", false, ["production"]],
+      ["cli", false, ["beta", "rc", "production"]],
+      ["plugin", false, ["beta", "rc", "production"]],
     ]);
-    expect(choices[2]?.hint).toBe("next: pnpm shiplane promote");
   });
 
-  it("given only units that always release together, when shiplane runs, then it still asks, with nothing ticked, and says picking one takes the others", async () => {
+  it("given only units that always release together, when shiplane runs, then they show under each other and picking one takes the others", async () => {
     // given
-    const world = pathWorld(MANY, [{ name: "cli" }, { name: "plugin" }]);
+    const world = pathWorld(MANY, [{ name: "cli-git" }, { name: "site" }, { name: "cli" }]);
     world.context.services.versioning.fixedGroups = () =>
-      Promise.resolve([["@acme/cli", "@acme/plugin"]]);
-    world.prompter.answer(["cli"], "rc");
+      Promise.resolve([["@acme/cli", "@acme/cli-git"]]);
+    world.prompter.answer({ "cli-git": "rc" });
 
     // when
     await startRelease(world.context, ON);
 
     // then
-    const question = "What do you want to release?";
-    expect(world.asked).toEqual([question, "Where should cli and plugin go?"]);
-    expect(world.prompter.initials[question]).toEqual([]);
-    expect(world.prompter.choices[question]?.map(({ hint }) => hint)).toEqual([
-      "takes 1 other with it",
-      "takes 1 other with it",
+    expect(folders(world, WHAT)).toEqual([["apps/", ["cli", "  cli-git", "site"]]]);
+    const links = choicesOf(world, WHAT).map(({ together }) => together);
+    expect(links[1]).toBe(links[0]);
+    expect(links[2]).not.toBe(links[0]);
+    expect([...world.shipped()].sort()).toEqual([
+      "cli-git@1.3.0-rc.0 fake/rc success",
+      "cli@1.3.0-rc.0 fake/rc success",
     ]);
-    expect(world.shipped()).toHaveLength(2);
   });
 
   it("given units on different versions, when shiplane asks what to release, then no version is shown", async () => {
@@ -530,7 +567,7 @@ describe("Feature: the units are asked first, and one never holds back another",
       { name: "site" },
       { name: "fresh", first: true },
     ]);
-    world.prompter.answer(["cli"], "rc");
+    world.prompter.answer({ cli: "rc" });
     await startRelease(world.context, ON);
     world.merge(["cli"]);
     world.prompter.answer(null);
@@ -539,18 +576,17 @@ describe("Feature: the units are asked first, and one never holds back another",
     await startRelease(world.context, ON);
 
     // then
-    const choices = world.prompter.choices["What do you want to release?"] ?? [];
-    expect(choices.map(({ value, hint }) => [value, hint])).toEqual([
+    expect(choicesOf(world, WHAT).map(({ value, hint }) => [value, hint])).toEqual([
       ["cli", ""],
       ["site", ""],
       ["fresh", ""],
     ]);
   });
 
-  it("given the plugin failed on rc, when score is promoted, then users get score and cli is greyed", async () => {
+  it("given the plugin failed on rc, when score is promoted, then only score is shown and users get it", async () => {
     // given
     const world = await halfShipped();
-    world.prompter.answer(["score"], "production", "production");
+    world.prompter.answer(["score"], "production");
 
     // when
     const ok = await promoteRelease(world.context, ON);
@@ -558,40 +594,17 @@ describe("Feature: the units are asked first, and one never holds back another",
     // then
     expect(ok).toBe(true);
     expect(world.asked).toEqual([
-      "Promote to production?",
-      "Promote score 1.3.0 to?",
+      TO_USERS,
       'Promote score 1.3.0 to production? Type "production":',
     ]);
-    const choices = world.prompter.choices["Promote to production?"] ?? [];
-    expect(
-      choices.filter(({ disabled }) => disabled).map(({ value, hint }) => [value, hint]),
-    ).toEqual([
-      ["cli", "rc is missing plugin, next: pnpm shiplane"],
-      ["plugin", "rc is missing plugin, next: pnpm shiplane"],
-    ]);
+    expect(folders(world, TO_USERS)).toEqual([["apps/", ["score"]]]);
     expect(world.shipped().at(-1)).toBe("score@1.3.0 fake/production success");
-  });
-
-  it("given main moved on for all of cli's group, when score is promoted, then cli says rc runs older code", async () => {
-    // given
-    const world = await halfShipped();
-    world.merge(["cli", "plugin"]);
-    world.prompter.answer(null);
-
-    // when
-    await promoteRelease(world.context, ON);
-
-    // then
-    const choices = world.prompter.choices["Promote to production?"] ?? [];
-    expect(choices.find(({ value }) => value === "cli")?.hint).toBe(
-      "rc runs older code, next: pnpm shiplane",
-    );
   });
 
   it("given the plugin failed on rc, when shiplane runs again, then only the plugin ships, at the same version", async () => {
     // given
     const world = await halfShipped();
-    world.prompter.answer(["cli", "plugin"], "rc", true);
+    world.prompter.answer({ cli: "rc" }, true);
 
     // when
     await startRelease(world.context, ON);
@@ -608,7 +621,7 @@ describe("Feature: the units are asked first, and one never holds back another",
     // given
     const world = await halfShipped();
     world.merge(["plugin"]);
-    world.prompter.answer(["cli", "plugin"], "rc", true);
+    world.prompter.answer({ cli: "rc" }, true);
 
     // when
     await startRelease(world.context, ON);
@@ -629,40 +642,32 @@ describe("Feature: each picked unit goes where the person says", () => {
   it("given two units picked, when each gets its own step, then both are asked before anything ships, and users come last", async () => {
     // given
     const world = pathWorld(OPTIONAL, [api, site]);
-    world.prompter.answer(["api", "site"], "production", "staging", "production");
+    world.prompter.answer({ api: "production", site: "staging" }, "production");
 
     // when
     const ok = await startRelease(world.context, ON);
 
     // then
     expect(ok).toBe(true);
-    expect(world.asked).toEqual([
-      "What do you want to release?",
-      "Where should api 1.3.0 go?",
-      "Where should site 1.3.0 go?",
-      'Release api 1.3.0 to production? Type "production":',
-    ]);
+    expect(world.asked).toEqual([WHAT, 'Release api 1.3.0 to production? Type "production":']);
     expect(world.shipped()).toEqual([
       "site@1.3.0-staging.0 fake/staging success",
       "api@1.3.0 fake/production success",
     ]);
   });
 
-  it("given a fixed group and another unit, when both are picked, then the group is asked once and goes whole", async () => {
+  it("given a fixed group and another unit, when both are picked, then the group goes whole", async () => {
     // given
     const world = pathWorld(OPTIONAL, [{ name: "cli" }, { name: "plugin" }, site]);
     world.context.services.versioning.fixedGroups = () =>
       Promise.resolve([["@acme/cli", "@acme/plugin"]]);
-    world.prompter.answer(["cli", "site"], "staging", "staging");
+    world.prompter.answer({ cli: "staging", site: "staging" });
 
     // when
     await startRelease(world.context, ON);
 
     // then
-    expect(world.asked.slice(1)).toEqual([
-      "Where should cli and plugin go?",
-      "Where should site 1.3.0 go?",
-    ]);
+    expect(world.asked).toEqual([WHAT]);
     expect(world.shipped()).toEqual([
       "cli@1.3.0-staging.0 fake/staging success",
       "plugin@1.3.0-staging.0 fake/staging success",
@@ -670,10 +675,10 @@ describe("Feature: each picked unit goes where the person says", () => {
     ]);
   });
 
-  it("given the second question is cancelled, when the first was answered, then nothing ships", async () => {
+  it("given the question is cancelled, when shiplane runs, then nothing ships", async () => {
     // given
     const world = pathWorld(OPTIONAL, [api, site]);
-    world.prompter.answer(["api", "site"], "staging", null);
+    world.prompter.answer(null);
 
     // when
     await startRelease(world.context, ON);
@@ -686,7 +691,7 @@ describe("Feature: each picked unit goes where the person says", () => {
   it("given the last word is refused, when another unit goes to a test step, then neither ships", async () => {
     // given
     const world = pathWorld(OPTIONAL, [api, site]);
-    world.prompter.answer(["api", "site"], "production", "staging", "no");
+    world.prompter.answer({ api: "production", site: "staging" }, "no");
 
     // when
     await startRelease(world.context, ON);
@@ -700,7 +705,7 @@ describe("Feature: each picked unit goes where the person says", () => {
     // given
     const world = pathWorld(OPTIONAL, [api, { name: "sdk", package: true }]);
     world.drags("sdk", "api");
-    world.prompter.answer(["api", "sdk"], "staging", "production");
+    world.prompter.answer({ api: "staging", sdk: "production" });
 
     // when
     const ok = await startRelease(world.context, ON);
@@ -716,7 +721,7 @@ describe("Feature: each picked unit goes where the person says", () => {
     // given
     const world = pathWorld(OPTIONAL, [api, site]);
     world.shell.seedOnce("echo deploy acme-site", { status: 1 });
-    world.prompter.answer(["api", "site"], "production", "staging", "production");
+    world.prompter.answer({ api: "production", site: "staging" }, "production");
 
     // when
     const ok = await startRelease(world.context, ON);
@@ -733,7 +738,7 @@ describe("Feature: a run that shipped nothing never looks like it did", () => {
   it("given no way to ship through CI, when shiplane runs with --via ci, then the run fails and names no next step", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }]);
-    world.prompter.answer(["api"], "staging");
+    world.prompter.answer({ api: "staging" });
 
     // when
     const ok = await startRelease(world.context, { via: "ci" });
@@ -747,27 +752,26 @@ describe("Feature: a run that shipped nothing never looks like it did", () => {
 });
 
 describe("Feature: the step is asked, never guessed", () => {
-  const QUESTION = "Where should api 1.3.0 go?";
   const MANY = [optional("alpha"), optional("beta"), optional("rc"), "production"];
   const onRc = async () => {
     const world = pathWorld(MANY, [{ name: "api" }]);
-    world.prompter.answer(["api"], "rc");
+    world.prompter.answer({ api: "rc" });
     await startRelease(world.context, ON);
     world.merge(["api"]);
     return world;
   };
 
-  it("given 1.3.0 is on rc and a fix merged, when shiplane runs, then it offers every step, shows what rc runs and selects it", async () => {
+  it("given 1.3.0 is on rc and a fix merged, when shiplane runs, then it offers every step, shows what rc runs and selects none", async () => {
     // given
     const world = await onRc();
-    world.prompter.answer(["api"], "rc");
+    world.prompter.answer({ api: "rc" });
 
     // when
     await startRelease(world.context, ON);
 
     // then
-    expect(world.prompter.initials[QUESTION]).toBe("rc");
-    const offered = world.prompter.choices[QUESTION] ?? [];
+    expect(world.prompter.initials).toEqual({});
+    const offered = choicesOf(world, WHAT)[0]?.steps ?? [];
     expect(offered.map(({ value }) => value)).toEqual(["alpha", "beta", "rc", "production"]);
     expect(offered[2]?.hint).toMatch(/^1\.3\.0-rc\.0, .+ · continue here$/);
     expect(world.shipped().at(-1)).toBe("api@1.3.0-rc.1 fake/rc success");
@@ -776,29 +780,13 @@ describe("Feature: the step is asked, never guessed", () => {
   it("given 1.3.0 is on rc, when the person picks beta, then beta gets it", async () => {
     // given
     const world = await onRc();
-    world.prompter.answer(["api"], "beta");
+    world.prompter.answer({ api: "beta" });
 
     // when
     await startRelease(world.context, ON);
 
     // then
     expect(world.shipped().at(-1)).toBe("api@1.3.0-beta.0 fake/beta success");
-  });
-
-  it("given rc is behind main, when a promote offers to ship there first and the person agrees, then the step is not asked twice", async () => {
-    // given
-    const world = await onRc();
-    world.prompter.answer(true, ["api"]);
-
-    // when
-    await promoteRelease(world.context, ON);
-
-    // then
-    expect(world.asked.slice(-2)).toEqual([
-      "Ship them to rc first?",
-      "What do you want to release?",
-    ]);
-    expect(world.shipped().at(-1)).toBe("api@1.3.0-rc.1 fake/rc success");
   });
 });
 

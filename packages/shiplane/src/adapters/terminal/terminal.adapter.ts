@@ -190,8 +190,8 @@ export const terminalPrompter = (display: Display = NO_MASCOT): Prompter => {
             )
           : null,
       ),
-    multiselectGroups: (message, groups, initial) =>
-      hold(async () => (interactive ? treePrompt({ message, groups, initial }) : null)),
+    multiselectGroups: (message, groups) =>
+      hold(async () => (interactive ? treePrompt({ message, groups }) : null)),
     text: (message, initial) =>
       hold(async () =>
         interactive ? orNull(await text({ message, initialValue: initial })) : null,

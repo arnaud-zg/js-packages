@@ -241,6 +241,7 @@ describe("the command to run next", () => {
   it.each([
     ["something new", state(), "start"],
     ["a step that runs this code", state({ current: ["staging"] }), "promote"],
+    ["an optional step ran it, a required one is left", state({ current: ["testing"] }), "start"],
     ["main moved past staging", state({ reached: ["staging"] }), "start"],
     ["nothing new", state({ next: null }), null],
   ] as const)("given %s, when status reads it, then it names %s", (_case, unit, command) => {
