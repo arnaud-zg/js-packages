@@ -10,6 +10,10 @@ needed, through a function, so Expo Go never runs the import that crashes it, an
 the fallback is never mistaken for the real thing. The cost is a loader to choose: `require()` is
 synchronous but untyped, `import()` is typed but asynchronous.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/packages/expo-native-guard/assets/how-it-works-phone.png" width="400" alt="Will your screen crash Expo Go? Your screen uses a component that needs native code, CameraView. The guard, createExpoGoAwareComponent, checks where the app runs. In Expo Go, the expoGo loader shows the fallback, in a dotted red border with a 'CameraView · Expo Go' badge. In a dev build or the store app, the native loader shows the real component." />
+</p>
+
 ## Static vs dynamic import
 
 | Form                                                | The module runs               |
