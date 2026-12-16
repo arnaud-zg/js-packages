@@ -16,8 +16,8 @@
 
 | Command                          | Does                                                                                                                                                                                                       |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shiplane`                       | Ship what is new on main to the first step of your release path                                                                                                                                            |
-| `shiplane promote`               | Take it to the next step, until your users have it                                                                                                                                                         |
+| `shiplane`                       | Pick what to ship, and the step of your release path it goes to                                                                                                                                            |
+| `shiplane promote`               | Pick what goes to your users, among what is ready for them                                                                                                                                                 |
 | `shiplane try [unit...]`         | Ship a temporary version of your branch, outside the path ([how-to](./how-to-try.md))                                                                                                                      |
 | `shiplane status`                | What each step runs, the tries that are up, and what to run next. Ships nothing and asks nothing, but marks as done a ship that went out since the last run; `--json` for a script                         |
 | `shiplane version`               | Open the release PR for what is pending                                                                                                                                                                    |
@@ -121,10 +121,10 @@ export default defineRelease({
 
 One list for apps and packages. Two commands follow it:
 
-| Command                 | Does                                                                        |
-| ----------------------- | --------------------------------------------------------------------------- |
-| `pnpm shiplane`         | Ships what is new on main to the step where it starts                       |
-| `pnpm shiplane promote` | Takes what a step runs to the next one, until the last one, where users are |
+| Command                 | Does                                                                  |
+| ----------------------- | --------------------------------------------------------------------- |
+| `pnpm shiplane`         | Asks what to ship and where: what is new on main, or what a step runs |
+| `pnpm shiplane promote` | The same, with only what can go to the last step, where users are     |
 
 ```ts
 releasePath: [{ name: "testing", optional: true }, "staging", "production"],
@@ -148,19 +148,19 @@ modules: [
 `pnpm shiplane try` works outside this path: [try a branch](how-to-try.md). Configs to copy:
 [choose your release path](./how-to-release-path.md).
 
-The two commands suggest the step from what each one runs and how your last release went:
+`shiplane` lists the steps each unit can go to, from what each one runs. It never selects one:
 
-| Situation                                        | What happens                                                         |
-| ------------------------------------------------ | -------------------------------------------------------------------- |
-| Only one move makes sense                        | It is still asked. A promote and a ship to users then ask to confirm |
-| A required step has not run this code            | It comes first, and nothing after it is offered                      |
-| This version already reached a step              | Every step is shown, the one it went to last selected                |
-| A new version                                    | Every step is shown, the one your last release started at selected   |
-| A step already runs this code                    | It is hidden                                                         |
-| Several steps are possible and nobody can answer | It stops and asks for `--to`                                         |
-| The first release ever                           | Every step is shown, the first one selected                          |
-| A ship is still running                          | It says so and stops: a second one never starts                      |
-| Main has changes the step before never ran       | It promotes the other units, or offers to ship them there first      |
+| Situation                                        | What happens                                                               |
+| ------------------------------------------------ | -------------------------------------------------------------------------- |
+| Only one move makes sense                        | It is still asked                                                          |
+| A required step has not run this code            | It comes first. The steps after it are greyed out, with why and an example |
+| This version already reached a step              | Every step is shown, the one it went to last says "continue here"          |
+| A new version                                    | Every step is shown, the one your last release started at says so          |
+| A step already runs this code                    | It is hidden, and the steps after it are offered                           |
+| Units always release together                    | Picking one picks them all, for the same step                              |
+| Several steps are possible and nobody can answer | It stops and asks for `--to`                                               |
+| A ship is still running                          | It says so and stops: a second one never starts                            |
+| Nothing is ready for users when you promote      | It says what no step ran, and ships nothing                                |
 
 `--to <step>` names the step yourself. Going past an optional step asks first; a required one cannot
 be skipped. `--yes` never picks a step, never skips one and never ships to users: there, a person

@@ -94,18 +94,16 @@ const choose = async (
       ? `${where}, replaces ${replaces.branch} from ${ago(new Date(replaces.at), now)}`
       : where;
   };
-  const picked = await pickUnits(
-    context,
-    "What do you want to try?",
-    places.map((place) => ({
+  const picked = await pickUnits(context, "What do you want to try?", {
+    choices: places.map((place) => ({
       app: place.unit.name,
       pending: true,
       kind: "to try",
       hint: hint(place),
     })),
-  );
+  });
   if (picked === null || picked.length === 0) return null;
-  return places.filter(({ unit }) => picked.includes(unit.name));
+  return places.filter(({ unit }) => picked.some(({ app }) => app === unit.name));
 };
 
 /** The branch on origin as it is here: a record names its commit, so the host must hold it. */

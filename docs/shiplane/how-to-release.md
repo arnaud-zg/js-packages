@@ -8,14 +8,14 @@
 Two commands, on `main`:
 
 ```sh
-pnpm shiplane            # ship what is new to your first step
-pnpm shiplane promote    # take it to the next step, until your users have it
+pnpm shiplane            # pick what to ship, and the step each goes to
+pnpm shiplane promote    # the same list, with only what is ready for your users
 ```
 
 Not sure where you are? `pnpm shiplane status` says what each step runs and what to run next.
 
 **Every release:** [ship what is new](#ship-what-is-new) · [ship a fix](#ship-a-fix) ·
-[promote](#promote-to-the-next-step) · [release to your users](#release-to-your-users) ·
+[next step](#take-it-to-the-next-step) · [release to your users](#release-to-your-users) ·
 [skip a step](#skip-a-step) · [see every command first](#see-every-command-first)
 
 **When something happens:** [run it again](#run-it-again) ·
@@ -33,42 +33,37 @@ The examples use the path `staging → production`. [Choose yours](./how-to-rele
 
 ## Ship what is new
 
-Merge your change with its changeset, then:
+Merge your change with its changeset, then run `pnpm shiplane`. One tree asks what to release, and
+where:
 
 ```text
 $ pnpm shiplane
-◆  What do you want to release to staging?  site
-◆  Where should site 1.3.0 go?  staging
-  ✓ site@1.3.0-staging.0 is shipping to staging
-  Next: pnpm shiplane promote
+◆  What do you want to release, and where?
+│  3 of 5 selected · 3 to release
+│    ▾ ◻ apps/  0/1 selected · 1 to release
+│        ◻ site
+│    ▾ ◧ packages/  3/4 selected · 4 to release
+│        ◼ cli
+│          ◼ cli-git
+│          ◼ cli-npm
+│  ❯         Where do these 3 go?
+│            ○ beta
+│            ○ rc  1.3.0-rc.1, 2 h ago · continue here
+│            ○ production  1.2.0, 9 days ago · skips all tests, users get it
+│        ◻ sdk
 ```
 
-shiplane always asks what to release, then where, even when only one answer is possible. Nothing
-starts ticked: press space on each unit you want. Units that always release together say so, and
-picking one takes the others. Those with something new that cannot go are greyed out, with why and
-the command that moves them. Each step shows what it got last, and the cursor starts on the one you
-used last:
+1. Press space on what you want. Units that always release together are under each other: picking
+   one picks them all.
+2. Pick its step with the arrows, then Enter. No step is selected for you, even when there is only
+   one.
+3. Repeat for the next one, then press Enter to confirm.
 
-```text
-◆  Where should api 1.3.0 go?
-│  ○ alpha
-│  ○ beta         skips alpha
-│  ● rc           1.3.0-rc.1, 2 h ago · continue here
-│  ○ production   1.2.0, 9 days ago · skips all tests, users get it
-```
+Each thing can go to its own step. Space on a folder picks all of it and asks one step for the lot.
+To change a step, press → on the unit.
 
-Pick several units, and shiplane asks where for each one. Units that always release together get one
-question and go together:
-
-```text
-◆  What do you want to release?  api, site
-◆  Where should api 1.3.0 go?  production
-◆  Where should site 1.3.0 go?  staging
-◆  Release api 1.3.0 to production? Type "production":
-```
-
-Nothing ships until every question is answered. Test steps ship first and your users last: if a test
-step fails, the release to your users does not start.
+Units that cannot go yet are greyed out, with why. Once you confirm, test steps ship first and your
+users last: if a test step fails, the release to your users does not start.
 
 To send everything to one step, name it: `pnpm shiplane --to rc`. A script has to: with `--yes` or
 no terminal, shiplane stops when several steps are possible. It never picks one for you.
@@ -77,43 +72,45 @@ Your changesets stay pending until your users get the release.
 
 ## Ship a fix
 
-Merge the fix to `main`, then run the same command. The number goes up, and the step that got this
-version last is selected:
+Merge the fix to `main`, then run the same command and pick the same step, the one that says
+"continue here". The number goes up:
 
 ```text
 $ pnpm shiplane
-◆  What do you want to release to staging?  site
-◆  Where should site 1.3.0 go?  staging
+◇  What do you want to release, and where?
+│  apps/ site → staging
   ✓ site@1.3.0-staging.1 is shipping to staging
 ```
 
-## Promote to the next step
+## Take it to the next step
+
+What a step already runs is in the same tree, with the steps it can go to next:
 
 ```text
-$ pnpm shiplane promote
-◆  Promote to staging?  api
-◆  Promote api 1.3.0 to?  staging
+$ pnpm shiplane
+◇  What do you want to release, and where?
+│  apps/ api → staging
   ✓ testing runs api@1.3.0-testing.0
-◆  Promote api 1.3.0 to staging?  Yes
+  ✓ api@1.3.0-staging.0 is shipping to staging
 ```
 
-The same commit goes on, under the next step's name: `api@1.3.0-staging.0`.
-
-You pick which units go on. None is ticked at first, and those you leave out stay where they are,
-ready for a later promote. A unit that failed on the step, or that has newer changes on `main`, is
-greyed out: it never holds back the others.
+The same commit goes on, under the next step's name. What you leave out stays where it is, ready for
+later.
 
 ## Release to your users
 
-The last promote asks you to type the step's name:
+`pnpm shiplane promote` is a shortcut: the same tree, with only what is ready for your users. Pick
+what goes, then type the step's name:
 
 ```text
 $ pnpm shiplane promote
-◆  Promote to production?  site
-◆  Promote site 1.3.0 to?  production
+◇  What do you want to promote to production?
+│  apps/ site
   ✓ staging runs site@1.3.0-staging.1
 ◆  Promote site 1.3.0 to production? Type "production":
 ```
+
+A unit that still has a required step to run is not in the list, and never holds back the others.
 
 Then it opens the release PR and waits for your merge. After it, `1.3.0` is tagged and shipped, with
 its release notes. Only now are the changesets used.
@@ -128,12 +125,24 @@ $ pnpm shiplane --to staging
 ◆  Skip testing? api 1.3.0 was never tested there.  No / Yes
 ```
 
-A required step says no:
+A required step can't be skipped. The tree shows what comes after it greyed out, with why and an
+example:
+
+```text
+│  ❯         Where?
+│            ○ staging
+│            ○ production  not yet: staging is required first
+│              Example: pnpm shiplane --to staging, then pnpm shiplane --to production
+│              To allow skipping, in releasePath: { name: "staging", optional: true }
+```
+
+`--to` says the same:
 
 ```text
 $ pnpm shiplane --to production
-  ✗ Can't skip staging: it is required.
-    pnpm shiplane --to staging
+  ✗ Can't go to production yet: staging is required first.
+    Example: pnpm shiplane --to staging, then pnpm shiplane --to production
+    To allow skipping, in releasePath: { name: "staging", optional: true }
 ```
 
 ## See every command first
@@ -171,13 +180,16 @@ pnpm shiplane ship api --channel fly/production
 
 ## Main moved on since the last step
 
-Your users only get code the step before ran. When `main` has more and no other unit is ready to
-promote, promote says it and offers to ship it there first:
+Your users only get code the step before ran. When nothing is ready for them, promote says why and
+ships nothing:
 
 ```text
 $ pnpm shiplane promote
-  ! staging never ran 2 changes of main: #49, #48
-◆  Ship them to staging first?  Yes
+  ! No step ran 2 changes of main: #49, #48
+  Nothing can go to production yet: staging is required first.
+    Example: pnpm shiplane --to staging, then pnpm shiplane --to production
+    To allow skipping, in releasePath: { name: "staging", optional: true }
+  Next: pnpm shiplane
 ```
 
 When a merged change makes the version bigger, the count starts again:
@@ -334,19 +346,19 @@ gives way when you go lower.
 
 ## Pick from a long list
 
-With more than 15 units, `pnpm shiplane` and `pnpm shiplane promote` ask by parent folder:
+Units are always listed by parent folder. With more than 15, a folder can start closed:
 
 ```text
-◆  What do you want to release to production? Greyed units have nothing to release.
-│  42 of 44 selected · 2 with changesets, 40 first release
-│  ❯ ▾ ◼ apps/  2/2 selected · 2 with changesets, 2 with nothing to release
-│        ◼ shop (1 changeset)
-│        ◼ admin (2 changesets)
-│        ◻ blog (0.3.0 is on production, nothing new)
-│        ◻ docs (nothing new)
-│    ▸ ◼ packages/  40/40 selected · 40 first release
-│  ↑/↓ move • →/← open or close a folder • space select • a all or none
-│  enter confirm • esc cancel
+◆  What do you want to release, and where?
+│  2 of 44 selected · 2 to release
+│    ▾ ◼ apps/  2/2 selected · 2 to release, 2 held back
+│        ◼ shop → staging
+│        ◼ admin → production
+│        ◻ blog (starts at preview)
+│        ◻ docs (starts at preview)
+│  ❯ ▸ ◻ packages/  0/40 selected · 40 first release
+│  ↑/↓ move • →/← open or close a folder • space select • a all or none • enter confirm
+│  esc cancel • → on a selected one changes its step
 └
 ```
 
@@ -355,8 +367,7 @@ With more than 15 units, `pnpm shiplane` and `pnpm shiplane promote` ask by pare
 - **Space on a folder** selects all of it, or none when all of it was. `◧` is a folder partly
   selected. Greyed units stay out.
 - **Units with something new come first** in their folder, then first releases, then greyed ones.
-- **Nothing starts ticked**, as in a short list. To take 40 first releases at once, press space on
-  their folder.
+- **Nothing starts ticked.** To take 40 first releases at once, press space on their folder.
 
 `--yes` and a run without a terminal ask nothing and take everything pending.
 

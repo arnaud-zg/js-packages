@@ -27,18 +27,22 @@ const world = (packages: number, options: { yes?: boolean; interactive?: boolean
   return made;
 };
 
-describe("Feature: a long list of units is asked by folder", () => {
-  it("given 15 units, when asked, then the list is flat as before", async () => {
+describe("Feature: units are asked by folder", () => {
+  it("given 15 units, when asked, then every folder is open", async () => {
     const { context, prompter } = world(13);
     prompter.answer(["shop"]);
 
     const picked = await pickScope(context, "preview");
 
-    expect(prompter.choices[QUESTION]).toHaveLength(15);
+    const groups = prompter.groups[QUESTION] ?? [];
+    expect(groups.map(({ label, open, choices }) => [label, open, choices.length])).toEqual([
+      ["apps/", true, 2],
+      ["packages/", true, 13],
+    ]);
     expect(picked && [...picked.scope]).toEqual(["shop"]);
   });
 
-  it("given 16 units, when asked, then they come by parent folder, only first releases closed, the pending ones first and nothing ticked", async () => {
+  it("given 16 units, when asked, then they come by parent folder, only first releases closed, the pending ones first", async () => {
     const { context, prompter } = world(14);
     prompter.answer(["shop"]);
 
@@ -56,6 +60,7 @@ describe("Feature: a long list of units is asked by folder", () => {
         kind: "with changesets",
         hint: "1 changeset",
         disabled: false,
+        nested: false,
       },
       {
         value: "blog",
@@ -63,10 +68,10 @@ describe("Feature: a long list of units is asked by folder", () => {
         kind: "with nothing to release",
         hint: "nothing new",
         disabled: true,
+        nested: false,
       },
     ]);
     expect(groups[1]?.choices[0]?.kind).toBe("first release");
-    expect(prompter.initials[QUESTION]).toEqual([]);
     expect(picked && [...picked.scope]).toEqual(["shop"]);
   });
 

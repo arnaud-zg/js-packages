@@ -45,15 +45,20 @@ const lastOf = ({ path }: DeployFlow) => path[path.length - 1] ?? path[0];
 const furthest = ({ path }: DeployFlow, steps: readonly Environment[]) =>
   Math.max(-1, ...steps.map((step) => path.indexOf(step)));
 
-/** The first required step that has not run this code and comes before `step`; null when none does. */
-export const missingBefore = (
+/** The required steps that have not run this code and come before `step`, in order. */
+export const requiredBefore = (
   { flow, current, finishing }: UnitState,
   step: Environment,
-): Environment | null => {
-  if (finishing) return null;
-  const before = flow.path.slice(0, flow.path.indexOf(step));
-  return before.find((name) => !isOptional(flow, name) && !current.includes(name)) ?? null;
-};
+): Environment[] =>
+  finishing
+    ? []
+    : flow.path
+        .slice(0, Math.max(0, flow.path.indexOf(step)))
+        .filter((name) => !isOptional(flow, name) && !current.includes(name));
+
+/** The first of them; null when there is none. */
+export const missingBefore = (state: UnitState, step: Environment): Environment | null =>
+  requiredBefore(state, step)[0] ?? null;
 
 /**
  * The optional steps a unit goes past to reach `step`, from the furthest one that runs this code.
@@ -255,12 +260,23 @@ export const promoteMoves = (units: readonly UnitState[], flow: DeployFlow): Mov
   });
 };
 
+/** Whether what runs on `step` may go to users next: no required step is left between them. */
+export const isLastTest = (flow: DeployFlow, step: Environment) =>
+  flow.path.slice(flow.path.indexOf(step) + 1, -1).every((name) => isOptional(flow, name));
+
+/** The moves of `promote`: only those that bring what a step runs to users. */
+export const toUsers = ({ choices }: Moves, flow: DeployFlow): Moves => {
+  const last = choices.filter(({ step }) => step === lastOf(flow));
+  return { choices: last, selected: last[0]?.step ?? null };
+};
+
 /** The command to run next, or null when users have everything. */
 export const nextCommand = (
   units: readonly UnitState[],
   flow: DeployFlow,
 ): "start" | "promote" | null => {
   if (units.some(isBehind)) return "start";
-  if (units.some(isMoving)) return "promote";
+  if (units.some(isMoving))
+    return toUsers(promoteMoves(units, flow), flow).choices.length > 0 ? "promote" : "start";
   return startMoves(units, flow).choices.length > 0 ? "start" : null;
 };

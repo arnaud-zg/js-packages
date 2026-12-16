@@ -154,18 +154,18 @@ them with an upgrade. The call is pinned to the commit of a shiplane release, no
 branch: a commit cannot move, so nothing changes what runs on your secrets until you re-pin, and
 `shiplane doctor` offers that after each upgrade.
 
-## It asks only when there is a real choice
+## It always asks, and never suggests by selecting
 
-`shiplane` and `shiplane promote` read what each step runs before they say anything. A step that
-already runs this code is hidden, and so is one a required step still blocks. When one move is left,
-there is no menu.
+`shiplane` reads what each step runs before it asks anything. A step that already runs this code is
+hidden. One a required step still blocks is greyed out, with why and how to get there. What is left
+is a real choice: it decides who gets the version. So shiplane asks even when one step is left, and
+none starts selected. A note beside a step says where this version, or your last release, went. With
+nobody to ask, it stops until `--to` names the step.
 
-When several are left, it always asks, because the step decides who gets the version. Your last
-release only sets the one selected: a fix goes on where this version went last, and a new version
-starts where the last one started. With nobody to ask, it stops until `--to` names the step.
+`shiplane promote` is a shortcut to the same list, cut down to what is ready for your users.
 
-Two things never depend on a suggestion: a required step is never skipped, and users only get code
-the step before ran. The full list is in [Release path](reference.md#release-path).
+Two things never depend on your pick: a required step is never skipped, and users only get code the
+step before ran. The full list is in [Release path](reference.md#release-path).
 
 ## Where users are makes you type its name
 

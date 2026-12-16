@@ -11,7 +11,7 @@ const mobile = { name: "mobile", mobile: true } satisfies WorldUnit;
 const building = async () => {
   const world = pathWorld(["staging", "production"], [mobile]);
   world.platform.seed({ building: ["mobile@1.3.0-staging.0"] });
-  world.prompter.answer(["mobile"], "staging");
+  world.prompter.answer({ mobile: "staging" });
   await startRelease(world.context, ON);
   return world;
 };
@@ -39,7 +39,7 @@ describe("Feature: a mobile app goes through the release path", () => {
       }
       return attach(...command);
     };
-    world.prompter.answer(["mobile"], "staging");
+    world.prompter.answer({ mobile: "staging" });
 
     await startRelease(world.context, ON);
 
@@ -53,7 +53,7 @@ describe("Feature: a mobile app goes through the release path", () => {
   describe("given testing crashes for people", () => {
     const unwell = async () => {
       const world = pathWorld(["testing", "staging", "production"], [mobile]);
-      world.prompter.answer(["mobile"], "testing");
+      world.prompter.answer({ mobile: "testing" });
       await startRelease(world.context, ON);
       const tag = "mobile@1.3.0-testing.0";
       world.platform.seed({
@@ -64,11 +64,11 @@ describe("Feature: a mobile app goes through the release path", () => {
     };
     const QUESTION = "Promote anyway? mobile@1.3.0-testing.0: 30% of launches crash.";
 
-    it("when it is promoted with --yes, then nothing ships and the run fails", async () => {
+    it("when it goes on with --yes, then nothing ships and the run fails", async () => {
       const world = await unwell();
       world.context.options.yes = true;
 
-      const ok = await promoteRelease(world.context, ON);
+      const ok = await startRelease(world.context, { ...ON, to: "staging" });
 
       expect(ok).toBe(false);
       expect(world.output.text).toContain("30% of launches crash. A person decides to go on.");
@@ -77,9 +77,9 @@ describe("Feature: a mobile app goes through the release path", () => {
 
     it("when the person is asked and says no, then nothing ships", async () => {
       const world = await unwell();
-      world.prompter.answer(["mobile"], "staging", false);
+      world.prompter.answer({ mobile: "staging" }, false);
 
-      const ok = await promoteRelease(world.context, ON);
+      const ok = await startRelease(world.context, ON);
 
       expect(ok).toBe(true);
       expect(world.asked.at(-1)).toBe(QUESTION);
@@ -89,9 +89,9 @@ describe("Feature: a mobile app goes through the release path", () => {
 
     it("when the person goes on anyway, then staging gets it", async () => {
       const world = await unwell();
-      world.prompter.answer(["mobile"], "staging", true, true);
+      world.prompter.answer({ mobile: "staging" }, true);
 
-      await promoteRelease(world.context, ON);
+      await startRelease(world.context, ON);
 
       expect(world.shipped().at(-1)).toBe("mobile@1.3.0-staging.0 fake/staging success");
     });
@@ -109,7 +109,7 @@ describe("Feature: a mobile app goes through the release path", () => {
       return attach(...command);
     };
 
-    world.prompter.answer(["mobile"], "staging");
+    world.prompter.answer({ mobile: "staging" });
     await startRelease(world.context, ON);
 
     expect(seen).toEqual(["1.3.0", expect.stringContaining('"version": "1.3.0"')]);
@@ -120,7 +120,7 @@ describe("Feature: a mobile app goes through the release path", () => {
   it("given its build is out, when the release is promoted, then the release PR merges and users get 1.3.0", async () => {
     const world = await building();
     world.platform.seed({ building: [], live: { staging: "1.3.0-staging.0" } });
-    world.prompter.answer(["mobile"], "production", "production");
+    world.prompter.answer(["mobile"], "production");
 
     await promoteRelease(world.context, ON);
 

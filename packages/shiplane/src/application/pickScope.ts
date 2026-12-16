@@ -3,7 +3,7 @@ import type { ScopeInfo } from "../domain/scope";
 import type { ReleaseContext } from "./context";
 import { previousOf } from "../domain/environment";
 import { scopeChoices } from "../domain/scope";
-import { pickUnits } from "./pickUnits";
+import { fixedUnits, pickUnits } from "./pickUnits";
 import { readScope } from "./readScope";
 import { paint } from "./say";
 import { destination, flowOf } from "./targets";
@@ -59,6 +59,9 @@ export const pickScope = async (
   }
   if (unattended(context)) return { scope: defaultScope(info, environment, flow), info };
   const question = `What do you want to release ${where}? Greyed units have nothing to release.`;
-  const picked = await pickUnits(context, question, choices);
-  return picked ? { scope: new Set(picked), info } : null;
+  const picked = await pickUnits(context, question, {
+    choices,
+    groups: await fixedUnits(context),
+  });
+  return picked ? { scope: new Set(picked.map(({ app }) => app)), info } : null;
 };

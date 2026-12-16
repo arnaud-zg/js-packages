@@ -44,7 +44,7 @@ export const previousLooksWell = async (
   // The suggestion is no, so --yes takes no.
   if (unattended(context)) {
     fail(context, `${previous} looks unwell`, `${reasons.join("; ")}. A person decides to go on.`, [
-      "pnpm shiplane promote",
+      "pnpm shiplane",
     ]);
     return false;
   }

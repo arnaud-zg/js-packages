@@ -44,8 +44,8 @@ releasePath: ["staging", "production"],
 The order is the flow, and the last step is where your users are.
 
 ```sh
-pnpm shiplane            # ship what is new to staging: 1.3.0-staging.0
-pnpm shiplane promote    # take it to production: 1.3.0
+pnpm shiplane            # pick what to ship and where: 1.3.0-staging.0
+pnpm shiplane promote    # take what is ready to production: 1.3.0
 pnpm shiplane try        # ship your branch for a while, before it is merged
 ```
 

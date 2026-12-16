@@ -821,7 +821,9 @@ describe("whether the mobile app reached its step", () => {
     world.prompter.answer(null);
     await releaseToEntry(world.context);
     const [question = ""] = world.prompter.asked;
-    return world.prompter.choices[question]?.find(({ value }) => value === "expo");
+    return world.prompter.groups[question]
+      ?.flatMap(({ choices }) => choices)
+      .find(({ value }) => value === "expo");
   };
 
   it("given expo@0.1.115 tagged and its only preview build of 0.1.115 errored, when a release runs, then expo is offered as a retry", async () => {

@@ -145,7 +145,7 @@ describe("Feature: a place branches share", () => {
 
       await tryBranch(world.context, ON);
 
-      expect(world.prompter.choices["What do you want to try?"]?.[0]?.hint).toMatch(
+      expect(world.prompter.groups["What do you want to try?"]?.[0]?.choices[0]?.hint).toMatch(
         /^api-t, replaces feat\/search from /,
       );
       expect(world.shipped()).toHaveLength(count);
@@ -242,7 +242,7 @@ describe("Feature: a try stays outside the release path", () => {
 
     await promoteRelease(world.context, ON);
 
-    expect(world.output.text).toContain("No step runs sdk 1.3.0 yet.");
+    expect(world.output.text).toContain("Nothing can go to production yet");
     expect(world.shipped()).toHaveLength(1);
   });
 

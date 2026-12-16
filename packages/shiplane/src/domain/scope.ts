@@ -45,6 +45,8 @@ export interface ScopeChoice {
   /** What it counts as beside others: `with changesets`, `first release`. */
   kind: string;
   hint: string;
+  /** Units with the same one always release together. */
+  together?: string;
 }
 
 const NOTHING = "with nothing to release";
@@ -174,17 +176,15 @@ export const scopeChoices = (
   });
 };
 
-/** Units listed flat up to here; past it, by folder. */
-const LONGEST_FLAT_LIST = 15;
-
-export const isLong = (choices: readonly ScopeChoice[]) => choices.length > LONGEST_FLAT_LIST;
+/** Every folder starts open up to this many units; past it, only those with changes do. */
+const SHORT_LIST = 15;
 
 /** The units of one parent folder, as the first question asks them together. */
-export interface ScopeFolder {
+export interface ScopeFolder<Unit extends ScopeChoice = ScopeChoice> {
   /** `packages/`, from the root; `./` is the root itself. */
   label: string;
-  choices: ScopeChoice[];
-  /** Shown open: it holds something pending other than first releases. */
+  choices: (Unit & { nested: boolean })[];
+  /** Shown open: the list is short, or it holds something pending other than first releases. */
   open: boolean;
 }
 
@@ -195,19 +195,40 @@ const rank = ({ pending, kind }: ScopeChoice) => {
   return kind === FIRST_RELEASE ? 1 : 0;
 };
 
+/**
+ * Units that always release together one after the other, where the first of them is: under the one
+ * the others are named after, such as `cli` for `cli-github`, else under the first.
+ */
+const nestTogether = <Unit extends ScopeChoice>(units: readonly Unit[]) => {
+  const seen = new Set<string>();
+  return units.flatMap((unit) => {
+    const { together } = unit;
+    if (together === undefined) return [{ ...unit, nested: false }];
+    if (seen.has(together)) return [];
+    seen.add(together);
+    const family = units.filter((other) => other.together === together);
+    const head =
+      family.find(({ app }) => family.every((other) => other.app.startsWith(app))) ?? unit;
+    return [head, ...family.filter((other) => other !== head)].map((member) => ({
+      ...member,
+      nested: member !== head,
+    }));
+  });
+};
+
 /** Units by parent folder, folders in the order they come, what is pending first in each. */
-export const byFolder = (
-  choices: readonly ScopeChoice[],
+export const byFolder = <Unit extends ScopeChoice>(
+  choices: readonly Unit[],
   dirs: ReadonlyMap<string, string>,
-): ScopeFolder[] => {
-  const folders = new Map<string, ScopeChoice[]>();
+): ScopeFolder<Unit>[] => {
+  const folders = new Map<string, Unit[]>();
   for (const choice of choices) {
     const label = parentOf(dirs.get(choice.app) ?? "");
     folders.set(label, [...(folders.get(label) ?? []), choice]);
   }
   return [...folders].map(([label, units]) => ({
     label,
-    choices: [...units].sort((a, b) => rank(a) - rank(b)),
-    open: units.some((choice) => rank(choice) === 0),
+    choices: nestTogether([...units].sort((a, b) => rank(a) - rank(b))),
+    open: choices.length <= SHORT_LIST || units.some((choice) => rank(choice) === 0),
   }));
 };

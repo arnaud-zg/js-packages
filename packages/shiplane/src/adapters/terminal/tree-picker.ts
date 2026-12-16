@@ -1,6 +1,6 @@
 import type { styleText } from "node:util";
 
-import type { ChoiceGroup, GroupedChoice } from "../../ports/terminal.port";
+import type { ChoiceGroup, GroupedChoice, Picked, StepChoice } from "../../ports/terminal.port";
 
 type Style = Parameters<typeof styleText>[0];
 
@@ -22,6 +22,8 @@ export interface Glyphs {
   on: string;
   some: string;
   off: string;
+  picked: string;
+  unpicked: string;
   opened: string;
   closed: string;
   cursor: string;
@@ -32,18 +34,28 @@ type Choice = GroupedChoice<string>;
 
 type Row = { type: "group"; group: Group } | { type: "choice"; group: Group; choice: Choice };
 
+/** The step being asked for what was just picked. */
+interface Asking {
+  values: readonly string[];
+  steps: readonly StepChoice[];
+  /** The step the cursor is on; -1 on the question itself, so no step is ever suggested. */
+  cursor: number;
+}
+
 /** Where a person is in a tree of choices. */
 export interface Tree {
   groups: readonly Group[];
-  selected: ReadonlySet<string>;
+  /** Each value selected, with its step once picked. */
+  selected: ReadonlyMap<string, string | undefined>;
+  asking?: Asking;
   /** The labels of the groups whose choices show. */
   opened: ReadonlySet<string>;
   cursor: number;
 }
 
-export const treeOf = (groups: readonly Group[], initial: readonly string[]): Tree => ({
+export const treeOf = (groups: readonly Group[]): Tree => ({
   groups,
-  selected: new Set(initial),
+  selected: new Map(),
   opened: new Set(groups.filter(({ open }) => open).map(({ label }) => label)),
   cursor: 0,
 });
@@ -62,13 +74,89 @@ const selectable = (choices: readonly Choice[]) =>
 const chosen = (tree: Tree, choices: readonly Choice[]) =>
   choices.filter(({ value }) => tree.selected.has(value));
 
-/** Selects every choice that can be, or none of them when they all were already. */
+/** These choices that can be selected, and those that always go with them, wherever they are. */
+const linked = ({ groups }: Tree, choices: readonly Choice[]) => {
+  const own = choices.filter(({ disabled }) => !disabled);
+  const links = new Set(own.flatMap(({ together }) => together ?? []));
+  return groups
+    .flatMap((group) => group.choices)
+    .filter(
+      (choice) =>
+        own.includes(choice) ||
+        (!choice.disabled && choice.together !== undefined && links.has(choice.together)),
+    );
+};
+
+/** Asks one step for all of these; asks nothing when no step suits them all. */
+const ask = (tree: Tree, choices: readonly Choice[]): Tree => {
+  const [first, ...others] = choices;
+  const steps = (first?.steps ?? []).flatMap((step) => {
+    const same = others.map((other) => other.steps?.find(({ value }) => value === step.value));
+    if (same.includes(undefined)) return [];
+    const blocked = [step, ...same].find((other) => other?.disabled);
+    if (blocked) return [blocked];
+    // What a step says of one unit is not said of the others.
+    return same.every((other) => other?.hint === step.hint) ? [step] : [{ ...step, hint: "" }];
+  });
+  if (steps.every(({ disabled }) => disabled)) return tree;
+  return { ...tree, asking: { values: choices.map(({ value }) => value), steps, cursor: -1 } };
+};
+
+/** Selects every choice that can be and asks where they go, or unselects them when all were. */
 const toggle = (tree: Tree, choices: readonly Choice[]): Tree => {
-  const values = selectable(choices);
-  const selected = new Set(tree.selected);
-  const all = values.every((value) => selected.has(value));
-  values.forEach((value) => (all ? selected.delete(value) : selected.add(value)));
-  return { ...tree, selected };
+  const all = linked(tree, choices);
+  const added = all.filter(({ value }) => !tree.selected.has(value));
+  const selected = new Map(tree.selected);
+  if (added.length === 0) {
+    all.forEach(({ value }) => selected.delete(value));
+    return { ...tree, selected };
+  }
+  added.forEach(({ value }) => selected.set(value, undefined));
+  return ask({ ...tree, selected }, added);
+};
+
+const pickStep = (tree: Tree, { values, steps, cursor }: Asking): Tree => {
+  const step = steps[cursor];
+  if (!step || step.disabled) return tree;
+  const selected = new Map(tree.selected);
+  values.forEach((value) => selected.set(value, step.value));
+  return { ...tree, selected, asking: undefined };
+};
+
+/** Back to the tree: what has no step yet is not selected after all. */
+const leaveSteps = (tree: Tree, { values }: Asking): Tree => ({
+  ...tree,
+  selected: new Map(
+    [...tree.selected].filter(([value, step]) => step !== undefined || !values.includes(value)),
+  ),
+  asking: undefined,
+});
+
+/** The cursor on the next step that can be picked, past those that can't. */
+const moveStep = (tree: Tree, asking: Asking, by: 1 | -1): Tree => {
+  const free = asking.steps.flatMap(({ disabled }, index) => (disabled ? [] : [index]));
+  const at = free.indexOf(asking.cursor);
+  const next = at < 0 && by < 0 ? free.length - 1 : (at + by + free.length) % free.length;
+  return { ...tree, asking: { ...asking, cursor: free[next] ?? -1 } };
+};
+
+const pressStep = (tree: Tree, asking: Asking, key: string): Tree => {
+  switch (key) {
+    case "up":
+    case "k":
+      return moveStep(tree, asking, -1);
+    case "down":
+    case "j":
+      return moveStep(tree, asking, 1);
+    case "space":
+      return pickStep(tree, asking);
+    case "left":
+    case "h":
+    case "escape":
+      return leaveSteps(tree, asking);
+    default:
+      return tree;
+  }
 };
 
 const open = (tree: Tree, { label }: Group): Tree => ({
@@ -89,6 +177,7 @@ const move = (tree: Tree, by: number): Tree => {
 
 /** The tree after one key; a key it does not know changes nothing. */
 export const press = (tree: Tree, key: string): Tree => {
+  if (tree.asking) return pressStep(tree, tree.asking, key);
   const row = rowsOf(tree)[tree.cursor];
   if (!row) return tree;
   switch (key) {
@@ -100,7 +189,9 @@ export const press = (tree: Tree, key: string): Tree => {
       return move(tree, 1);
     case "right":
     case "l":
-      return open(tree, row.group);
+      return row.type === "choice" && tree.selected.has(row.choice.value)
+        ? ask(tree, linked(tree, [row.choice]))
+        : open(tree, row.group);
     case "left":
     case "h":
       return close(tree, row.group);
@@ -116,9 +207,34 @@ export const press = (tree: Tree, key: string): Tree => {
   }
 };
 
-/** The values a tree holds, in the order it lists them. */
-export const valuesOf = (tree: Tree) =>
-  tree.groups.flatMap(({ choices }) => chosen(tree, choices).map(({ value }) => value));
+/**
+ * The tree after Enter: the step under the cursor picked, or the first choice left without one
+ * asked. Null once everything selected has its step.
+ */
+export const enter = (tree: Tree): Tree | null => {
+  if (tree.asking) return pickStep(tree, tree.asking);
+  for (const group of tree.groups) {
+    const missing = chosen(tree, group.choices).find(
+      ({ value, steps }) => steps && tree.selected.get(value) === undefined,
+    );
+    if (!missing) continue;
+    const opened = open(tree, group);
+    const cursor = rowsOf(opened).findIndex(
+      (row) => row.type === "choice" && row.choice === missing,
+    );
+    return ask({ ...opened, cursor }, linked(opened, [missing]));
+  }
+  return null;
+};
+
+/** What a tree holds, in the order it lists them. */
+export const valuesOf = (tree: Tree): Picked<string>[] =>
+  tree.groups.flatMap(({ choices }) =>
+    chosen(tree, choices).map(({ value }) => {
+      const step = tree.selected.get(value);
+      return step === undefined ? { value } : { value, step };
+    }),
+  );
 
 /** `3 with changesets, 40 first release`, each kind in the order it comes. */
 const tally = (choices: readonly Choice[]) =>
@@ -162,14 +278,51 @@ const groupLine = (tree: Tree, group: Group, glyphs: Glyphs): Line => {
   ];
 };
 
-const choiceLine = (tree: Tree, { value, label, hint, disabled }: Choice, glyphs: Glyphs): Line => {
+const choiceLine = (
+  tree: Tree,
+  { value, label, hint, disabled, nested }: Choice,
+  glyphs: Glyphs,
+): Line => {
   const on = tree.selected.has(value);
+  const step = tree.selected.get(value);
   return [
-    { text: `    ${on ? glyphs.on : glyphs.off}`, style: on ? "green" : "dim" },
+    {
+      text: `${nested ? "      " : "    "}${on ? glyphs.on : glyphs.off}`,
+      style: on ? "green" : "dim",
+    },
     { text: ` ${label}`, style: disabled ? ["strikethrough", "dim"] : undefined },
+    ...(step ? [{ text: ` → ${step}`, style: "cyan" as const }] : []),
     ...(hint ? [{ text: ` (${hint})`, style: "dim" as const }] : []),
   ];
 };
+
+const EXAMPLE_INDENT = 10;
+
+/** The steps asked, under what was just picked. */
+const stepLines = (
+  tree: Tree,
+  { values, steps }: Asking,
+  { glyphs, columns }: Pick<View, "glyphs" | "columns">,
+): Line[] => [
+  [{ text: `        ${values.length === 1 ? "Where?" : `Where do these ${values.length} go?`}` }],
+  ...steps.map(({ value, label, hint, disabled }): Line => {
+    const on = values.every((name) => tree.selected.get(name) === value);
+    return [
+      { text: `        ${on ? glyphs.picked : glyphs.unpicked}`, style: on ? "green" : "dim" },
+      { text: " " },
+      { text: label, style: disabled ? ["strikethrough", "dim"] : undefined },
+      ...(hint
+        ? [{ text: `  ${hint}`, style: disabled ? ("yellow" as const) : ("dim" as const) }]
+        : []),
+    ];
+  }),
+  // One example is enough: the furthest step's goes through the others.
+  ...(steps.filter(({ example }) => example).at(-1)?.example ?? []).flatMap((text) =>
+    wrap(text, columns - EXAMPLE_INDENT - 6).map((part): Line => [
+      { text: `${" ".repeat(EXAMPLE_INDENT)}${part}`, style: "dim" },
+    ]),
+  ),
+];
 
 const BETWEEN = " • ";
 const HINTS = [
@@ -180,6 +333,8 @@ const HINTS = [
   "enter confirm",
   "esc cancel",
 ].join(BETWEEN);
+const CHANGE_STEP = "→ on a selected one changes its step";
+const STEP_HINTS = ["↑/↓ move", "enter choose where", "esc back"].join(BETWEEN);
 
 export interface View {
   message: string;
@@ -211,25 +366,35 @@ export const drawTree = (tree: Tree, { message, columns, rows, glyphs }: View): 
     { text: `${picked.length} of ${all.length} selected`, style: "bold" },
     { text: why },
   ];
-  const hints = wrap(HINTS, width - 3, BETWEEN).map((text): Line => [bar, { text, style: "dim" }]);
-  const list = rowsOf(tree);
+  const { asking } = tree;
+  const keys = all.some(({ steps }) => steps) ? `${HINTS}${BETWEEN}${CHANGE_STEP}` : HINTS;
+  const hints = wrap(asking ? STEP_HINTS : keys, width - 3, BETWEEN).map((text): Line => [
+    bar,
+    { text, style: "dim" },
+  ]);
+  const list = rowsOf(tree).flatMap((row, index) => [
+    row.type === "group"
+      ? groupLine(tree, row.group, glyphs)
+      : choiceLine(tree, row.choice, glyphs),
+    ...(asking && index === tree.cursor ? stepLines(tree, asking, { glyphs, columns }) : []),
+  ]);
+  // The question is right under the row it is asked for, its steps after it.
+  const cursor = asking ? tree.cursor + asking.cursor + 2 : tree.cursor;
   // Two "more" lines, the total, the end mark, and the row the terminal keeps for its cursor.
   const height = Math.max(3, rows - question.length - hints.length - 5);
-  const { start, end } = windowOf(list.length, tree.cursor, height);
+  const { start, end } = windowOf(list.length, cursor, height);
   const more = (count: number): Line => [
     bar,
     { text: count > 0 ? `  … ${count} more` : "", style: "dim" },
   ];
   const shown = list
     .slice(start, end)
-    .map((row, index): Line => [
+    .map((line, index): Line => [
       bar,
-      start + index === tree.cursor
+      start + index === cursor
         ? { text: `${glyphs.cursor} `, style: "cyan" }
         : { text: " ".repeat(glyphs.cursor.length + 1) },
-      ...(row.type === "group"
-        ? groupLine(tree, row.group, glyphs)
-        : choiceLine(tree, row.choice, glyphs)),
+      ...line,
     ]);
   const scrolls = list.length > height;
   const lines: Line[] = [
@@ -255,8 +420,13 @@ export const drawAnswer = (
   const picked = tree.groups.flatMap((group) => {
     const units = chosen(tree, group.choices);
     if (units.length === 0) return [];
-    const named = units.map(({ label }) => label).join(", ");
-    return [`${group.label} ${units.length > NAMED_AT_MOST ? tally(units) : named}`];
+    const steps = [...new Set(units.map(({ value }) => tree.selected.get(value)))];
+    const answers = steps.map((step) => {
+      const there = units.filter(({ value }) => tree.selected.get(value) === step);
+      const named = there.map(({ label }) => label).join(", ");
+      return `${there.length > NAMED_AT_MOST ? tally(there) : named}${step ? ` → ${step}` : ""}`;
+    });
+    return [`${group.label} ${answers.join(" · ")}`];
   });
   const answer = cancelled ? ["cancelled"] : picked.length > 0 ? picked : ["nothing"];
   const bar: Span = { text: `${glyphs.bar}  `, style: "dim" };

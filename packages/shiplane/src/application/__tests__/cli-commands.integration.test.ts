@@ -437,7 +437,7 @@ describe("Feature: releasing step by step", () => {
 
     expect(await run()).toBe(0);
 
-    expect(prompter.asked).toEqual(["What do you want to release to production?"]);
+    expect(prompter.asked).toEqual(["What do you want to release, and where?"]);
     expect(output.text).toContain("Nothing shipped.");
   });
 

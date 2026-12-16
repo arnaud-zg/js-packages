@@ -270,7 +270,7 @@ describe("where a package stands, read from npm", () => {
     await releaseToEntry(context);
 
     const [question = ""] = prompter.asked;
-    expect(prompter.choices[question]).toEqual([
+    expect(prompter.groups[question]?.flatMap(({ choices }) => choices)).toEqual([
       expect.objectContaining({ value: "agent-context-budget", disabled: false }),
     ]);
   });
