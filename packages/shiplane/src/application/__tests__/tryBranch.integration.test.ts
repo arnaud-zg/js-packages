@@ -37,6 +37,7 @@ describe("Feature: trying one unit of a branch", () => {
     const world = on("feat/login", [sdk]);
     const before = await world.source.tags();
 
+    world.prompter.answer(["sdk"]);
     const ok = await tryBranch(world.context, ON);
 
     expect(ok).toBe(true);
@@ -54,6 +55,7 @@ describe("Feature: trying one unit of a branch", () => {
     const pr = { number: 51, url: "https://host.test/acme/repo/pull/51", head: HEAD };
     world.host.seed({ openPrs: [{ branch: "feat/login", pr }] });
 
+    world.prompter.answer(["site"]);
     await tryBranch(world.context, ON);
 
     expect(world.output.text).toContain("site is live      https://feat-login.acme-site.test");
@@ -76,6 +78,7 @@ describe("Feature: trying one unit of a branch", () => {
     async (branch) => {
       const world = on(branch, [sdk]);
 
+      world.prompter.answer(["sdk"]);
       await tryBranch(world.context, ON);
 
       expect(world.output.text).not.toContain(`npm i @acme/sdk@${branch}\n`);
@@ -97,6 +100,7 @@ describe("Feature: trying one unit of a branch", () => {
     const world = on("feat/login", [sdk]);
     world.shell.seedOnce("echo", { status: 1 });
 
+    world.prompter.answer(["sdk"]);
     const ok = await tryBranch(world.context, ON);
 
     expect(ok).toBe(false);
@@ -120,6 +124,7 @@ describe("Feature: a place branches share", () => {
   it("given the place is free, when the branch is tried, then it goes there, never to a step's", async () => {
     const world = on("feat/login", [api()]);
 
+    world.prompter.answer(["api"]);
     await tryBranch(world.context, ON);
 
     expect(world.output.text).toContain("api is live      https://api-t.host.test");
@@ -127,20 +132,21 @@ describe("Feature: a place branches share", () => {
   });
 
   it.each([
-    [true, 2],
-    [false, 1],
+    [["api"], 2],
+    [[], 1],
   ])(
-    "given another branch is there, when the person answers %s, then %i tries shipped",
-    async (agreed, count) => {
+    "given another branch is there, when the person picks %j, then the list says what it replaces and %i tries shipped",
+    async (picked, count) => {
       const world = on("feat/search", [api()]);
+      world.prompter.answer(["api"]);
       await tryBranch(world.context, ON);
       world.at("feat/login", "b2c3d4e5f6a7");
-      world.prompter.answer(agreed);
+      world.prompter.answer(picked);
 
       await tryBranch(world.context, ON);
 
-      expect(world.asked.at(-1)).toMatch(
-        /^api-t runs feat\/search, from .*Replace it with feat-login\?/,
+      expect(world.prompter.choices["What do you want to try?"]?.[0]?.hint).toMatch(
+        /^api-t, replaces feat\/search from /,
       );
       expect(world.shipped()).toHaveLength(count);
     },
@@ -191,25 +197,32 @@ describe("Feature: trying everything, and cleaning up", () => {
 
   it("given a merged branch whose try is up, when another is tried, then it offers to remove it once, and it is gone", async () => {
     const world = on("feat/search", [sdk]);
+    world.prompter.answer(["sdk"]);
     await tryBranch(world.context, ON);
     world.host.seed({ endedPrs: { "feat/search": { how: "merged", at: "2026-10-09T09:00:00Z" } } });
     world.at("feat/login", "b2c3d4e5f6a7");
-    world.prompter.answer(true);
+    world.prompter.answer(true, ["sdk"], ["sdk"]);
 
     await tryBranch(world.context, ON);
     await tryBranch(world.context, ON);
 
     expect(world.output.text).toContain("feat/search was merged 3d ago. Its try is still up: sdk.");
-    expect(world.asked).toEqual(["Remove it?"]);
+    expect(world.asked).toEqual([
+      "What do you want to try?",
+      "Remove it?",
+      "What do you want to try?",
+      "What do you want to try?",
+    ]);
     expect(world.ran()).toContain("echo untag @acme/sdk feat-search");
   });
 
   it("given a try that cannot be removed, when it is cleaned, then it says so and the new try still ships", async () => {
     const world = on("feat/search", [sdk]);
+    world.prompter.answer(["sdk"]);
     await tryBranch(world.context, ON);
     world.host.seed({ endedPrs: { "feat/search": { how: "closed", at: "2026-10-09T09:00:00Z" } } });
     world.at("feat/login", "b2c3d4e5f6a7");
-    world.prompter.answer(true);
+    world.prompter.answer(true, ["sdk"]);
     world.shell.seedOnce("echo untag", { status: 1 });
 
     const ok = await tryBranch(world.context, ON);
@@ -222,6 +235,7 @@ describe("Feature: trying everything, and cleaning up", () => {
 describe("Feature: a try stays outside the release path", () => {
   it("given a branch was tried, when main is promoted, then no step counts as having run it", async () => {
     const world = on("feat/login", [sdk]);
+    world.prompter.answer(["sdk"]);
     await tryBranch(world.context, ON);
     world.at("main", "c1");
     world.prompter.answer(false);
@@ -234,7 +248,7 @@ describe("Feature: a try stays outside the release path", () => {
 
   it("given a feature branch, when shiplane runs, then it offers to try the branch", async () => {
     const world = on("feat/login", [sdk]);
-    world.prompter.answer("try");
+    world.prompter.answer("try", ["sdk"]);
 
     const ok = await startRelease(world.context, ON);
 
@@ -247,6 +261,7 @@ describe("Feature: a try stays outside the release path", () => {
     const workflow = world.context.services.ciPipeline.workflowFile?.("ship.yml") ?? "";
     world.source.seed({ files: { [`feat/login:${workflow}`]: "fake/try" } });
 
+    world.prompter.answer(["sdk"]);
     const ok = await tryBranch(world.context, { via: "ci" });
 
     expect(ok).toBe(true);

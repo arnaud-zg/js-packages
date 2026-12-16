@@ -38,7 +38,7 @@ describe("Feature: a long list of units is asked by folder", () => {
     expect(picked && [...picked.scope]).toEqual(["shop"]);
   });
 
-  it("given 16 units, when asked, then they come by parent folder, only first releases closed, the pending ones first", async () => {
+  it("given 16 units, when asked, then they come by parent folder, only first releases closed, the pending ones first and nothing ticked", async () => {
     const { context, prompter } = world(14);
     prompter.answer(["shop"]);
 
@@ -66,7 +66,7 @@ describe("Feature: a long list of units is asked by folder", () => {
       },
     ]);
     expect(groups[1]?.choices[0]?.kind).toBe("first release");
-    expect(prompter.initials[QUESTION]).toHaveLength(15);
+    expect(prompter.initials[QUESTION]).toEqual([]);
     expect(picked && [...picked.scope]).toEqual(["shop"]);
   });
 

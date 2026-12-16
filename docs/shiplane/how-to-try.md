@@ -21,6 +21,7 @@ Commit your work with a changeset, then run it on your branch. There is nothing 
 
 ```text
 $ pnpm shiplane try
+◆  What do you want to try?  my-lib
   ✓ my-lib@1.3.0-feat-login.a1b2c3d is live      npm i my-lib@feat-login
   Posted on PR #51. Temporary: it can't be promoted.
 ```
@@ -51,8 +52,8 @@ app:
   try: acme-api-try
 ```
 
-It holds one branch at a time. When another one is there, shiplane asks before it replaces it, and
-`--yes` never does.
+It holds one branch at a time. When another one is there, the list says which branch your try
+replaces before you pick it, and `--yes` never replaces one.
 
 Give it its own data: shiplane refuses a `try` that is the same place as a step, but it cannot see
 which database the app opens.

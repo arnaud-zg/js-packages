@@ -15,13 +15,14 @@ describe("Feature: a release to users stopped part way", () => {
   it("given the release PR already open, when it is promoted again, then it goes on from its merge and opens no other", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }]);
+    world.prompter.answer(["api"], "staging");
     await startRelease(world.context, ON);
     const pr = { number: 42, url: "https://host.test/acme/repo/pull/42", head: "pr42" };
     world.host.seed({
       openPrs: [{ branch: "shiplane/release-2026-10-12-0900", pr }],
       prStates: { 42: ["MERGED"] },
     });
-    world.prompter.answer("production");
+    world.prompter.answer(["api"], "production", "production");
 
     // when
     const ok = await promoteRelease(world.context, ON);
@@ -37,9 +38,9 @@ describe("Feature: a release to users stopped part way", () => {
     // given
     const world = pathWorld(["production"], [{ name: "api" }]);
     world.shell.seedOnce("echo deploy", { status: 1 });
-    world.prompter.answer("production");
+    world.prompter.answer(["api"], "production", "production");
     expect(await startRelease(world.context, ON)).toBe(false);
-    world.prompter.answer("production");
+    world.prompter.answer(["api"], "production", "production");
 
     // when
     const ok = await startRelease(world.context, ON);
@@ -79,7 +80,7 @@ describe("Feature: a release its registry holds for approval", () => {
   const AWAITS = "approve sdk@1.3.0 on the registry";
   const uploaded = async (staged: string[]) => {
     const world = pathWorld(["production"], [{ name: "sdk", package: true }]);
-    world.prompter.answer("production");
+    world.prompter.answer(["sdk"], "production", "production");
     await startRelease(world.context, ON);
     const record = [...world.host.records.values()].find(({ ref }) => ref === "sdk@1.3.0");
     if (!record?.details) throw new Error("no record of sdk@1.3.0");
@@ -109,7 +110,7 @@ describe("Feature: a release its registry holds for approval", () => {
   it("given the registry no longer holds sdk, when the next release starts and the person says it was refused, then it ships again", async () => {
     // given
     const world = await uploaded([]);
-    world.prompter.answer(true, "production");
+    world.prompter.answer(true, ["sdk"], "production", "production");
 
     // when
     await startRelease(world.context, ON);
@@ -190,7 +191,7 @@ describe("Feature: status on a release path", () => {
   it("given staging runs a test version, when status reads it, then each step shows what it runs and promote is next", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }, { name: "sdk", package: true }]);
-    world.prompter.answer(["api"]);
+    world.prompter.answer(["api"], "staging");
     await startRelease(world.context, ON);
 
     // when

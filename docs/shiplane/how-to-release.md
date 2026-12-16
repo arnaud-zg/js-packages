@@ -37,14 +37,17 @@ Merge your change with its changeset, then:
 
 ```text
 $ pnpm shiplane
+◆  What do you want to release to staging?  site
+◆  Where should site 1.3.0 go?  staging
   ✓ site@1.3.0-staging.0 is shipping to staging
   Next: pnpm shiplane promote
 ```
 
-With several units, you pick which ones go first. Those with something new that cannot go are greyed
-out, with why and the command that moves them. With several steps possible, shiplane then asks
-where. Each one shows what it got last, and the one you used last is selected, so Enter goes on from
-there:
+shiplane always asks what to release, then where, even when only one answer is possible. Nothing
+starts ticked: press space on each unit you want. Units that always release together say so, and
+picking one takes the others. Those with something new that cannot go are greyed out, with why and
+the command that moves them. Each step shows what it got last, and the cursor starts on the one you
+used last:
 
 ```text
 ◆  Where should api 1.3.0 go?
@@ -66,6 +69,8 @@ version last is selected:
 
 ```text
 $ pnpm shiplane
+◆  What do you want to release to staging?  site
+◆  Where should site 1.3.0 go?  staging
   ✓ site@1.3.0-staging.1 is shipping to staging
 ```
 
@@ -73,15 +78,17 @@ $ pnpm shiplane
 
 ```text
 $ pnpm shiplane promote
+◆  Promote to staging?  api
+◆  Promote api 1.3.0 to?  staging
   ✓ testing runs api@1.3.0-testing.0
 ◆  Promote api 1.3.0 to staging?  Yes
 ```
 
 The same commit goes on, under the next step's name: `api@1.3.0-staging.0`.
 
-With several units on the step, you pick which ones go on. All are selected at first, and those you
-leave out stay where they are, ready for a later promote. A unit that failed on the step, or that
-has newer changes on `main`, is greyed out: it never holds back the others.
+You pick which units go on. None is ticked at first, and those you leave out stay where they are,
+ready for a later promote. A unit that failed on the step, or that has newer changes on `main`, is
+greyed out: it never holds back the others.
 
 ## Release to your users
 
@@ -89,6 +96,8 @@ The last promote asks you to type the step's name:
 
 ```text
 $ pnpm shiplane promote
+◆  Promote to production?  site
+◆  Promote site 1.3.0 to?  production
   ✓ staging runs site@1.3.0-staging.1
 ◆  Promote site 1.3.0 to production? Type "production":
 ```
@@ -331,8 +340,8 @@ With more than 15 units, `pnpm shiplane` and `pnpm shiplane promote` ask by pare
 - **Space on a folder** selects all of it, or none when all of it was. `◧` is a folder partly
   selected. Greyed units stay out.
 - **Units with something new come first** in their folder, then first releases, then greyed ones.
-- **First releases start ticked**, as in a short list. To leave 40 of them out, press space on their
-  folder.
+- **Nothing starts ticked**, as in a short list. To take 40 first releases at once, press space on
+  their folder.
 
 `--yes` and a run without a terminal ask nothing and take everything pending.
 

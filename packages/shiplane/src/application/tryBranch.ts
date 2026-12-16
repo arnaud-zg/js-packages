@@ -72,7 +72,6 @@ const choose = async (
   trying: ReleaseContext,
   places: readonly Place[],
 ): Promise<Place[] | null> => {
-  const [only] = places;
   const now = context.clock.now();
   if (unattended(context)) {
     // Another branch's try is somebody's work: only a person agrees to replace it.
@@ -84,16 +83,6 @@ const choose = async (
         ),
       );
     return places.filter(({ replaces }) => !replaces);
-  }
-  if (places.length === 1 && only) {
-    const { replaces, input, target } = only;
-    if (!replaces) return [only];
-    const since = ago(new Date(replaces.at), now);
-    const agreed = await context.prompter.confirm(
-      `${target.name} runs ${replaces.branch}, from ${since}. Replace it with ${input.trying ?? ""}?`,
-      true,
-    );
-    return agreed ? [only] : null;
   }
   const hint = ({ unit, input, target, module, replaces }: Place) => {
     const where = isRegistry(trying, unit)
@@ -114,7 +103,6 @@ const choose = async (
       kind: "to try",
       hint: hint(place),
     })),
-    places.map(({ unit }) => unit.name),
   );
   if (picked === null || picked.length === 0) return null;
   return places.filter(({ unit }) => picked.includes(unit.name));

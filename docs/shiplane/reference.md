@@ -150,17 +150,17 @@ modules: [
 
 The two commands suggest the step from what each one runs and how your last release went:
 
-| Situation                                        | What happens                                                       |
-| ------------------------------------------------ | ------------------------------------------------------------------ |
-| Only one move makes sense                        | No menu. A promote and a ship to users still ask to confirm        |
-| A required step has not run this code            | It comes first, and nothing after it is offered                    |
-| This version already reached a step              | Every step is shown, the one it went to last selected              |
-| A new version                                    | Every step is shown, the one your last release started at selected |
-| A step already runs this code                    | It is hidden                                                       |
-| Several steps are possible and nobody can answer | It stops and asks for `--to`                                       |
-| The first release ever                           | Every step is shown, the first one selected                        |
-| A ship is still running                          | It says so and stops: a second one never starts                    |
-| Main has changes the step before never ran       | It promotes the other units, or offers to ship them there first    |
+| Situation                                        | What happens                                                         |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| Only one move makes sense                        | It is still asked. A promote and a ship to users then ask to confirm |
+| A required step has not run this code            | It comes first, and nothing after it is offered                      |
+| This version already reached a step              | Every step is shown, the one it went to last selected                |
+| A new version                                    | Every step is shown, the one your last release started at selected   |
+| A step already runs this code                    | It is hidden                                                         |
+| Several steps are possible and nobody can answer | It stops and asks for `--to`                                         |
+| The first release ever                           | Every step is shown, the first one selected                          |
+| A ship is still running                          | It says so and stops: a second one never starts                      |
+| Main has changes the step before never ran       | It promotes the other units, or offers to ship them there first      |
 
 `--to <step>` names the step yourself. Going past an optional step asks first; a required one cannot
 be skipped. `--yes` never picks a step, never skips one and never ships to users: there, a person
