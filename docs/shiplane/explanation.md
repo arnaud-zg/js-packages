@@ -108,17 +108,19 @@ either: what runs where would be a guess.
 **A ship starts, and the next run checks it.** You never have to wait: run shiplane again, and it
 looks at each ship still in progress.
 
-| It finds                 | It does                                                                      |
-| ------------------------ | ---------------------------------------------------------------------------- |
-| The ship went out        | Marks it succeeded and goes on                                               |
-| Its run is still going   | Says so, and starts no second ship                                           |
-| Its run failed           | Marks it failed and offers the same version again                            |
-| It waits for an approval | Counts it as done, and says what to approve, such as a staged version on npm |
-| Nothing can tell         | Asks you. With nobody to ask, it stops                                       |
+| It finds                 | It does                                                                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The ship went out        | Marks it succeeded and goes on                                                                                                                     |
+| Its run is still going   | Says so, and starts no second ship                                                                                                                 |
+| Its run failed           | Marks it failed and offers the same version again                                                                                                  |
+| It waits for an approval | Says what to approve and since when, such as a staged version on npm, and ships nothing over it. A wait of more than a week gets a yellow `!`      |
+| The approval was refused | When the platform is sure it no longer holds the upload, marks it failed and offers the same version again. When the platform cannot say, asks you |
+| Nothing can tell         | Asks you. With nobody to ask, it stops                                                                                                             |
 
-`shiplane status` does the first row only: run it after you approve a staged version, and its
-deployment is marked succeeded, with no release to run. It asks nothing and leaves the rest as it
-is.
+`shiplane status` and `shiplane doctor` do the same without a question: they close what is sure, a
+success or a failure, and leave the rest as it is. `doctor` lists every record left in progress on
+every destination of the path under Records, each with how long it has waited and what to run about
+it. Nothing runs on a schedule: whichever command runs next settles the records.
 
 ## A mobile app takes an update unless its native layer changed
 
