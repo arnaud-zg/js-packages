@@ -28,6 +28,7 @@ const GLYPHS: Glyphs = {
   some: unicodeOr("◧", "[-]"),
   off: S_CHECKBOX_INACTIVE,
   picked: S_RADIO_ACTIVE,
+  pointed: unicodeOr("◐", "-"),
   unpicked: S_RADIO_INACTIVE,
   opened: unicodeOr("▾", "v"),
   closed: unicodeOr("▸", ">"),
