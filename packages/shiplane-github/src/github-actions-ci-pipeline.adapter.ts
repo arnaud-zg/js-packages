@@ -153,7 +153,7 @@ const shipJob = (pin: string, needs: CallerNeeds) => [
     ? ["    env:", ...needs.variables.map((name) => `      ${name}: \${{ vars.${name} }}`)]
     : []),
   "    steps:",
-  "      - name: Download the code of ${{ inputs.ref || github.ref_name }}",
+  "      - name: Download the repository at ${{ inputs.ref || github.ref_name }}",
   "        uses: actions/checkout@v5",
   "        with:",
   "          ref: ${{ inputs.ref }}",

@@ -160,7 +160,7 @@ jobs:
       name: ${{ inputs.destination }}
       deployment: false # shiplane records each deploy; GitHub records none
     steps:
-      - name: Download the code of ${{ inputs.ref || github.ref_name }}
+      - name: Download the repository at ${{ inputs.ref || github.ref_name }}
         uses: actions/checkout@v5
         with:
           ref: ${{ inputs.ref }} # the tag, with its history

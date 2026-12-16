@@ -573,7 +573,7 @@ jobs:
       group: ship-\${{ inputs.destination }}
       cancel-in-progress: false
     steps:
-      - name: Download the code of \${{ inputs.ref || github.ref_name }}
+      - name: Download the repository at \${{ inputs.ref || github.ref_name }}
         uses: actions/checkout@v5
         with:
           ref: \${{ inputs.ref }}
