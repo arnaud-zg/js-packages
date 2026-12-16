@@ -190,13 +190,14 @@ $ pnpm shiplane
 
 ## It stopped: what now?
 
-| It says                                           | Do                                                         |
-| ------------------------------------------------- | ---------------------------------------------------------- |
-| `You're on feat/login: releases start from main`  | Switch to `main`, or [try the branch](./how-to-try.md)     |
-| `Can't read GitHub deployments … Nothing shipped` | Check your network and `gh auth status`, then run it again |
-| `… was cut off … can't say if it finished`        | Look at the app, then answer the question                  |
-| `deployApps is now releasePath. Write: …`         | Paste the line it gives in your config                     |
-| `production is where users are`                   | Run it in a terminal: `--yes` never ships to users         |
+| It says                                             | Do                                                         |
+| --------------------------------------------------- | ---------------------------------------------------------- |
+| `You're on feat/login: releases start from main`    | Switch to `main`, or [try the branch](./how-to-try.md)     |
+| `Can't read GitHub deployments … Nothing shipped`   | Check your network and `gh auth status`, then run it again |
+| `… was cut off … can't say if it finished`          | Look at the app, then answer the question                  |
+| `Is … still shipping, such as in another terminal?` | Look at your other terminals: `No` ships the version again |
+| `deployApps is now releasePath. Write: …`           | Paste the line it gives in your config                     |
+| `production is where users are`                     | Run it in a terminal: `--yes` never ships to users         |
 
 ## Stop a release that is running
 

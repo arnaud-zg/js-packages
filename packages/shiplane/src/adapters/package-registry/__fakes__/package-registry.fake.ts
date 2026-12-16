@@ -120,7 +120,7 @@ export class PackageRegistryFake implements PackageRegistryPort {
       ? "deployed"
       : held
         ? "running"
-        : "failed";
+        : "absent";
     return progress;
   };
 

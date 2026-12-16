@@ -229,6 +229,20 @@ describe("Feature: a mobile app on a step before users", () => {
     expect(statuses()).toEqual(["mobile@3.1.0-preview.0 eas/preview success"]);
   });
 
+  it("given EAS has no build of it, when the release runs again, then it asks if the command still runs, and starts no second build", async () => {
+    const { context, ran, statuses, prompter } = starting({ native: "native-2" });
+    await startRelease(context, ON);
+    prompter.answer("running");
+
+    await startRelease(context, ON);
+
+    expect(prompter.asked.at(-1)).toBe(
+      "Is mobile@3.1.0-preview.0 still shipping, such as in another terminal?",
+    );
+    expect(ran).toHaveLength(1);
+    expect(statuses()).toEqual(["mobile@3.1.0-preview.0 eas/preview in-progress"]);
+  });
+
   it("given only the Android build failed, when the release runs again, then the same version builds for Android alone", async () => {
     const { context, builds, submissions, ran, statuses, prompter } = starting({
       native: "native-2",

@@ -26,7 +26,7 @@ import { pullRequestFirst } from "./pullRequestFirst";
 import { deployedOn, recordedPath } from "./readScope";
 import { signIn, signInsOf } from "./requirements";
 import { confirm, fail, paint } from "./say";
-import { readDeploys, settleDeploys } from "./settleDeploys";
+import { isShipping, readDeploys, settleDeploys } from "./settleDeploys";
 import { offerAgain, runShipSteps, writePlan, writeResult } from "./shipSteps";
 import {
   checkout,
@@ -191,9 +191,12 @@ const decideAll = async (
       const decide = async () => {
         const at = await checkout(context);
         const input = jobInput(context, module, unit, { tag, environment, ...at });
-        const decision = module.decide
-          ? await module.decide(decideContext(context), input)
-          : webDecision(context, module, input, recorded);
+        const names = recordedNames(module.provider, environment);
+        const decision: Decision = !module.decide
+          ? webDecision(context, module, input, recorded)
+          : isShipping(context, recorded, { unit, names })
+            ? { action: "none", status: WEB_STATUS.deploying }
+            : await module.decide(decideContext(context), input);
         return { input, decision };
       };
       const checked = module.kind === "published-package" ? module.provider : environment;

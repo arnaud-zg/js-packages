@@ -204,8 +204,11 @@ export const progressOf = async (at: {
     );
     return soon && steps.every(({ action }) => action !== "build") ? "running" : "failed";
   }
+  const notThere = steps.some((step) => step.action === "build" && step.failed)
+    ? "failed"
+    : "absent";
   const last = await client.lastUpdate(environment);
-  if (!last) return "failed";
+  if (!last) return notThere;
   const { commit } = await client.updateOrigin({ group: last.group, environment });
-  return (await sinceTag(commit)) ? "deployed" : "failed";
+  return (await sinceTag(commit)) ? "deployed" : notThere;
 };

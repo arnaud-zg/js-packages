@@ -15,7 +15,7 @@ import { checkout, decideContext, moduleOf, unitTarget } from "./targets";
 const LISTED_WITHIN_MS = 2 * 60 * 1000;
 
 /** What an unfinished record turned out to be, once its run and its platform were asked. */
-type Finding = "deployed" | "waiting" | "running" | "failed" | "unknown";
+type Finding = "deployed" | "waiting" | "running" | "failed" | "absent" | "unknown";
 
 /** The records could not be read: what each step runs is unknown, so nothing may ship. */
 export class RecordsUnreadable extends Error {}
@@ -40,6 +40,20 @@ export const versionOf = (
   unit: string,
   tagFormat: string,
 ) => (details ? (details.unit === unit ? details.version : null) : versionIn(ref, unit, tagFormat));
+
+/** Whether a unit's version is still on its way to a step, and only its platform or a run can end it. */
+export const isShipping = (
+  { release }: ReleaseContext,
+  deploys: readonly Deploy[],
+  { unit, names }: { unit: ReleaseUnit; names: readonly string[] },
+) =>
+  deploys.some(
+    ({ saved }) =>
+      saved?.status === "in-progress" &&
+      !saved.details?.awaits &&
+      names.includes(saved.destination) &&
+      versionOf(saved, unit.name, release.tagFormat) === unit.version,
+  );
 
 /** How the CI run of a record ended, from the run it links, or from those started since. */
 const askPipeline = async (
@@ -80,7 +94,7 @@ const askPlatform = async (
   const { progress, live } = target.module;
   if (progress) return progress(decideContext(at), target.input);
   if (!live) return "unknown";
-  return (await live(decideContext(at), target.input)) ? "deployed" : "failed";
+  return (await live(decideContext(at), target.input)) ? "deployed" : "absent";
 };
 
 const findingOf = async (
@@ -97,12 +111,40 @@ const findingOf = async (
     // The platform can't say it holds it: refused, or only not listed.
     if (saved.details?.awaits) return "running";
     const onPipeline = saved.details?.via === "ci" || saved.logUrl !== undefined;
+    // A command here closes its own record, even when stopped: one still open was killed, or runs in
+    // another terminal right now. Its platform only says the version is not there.
+    if (platform === "absent" && !onPipeline) return "absent";
     const run = onPipeline ? await askPipeline(context, saved) : "unknown";
     // The platform has the last word on a run that ended: npm says what it holds.
-    return platform === "failed" && run !== "running" ? "failed" : run;
+    return platform !== "unknown" && run !== "running" ? "failed" : run;
   } catch {
     return "unknown";
   }
+};
+
+/** The person says whether a ship from this machine still runs; null when there is nobody to ask. */
+const askStillShipping = async (
+  context: ReleaseContext,
+  unit: ReleaseUnit,
+  saved: SavedDeploy,
+): Promise<Finding | null> => {
+  const { output, prompter, clock } = context;
+  const provider = moduleOf(context, unit)?.provider ?? "its platform";
+  const since = ago(new Date(saved.at), clock.now());
+  const what = `${saved.ref} started on this machine ${since}, and ${provider} does not have it.`;
+  if (!prompter.interactive) {
+    fail(context, `Is ${saved.ref} still shipping?`, what, ["shiplane"]);
+    return null;
+  }
+  output.line(`  ${paint("yellow", "?")} ${what}`);
+  return prompter.select(
+    `Is ${saved.ref} still shipping, such as in another terminal?`,
+    [
+      { value: "running" as const, label: "Yes, leave it" },
+      { value: "failed" as const, label: "No, ship the same version again" },
+    ],
+    "running",
+  );
 };
 
 /** The person says whether a ship nobody can check went through; null when there is nobody to ask. */
@@ -231,7 +273,11 @@ export const settleDeploys = async (
   })) {
     const found = await findingOf(context, unit, saved, { version, environment });
     const finding =
-      found === "unknown" ? await askPerson(context, unit, saved, environment) : found;
+      found === "unknown"
+        ? await askPerson(context, unit, saved, environment)
+        : found === "absent"
+          ? await askStillShipping(context, unit, saved)
+          : found;
     if (finding === null) return null;
     say(context, finding, saved, environment);
     const outcome = OUTCOMES[finding];
