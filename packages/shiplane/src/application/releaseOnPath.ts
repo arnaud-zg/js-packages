@@ -4,6 +4,7 @@ import type { Choice, Moves } from "../domain/nextMove";
 import type { ReleaseContext } from "./context";
 import type { UnitChoice } from "./pickUnits";
 import type { PathView, UnitView } from "./readUnits";
+import type { StartedRun } from "./watchRuns";
 import { capitalized } from "../domain/environment";
 import {
   isBehind,
@@ -40,6 +41,7 @@ import {
 import { planTestVersions } from "./testVersions";
 import { tryBranch } from "./tryBranch";
 import { unattended } from "./unattended";
+import { watchRuns } from "./watchRuns";
 
 type Command = "start" | "promote";
 
@@ -483,19 +485,18 @@ const agreeTo = async (
 const shipAgreed = async (
   context: ReleaseContext,
   { step, users, units, ships }: Agreed,
-  via: DeployPath | undefined,
+  { via, held }: { via?: DeployPath; held?: StartedRun[] },
 ) => {
   const names = new Set(units.map(({ unit }) => unit));
-  if (users) return releaseToEntry(atStep(context, step), { via, scope: names });
+  if (users) return releaseToEntry(atStep(context, step), { via, scope: names, held });
   if (!(await preflight(context, names))) return false;
-  if (!(await shipTest(context, step, { units: ships, via }))) return false;
-  await sayInstalls(context, units, { step, users });
-  return true;
+  return shipTest(context, step, { units: ships, via, held });
 };
 
 /**
  * Ships the units to the step picked for each: a test version, or the release itself on the last
- * one. Everything is checked and agreed to before anything ships, and users come last.
+ * one. Everything is checked and agreed to before anything ships, and users come last. With several
+ * steps, the runs each starts on CI go on together, all followed once the last one started.
  */
 const go = async (
   context: ReleaseContext,
@@ -526,8 +527,14 @@ const go = async (
     agreed.push(answer);
   }
   const shipping = { ...context, options: { ...context.options, agreed: true } };
+  const held: StartedRun[] | undefined = agreed.length > 1 ? [] : undefined;
+  let started = true;
   for (const [index, destination] of agreed.entries()) {
-    if (await shipAgreed(shipping, destination, via)) continue;
+    if (index > 0) {
+      const what = whatOf(context, destination.units);
+      context.output.line(`  ${paint("bold", "Now:")} ${what} to ${destination.step}`);
+    }
+    if (await shipAgreed(shipping, destination, { via, held })) continue;
     agreed
       .slice(index + 1)
       .forEach(({ step, units }) =>
@@ -535,7 +542,13 @@ const go = async (
           paint("yellow", `  Not started: ${whatOf(context, units)} to ${step}.`),
         ),
       );
-    return false;
+    started = false;
+    break;
+  }
+  const followed = !held || held.length === 0 || (await watchRuns(shipping, held));
+  if (!started || !followed) return false;
+  for (const { step, units, users: toAll } of agreed) {
+    if (!toAll) await sayInstalls(context, units, { step, users: false });
   }
   if (agreed.every(({ users }) => !users)) {
     const ready = agreed.some(({ step, units }) =>

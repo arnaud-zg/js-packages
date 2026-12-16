@@ -63,7 +63,9 @@ Each thing can go to its own step. Space on a folder picks all of it and asks on
 To change a step, press → on the unit.
 
 Units that cannot go yet are greyed out, with why. Once you confirm, test steps ship first and your
-users last: if a test step fails, the release to your users does not start.
+users last. Runs started on your CI pipeline go on while the next step starts, and all are followed
+together at the end. If a test step fails to start, or fails on this machine, the release to your
+users does not start; a run that fails later on CI does not stop it.
 
 To send everything to one step, name it: `pnpm shiplane --to rc`. A script has to: with `--yes` or
 no terminal, shiplane stops when several steps are possible. It never picks one for you.

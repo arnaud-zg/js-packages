@@ -5,6 +5,7 @@ import { elapsed, runProgress } from "../domain/runProgress";
 import { plural } from "../domain/words";
 import { ciLabel } from "./askPath";
 import { keyHints, link, paint, reasonOf } from "./say";
+import { offerAgain } from "./shipSteps";
 import { flowOf } from "./targets";
 
 /** How often the pipeline is read while runs go on. */
@@ -28,10 +29,19 @@ interface View {
   steps: boolean;
 }
 
-/** One run a ship dispatched: what it ships, and once listed, the run and where it is. */
-interface Row {
+/** One run a ship dispatched: what it ships and where, and the run once the pipeline listed it. */
+export interface StartedRun {
+  /** What it ships, short. */
   name: string;
+  /** The tags left unshipped when it fails. */
+  tags: readonly string[];
+  environment?: string;
+  since: Date;
   run?: PipelineRun;
+}
+
+/** A run followed, and where it is. */
+interface Row extends StartedRun {
   detail?: RunDetail;
   /** When it was seen to end, for its time. */
   endedAt?: Date;
@@ -42,8 +52,8 @@ interface Row {
 const ended = ({ detail }: Row) => detail !== undefined && detail.state !== "running";
 
 /** One row of the live block: its mark, what it ships, how far, what runs now, its time. */
-const rowLine = (row: Row, width: number, now: Date, since: Date): string => {
-  const time = paint("dim", elapsed((row.endedAt ?? now).getTime() - since.getTime()));
+const rowLine = (row: Row, width: number, now: Date): string => {
+  const time = paint("dim", elapsed((row.endedAt ?? now).getTime() - row.since.getTime()));
   const name = link(row.name.padEnd(width), row.run?.url);
   if (!row.run || !row.detail) return `  ${paint("dim", "·")} ${name}  ${paint("dim", "queued")}`;
   const { done, total, now: going, failedAt } = runProgress(row.detail.jobs);
@@ -79,7 +89,7 @@ const stepLines = ({ detail }: Row) =>
       );
 
 /** The live block: what is followed, the keys, then a row per run, the picked one marked. */
-const board = (context: ReleaseContext, rows: readonly Row[], since: Date, view: View) => {
+const board = (context: ReleaseContext, rows: readonly Row[], view: View) => {
   const width = Math.max(...rows.map(({ name }) => name.length));
   const now = context.clock.now();
   const hints = [
@@ -90,7 +100,7 @@ const board = (context: ReleaseContext, rows: readonly Row[], since: Date, view:
     { key: "q", label: rows.length > 1 ? "leave them running" : "leave it running" },
   ];
   const runs = rows.flatMap((row, index) => {
-    const line = rowLine(row, width, now, since);
+    const line = rowLine(row, width, now);
     if (index !== view.picked || rows.length < 2) {
       return [line, ...(index === view.picked && view.steps ? stepLines(row) : [])];
     }
@@ -104,9 +114,9 @@ const board = (context: ReleaseContext, rows: readonly Row[], since: Date, view:
 };
 
 /** How a run ended, said once in the feed, with its time and its page; a failed one with its log. */
-const sayEnded = async (context: ReleaseContext, row: Row, since: Date) => {
+const sayEnded = async (context: ReleaseContext, row: Row) => {
   row.said = true;
-  const time = elapsed((row.endedAt ?? since).getTime() - since.getTime());
+  const time = elapsed((row.endedAt ?? row.since).getTime() - row.since.getTime());
   const page = row.run?.url ? `  ${paint("cyan", row.run.url)}` : "";
   if (row.detail?.state === "succeeded") {
     context.progress.say(
@@ -138,10 +148,11 @@ const sayEnded = async (context: ReleaseContext, row: Row, since: Date) => {
  * Stops the picked run once the person says so: where users are, by typing the environment's name,
  * as before a ship. The next read says it cancelled.
  */
-const cancel = async (context: ReleaseContext, row: Row, environment: string | undefined) => {
+const cancel = async (context: ReleaseContext, row: Row) => {
   const { cancelRun } = context.services.ciPipeline;
   if (!cancelRun || !row.run || ended(row)) return;
   const { prompter, output } = context;
+  const { environment } = row;
   const sure =
     environment !== undefined && reachesUsers(flowOf(context), environment)
       ? await prompter.typed(`Type "${environment}" to cancel ${row.name}'s run:`, environment)
@@ -161,7 +172,7 @@ const cancel = async (context: ReleaseContext, row: Row, environment: string | u
 const press = async (
   context: ReleaseContext,
   key: string,
-  { rows, view, environment }: { rows: readonly Row[]; view: View; environment?: string },
+  { rows, view }: { rows: readonly Row[]; view: View },
 ) => {
   if (key === "up") view.picked = Math.max(0, view.picked - 1);
   if (key === "down") view.picked = Math.min(rows.length - 1, view.picked + 1);
@@ -170,7 +181,7 @@ const press = async (
   const { openRun } = context.services.ciPipeline;
   if (key === "o" && run && openRun) await openRun(run).catch(() => undefined);
   const row = rows[view.picked];
-  if (key === "c" && row) await cancel(context, row, environment);
+  if (key === "c" && row) await cancel(context, row);
 };
 
 /** The command to follow each run later, or to list the latest when the pipeline has none. */
@@ -180,38 +191,87 @@ const printFollowLines = ({ services, output }: ReleaseContext, runs: readonly P
   lines.forEach((line) => output.line(`    ${paint("cyan", line)}`));
 };
 
+/** Whether the runs a ship starts are followed. Said once wins: the flag, then the config. */
+const follows = ({ services, prompter, options, release }: ReleaseContext) =>
+  Boolean(services.ciPipeline.startedRuns && services.ciPipeline.runDetail) &&
+  !options.ci &&
+  // Else a terminal or --yes follows.
+  (options.watch ?? release.watch ?? (prompter.interactive || options.yes));
+
+/** Gives each run not matched yet its run, in the order dispatched, never one in `known`. */
+const matchRuns = async (
+  { services }: ReleaseContext,
+  runs: readonly StartedRun[],
+  known: readonly StartedRun[] = runs,
+) => {
+  const missing = runs.filter(({ run }) => !run);
+  const [first] = missing;
+  if (!first) return;
+  const { startedRuns, shipWorkflow } = services.ciPipeline;
+  const taken = new Set(known.flatMap(({ run }) => run?.id ?? []));
+  const listed = (await startedRuns?.(shipWorkflow, first.since).catch(() => [])) ?? [];
+  const found = listed.filter(({ id }) => !taken.has(id)).slice(-missing.length);
+  missing.forEach((each, index) => {
+    each.run = found[index];
+  });
+};
+
 /**
- * After a ship dispatched a run per name in `names` on `workflow` since `since`, follows them all
+ * Keeps the runs a ship just started in `held`, to follow with those of the steps still to ship:
+ * each is said with its page. Found now, before another dispatch could be taken for one of them.
+ */
+export const holdRuns = async (
+  context: ReleaseContext,
+  started: readonly StartedRun[],
+  held: StartedRun[],
+) => {
+  if (!follows(context)) {
+    printFollowLines(context, []);
+    return;
+  }
+  const known = [...held, ...started];
+  const find = async () => {
+    for (let look = 1; look <= LOOKS; look += 1) {
+      await matchRuns(context, started, known);
+      if (started.every(({ run }) => run) || look === LOOKS) break;
+      await context.clock.sleep(POLL_MS);
+    }
+  };
+  const label = ciLabel(context.services.ciPipeline);
+  await context.progress.during(
+    `Finding ${plural(started.length, "run")} on ${label}`,
+    "thinking",
+    find,
+  );
+  started.forEach(({ name, run }) =>
+    context.output.line(`  ${paint("dim", "·")} ${name} started  ${paint("cyan", run?.url ?? "")}`),
+  );
+  held.push(...started);
+};
+
+/**
+ * After a ship dispatched `started`, a run each in the order dispatched, follows them all
  * at once, a row each, until they end: `--watch`/`--no-watch` say whether for this run, else the
  * config's `watch`, else it follows in a terminal or with `--yes`. Each run is said in the feed as it
  * ends. q, Enter or Ctrl-C stop following, and each run still going gets its page and the command to
  * follow it; c cancels the picked run once the person says so. False when a run followed failed or
- * was cancelled.
+ * was cancelled, its tags said to be offered again.
  */
-export const watchRuns = async (
-  context: ReleaseContext,
-  started: { workflow: string; since: Date; names: readonly string[]; environment?: string },
-) => {
+export const watchRuns = async (context: ReleaseContext, started: readonly StartedRun[]) => {
   const { ciPipeline } = context.services;
-  const { prompter, options, release, output, clock } = context;
-  const { startedRuns, runDetail } = ciPipeline;
-  // Said once wins: the flag for this run, then the config; else a terminal or --yes follows.
-  const wanted = options.watch ?? release.watch ?? (prompter.interactive || options.yes);
-  if (!startedRuns || !runDetail || !wanted || options.ci || started.names.length === 0) {
+  const { prompter, output, clock } = context;
+  const { runDetail } = ciPipeline;
+  if (!runDetail || !follows(context) || started.length === 0) {
     printFollowLines(context, []);
     return true;
   }
-  const rows: Row[] = started.names.map((name) => ({ name, said: false }));
+  const rows: Row[] = started.map((run) => ({ ...run, said: false }));
   let looks = 0;
-  /** Lists the runs not matched yet, in the order dispatched, then reads every one still going. */
+  /** Lists the runs not matched yet, then reads every one still going. */
   const read = async () => {
     if (rows.some(({ run }) => !run)) {
       looks += 1;
-      const runs = await startedRuns(started.workflow, started.since).catch(() => []);
-      runs.slice(-rows.length).forEach((run, index) => {
-        const row = rows[index];
-        if (row && !row.run) row.run = run;
-      });
+      await matchRuns(context, rows);
     }
     await Promise.all(
       rows.map(async (row) => {
@@ -220,7 +280,7 @@ export const watchRuns = async (
         const detail = await runDetail(row.run).catch(() => null);
         if (!detail) return;
         row.detail = detail;
-        if (ended(row)) row.endedAt = clock.now();
+        if (ended(row)) row.endedAt = detail.endedAt ?? clock.now();
       }),
     );
   };
@@ -231,16 +291,12 @@ export const watchRuns = async (
       reading = undefined;
     });
     const waited = Promise.all([reading, clock.sleep(POLL_MS)]);
-    const key = await prompter.follow(
-      () => board(context, rows, started.since, view),
-      waited,
-      KEYS,
-    );
+    const key = await prompter.follow(() => board(context, rows, view), waited, KEYS);
     for (const row of rows.filter((each) => ended(each) && !each.said)) {
-      await sayEnded(context, row, started.since);
+      await sayEnded(context, row);
     }
     if (key !== null && LEAVE.includes(key)) break;
-    if (key !== null) await press(context, key, { rows, view, environment: started.environment });
+    if (key !== null) await press(context, key, { rows, view });
     if (rows.every((row) => ended(row) || (!row.run && looks >= LOOKS))) break;
   }
   const unseen = rows.filter(({ run }) => !run);
@@ -259,5 +315,13 @@ export const watchRuns = async (
       going.flatMap(({ run }) => (run ? [run] : [])),
     );
   if (unseen.length > 0) printFollowLines(context, []);
-  return rows.every(({ detail }) => detail?.state !== "failed" && detail?.state !== "cancelled");
+  const lost = rows.filter(
+    ({ detail }) => detail?.state === "failed" || detail?.state === "cancelled",
+  );
+  if (lost.length > 0)
+    offerAgain(
+      context,
+      lost.flatMap(({ tags }) => tags),
+    );
+  return lost.length === 0;
 };

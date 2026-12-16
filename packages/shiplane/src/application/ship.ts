@@ -9,6 +9,7 @@ import type { Shipment } from "./askPath";
 import type { ReleaseContext } from "./context";
 import type { Outcomes, ShipStep } from "./shipSteps";
 import type { ShipRecord } from "./targets";
+import type { StartedRun } from "./watchRuns";
 import { destinationOf, onlyVersionFiles, recordedNames, webShip } from "../domain/deploys";
 import { previousOf, reachesUsers } from "../domain/environment";
 import { yesAllowed } from "../domain/governance";
@@ -27,7 +28,7 @@ import { deployedOn, recordedPath } from "./readScope";
 import { signIn, signInsOf } from "./requirements";
 import { confirm, fail, paint } from "./say";
 import { isShipping, readDeploys, settleDeploys } from "./settleDeploys";
-import { offerAgain, runShipSteps, writePlan, writeResult } from "./shipSteps";
+import { runShipSteps, writePlan, writeResult } from "./shipSteps";
 import {
   checkout,
   decideContext,
@@ -47,7 +48,7 @@ import {
   versionFiles,
 } from "./targets";
 import { writeVersions } from "./testVersions";
-import { watchRuns } from "./watchRuns";
+import { holdRuns, watchRuns } from "./watchRuns";
 
 interface Ready {
   unit: ReleaseUnit;
@@ -599,6 +600,7 @@ export const shipTo = async (
     via,
     envChecked = new Set(),
     built = new Set(),
+    held,
   }: {
     scope?: ReadonlySet<string>;
     via?: DeployPath;
@@ -606,13 +608,21 @@ export const shipTo = async (
     envChecked?: ReadonlySet<string>;
     /** Units this run already built from this commit. */
     built?: ReadonlySet<string>;
+    /** Takes the runs started, for the caller to follow, instead of following them here. */
+    held?: StartedRun[];
   },
 ): Promise<boolean> => {
   // A run at a destination ships that platform's apps, to the environment it names.
   const platform = atDestination(context.release, environment);
   if (platform) {
     const units = platform.units.filter((name) => scope === undefined || scope.has(name));
-    return shipTo(context, platform.environment, { scope: new Set(units), via, envChecked, built });
+    return shipTo(context, platform.environment, {
+      scope: new Set(units),
+      via,
+      envChecked,
+      built,
+      held,
+    });
   }
   const { output, prompter, options, services } = context;
   if (!(await mayStart(context, environment))) return false;
@@ -776,16 +786,14 @@ export const shipTo = async (
     ),
     ...publishes.map(({ entries }) => entries.map(({ input }) => input.tag)),
   ];
-  const labels = names.map((tags) => runLabel(tags, "unit"));
-  const watched =
-    labels.length === 0 ||
-    (await watchRuns(context, { workflow, since, names: labels, environment }));
-  if (!watched) {
-    offerAgain(
-      context,
-      going.filter((entry) => paths.get(entry) === "ci").map(({ input }) => input.tag),
-    );
-  }
+  const started = names.map((tags): StartedRun => ({
+    name: runLabel(tags, "unit"),
+    tags,
+    environment,
+    since,
+  }));
+  if (held && started.length > 0) await holdRuns(context, started, held);
+  const watched = held !== undefined || started.length === 0 || (await watchRuns(context, started));
   output.line();
   return watched && !stuck;
 };

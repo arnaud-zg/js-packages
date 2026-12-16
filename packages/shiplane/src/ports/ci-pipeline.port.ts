@@ -60,6 +60,8 @@ export interface RunJob {
 export interface RunDetail {
   state: RunState;
   jobs: readonly RunJob[];
+  /** When it ended, when the pipeline says; else it is timed when seen to end. */
+  endedAt?: Date;
 }
 
 /** Where workflows run: dispatched on a ref, their runs read back, the minutes they cost. */

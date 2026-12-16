@@ -749,6 +749,170 @@ describe("Feature: each picked unit goes where the person says", () => {
   });
 });
 
+describe("Feature: each step picked starts, whatever the runs of the one before do", () => {
+  /** api picked for users and site for staging, both shipping through the CI pipeline. */
+  const throughCi = () => {
+    const world = pathWorld(
+      [optional("staging"), "production"],
+      [{ name: "api" }, { name: "site" }],
+    );
+    world.context.options = { ...world.context.options, watch: true };
+    world.source.seed({
+      files: {
+        "site@1.3.0-staging.0:ci/ship.yml": "on: dispatch",
+        "api@1.3.0:ci/ship.yml": "on: dispatch",
+      },
+    });
+    world.prompter.answer({ api: "production", site: "staging" }, "production");
+    return world;
+  };
+  const refs = ({ ci }: World) => ci.received.map(({ ref }) => ref);
+
+  it("given the staging run still going, when it is left running, then production was started too and both pages are said", async () => {
+    // given
+    const world = throughCi();
+    world.ci.seed({ outcomes: { "run-1": "running", "run-2": "running" } });
+    world.prompter.press("q");
+
+    // when
+    const ok = await startRelease(world.context, { via: "ci" });
+
+    // then
+    expect(ok).toBe(true);
+    expect(refs(world)).toEqual(["site@1.3.0-staging.0", "api@1.3.0"]);
+    const { lines } = world.output;
+    const next = lines.indexOf("  Now: api 1.3.0 to production");
+    expect(next).toBeGreaterThan(
+      lines.indexOf("  · site@1.3.0-staging.0 started  https://ci.example/runs/1"),
+    );
+    expect(next).toBeLessThan(lines.findIndex((line) => line.includes("Release PR")));
+    expect(world.prompter.frames[0]?.[0]).toBe("  Following 2 runs on Fake CI");
+    expect(world.output.text).toContain(
+      "site@1.3.0-staging.0 still running  https://ci.example/runs/1",
+    );
+    expect(world.output.text).toContain("api@1.3.0 still running  https://ci.example/runs/2");
+  });
+
+  it("given the staging run fails, when both are followed, then production went out, the command fails and only staging is offered again", async () => {
+    // given
+    const world = throughCi();
+    world.ci.seed({ outcomes: { "run-1": "failed" } });
+
+    // when
+    const ok = await startRelease(world.context, { via: "ci" });
+
+    // then
+    expect(ok).toBe(false);
+    expect(refs(world)).toEqual(["site@1.3.0-staging.0", "api@1.3.0"]);
+    expect(world.output.text).toContain("it offers site@1.3.0-staging.0 again");
+    expect(world.output.text).not.toContain("offers api@1.3.0 again");
+  });
+
+  it("given runs are not followed, when both start, then the command that lists them is said", async () => {
+    // given
+    const world = throughCi();
+    world.context.options = { ...world.context.options, watch: false };
+
+    // when
+    const ok = await startRelease(world.context, { via: "ci" });
+
+    // then
+    expect(ok).toBe(true);
+    expect(refs(world)).toHaveLength(2);
+    expect(world.ci.watched).toEqual([]);
+    expect(world.output.text).toContain("fake-ci runs");
+  });
+
+  it("given the pipeline is slow to list runs, when both start, then each run is still matched to what it ships", async () => {
+    // given
+    const world = throughCi();
+    const list = world.ci.startedRuns;
+    let looks = 0;
+    world.ci.startedRuns = async (workflow) => {
+      looks += 1;
+      const runs = await list(workflow);
+      return looks === 1 || looks === 3 ? runs.slice(0, -1) : runs;
+    };
+
+    // when
+    await startRelease(world.context, { via: "ci" });
+
+    // then
+    expect(world.output.text).toContain("site@1.3.0-staging.0 started  https://ci.example/runs/1");
+    expect(world.output.text).toContain("api@1.3.0 started  https://ci.example/runs/2");
+  });
+
+  it("given two packages, one for rc and one for users, when the rc run is left running, then the other is published to users too", async () => {
+    // given
+    const world = pathWorld(
+      [optional("rc"), "production"],
+      [
+        { name: "cli", package: true },
+        { name: "guard", package: true },
+      ],
+    );
+    world.context.options = { ...world.context.options, watch: true };
+    world.ci.offers = () => true;
+    world.source.seed({
+      files: {
+        "cli@1.3.0-rc.0:ci/ship.yml": "on: dispatch",
+        "guard@1.3.0:ci/ship.yml": "on: dispatch",
+      },
+    });
+    world.ci.seed({ outcomes: { "run-1": "running", "run-2": "running" } });
+    world.prompter.answer({ cli: "rc", guard: "production" }, "production").press("q");
+
+    // when
+    const ok = await startRelease(world.context, { via: "ci" });
+
+    // then
+    expect(ok).toBe(true);
+    expect(world.ci.received.map(({ ref, inputs }) => [ref, inputs.destination])).toEqual([
+      ["cli@1.3.0-rc.0", "fake/rc"],
+      ["guard@1.3.0", "fake/production"],
+    ]);
+  });
+
+  it("given the release PR is closed, when staging was started before it, then its run is still followed", async () => {
+    // given
+    const world = throughCi();
+    const open = world.host.createPr;
+    world.host.createPr = async (pr) => {
+      const created = await open(pr);
+      world.host.seed({ prStates: { [created.number]: ["CLOSED"] } });
+      return created;
+    };
+
+    // when
+    await startRelease(world.context, { via: "ci" });
+
+    // then
+    expect(refs(world)).toEqual(["site@1.3.0-staging.0"]);
+    expect(world.output.text).toContain("site@1.3.0-staging.0 succeeded");
+  });
+
+  it("given three steps, when the second can't start, then users get nothing and the first one's run is still followed", async () => {
+    // given
+    const world = pathWorld(
+      [optional("staging"), optional("beta"), "production"],
+      [{ name: "api" }, { name: "site" }, { name: "web" }],
+    );
+    world.context.options = { ...world.context.options, watch: true };
+    world.source.seed({ files: { "site@1.3.0-staging.0:ci/ship.yml": "on: dispatch" } });
+    world.prompter.answer({ api: "production", site: "staging", web: "beta" }, "production");
+
+    // when
+    const ok = await startRelease(world.context, { via: "ci" });
+
+    // then
+    expect(ok).toBe(false);
+    expect(refs(world)).toEqual(["site@1.3.0-staging.0"]);
+    expect(world.output.text).toContain("Not started: api 1.3.0 to production.");
+    expect(world.output.text).toContain("site@1.3.0-staging.0 succeeded");
+    expect(world.opened()).toEqual([]);
+  });
+});
+
 describe("Feature: a run that shipped nothing never looks like it did", () => {
   it("given no way to ship through CI, when shiplane runs with --via ci, then the run fails and names no next step", async () => {
     // given

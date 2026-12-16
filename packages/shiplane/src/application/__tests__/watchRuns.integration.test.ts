@@ -22,12 +22,15 @@ const dispatched = (
       }),
   );
   const watch = () =>
-    watchRuns(world.context, {
-      workflow: "ship.yml",
-      since: SINCE,
-      names: units.map((unit) => `${unit}@0.1.0`),
-      environment,
-    });
+    watchRuns(
+      world.context,
+      units.map((unit) => ({
+        name: `${unit}@0.1.0`,
+        tags: [`${unit}@0.1.0`],
+        since: SINCE,
+        environment,
+      })),
+    );
   return { ...world, watch };
 };
 

@@ -27,9 +27,10 @@ const JobsSchema = z.array(
 
 const StatusSchema = { status: z.string(), conclusion: z.string().nullish() };
 
-/** One run as `gh run view --json status,conclusion,jobs` gives it. */
+/** One run as `gh run view --json status,conclusion,jobs,updatedAt` gives it. */
 const RunViewSchema = z.object({
   ...StatusSchema,
+  updatedAt: z.string().optional(),
   jobs: z
     .array(
       z.object({
@@ -348,7 +349,7 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
     },
     runDetail: async ({ id }) => {
       const view = RunViewSchema.parse(
-        await json(["run", "view", id, "--json", "status,conclusion,jobs"]),
+        await json(["run", "view", id, "--json", "status,conclusion,jobs,updatedAt"]),
       );
       const state =
         view.status !== "completed"
@@ -363,7 +364,12 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
         state: stepState(job),
         steps: job.steps.map((step) => ({ name: step.name, state: stepState(step) })),
       }));
-      return { state, jobs };
+      // A run over is not updated again: that is when it ended.
+      return {
+        state,
+        jobs,
+        ...(state !== "running" && view.updatedAt ? { endedAt: new Date(view.updatedAt) } : {}),
+      };
     },
     failedLog: async ({ id }) =>
       (await must(["run", "view", id, "--log-failed"]))
