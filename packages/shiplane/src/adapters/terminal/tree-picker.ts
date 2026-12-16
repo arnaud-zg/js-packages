@@ -23,6 +23,8 @@ export interface Glyphs {
   some: string;
   off: string;
   picked: string;
+  /** Under the cursor, not picked yet. */
+  pointed: string;
   unpicked: string;
   opened: string;
   closed: string;
@@ -301,14 +303,20 @@ const EXAMPLE_INDENT = 10;
 /** The steps asked, under what was just picked. */
 const stepLines = (
   tree: Tree,
-  { values, steps }: Asking,
+  { values, steps, cursor }: Asking,
   { glyphs, columns }: Pick<View, "glyphs" | "columns">,
 ): Line[] => [
   [{ text: `        ${values.length === 1 ? "Where?" : `Where do these ${values.length} go?`}` }],
-  ...steps.map(({ value, label, hint, disabled }): Line => {
+  ...steps.map(({ value, label, hint, disabled }, index): Line => {
     const on = values.every((name) => tree.selected.get(name) === value);
+    const mark: Span = on
+      ? { text: glyphs.picked, style: "green" }
+      : index === cursor
+        ? { text: glyphs.pointed, style: "cyan" }
+        : { text: glyphs.unpicked, style: "dim" };
     return [
-      { text: `        ${on ? glyphs.picked : glyphs.unpicked}`, style: on ? "green" : "dim" },
+      { text: "        " },
+      mark,
       { text: " " },
       { text: label, style: disabled ? ["strikethrough", "dim"] : undefined },
       ...(hint

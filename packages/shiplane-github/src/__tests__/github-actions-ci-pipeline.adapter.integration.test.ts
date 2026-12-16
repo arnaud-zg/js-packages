@@ -257,8 +257,27 @@ describe("following the runs a ship dispatched", () => {
     await expect(view("completed", "timed_out")).resolves.toBe("failed");
     const gh = fakeGh().seed("run view", JSON.stringify({ status: "queued", conclusion: null }));
     await pipelineOn(gh).runDetail?.(run);
-    expect(gh.args).toContainEqual(["run", "view", "42", "--json", "status,conclusion,jobs"]);
+    expect(gh.args).toContainEqual([
+      "run",
+      "view",
+      "42",
+      "--json",
+      "status,conclusion,jobs,updatedAt",
+    ]);
     expect(pipeline().watchLine?.(run)).toBe("gh run watch 42");
+  });
+
+  it("given a run that ended a while ago, when read, then it says when it ended, and one still going does not", async () => {
+    const updatedAt = "2026-10-12T09:02:19Z";
+    const view = (status: string, conclusion: string | null) =>
+      pipelineOn(
+        fakeGh().seed("run view", JSON.stringify({ status, conclusion, jobs: [], updatedAt })),
+      ).runDetail?.({ id: "42", title: "Ship to preview" });
+
+    await expect(view("completed", "success")).resolves.toMatchObject({
+      endedAt: new Date(updatedAt),
+    });
+    await expect(view("in_progress", null)).resolves.not.toHaveProperty("endedAt");
   });
 
   it("given a run halfway through its job, when read, then each job and step says where it is", async () => {

@@ -2,6 +2,7 @@ import type { DeployPath } from "../domain/deploys";
 import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
 import type { Planned } from "./testVersions";
+import type { StartedRun } from "./watchRuns";
 import { reachesUsers } from "../domain/environment";
 import { TRY } from "../domain/releasePath";
 import { atStep } from "./atStep";
@@ -19,12 +20,20 @@ import { tryBranch } from "./tryBranch";
 export const shipTest = async (
   context: ReleaseContext,
   step: Environment,
-  { units, via }: { units: readonly (Planned & { commit: string })[]; via?: DeployPath },
+  {
+    units,
+    via,
+    held,
+  }: {
+    units: readonly (Planned & { commit: string })[];
+    via?: DeployPath;
+    held?: StartedRun[];
+  },
 ): Promise<boolean> => {
   const versions = await planTestVersions(context, step, units);
   if (!(await tagTestVersions(context, versions))) return false;
   const named = new Map(versions.map(({ unit, version }) => [unit.name, version]));
-  return shipTo(atStep(context, step, named), step, { scope: new Set(named.keys()), via });
+  return shipTo(atStep(context, step, named), step, { scope: new Set(named.keys()), via, held });
 };
 
 /** What the commit checked out is tagged for at a step: null, said, when it has no tag there. */

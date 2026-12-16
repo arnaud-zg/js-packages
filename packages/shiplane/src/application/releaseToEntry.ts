@@ -2,6 +2,7 @@ import type { DeployPath } from "../domain/deploys";
 import type { OpenPr, ReleaseStep } from "../domain/releasePr";
 import type { ReleaseTag } from "../domain/tags";
 import type { ReleaseContext } from "./context";
+import type { StartedRun } from "./watchRuns";
 import { nextStep, RELEASE_BRANCH_PREFIX } from "../domain/releasePr";
 import { plural } from "../domain/words";
 import { buildBeforeRelease, unitsThatBuild } from "./buildBeforeRelease";
@@ -114,8 +115,11 @@ export const releaseToEntry = async (
   {
     via,
     scope,
+    held,
   }: {
     via?: DeployPath;
+    /** Takes the runs started, for the caller to follow. */
+    held?: StartedRun[];
     /** The units it covers, picked already; asked when absent. */
     scope?: ReadonlySet<string>;
   } = {},
@@ -205,5 +209,6 @@ export const releaseToEntry = async (
     // A merge moved the versions: what was built before it is not what ships.
     built: prs.length > 0 ? new Set() : built,
     via,
+    held,
   });
 };

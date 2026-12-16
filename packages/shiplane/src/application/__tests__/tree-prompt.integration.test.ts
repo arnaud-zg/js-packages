@@ -265,6 +265,18 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     expect(line(screen(), " cli")).toBe("│        ◼ cli");
   });
 
+  it("given the step is asked, when the cursor moves, then its round is half full, and the step picked is full", async () => {
+    const { type, screen } = ask(TREE);
+
+    await type(...toCli, "space", "down");
+    expect(line(screen(), "❯")).toContain("◐ beta");
+    expect(line(screen(), "○ rc")).toContain("rc");
+
+    await type("enter", "right", "down", "down");
+    expect(line(screen(), "❯")).toContain("◐ rc");
+    expect(line(screen(), "● ")).toContain("● beta");
+  });
+
   it("given two things ticked, when each gets its step, then both are answered", async () => {
     const { answer, type, screen } = ask(TREE);
 
@@ -346,7 +358,7 @@ describe("Feature: picking where each thing goes, in the tree", () => {
 
     expect(screen().slice(4, -2)).toEqual([
       "│            Where?",
-      "│  ❯         ○ staging",
+      "│  ❯         ◐ staging",
       "│            ○ production  not yet: staging is required first",
       "│              Example: staging, then production",
     ]);
@@ -360,7 +372,7 @@ describe("Feature: picking where each thing goes, in the tree", () => {
 
     await type(...Array.from({ length: 20 }, () => "down" as const), "space", "down", "down");
 
-    expect(line(screen(), "❯")).toContain("○ rc");
+    expect(line(screen(), "❯")).toContain("◐ rc");
     expect(screen().length).toBeLessThan(15);
   });
 
