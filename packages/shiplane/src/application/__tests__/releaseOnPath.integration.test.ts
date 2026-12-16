@@ -246,7 +246,8 @@ describe("Feature: apps and packages together", () => {
   it("given an app and a package, when both are picked, then both ship to staging and go to users in one promote", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }, { name: "sdk", package: true }]);
-    world.prompter.answer(["api", "sdk"], "staging", ["api", "sdk"], "production", "production");
+    world.prompter.answer(["api", "sdk"], "staging", "staging");
+    world.prompter.answer(["api", "sdk"], "production", "production", "production");
     await startRelease(world.context, ON);
 
     // when
@@ -255,9 +256,11 @@ describe("Feature: apps and packages together", () => {
     // then
     expect(world.asked).toEqual([
       "What do you want to release to staging?",
-      "Where should api and sdk go?",
+      "Where should api 1.3.0 go?",
+      "Where should sdk 1.3.0 go?",
       "Promote to production?",
-      "Promote api and sdk to?",
+      "Promote api 1.3.0 to?",
+      "Promote sdk 1.3.0 to?",
       'Promote api and sdk to production? Type "production":',
     ]);
     expect(world.output.text).toContain("npm i @acme/sdk@staging");
@@ -275,7 +278,8 @@ describe("Feature: apps and packages together", () => {
       { name: "cli", package: true },
       { name: "sdk", package: true },
     ]);
-    world.prompter.answer(["cli", "sdk"], "staging", ["sdk"], "production", "production");
+    world.prompter.answer(["cli", "sdk"], "staging", "staging");
+    world.prompter.answer(["sdk"], "production", "production");
     world.prompter.answer(["cli"], "production", "production");
     await startRelease(world.context, ON);
 
@@ -283,7 +287,7 @@ describe("Feature: apps and packages together", () => {
     await promoteRelease(world.context, ON);
 
     // then
-    expect(world.asked.slice(2)).toEqual([
+    expect(world.asked.slice(3)).toEqual([
       "Promote to production?",
       "Promote sdk 1.3.0 to?",
       'Promote sdk 1.3.0 to production? Type "production":',
@@ -307,8 +311,9 @@ describe("Feature: apps and packages together", () => {
         { name: "sdk", package: true, path: ["production"] },
       ],
     );
-    world.prompter.answer(["api"], "testing", ["api", "mobile"], "preview", true);
-    world.prompter.answer(["api", "mobile", "sdk"], "production", "production");
+    world.prompter.answer(["api"], "testing", ["api", "mobile"], "preview", "preview", true);
+    const users = "production";
+    world.prompter.answer(["api", "mobile", "sdk"], users, users, users, users);
 
     // when
     await startRelease(world.context, ON);
@@ -613,6 +618,114 @@ describe("Feature: the units are asked first, and one never holds back another",
       "cli@1.3.0-rc.1 fake/rc success",
       "plugin@1.3.0-rc.1 fake/rc success",
     ]);
+  });
+});
+
+describe("Feature: each picked unit goes where the person says", () => {
+  const OPTIONAL = [optional("staging"), "production"];
+  const api = { name: "api" };
+  const site = { name: "site" };
+
+  it("given two units picked, when each gets its own step, then both are asked before anything ships, and users come last", async () => {
+    // given
+    const world = pathWorld(OPTIONAL, [api, site]);
+    world.prompter.answer(["api", "site"], "production", "staging", "production");
+
+    // when
+    const ok = await startRelease(world.context, ON);
+
+    // then
+    expect(ok).toBe(true);
+    expect(world.asked).toEqual([
+      "What do you want to release?",
+      "Where should api 1.3.0 go?",
+      "Where should site 1.3.0 go?",
+      'Release api 1.3.0 to production? Type "production":',
+    ]);
+    expect(world.shipped()).toEqual([
+      "site@1.3.0-staging.0 fake/staging success",
+      "api@1.3.0 fake/production success",
+    ]);
+  });
+
+  it("given a fixed group and another unit, when both are picked, then the group is asked once and goes whole", async () => {
+    // given
+    const world = pathWorld(OPTIONAL, [{ name: "cli" }, { name: "plugin" }, site]);
+    world.context.services.versioning.fixedGroups = () =>
+      Promise.resolve([["@acme/cli", "@acme/plugin"]]);
+    world.prompter.answer(["cli", "site"], "staging", "staging");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.asked.slice(1)).toEqual([
+      "Where should cli and plugin go?",
+      "Where should site 1.3.0 go?",
+    ]);
+    expect(world.shipped()).toEqual([
+      "cli@1.3.0-staging.0 fake/staging success",
+      "plugin@1.3.0-staging.0 fake/staging success",
+      "site@1.3.0-staging.0 fake/staging success",
+    ]);
+  });
+
+  it("given the second question is cancelled, when the first was answered, then nothing ships", async () => {
+    // given
+    const world = pathWorld(OPTIONAL, [api, site]);
+    world.prompter.answer(["api", "site"], "staging", null);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.output.text).toContain("Nothing shipped.");
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given the last word is refused, when another unit goes to a test step, then neither ships", async () => {
+    // given
+    const world = pathWorld(OPTIONAL, [api, site]);
+    world.prompter.answer(["api", "site"], "production", "staging", "no");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.opened()).toEqual([]);
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given api uses sdk, when sdk goes to users and api was sent to staging, then it stops rather than take api along", async () => {
+    // given
+    const world = pathWorld(OPTIONAL, [api, { name: "sdk", package: true }]);
+    world.drags("sdk", "api");
+    world.prompter.answer(["api", "sdk"], "staging", "production");
+
+    // when
+    const ok = await startRelease(world.context, ON);
+
+    // then
+    expect(ok).toBe(false);
+    expect(world.output.text).toContain("api would go too");
+    expect(world.output.text).toContain("you picked staging for it");
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given the test step fails, when users were next, then their release does not start and it says so", async () => {
+    // given
+    const world = pathWorld(OPTIONAL, [api, site]);
+    world.shell.seedOnce("echo deploy acme-site", { status: 1 });
+    world.prompter.answer(["api", "site"], "production", "staging", "production");
+
+    // when
+    const ok = await startRelease(world.context, ON);
+
+    // then
+    expect(ok).toBe(false);
+    expect(world.output.text).toContain("Not started: api 1.3.0 to production.");
+    expect(world.opened()).toEqual([]);
+    expect(world.shipped()).toEqual(["site@1.3.0-staging.0 fake/staging failed"]);
   });
 });
 

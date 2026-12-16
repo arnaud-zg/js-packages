@@ -94,7 +94,8 @@ PR opens.
 
 ## Hold an app back
 
-Untick it when `pnpm shiplane` asks what to release. Its changesets wait for a later release.
+Leave it unticked when `pnpm shiplane` asks what to release. Its changesets wait for a later
+release.
 
 ## Example
 
