@@ -1,5 +1,11 @@
 # expo-native-guard
 
+## 0.2.3
+
+### Fixes
+
+- The README explains the guard in one picture, readable on a phone and on npm, instead of a chart npm shows as code. (https://github.com/arnaud-zg/js-packages/pull/349)
+
 ## 0.2.2
 
 ### Fixes
