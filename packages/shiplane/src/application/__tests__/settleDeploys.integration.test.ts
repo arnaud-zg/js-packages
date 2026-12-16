@@ -207,6 +207,69 @@ describe("Feature: the next run checks a ship left in progress", () => {
     expect(host.records.get(id)?.status).toBe("success");
   });
 
+  describe("given a local ship still open that its platform does not have", () => {
+    const open = (overrides: Parameters<typeof shipWorld>[1] = {}) => {
+      const world = shipWorld([], {
+        deciding: decidingModule(
+          () => ({ action: "ship", kind: "update", jobs: [jobOn("publish mobile")] }),
+          { live: () => Promise.resolve(false) },
+        ),
+        decided: ["mobile"],
+        ...overrides,
+      });
+      const id = world.host.leave({
+        ref: "mobile@0.1.0",
+        destination: "store/preview",
+        details: details({ unit: "mobile", provider: "store", via: "local" }),
+      });
+      return { ...world, status: () => world.host.records.get(id)?.status };
+    };
+    const QUESTION = "Is mobile@0.1.0 still shipping, such as in another terminal?";
+
+    it("when the person says it still ships, then its record stays open and nothing ships beside it", async () => {
+      // given
+      const { context, prompter, shell, status, output } = open();
+      prompter.answer("running");
+
+      // when
+      await shipTo(context, "preview", {});
+
+      // then
+      expect(prompter.asked).toEqual([QUESTION]);
+      expect(prompter.initials[QUESTION]).toBe("running");
+      expect(status()).toBe("in-progress");
+      expect(output.text).not.toContain("failed");
+      expect(shell.calls).toEqual([]);
+    });
+
+    it("when the person says it does not, then it closes as failed and ships again", async () => {
+      // given
+      const { context, prompter, shell, status } = open();
+      prompter.answer("failed", true);
+
+      // when
+      await shipTo(context, "preview", {});
+
+      // then
+      expect(status()).toBe("failed");
+      expect(shell.calls).not.toEqual([]);
+    });
+
+    it("when nobody can be asked, then it stops and ships nothing", async () => {
+      // given
+      const { context, shell, status, output } = open({ yes: true, interactive: false });
+
+      // when
+      const ok = await shipTo(context, "preview", {});
+
+      // then
+      expect(ok).toBe(false);
+      expect(status()).toBe("in-progress");
+      expect(output.text).toContain("and store does not have it.");
+      expect(shell.calls).toEqual([]);
+    });
+  });
+
   it("given an upload that waits for approval, when shipping again, then its record stays open and says what to do", async () => {
     // given
     const { context, host, output } = shipWorld([], {

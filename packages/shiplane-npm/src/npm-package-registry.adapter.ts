@@ -337,7 +337,7 @@ const progress = async (
   stages: boolean,
 ): Promise<Progress> => {
   if (await live(context, input)) return "deployed";
-  return stages && (await waitsForApproval(context, input)) ? "running" : "failed";
+  return stages && (await waitsForApproval(context, input)) ? "running" : "absent";
 };
 
 /**

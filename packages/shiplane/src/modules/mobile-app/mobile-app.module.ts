@@ -29,7 +29,7 @@ export const mobileApp = ({
   progress: async (context, input) => {
     const port = context.open(mobileDistribution);
     if (port.progress) return port.progress(context, input);
-    return (await port.live?.(context, input)) ? "deployed" : "failed";
+    return (await port.live?.(context, input)) ? "deployed" : "absent";
   },
   health: async (context, input) =>
     (await context.open(mobileDistribution).health?.(context, input)) ?? null,

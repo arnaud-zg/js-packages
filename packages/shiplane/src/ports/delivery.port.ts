@@ -107,8 +107,11 @@ export interface JobInput<Options> {
   trying?: string;
 }
 
-/** Where a ship its platform goes on with stands. */
-export type Progress = "deployed" | "running" | "failed";
+/**
+ * Where a ship its platform goes on with stands. `failed` when the platform saw it fail; `absent` when
+ * it has nothing of it: never sent, or the command that sends it still runs.
+ */
+export type Progress = "deployed" | "running" | "failed" | "absent";
 
 /** What a module's per-app stages may read and run. */
 export interface DecideContext {

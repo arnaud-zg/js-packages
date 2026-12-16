@@ -103,7 +103,7 @@ export class MobileDistributionFake implements MobileDistributionPort {
         ? "running"
         : this.state.live[input.environment] === input.unit.version
           ? "deployed"
-          : "failed",
+          : "absent",
     );
 
   health = (_context: DecideContext, input: JobInput<Record<string, unknown>>) => {

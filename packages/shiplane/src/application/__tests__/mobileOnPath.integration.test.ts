@@ -27,6 +27,29 @@ describe("Feature: a mobile app goes through the release path", () => {
     expect(world.opened()).toEqual([]);
   });
 
+  it("given its command still runs in one terminal, when shiplane runs in another, then it asks, and the version ships once", async () => {
+    const world = pathWorld(["staging", "production"], [mobile]);
+    const { attach } = world.shell;
+    let ships = 0;
+    world.shell.attach = async (...command) => {
+      ships += 1;
+      if (ships === 1) {
+        world.prompter.answer("running");
+        await startRelease(world.context, ON);
+      }
+      return attach(...command);
+    };
+    world.prompter.answer(["mobile"], "staging");
+
+    await startRelease(world.context, ON);
+
+    expect(world.asked.at(-1)).toBe(
+      "Is mobile@1.3.0-staging.0 still shipping, such as in another terminal?",
+    );
+    expect(ships).toBe(1);
+    expect(world.shipped()).toEqual(["mobile@1.3.0-staging.0 fake/staging success"]);
+  });
+
   it("given a test version, when its command runs, then the app's files say what users will see, and are put back after", async () => {
     const world = pathWorld(["staging", "production"], [mobile]);
     const manifest = "apps/mobile/package.json";

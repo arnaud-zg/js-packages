@@ -16,7 +16,7 @@ export const publishedPackage = ({
   progress: async (context, input) => {
     const registry = context.open(packageRegistry);
     if (registry.progress) return registry.progress(context, input);
-    return (await registry.live(context, input)) ? "deployed" : "failed";
+    return (await registry.live(context, input)) ? "deployed" : "absent";
   },
   publishedName: (context, input) =>
     context.open(packageRegistry).publishedName?.(input) ?? input.unit.packageName,
