@@ -7,6 +7,7 @@ import type {
   Decision,
   Job,
   JobInput,
+  Progress,
   Requirement,
 } from "../../../ports/delivery.port";
 import type { PackageRegistryPort } from "../../../ports/package-registry.port";
@@ -28,6 +29,8 @@ export class PackageRegistryFake implements PackageRegistryPort {
 
   /** `<package>@<version>` already published. */
   private published = new Set<string>();
+  /** `<package>@<version>` uploaded, waiting for a person's approval. */
+  private staged = new Set<string>();
   private needs: Requirement[] = [];
   /** Whether a publish is recorded as a deploy, as a real registry's is. */
   private recorded = false;
@@ -35,14 +38,17 @@ export class PackageRegistryFake implements PackageRegistryPort {
 
   seed({
     published = [],
+    staged = [],
     requirements = [],
     recorded = false,
   }: {
     published?: string[];
+    staged?: string[];
     requirements?: Requirement[];
     recorded?: boolean;
   }) {
     this.published = new Set(published);
+    this.staged = new Set(staged);
     this.needs = requirements;
     this.recorded = recorded;
     return this;
@@ -107,6 +113,16 @@ export class PackageRegistryFake implements PackageRegistryPort {
 
   live = (_context: DecideContext, { unit }: JobInput<Record<string, unknown>>) =>
     Promise.resolve(this.published.has(`${unit.packageName}@${unit.version}`));
+
+  progress = async (context: DecideContext, input: JobInput<Record<string, unknown>>) => {
+    const held = this.staged.has(`${input.unit.packageName}@${input.unit.version}`);
+    const progress: Progress = (await this.live(context, input))
+      ? "deployed"
+      : held
+        ? "running"
+        : "failed";
+    return progress;
+  };
 
   requirements = () => this.needs;
 }

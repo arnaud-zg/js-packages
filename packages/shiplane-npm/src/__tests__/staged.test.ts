@@ -112,6 +112,67 @@ describe("staging a package on npm", () => {
   });
 });
 
+describe("running shiplane again after staging a release", () => {
+  const AWAITS = "approve kit@0.2.0 on npmjs.com to publish it under latest";
+  const REFUSED = "Was kit@0.2.0 refused? Ship it again";
+  const leftStaged = () => {
+    const world = setUp();
+    const id = world.host.leave({
+      ref: "kit@0.2.0",
+      destination: "npm/production",
+      details: {
+        format: 1,
+        unit: "kit",
+        version: "0.2.0",
+        branch: "main",
+        environment: "production",
+        provider: "npm",
+        target: "kit",
+        url: null,
+        via: "local",
+        awaits: AWAITS,
+      },
+    });
+    return { ...world, status: () => world.host.records.get(id)?.status };
+  };
+
+  it("given npm lists it as staged, when shiplane runs again, then it counts as done and it never asks if it was refused", async () => {
+    const { context, shell, prompter, output, status } = leftStaged();
+    shell.seed(LIST, { stdout: JSON.stringify([{ version: "0.2.0", status: "validating" }]) });
+    prompter.answer("production");
+
+    expect(await shipTo(context, "production", {})).toBe(true);
+
+    expect(output.text).toContain(`✓ kit@0.2.0 is uploaded: ${AWAITS}`);
+    expect(prompter.asked).not.toContain(REFUSED);
+    expect(status()).toBe("in-progress");
+  });
+
+  it.each([
+    ["npm does not list it", { stdout: "[]" }],
+    ["npm cannot list", { status: 1 }],
+  ])("given %s, when shiplane runs again, then it asks if it was refused", async (_, reply) => {
+    const { context, shell, prompter } = leftStaged();
+    shell.seed(LIST, reply);
+    prompter.answer("production", false, false);
+
+    await shipTo(context, "production", {});
+
+    expect(prompter.asked).toContain(REFUSED);
+  });
+
+  it("given it was approved, when shiplane runs again, then its record closes as a success", async () => {
+    const { context, shell, prompter, status } = leftStaged();
+    prompter.answer("production");
+    shell.seedOnce("npm view kit@0.2.0 version", { stdout: "0.2.0" });
+    shell.seedOnce("npm view kit dist-tags", { stdout: JSON.stringify({ latest: "0.2.0" }) });
+
+    await shipTo(context, "production", {});
+
+    expect(status()).toBe("success");
+  });
+});
+
 describe("publishing a step's test version with staged on", () => {
   const atStep = (step: string, users: string | null) => {
     const world = setUp();

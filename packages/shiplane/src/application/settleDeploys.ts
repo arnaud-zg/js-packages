@@ -15,7 +15,7 @@ import { checkout, decideContext, moduleOf, unitTarget } from "./targets";
 const LISTED_WITHIN_MS = 2 * 60 * 1000;
 
 /** What an unfinished record turned out to be, once its run and its platform were asked. */
-type Finding = "deployed" | "running" | "failed" | "unknown";
+type Finding = "deployed" | "waiting" | "running" | "failed" | "unknown";
 
 /** The records could not be read: what each step runs is unknown, so nothing may ship. */
 export class RecordsUnreadable extends Error {}
@@ -91,8 +91,10 @@ const findingOf = async (
 ): Promise<Finding> => {
   try {
     const platform = await askPlatform(context, unit, at);
+    // The platform holds the upload: only its approval is left.
+    if (platform === "running" && saved.details?.awaits) return "waiting";
     if (platform === "deployed" || platform === "running") return platform;
-    // An upload waits for its approval for as long as the person likes.
+    // The platform can't say it holds it: refused, or only not listed.
     if (saved.details?.awaits) return "running";
     const onPipeline = saved.details?.via === "ci" || saved.logUrl !== undefined;
     const run = onPipeline ? await askPipeline(context, saved) : "unknown";
@@ -146,6 +148,7 @@ const say = (
   const since = ago(new Date(at), clock.now());
   const lines: Partial<Record<Finding, string>> = {
     deployed: `${paint("green", "✓")} ${ref} is on ${environment}`,
+    waiting: `${paint("green", "✓")} ${ref} is uploaded: ${details?.awaits ?? ""}`,
     running: details?.awaits
       ? `${paint("dim", "○")} ${ref} waits for you: ${details.awaits}`
       : `${paint("dim", "○")} ${ref} is still shipping to ${environment}, started ${since}. Run it again once it is done.`,
@@ -200,6 +203,7 @@ export const settleDeploys = async (
     const outcome = OUTCOMES[finding];
     if (outcome) settled.set(latest, await close(context, latest, saved, outcome));
     else if (
+      finding === "running" &&
       saved.details?.awaits &&
       context.prompter.interactive &&
       // Never answered by --yes: the upload may still be approved.

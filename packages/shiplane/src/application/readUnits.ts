@@ -119,6 +119,20 @@ interface Known {
   pending: boolean;
 }
 
+/** Its version is uploaded and only a person's approval is left: nothing to release again. */
+const isUploaded = (
+  context: ReleaseContext,
+  unit: ReleaseUnit,
+  { deploys, step }: { deploys: readonly Deploy[]; step: Environment },
+) => {
+  const [newest] = shipsTo(context, deploys, { unit, step });
+  return (
+    newest?.status === "in-progress" &&
+    newest.awaits !== undefined &&
+    newest.version === unit.version
+  );
+};
+
 /** What each step got: its records, else what the unit's registry and its users' step say. */
 const runsOf = (
   context: ReleaseContext,
@@ -257,7 +271,9 @@ export const readUnits = async (
         tags,
         planned: planned.find((entry) => entry.unit.name === unit.name)?.next,
         info: info.find(({ app }) => app === unit.name),
-        pending: choices.find(({ app }) => app === unit.name)?.pending ?? false,
+        pending:
+          (choices.find(({ app }) => app === unit.name)?.pending ?? false) &&
+          !isUploaded(context, unit, { deploys, step: last }),
       }),
     ),
   );

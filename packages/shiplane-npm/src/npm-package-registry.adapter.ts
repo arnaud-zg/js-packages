@@ -6,6 +6,7 @@ import type {
   Job,
   JobInput,
   PackageRegistryPort,
+  Progress,
   RegistryFacts,
   RegistryShip,
   Resolved,
@@ -329,6 +330,16 @@ const live = async (context: DecideContext, input: JobInput<Options>) => {
   return (await distTags(context, name))[tagOf(input)] === input.unit.version;
 };
 
+/** Where a release stands on npm: out, staged for a person to approve, or neither. */
+const progress = async (
+  context: DecideContext,
+  input: JobInput<Options>,
+  stages: boolean,
+): Promise<Progress> => {
+  if (await live(context, input)) return "deployed";
+  return stages && (await waitsForApproval(context, input)) ? "running" : "failed";
+};
+
 /**
  * A package on npm. The last step publishes under `latest`, a step before it under its
  * own name, and a branch under the branch's. With `staged`, a release waits on npm for a person's
@@ -356,6 +367,7 @@ export const npmPackageRegistry = (
     jobs: (input) => (input.distTag ? [publishJob(input)] : [releaseJob(input), moveTagJob(input)]),
     decide: (context, input) => decide(context, input, staged),
     live,
+    progress: (context, input) => progress(context, input, staged),
     detect: (folder) => {
       const manifest = ManifestSchema.safeParse(JSON.parse(folder.read("package.json") ?? "{}"));
       if (!manifest.success || manifest.data.private) return null;

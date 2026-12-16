@@ -230,6 +230,29 @@ describe("Feature: the next run checks a ship left in progress", () => {
     expect(output.lines).toContain("  ○ sdk@0.1.0 waits for you: approve it on the store");
   });
 
+  it("given the platform holds an upload that waits for approval, when shipping again, then it counts as done and never asks if it was refused", async () => {
+    // given
+    const { context, host, output, prompter } = shipWorld([], {
+      deciding: decidingModule(() => ({ action: "none", status: "staged" }), {
+        progress: () => Promise.resolve("running"),
+      }),
+      decided: ["sdk"],
+    });
+    const id = host.leave({
+      ref: "sdk@0.1.0",
+      destination: "store/preview",
+      details: details({ unit: "sdk", provider: "store", awaits: "approve it on the store" }),
+    });
+
+    // when
+    await shipTo(context, "preview", {});
+
+    // then
+    expect(host.records.get(id)?.status).toBe("in-progress");
+    expect(output.lines).toContain("  ✓ sdk@0.1.0 is uploaded: approve it on the store");
+    expect(prompter.asked).toEqual([]);
+  });
+
   it("given a job a person still approves, when this machine ran it, then its record stays in progress", async () => {
     // given
     const { context, host } = shipWorld([], {

@@ -75,6 +75,54 @@ describe("Feature: a unit that would reach users untested", () => {
   });
 });
 
+describe("Feature: a release its registry holds for approval", () => {
+  const AWAITS = "approve sdk@1.3.0 on the registry";
+  const uploaded = async (staged: string[]) => {
+    const world = pathWorld(["production"], [{ name: "sdk", package: true }]);
+    world.prompter.answer("production");
+    await startRelease(world.context, ON);
+    const record = [...world.host.records.values()].find(({ ref }) => ref === "sdk@1.3.0");
+    if (!record?.details) throw new Error("no record of sdk@1.3.0");
+    Object.assign(record, {
+      status: "in-progress",
+      details: { ...record.details, awaits: AWAITS },
+    });
+    world.registry.seed({ recorded: true, published: ["@acme/sdk@1.2.0"], staged });
+    world.asked.length = 0;
+    return world;
+  };
+
+  it("given sdk is staged, when the next release starts, then it shows as done and is not offered again", async () => {
+    // given
+    const world = await uploaded(["@acme/sdk@1.3.0"]);
+
+    // when
+    const ok = await startRelease(world.context, ON);
+
+    // then
+    expect(ok).toBe(true);
+    expect(world.output.lines).toContain(`  ✓ sdk@1.3.0 is uploaded: ${AWAITS}`);
+    expect(world.asked).toEqual([]);
+    expect(world.shipped()).toEqual(["sdk@1.3.0 fake/production in-progress"]);
+  });
+
+  it("given the registry no longer holds sdk, when the next release starts and the person says it was refused, then it ships again", async () => {
+    // given
+    const world = await uploaded([]);
+    world.prompter.answer(true, "production");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.asked[0]).toBe("Was sdk@1.3.0 refused? Ship it again");
+    expect(world.shipped()).toEqual([
+      "sdk@1.3.0 fake/production failed",
+      "sdk@1.3.0 fake/production success",
+    ]);
+  });
+});
+
 describe("Feature: status on a release path", () => {
   it("given staging runs a test version, when status reads it, then each step shows what it runs and promote is next", async () => {
     // given
