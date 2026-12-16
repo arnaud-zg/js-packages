@@ -198,6 +198,7 @@ $ pnpm shiplane
 | `Is … still shipping, such as in another terminal?` | Look at your other terminals: `No` ships the version again |
 | `deployApps is now releasePath. Write: …`           | Paste the line it gives in your config                     |
 | `production is where users are`                     | Run it in a terminal: `--yes` never ships to users         |
+| `staging looks unwell`                              | Run it in a terminal: a person decides whether to go on    |
 
 ## Stop a release that is running
 

@@ -1,7 +1,8 @@
 import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
-import { confirm, paint } from "./say";
+import { fail, paint } from "./say";
 import { checkout, decideContext, unitTarget } from "./targets";
+import { unattended } from "./unattended";
 
 /** How each picked unit does on the environment before, said; when one looks unwell, asks before going on. */
 export const previousLooksWell = async (
@@ -40,5 +41,12 @@ export const previousLooksWell = async (
   const unwell = healths.filter(({ ok }) => !ok);
   if (unwell.length === 0) return true;
   const reasons = unwell.map(({ tag, why }) => `${tag}: ${why ?? "looks unwell"}`);
-  return confirm(context, `Promote anyway? ${reasons.join("; ")}.`, false);
+  // The suggestion is no, so --yes takes no.
+  if (unattended(context)) {
+    fail(context, `${previous} looks unwell`, `${reasons.join("; ")}. A person decides to go on.`, [
+      "pnpm shiplane promote",
+    ]);
+    return false;
+  }
+  return context.prompter.confirm(`Promote anyway? ${reasons.join("; ")}.`, false);
 };
