@@ -538,7 +538,7 @@ const agreeTo = async (
     return false;
   }
   sayStands(context, picked);
-  if (!(await looksWell(context, picked))) return nothing(context);
+  if (!(await looksWell(context, picked))) return unattended(context) ? false : nothing(context);
   const going = users ? { units: picked, ships: [] } : await leftFor(context, picked, step);
   if (!(await agree(context, going.units, { step, users, command }))) {
     // Refused with nobody to ask is a failure a script should see.

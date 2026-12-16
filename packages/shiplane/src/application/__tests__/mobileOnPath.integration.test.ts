@@ -50,6 +50,53 @@ describe("Feature: a mobile app goes through the release path", () => {
     expect(world.shipped()).toEqual(["mobile@1.3.0-staging.0 fake/staging success"]);
   });
 
+  describe("given testing crashes for people", () => {
+    const unwell = async () => {
+      const world = pathWorld(["testing", "staging", "production"], [mobile]);
+      world.prompter.answer(["mobile"], "testing");
+      await startRelease(world.context, ON);
+      const tag = "mobile@1.3.0-testing.0";
+      world.platform.seed({
+        live: { testing: "1.3.0-testing.0" },
+        health: { [tag]: { ok: false, summary: "30% crash", why: "30% of launches crash" } },
+      });
+      return world;
+    };
+    const QUESTION = "Promote anyway? mobile@1.3.0-testing.0: 30% of launches crash.";
+
+    it("when it is promoted with --yes, then nothing ships and the run fails", async () => {
+      const world = await unwell();
+      world.context.options.yes = true;
+
+      const ok = await promoteRelease(world.context, ON);
+
+      expect(ok).toBe(false);
+      expect(world.output.text).toContain("30% of launches crash. A person decides to go on.");
+      expect(world.shipped()).toHaveLength(1);
+    });
+
+    it("when the person is asked and says no, then nothing ships", async () => {
+      const world = await unwell();
+      world.prompter.answer(["mobile"], "staging", false);
+
+      const ok = await promoteRelease(world.context, ON);
+
+      expect(ok).toBe(true);
+      expect(world.asked.at(-1)).toBe(QUESTION);
+      expect(world.prompter.initials[QUESTION]).toBe(false);
+      expect(world.shipped()).toHaveLength(1);
+    });
+
+    it("when the person goes on anyway, then staging gets it", async () => {
+      const world = await unwell();
+      world.prompter.answer(["mobile"], "staging", true, true);
+
+      await promoteRelease(world.context, ON);
+
+      expect(world.shipped().at(-1)).toBe("mobile@1.3.0-staging.0 fake/staging success");
+    });
+  });
+
   it("given a test version, when its command runs, then the app's files say what users will see, and are put back after", async () => {
     const world = pathWorld(["staging", "production"], [mobile]);
     const manifest = "apps/mobile/package.json";
