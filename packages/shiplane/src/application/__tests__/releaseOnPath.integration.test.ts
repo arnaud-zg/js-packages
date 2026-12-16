@@ -729,6 +729,23 @@ describe("Feature: each picked unit goes where the person says", () => {
   });
 });
 
+describe("Feature: a run that shipped nothing never looks like it did", () => {
+  it("given no way to ship through CI, when shiplane runs with --via ci, then the run fails and names no next step", async () => {
+    // given
+    const world = pathWorld(STAGED, [{ name: "api" }]);
+    world.prompter.answer(["api"], "staging");
+
+    // when
+    const ok = await startRelease(world.context, { via: "ci" });
+
+    // then
+    expect(ok).toBe(false);
+    expect(world.output.text).toContain("ship it from this machine");
+    expect(world.output.text).not.toContain("Next:");
+    expect(world.shipped()).toEqual([]);
+  });
+});
+
 describe("Feature: the step is asked, never guessed", () => {
   const QUESTION = "Where should api 1.3.0 go?";
   const MANY = [optional("alpha"), optional("beta"), optional("rc"), "production"];

@@ -125,7 +125,7 @@ describe("Feature: shipping through the CI pipeline", () => {
 });
 
 describe("Feature: forcing a way that cannot ship an app", () => {
-  it("given no ship.yml anywhere, when forced through CI, then api is skipped with what to do instead and nothing runs", async () => {
+  it("given no ship.yml anywhere, when forced through CI, then api is skipped with what to do instead, nothing runs and the run fails", async () => {
     // given
     const { context, ci, source, output } = shipWorld(["api"], { yes: true });
     source.seed({ files: {} });
@@ -134,7 +134,7 @@ describe("Feature: forcing a way that cannot ship an app", () => {
     const ok = await shipTo(context, "preview", { via: "ci" });
 
     // then
-    expect(ok).toBe(true);
+    expect(ok).toBe(false);
     expect(output.lines).toContain("  ! api@0.1.0  no ship.yml: ship it from this machine");
     expect(ci.received).toEqual([]);
   });

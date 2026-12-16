@@ -443,8 +443,8 @@ const mayStart = async (context: ReleaseContext, environment: Environment) => {
 
 /**
  * The path each unit that chooses one takes: said when only one can, else asked. Null when the
- * person was asked and gave no answer. A picked unit nothing can ship fails the run, after the
- * others shipped.
+ * person was asked and gave no answer. A picked unit nothing can ship, or not the way that was
+ * forced, fails the run, after the others shipped.
  */
 const pathsOf = async (
   context: ReleaseContext,
@@ -460,7 +460,7 @@ const pathsOf = async (
   for (const entry of ready.filter(choosesPath)) {
     const route = await routeOf(context, entry, forced);
     if (route === "ask") unanswered.push(entry);
-    if (route === "stuck") stuck = true;
+    if (route === "stuck" || route === "skip") stuck = true;
     if (route === "ci" || route === "local") paths.set(entry, route);
   }
   if (unanswered.length === 0) return { paths, stuck };
@@ -699,7 +699,8 @@ export const shipTo = async (
     ))
   ) {
     context.progress.say("resting", paint("dim", "Nothing shipped."));
-    return true;
+    // Declined by the person is fine; no terminal to ask is a failure a script should see.
+    return prompter.interactive;
   }
   const here = going.filter((entry) => paths.get(entry) !== "ci");
   const runs = shipRuns(
