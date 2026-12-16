@@ -13,16 +13,20 @@ import {
   TAG,
 } from "./releaseBranchWorld";
 
+const WHAT = "What do you want to try?";
 const ASK = "Where should lib publish from?";
 const FILE = "ci/ship.yml";
 
-const world = (options: { interactive?: boolean; offers?: string; pushed?: string } = {}) => {
+const world = (
+  options: { interactive?: boolean; picked?: boolean; offers?: string; pushed?: string } = {},
+) => {
   const made = branchWorld({
     units: [lib],
     yes: options.interactive === false,
     interactive: options.interactive ?? true,
   });
   made.source.seed({ files: { [`${BRANCH}:${FILE}`]: options.offers ?? "fake/try fake/preview" } });
+  if (options.interactive !== false && !options.picked) made.prompter.answer(["lib"]);
   Object.assign(made.source, { pushedHead: () => Promise.resolve(options.pushed ?? HEAD) });
   return made;
 };
@@ -34,7 +38,7 @@ describe("Feature: choosing where a try publishes from", () => {
 
     expect(await tryBranch(context)).toBe(true);
 
-    expect(prompter.asked).toEqual([ASK]);
+    expect(prompter.asked).toEqual([WHAT, ASK]);
     expect(ci.received).toEqual([
       {
         type: "dispatch",
@@ -67,13 +71,13 @@ describe("Feature: choosing where a try publishes from", () => {
   });
 
   it.each(["ci", "local"] as const)(
-    "given via %s in the config, when it runs, then nothing is asked",
+    "given via %s in the config, when it runs, then where to publish from is not asked",
     async (via) => {
       const { context, prompter, ci } = world();
 
       await tryBranch({ ...context, release: { ...context.release, via } });
 
-      expect(prompter.asked).toEqual([]);
+      expect(prompter.asked).toEqual([WHAT]);
       expect(ci.received).toHaveLength(via === "ci" ? 1 : 0);
     },
   );
@@ -124,7 +128,7 @@ describe("Feature: a try npm wants a one-time code for", () => {
 
     expect(await tryBranch(context)).toBe(true);
 
-    expect(prompter.asked).toEqual([ASK, CODE]);
+    expect(prompter.asked).toEqual([WHAT, ASK, CODE]);
     expect(publishes(shell).map(({ env }) => env)).toEqual([
       undefined,
       { NPM_CONFIG_OTP: "123456" },
@@ -233,7 +237,8 @@ describe("Feature: one one-time code for a whole try", () => {
 
 describe("Feature: publishing released packages", () => {
   const released = () => {
-    const made = world();
+    // Its scope is given, so what to ship is not asked.
+    const made = world({ picked: true });
     made.source.seed({
       tags: { "lib@1.2.0": "head" },
       files: { [`lib@1.2.0:${FILE}`]: "fake/preview" },

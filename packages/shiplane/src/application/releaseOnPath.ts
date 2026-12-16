@@ -151,8 +151,8 @@ const sayNameStep = (context: ReleaseContext, choices: readonly Choice[], comman
 };
 
 /**
- * The move to make: the only one, or the person's pick, which is their consent to what it skips.
- * With nobody to ask it stops: the step is named, never guessed. Null when cancelled.
+ * The move to make: the person's pick, asked even when there is only one, which is their consent to
+ * what it skips. With nobody to ask it stops: the step is named, never guessed. Null when cancelled.
  */
 const choose = async (
   context: ReleaseContext,
@@ -167,8 +167,8 @@ const choose = async (
   const suggested = choices.find(({ step }) => step === selected) ?? choices[0] ?? null;
   // A rehearsal ships nothing: it shows the suggestion.
   if (dryRun) return suggested;
-  if (choices.length === 1 && suggested?.skips.length === 0) return suggested;
   if (unattended(context)) {
+    if (choices.length === 1 && suggested?.skips.length === 0) return suggested;
     sayNameStep(context, choices, command);
     return null;
   }
@@ -222,9 +222,9 @@ const whyHeld = (unit: UnitView, group: readonly UnitView[], command: Command) =
 };
 
 /**
- * Which of the units go, asked first. Those with something new that cannot go are greyed out with
- * why. Not asked when there is one thing and nothing held back, or when a merged release PR settled
- * it. Null when cancelled.
+ * Which of the units go, asked first, even when there is only one. Those with something new that
+ * cannot go are greyed out with why. Not asked when a merged release PR settled it. Null when
+ * cancelled.
  */
 const pick = async (
   context: ReleaseContext,
@@ -241,14 +241,21 @@ const pick = async (
     (unit) => unit.next !== null && !unit.finishing && !units.includes(unit),
   );
   const merged = units.some(({ finishing }) => finishing === "untagged");
-  const asks = (groups.length > 1 || held.length > 0) && !merged;
-  if (!asks || unattended(context)) return [...units];
-  const offered = units.map((unit) => ({
-    app: unit.unit,
-    pending: true,
-    kind: "to release",
-    hint: command === "promote" && !standsOn(unit) ? "starts here" : "",
-  }));
+  if (merged || unattended(context)) return [...units];
+  const offered = units.map((unit) => {
+    const others = (groups.find((group) => group.includes(unit.unit))?.length ?? 1) - 1;
+    return {
+      app: unit.unit,
+      pending: true,
+      kind: "to release",
+      hint: [
+        command === "promote" && !standsOn(unit) ? "starts here" : "",
+        others > 0 ? `takes ${plural(others, "other")} with it` : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    };
+  });
   const heldGroups = await groupsOf(context, held);
   const greyed = held.map((unit) => {
     const names = heldGroups.find((group) => group.includes(unit.unit)) ?? [unit.unit];
@@ -264,7 +271,6 @@ const pick = async (
     context,
     command === "start" ? `What do you want to release${where}?` : `Promote${where}?`,
     [...offered, ...greyed],
-    units.map(({ unit }) => unit),
   );
   if (picked === null || picked.length === 0) return null;
   const together = groups.filter((group) => group.some((name) => picked.includes(name))).flat();

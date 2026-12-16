@@ -86,11 +86,14 @@ pnpm shiplane
 ```
 
 ```text
+◆  What do you want to release to production?  toolkit
+◆  Where should toolkit 1.3.0 go?  production
 ◆  Release toolkit 1.3.0 to production? Type "production":
 ```
 
-Type `production`. Shiplane opens the release PR: merge it. It then tags `toolkit@1.3.0`, publishes
-its notes, and publishes the package to npm.
+Press space to tick `toolkit`, then Enter: nothing is ticked for you. Pick the step, then type
+`production`. Shiplane opens the release PR: merge it. It then tags `toolkit@1.3.0`, publishes its
+notes, and publishes the package to npm.
 
 ## 6. Test it first, next time
 

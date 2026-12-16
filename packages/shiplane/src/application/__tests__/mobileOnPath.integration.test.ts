@@ -11,6 +11,7 @@ const mobile = { name: "mobile", mobile: true } satisfies WorldUnit;
 const building = async () => {
   const world = pathWorld(["staging", "production"], [mobile]);
   world.platform.seed({ building: ["mobile@1.3.0-staging.0"] });
+  world.prompter.answer(["mobile"], "staging");
   await startRelease(world.context, ON);
   return world;
 };
@@ -38,6 +39,7 @@ describe("Feature: a mobile app goes through the release path", () => {
       return attach(...command);
     };
 
+    world.prompter.answer(["mobile"], "staging");
     await startRelease(world.context, ON);
 
     expect(seen).toEqual(["1.3.0", expect.stringContaining('"version": "1.3.0"')]);
@@ -48,7 +50,7 @@ describe("Feature: a mobile app goes through the release path", () => {
   it("given its build is out, when the release is promoted, then the release PR merges and users get 1.3.0", async () => {
     const world = await building();
     world.platform.seed({ building: [], live: { staging: "1.3.0-staging.0" } });
-    world.prompter.answer("production");
+    world.prompter.answer(["mobile"], "production", "production");
 
     await promoteRelease(world.context, ON);
 

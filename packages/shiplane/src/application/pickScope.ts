@@ -59,7 +59,6 @@ export const pickScope = async (
   }
   if (unattended(context)) return { scope: defaultScope(info, environment, flow), info };
   const question = `What do you want to release ${where}? Greyed units have nothing to release.`;
-  const initial = [...defaultScope(info, environment, flow)];
-  const picked = await pickUnits(context, question, choices, initial);
+  const picked = await pickUnits(context, question, choices);
   return picked ? { scope: new Set(picked), info } : null;
 };

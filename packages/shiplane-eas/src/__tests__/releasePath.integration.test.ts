@@ -159,9 +159,16 @@ const setUp = ({ native = "native-1", eas = {} }: { native?: string; eas?: unkno
 
 const FRESH = { version: "3.1.0", fingerprint: "native-2", commit: HEAD };
 
+/** The app, once the person picked it and its first step. */
+const starting = (options: Parameters<typeof setUp>[0] = {}) => {
+  const world = setUp(options);
+  world.prompter.answer(["mobile"], "preview");
+  return world;
+};
+
 describe("Feature: a mobile app on a step before users", () => {
   it("given native code changed, when the app ships, then EAS builds 3.1.0, the files are put back and the record waits for EAS", async () => {
-    const { context, ran, statuses, read } = setUp({ native: "native-2" });
+    const { context, ran, statuses, read } = starting({ native: "native-2" });
 
     const ok = await startRelease(context, ON);
 
@@ -179,7 +186,7 @@ describe("Feature: a mobile app on a step before users", () => {
   });
 
   it("given the native layer testers have, when the app ships, then it goes over the air to the binary they run", async () => {
-    const { context, ran, statuses, read } = setUp();
+    const { context, ran, statuses, read } = starting();
 
     await startRelease(context, ON);
 
@@ -195,7 +202,7 @@ describe("Feature: a mobile app on a step before users", () => {
   });
 
   it("given the build still runs on EAS, when the release runs again, then it says so and starts no second build", async () => {
-    const { context, builds, ran, output, statuses } = setUp({ native: "native-2" });
+    const { context, builds, ran, output, statuses } = starting({ native: "native-2" });
     await startRelease(context, ON);
     const running = { ...FRESH, status: "IN_PROGRESS" };
     builds.ios.unshift(running);
@@ -209,7 +216,7 @@ describe("Feature: a mobile app on a step before users", () => {
   });
 
   it("given both builds were submitted, when the release runs again, then its record is closed as done", async () => {
-    const { context, builds, submissions, ran, statuses } = setUp({ native: "native-2" });
+    const { context, builds, submissions, ran, statuses } = starting({ native: "native-2" });
     await startRelease(context, ON);
     builds.ios.unshift(FRESH);
     builds.android.unshift(FRESH);
@@ -223,12 +230,14 @@ describe("Feature: a mobile app on a step before users", () => {
   });
 
   it("given only the Android build failed, when the release runs again, then the same version builds for Android alone", async () => {
-    const { context, builds, submissions, ran, statuses, prompter } = setUp({ native: "native-2" });
+    const { context, builds, submissions, ran, statuses, prompter } = starting({
+      native: "native-2",
+    });
     await startRelease(context, ON);
     builds.ios.unshift(FRESH);
     builds.android.unshift({ ...FRESH, status: "ERRORED" });
     submissions.ios.push({ build: "ios-0", status: "FINISHED" });
-    prompter.answer(true, true);
+    prompter.answer(["mobile"], "preview", true, true);
 
     await startRelease(context, ON);
 
@@ -242,7 +251,7 @@ describe("Feature: a mobile app on a step before users", () => {
   });
 
   it("given eas.json asks for a commit, when the app ships, then it says which setting to change and nothing starts", async () => {
-    const { context, ran, output, statuses } = setUp({ eas: { cli: { requireCommit: true } } });
+    const { context, ran, output, statuses } = starting({ eas: { cli: { requireCommit: true } } });
 
     const ok = await startRelease(context, ON);
 
@@ -255,8 +264,9 @@ describe("Feature: a mobile app on a step before users", () => {
 
 describe("Feature: what testers saw, before users get it", () => {
   const onPreview = async (failedInstalls: number) => {
-    const world = setUp();
+    const world = starting();
     await startRelease(world.context, ON);
+    world.prompter.asked.length = 0;
     world.updates.push({ group: "g1" });
     world.launches.ios = { installs: 3, failedInstalls: 0 };
     world.launches.android = { installs: 12, failedInstalls };
@@ -265,23 +275,31 @@ describe("Feature: what testers saw, before users get it", () => {
 
   it("given the update crashed once on preview, when promoting, then it shows the launches, asks before going on and stops when refused", async () => {
     const { context, output, prompter, ran } = await onPreview(1);
-    prompter.answer(false);
+    prompter.answer(["mobile"], "production", false);
 
     await promoteRelease(context, ON);
 
     expect(output.text).toContain("Android 12 launches, 1 crash");
-    expect(prompter.asked).toEqual([expect.stringContaining("Promote anyway?")]);
+    expect(prompter.asked).toEqual([
+      "Promote to production?",
+      "Promote mobile 3.1.0 to?",
+      expect.stringContaining("Promote anyway?"),
+    ]);
     expect(ran).toHaveLength(1);
   });
 
   it("given the update ran with no crash on preview, when promoting, then it shows the launches and goes on to its users", async () => {
     const { context, output, prompter } = await onPreview(0);
-    prompter.answer(null);
+    prompter.answer(["mobile"], "production", null);
 
     await promoteRelease(context, ON);
 
     expect(output.text).toContain("iOS 3 launches, 0 crashes");
-    expect(prompter.asked).toEqual(['Promote mobile 3.1.0 to production? Type "production":']);
+    expect(prompter.asked).toEqual([
+      "Promote to production?",
+      "Promote mobile 3.1.0 to?",
+      'Promote mobile 3.1.0 to production? Type "production":',
+    ]);
   });
 });
 
@@ -342,7 +360,8 @@ describe("Feature: trying a mobile branch", () => {
   };
 
   it("given the native layer testers have, when a branch is tried, then its update is on its own EAS branch, never through the step's script", async () => {
-    const { context, ran, output, statuses } = onBranch();
+    const { context, prompter, ran, output, statuses } = onBranch();
+    prompter.answer(["mobile"]);
 
     const ok = await tryBranch(context, ON);
 
