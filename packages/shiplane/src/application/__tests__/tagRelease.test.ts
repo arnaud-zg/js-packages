@@ -70,6 +70,18 @@ describe("tagging what a release versioned", () => {
     ]);
   });
 
+  it("given a run that stopped once api was tagged here, when the next one runs, then it pushes that tag before its notes", async () => {
+    const { context, source, host, prompter } = setUp();
+    source.seed({ tags: { "expo@0.2.0": "r1", "api@0.0.2": "r1" } });
+    prompter.answer(true);
+
+    const done = await tagRelease(context, await missingTags(context));
+
+    expect(done).toBe(true);
+    expect(source.received).toEqual([{ type: "push-tags", names: ["api@0.0.2"] }]);
+    expect(host.received).toEqual([expect.objectContaining({ tag: "api@0.0.2" })]);
+  });
+
   it("given the first app in release order, when its notes are published, then the repository shows them as the latest release", async () => {
     const { context, host, prompter } = setUp("api");
     prompter.answer(true);

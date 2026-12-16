@@ -64,19 +64,16 @@ export const tagRelease = async (context: ReleaseContext, tags: readonly Release
         byHand: () => [`git tag --delete ${tag.tag}`],
       },
     })),
-    ...(created.length > 0
-      ? [
-          {
-            label: "push the tags",
-            run: () => services.sourceControl.pushTags(created.map(({ tag }) => tag)),
-            // Once on origin, a tag is the release; the next run fetches it and publishes its notes.
-            kept: {
-              label: `${created.map(({ tag }) => tag).join(", ")} ${created.length > 1 ? "stay" : "stays"} on origin`,
-              byHand: () => ["shiplane tag"],
-            },
-          },
-        ]
-      : []),
+    {
+      label: "push the tags",
+      // Every one, also those already here: an earlier run may have stopped before the push.
+      run: () => services.sourceControl.pushTags(tags.map(({ tag }) => tag)),
+      // Once on origin, a tag is the release; the next run fetches it and publishes its notes.
+      kept: {
+        label: `${names} ${tags.length > 1 ? "stay" : "stays"} on origin`,
+        byHand: () => ["shiplane tag"],
+      },
+    },
     ...tags
       .filter(({ needsNotes }) => needsNotes)
       .map((tag) => ({
