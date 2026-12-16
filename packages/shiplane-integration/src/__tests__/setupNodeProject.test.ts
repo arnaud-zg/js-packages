@@ -29,7 +29,7 @@ const ship = parse(
 ) as typeof action;
 
 const FIRST = "Detect the package manager and Node version";
-const LAST = "Install";
+const LAST = "Install dependencies";
 
 /** The steps from FIRST to LAST, without what every composite step has: `shell: bash` and the
  * working directory. Both read `inputs.x` the same way. */
@@ -67,8 +67,8 @@ describe("the setup-node-project action other repositories import", () => {
       "Set up pnpm",
       "Set up Node",
       "Set up yarn",
-      "Node version",
-      "Cache node_modules",
+      "Read the installed Node version",
+      "Reuse the dependencies of an earlier run",
       LAST,
     ]);
     expect(setupSteps(action.runs.steps)).toEqual(inline);
@@ -84,7 +84,9 @@ describe("the setup-node-project action other repositories import", () => {
   });
 
   it("given node_modules, when the job runs, then one cache step restores it and saves it at the end of the job", () => {
-    const cache = action.runs.steps.find((step) => step.name === "Cache node_modules");
+    const cache = action.runs.steps.find(
+      (step) => step.name === "Reuse the dependencies of an earlier run",
+    );
 
     expect(cache?.uses).toBe("actions/cache@v4");
     expect(JSON.stringify(action.runs.steps)).not.toMatch(/actions\/cache\/(restore|save)/);

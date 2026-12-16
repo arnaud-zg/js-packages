@@ -126,7 +126,7 @@ runs:
         yarn --version
 
     # The installed tree, keyed on the exact lockfile and Node: a hit skips the install.
-    - name: Node version
+    - name: Read the installed Node version
       id: node
       shell: bash
       working-directory: ${{ inputs.working-directory }}
@@ -134,7 +134,7 @@ runs:
 
     # Restores now; its post step saves node_modules at the end of the job, after a miss and
     # only when the job succeeded, so a failed install is never cached.
-    - name: Cache node_modules
+    - name: Reuse the dependencies of an earlier run
       id: modules
       if: ${{ inputs.install-command == '' }}
       uses: actions/cache@v4
@@ -145,7 +145,7 @@ runs:
           */*/node_modules
         key: shiplane-modules-${{ runner.os }}-${{ steps.node.outputs.version }}-${{ hashFiles('**/pnpm-lock.yaml', '**/package-lock.json', '**/yarn.lock') }}
 
-    - name: Install
+    - name: Install dependencies
       id: install
       if: ${{ steps.modules.outputs.cache-hit != 'true' }}
       env:

@@ -92,7 +92,9 @@ const action = parse(readFileSync(ACTION, "utf8")) as {
 
 describe("the ship action", () => {
   const shipping = action.runs.steps.filter(({ name = "" }) =>
-    ["Check what ships", "Ship"].includes(name),
+    ["Check everything is ready to ship", "Ship (a dry run only shows what would ship)"].includes(
+      name,
+    ),
   );
 
   it("given the official adapters, when it is read, then it takes each secret they read, the board's token, and no other", () => {
