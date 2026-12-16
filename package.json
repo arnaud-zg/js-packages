@@ -4,7 +4,7 @@
   "repository": "github:arnaud-zg/js-packages",
   "type": "module",
   "scripts": {
-    "build": "pnpm -r run build",
+    "build": "turbo run build",
     "changeset": "changeset",
     "changeset:version": "pnpm maturity-score && changeset version",
     "clean": "pnpm -r run clean",
@@ -54,6 +54,7 @@
     "remark-preset-lint-recommended": "catalog:",
     "shiplane": "workspace:*",
     "tsdown": "catalog:",
+    "turbo": "catalog:",
     "typescript": "catalog:",
     "typescript-eslint": "catalog:",
     "vitest": "catalog:"
