@@ -208,7 +208,7 @@ runs:
         esac
 
     # Node 22 ships npm 10: OIDC publishes from 11.5.1 and moves dist-tags from 11.21.
-    - name: Update npm, to publish without a stored token
+    - name: Update npm, only if this run may publish packages
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |
