@@ -57,7 +57,20 @@ used last:
 │  ○ production   1.2.0, 9 days ago · skips all tests, users get it
 ```
 
-To answer before it asks, name the step: `pnpm shiplane --to rc`. A script has to: with `--yes` or
+Pick several units, and shiplane asks where for each one. Units that always release together get one
+question and go together:
+
+```text
+◆  What do you want to release?  api, site
+◆  Where should api 1.3.0 go?  production
+◆  Where should site 1.3.0 go?  staging
+◆  Release api 1.3.0 to production? Type "production":
+```
+
+Nothing ships until every question is answered. Test steps ship first and your users last: if a test
+step fails, the release to your users does not start.
+
+To send everything to one step, name it: `pnpm shiplane --to rc`. A script has to: with `--yes` or
 no terminal, shiplane stops when several steps are possible. It never picks one for you.
 
 Your changesets stay pending until your users get the release.
