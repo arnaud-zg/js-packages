@@ -1,4 +1,4 @@
-import type { DecideContext, Decision, Delivery, Job, JobInput } from "./delivery.port";
+import type { DecideContext, Decision, Delivery, Job, JobInput, Progress } from "./delivery.port";
 
 /** A page where people get a shipped version, such as its npm page. */
 export interface ReleasePage {
@@ -25,4 +25,6 @@ export interface PackageRegistryPort<Options = Record<string, unknown>> extends 
   untagJob?(input: JobInput<Options>, tag: string, otp?: string): Job;
   /** The version is out on the environment: published, and its dist-tag points at it. */
   live(context: DecideContext, input: JobInput<Options>): Promise<boolean>;
+  /** Where an upload stands: `running` while it waits for its approval. `live` alone says when unset. */
+  progress?(context: DecideContext, input: JobInput<Options>): Promise<Progress>;
 }
