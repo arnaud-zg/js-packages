@@ -4,6 +4,7 @@ import type { ReleaseContext } from "./context";
 import type { Prepared } from "./prepareRelease";
 import { releaseSource } from "../domain/governance";
 import {
+  mainBumps,
   releaseBranchName,
   releaseCommitBody,
   releasePrBody,
@@ -198,7 +199,12 @@ const openOne = async (
 ): Promise<OpenPr | null> => {
   const { services } = context;
   const releaseOnly = releaseOnlyIn(context, prepared);
-  const title = releaseTitle(prepared.bumps, releaseOnly);
+  const packages = new Map(context.release.units.map((unit) => [unit.name, unit.packageName]));
+  const fixed = (await services.versioning.fixedGroups?.()) ?? [];
+  const title = releaseTitle(
+    mainBumps(prepared.bumps, fixed, (app) => packages.get(app)),
+    releaseOnly,
+  );
   // Only one unit whose own name outgrows commitlint's 100 characters still skips the hooks.
   const skipHooks = !titleFits(title);
   return openPrSteps(context, {

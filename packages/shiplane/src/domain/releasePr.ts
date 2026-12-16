@@ -66,26 +66,62 @@ const counted = (count: number, word: string) => `${count} ${word}${count === 1 
 
 const named = (bumps: AppBump[]) => bumps.map(({ app, to }) => `${app} ${to}`).join(", ");
 
-/** The apps by name and version, else counted when they outgrow the header. */
-const appsPart = (apps: AppBump[], packagesPart: string) => {
-  const listed = [named(apps), packagesPart].filter(Boolean).join(" with ");
-  if (titleFits(`${RELEASE_PREFIX}${listed}`)) return listed;
-  return [counted(apps.length, "app"), packagesPart].filter(Boolean).join(" and ");
+/** Names a title holds at most: past it, a count reads better than a list. */
+const MAX_NAMED = 3;
+
+/** The first units by name and version, as many as read well and fit, then how many more. */
+const namedToFit = (bumps: AppBump[]) => {
+  const titleOf = (count: number) => {
+    const left = bumps.length - count;
+    return `${named(bumps.slice(0, count))}${left > 0 ? ` and ${left} more` : ""}`;
+  };
+  const fitting = Array.from({ length: Math.min(MAX_NAMED, bumps.length) }, (_, index) => index + 1)
+    .reverse()
+    .map(titleOf)
+    .find((title) => titleFits(`${RELEASE_PREFIX}${title}`));
+  return fitting ?? counted(bumps.length, "unit");
+};
+
+/**
+ * The bumps a title tells apart: a fixed group always moves as one, so its main package stands for
+ * it, the one the others are named after: `kit` for `kit-cli` or `@kit/cli`. A group with no such
+ * package keeps every member.
+ */
+export const mainBumps = (
+  bumps: AppBump[],
+  fixedGroups: readonly (readonly string[])[],
+  packageOf: (app: string) => string | undefined,
+) => {
+  const moving = new Set(bumps.map(({ app }) => packageOf(app)));
+  const followers = new Set(
+    fixedGroups.flatMap((group) => {
+      const main = group.find((name) =>
+        group.every(
+          (other) =>
+            other === name || other.startsWith(`${name}-`) || other.startsWith(`@${name}/`),
+        ),
+      );
+      return main && moving.has(main) ? group.filter((name) => name !== main) : [];
+    }),
+  );
+  return bumps.filter(({ app }) => !followers.has(packageOf(app) ?? ""));
 };
 
 /**
  * One release's title, short enough for commitlint: the units that deploy or build by version, then
- * the release-only packages counted, `chore(release): web 2.1.0, api 1.4.0 with 24 packages`. A
- * lone package is named, `chore(release): ui 1.2.0`. Tagging reads each unit's manifest, never this.
+ * the release-only packages counted, `chore(release): web 2.1.0, api 1.4.0 with 24 packages`. With
+ * packages only, or more apps than fit, it names those that fit: `chore(release): ui 1.2.0, utils
+ * 1.0.1 and 5 more`. Tagging reads each unit's manifest, never this.
  */
 export const releaseTitle = (bumps: AppBump[], releaseOnly: ReleaseOnly = () => false) => {
   if (bumps.length === 0) return `${RELEASE_PREFIX}package changelogs`;
   const apps = bumps.filter(({ app }) => !releaseOnly(app));
   const packages = bumps.filter(({ app }) => releaseOnly(app));
-  if (apps.length === 0 && packages.length === 1) return `${RELEASE_PREFIX}${named(packages)}`;
-  const packagesPart = packages.length > 0 ? counted(packages.length, "package") : "";
-  if (apps.length === 0) return `${RELEASE_PREFIX}${packagesPart}`;
-  return `${RELEASE_PREFIX}${appsPart(apps, packagesPart)}`;
+  if (apps.length > 0 && apps.length <= MAX_NAMED && packages.length > 0) {
+    const title = `${RELEASE_PREFIX}${named(apps)} with ${counted(packages.length, "package")}`;
+    if (titleFits(title)) return title;
+  }
+  return `${RELEASE_PREFIX}${namedToFit([...apps, ...packages])}`;
 };
 
 /** The release commit's body: one line per unit, its old version to its new one. */

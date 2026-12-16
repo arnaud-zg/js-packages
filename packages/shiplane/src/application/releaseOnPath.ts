@@ -204,18 +204,6 @@ const groupsOf = async ({ services }: ReleaseContext, units: readonly UnitView[]
 };
 
 /**
- * What a unit runs now: this release on the furthest step it reached, else what users have. Never
- * the version to come, which depends on the step picked next.
- */
-const runsNow = ({ flow, reached, runs }: UnitView) => {
-  // Its group may have reached a step it never ran itself.
-  const tested = [...flow.path].reverse().find((name) => reached.includes(name) && runs.has(name));
-  const step = tested ?? flow.path.at(-1);
-  const run = step && runs.get(step);
-  return run ? `${run.version} on ${step}` : "not released yet";
-};
-
-/**
  * Why a unit with something new is not offered, and the command that moves it. `group` is every
  * unit it releases with, itself included.
  */
@@ -255,15 +243,12 @@ const pick = async (
   const merged = units.some(({ finishing }) => finishing === "untagged");
   const asks = (groups.length > 1 || held.length > 0) && !merged;
   if (!asks || unattended(context)) return [...units];
-  const offered = units.map((unit) => {
-    const joins = command === "promote" && !standsOn(unit) ? "starts here" : "";
-    return {
-      app: unit.unit,
-      pending: true,
-      kind: "to release",
-      hint: [runsNow(unit), joins].filter(Boolean).join(" · "),
-    };
-  });
+  const offered = units.map((unit) => ({
+    app: unit.unit,
+    pending: true,
+    kind: "to release",
+    hint: command === "promote" && !standsOn(unit) ? "starts here" : "",
+  }));
   const heldGroups = await groupsOf(context, held);
   const greyed = held.map((unit) => {
     const names = heldGroups.find((group) => group.includes(unit.unit)) ?? [unit.unit];
@@ -271,7 +256,7 @@ const pick = async (
       app: unit.unit,
       pending: false,
       kind: "held back",
-      hint: `${runsNow(unit)} · ${whyHeld(unit, chosenOf(view, names), command)}`,
+      hint: whyHeld(unit, chosenOf(view, names), command),
     };
   });
   const where = step ? ` to ${step}` : "";
@@ -363,7 +348,7 @@ const agree = async (
       return false;
     }
     const verb = command === "start" ? "Release" : "Promote";
-    return prompter.typed(`${verb} ${what} to ${step}? Type ${step}:`, step);
+    return prompter.typed(`${verb} ${what} to ${step}? Type "${step}":`, step);
   }
   const failed = sayFailed(context, units, step);
   if (failed.length > 0) return confirm(context, `Ship ${what} to ${step} again?`, true);
@@ -485,7 +470,7 @@ const rehearse = async (
     context.output.line(`  ${tagOf(context, name, version)} would ship to ${step}`),
   );
   if (users && units.some(({ finishing }) => !finishing)) {
-    context.output.line(paint("dim", `  after its release PR merges, and you type ${step}`));
+    context.output.line(paint("dim", `  after its release PR merges, and you type "${step}"`));
   }
   await planShips(atStep(context, step, named), step, {
     units: new Set(named.keys()),

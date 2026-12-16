@@ -136,7 +136,7 @@ const namedInSubject = ({ app, version, commit }: TagCandidate) => {
     (commit.subject.startsWith("chore(release):") &&
       (new RegExp(`(?:: |, | and )${literal(app)} v?${exact}`).test(commit.subject) ||
         // A title naming some units and counting the rest: the commit that changed the version is it.
-        /\band \d+ more [a-z ]+?(?: \(#\d+\))?$/.test(commit.subject) ||
+        /\band \d+ more(?: [a-z ]+?)?(?: \(#\d+\))?$/.test(commit.subject) ||
         // An early release titled by its count alone: the commit that changed the version is it.
         /^chore\(release\): \d+ (?:(?:web |mobile )?apps?|packages?|services?|tools?)(?: \(#\d+\))?$/.test(
           commit.subject,

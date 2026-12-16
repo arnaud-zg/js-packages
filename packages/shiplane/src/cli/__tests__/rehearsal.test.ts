@@ -116,7 +116,7 @@ describe("a release rehearsed on Fakes, through the CLI's entry", () => {
     expect(code).toBe(0);
     expect(prompter.asked).toEqual([
       "Promote to production?",
-      "Promote api and site to production? Type production:",
+      'Promote api and site to production? Type "production":',
     ]);
     expect(fakes.ciPipeline.fake.watched).toEqual(["run-1", "run-2"]);
     expect(

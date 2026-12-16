@@ -281,7 +281,7 @@ describe("Feature: what testers saw, before users get it", () => {
     await promoteRelease(context, ON);
 
     expect(output.text).toContain("iOS 3 launches, 0 crashes");
-    expect(prompter.asked).toEqual(["Promote mobile 3.1.0 to production? Type production:"]);
+    expect(prompter.asked).toEqual(['Promote mobile 3.1.0 to production? Type "production":']);
   });
 });
 

@@ -192,7 +192,7 @@ describe("the release pull request", () => {
     [
       "packages only",
       [unit("ui", "1.2.0"), unit("utils", "1.0.1"), unit("config", "3.0.0")],
-      "chore(release): 3 packages",
+      "chore(release): ui 1.2.0, utils 1.0.1, config 3.0.0",
     ],
     [
       "an app and one package",
@@ -205,7 +205,7 @@ describe("the release pull request", () => {
         ...Array.from({ length: 9 }, (_, index) => unit(`storefront-region-${index}`, "10.20.30")),
         ...Array.from({ length: 24 }, (_, index) => unit(`pkg-${index}`, "1.0.0")),
       ],
-      "chore(release): 9 apps and 24 packages",
+      "chore(release): storefront-region-0 10.20.30, storefront-region-1 10.20.30 and 31 more",
     ],
   ])("given %s, when titled, then the title reads as a person would say it", (_, units, title) => {
     expect(releaseTitle(units, isPackage)).toBe(title);

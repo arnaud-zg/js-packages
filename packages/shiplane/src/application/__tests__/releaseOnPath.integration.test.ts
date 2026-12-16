@@ -21,7 +21,7 @@ describe("Feature: one step, straight to users", () => {
 
     // then
     expect(ok).toBe(true);
-    expect(world.asked).toEqual(["Release lib 1.3.0 to production? Type production:"]);
+    expect(world.asked).toEqual(['Release lib 1.3.0 to production? Type "production":']);
     expect(world.opened()).toHaveLength(1);
     expect(world.shipped()).toEqual(["lib@1.3.0 fake/production success"]);
   });
@@ -96,7 +96,7 @@ describe("Feature: tested first, then users", () => {
     // then
     expect(ok).toBe(true);
     expect(world.output.text).toContain("✓ staging runs site@1.3.0-staging.0");
-    expect(world.asked).toEqual(["Promote site 1.3.0 to production? Type production:"]);
+    expect(world.asked).toEqual(['Promote site 1.3.0 to production? Type "production":']);
     expect(world.opened()).toHaveLength(1);
     expect(world.shipped().at(-1)).toBe("site@1.3.0 fake/production success");
   });
@@ -240,7 +240,7 @@ describe("Feature: apps and packages together", () => {
     expect(world.asked).toEqual([
       "What do you want to release to staging?",
       "Promote to production?",
-      "Promote api and sdk to production? Type production:",
+      'Promote api and sdk to production? Type "production":',
     ]);
     expect(world.output.text).toContain("npm i @acme/sdk@staging");
     expect(world.shipped()).toEqual([
@@ -266,7 +266,7 @@ describe("Feature: apps and packages together", () => {
     // then
     expect(world.asked.slice(1)).toEqual([
       "Promote to production?",
-      "Promote sdk 1.3.0 to production? Type production:",
+      'Promote sdk 1.3.0 to production? Type "production":',
     ]);
     expect(world.shipped().slice(2)).toEqual(["sdk@1.3.0 fake/production success"]);
 
@@ -465,10 +465,10 @@ describe("Feature: the units are asked first, and one never holds back another",
       ["plugin", false],
       ["score", true],
     ]);
-    expect(choices[2]?.hint).toBe("1.3.0-rc.0 on rc · next: pnpm shiplane promote");
+    expect(choices[2]?.hint).toBe("next: pnpm shiplane promote");
   });
 
-  it("given units on different versions, when shiplane asks what to release, then each shows what it runs now, not the version to come", async () => {
+  it("given units on different versions, when shiplane asks what to release, then no version is shown", async () => {
     // given
     const world = pathWorld(MANY, [
       { name: "cli" },
@@ -486,9 +486,9 @@ describe("Feature: the units are asked first, and one never holds back another",
     // then
     const choices = world.prompter.choices["What do you want to release?"] ?? [];
     expect(choices.map(({ value, hint }) => [value, hint])).toEqual([
-      ["cli", "1.3.0-rc.0 on rc"],
-      ["site", "1.2.0 on production"],
-      ["fresh", "not released yet"],
+      ["cli", ""],
+      ["site", ""],
+      ["fresh", ""],
     ]);
   });
 
@@ -504,14 +504,14 @@ describe("Feature: the units are asked first, and one never holds back another",
     expect(ok).toBe(true);
     expect(world.asked).toEqual([
       "Promote to production?",
-      "Promote score 1.3.0 to production? Type production:",
+      'Promote score 1.3.0 to production? Type "production":',
     ]);
     const choices = world.prompter.choices["Promote to production?"] ?? [];
     expect(
       choices.filter(({ disabled }) => disabled).map(({ value, hint }) => [value, hint]),
     ).toEqual([
-      ["cli", "1.3.0-rc.0 on rc · rc is missing plugin, next: pnpm shiplane"],
-      ["plugin", "1.2.0 on production · rc is missing plugin, next: pnpm shiplane"],
+      ["cli", "rc is missing plugin, next: pnpm shiplane"],
+      ["plugin", "rc is missing plugin, next: pnpm shiplane"],
     ]);
     expect(world.shipped().at(-1)).toBe("score@1.3.0 fake/production success");
   });
@@ -528,7 +528,7 @@ describe("Feature: the units are asked first, and one never holds back another",
     // then
     const choices = world.prompter.choices["Promote to production?"] ?? [];
     expect(choices.find(({ value }) => value === "cli")?.hint).toBe(
-      "1.3.0-rc.0 on rc · rc runs older code, next: pnpm shiplane",
+      "rc runs older code, next: pnpm shiplane",
     );
   });
 

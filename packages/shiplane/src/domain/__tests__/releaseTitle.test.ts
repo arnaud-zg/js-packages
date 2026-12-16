@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AppBump } from "../changes";
-import { releaseTitle, titleFits } from "../releasePr";
+import { mainBumps, releaseTitle, titleFits } from "../releasePr";
 import { cameWithRelease } from "../tags";
 
 const bump = (app: string, to = "0.1.0"): AppBump => ({
@@ -27,7 +27,17 @@ const CASES: [string, AppBump[], string][] = [
   ["one app", [app("api", "0.0.4")], "chore(release): api 0.0.4"],
   ["one package", [pkg("ui", "1.2.0")], "chore(release): ui 1.2.0"],
   ["two apps", [app("web", "2.1.0"), app("api", "1.4.0")], "chore(release): web 2.1.0, api 1.4.0"],
-  ["packages only", packages(24), "chore(release): 24 packages"],
+  [
+    "more packages than a header holds",
+    packages(24),
+    "chore(release): pkg-0 1.1.0, pkg-1 1.1.0, pkg-2 1.1.0 and 21 more",
+  ],
+  [
+    "long names, some left out",
+    ["", "-changesets", "-charts", "-badge"].map((end) => app(`maturity-score${end}`, "0.2.0")),
+    "chore(release): maturity-score 0.2.0, maturity-score-changesets 0.2.0 and 2 more",
+  ],
+  ["a name no header holds", [app("a".repeat(90), "1.0.0")], "chore(release): 1 unit"],
   [
     "three apps and 24 packages",
     [...packages(24), app("web", "2.1.0"), app("api", "1.4.0"), app("mobile", "3.0.0")],
@@ -48,7 +58,7 @@ const CASES: [string, AppBump[], string][] = [
       app("web", "2.1.0"),
       ...packages(24),
     ],
-    "chore(release): 9 apps and 24 packages",
+    "chore(release): admin-service 10.20.30, landing-service 10.20.30 and 31 more",
   ],
 ];
 
@@ -73,6 +83,35 @@ describe("the release PR title, from best case to worst", () => {
       });
     },
   );
+});
+
+describe("the main package of a fixed group", () => {
+  const titled = (names: string[], fixed: string[][]) =>
+    releaseTitle(
+      mainBumps(
+        names.map((name) => app(name)),
+        fixed,
+        (name) => name,
+      ),
+    );
+
+  it.each([
+    ["a scope named after it", ["score", "@score/charts", "@score/badge"], "score 0.1.0"],
+    ["names that start with its own", ["kit-cli", "kit", "kit-vue"], "kit 0.1.0"],
+    ["no main package", ["cli", "plugin"], "cli 0.1.0, plugin 0.1.0"],
+  ])("given %s, when the group is titled, then it reads %s", (_, group, expected) => {
+    expect(titled(group, [group])).toBe(`chore(release): ${expected}`);
+  });
+
+  it("given a main package that does not move, when titled, then the moving members are named", () => {
+    expect(titled(["kit-cli"], [["kit", "kit-cli"]])).toBe("chore(release): kit-cli 0.1.0");
+  });
+
+  it("given another package beside the group, when titled, then both are named", () => {
+    expect(titled(["kit", "kit-cli", "site"], [["kit", "kit-cli"]])).toBe(
+      "chore(release): kit 0.1.0, site 0.1.0",
+    );
+  });
 });
 
 describe("release subjects written before tagging read the manifests", () => {
