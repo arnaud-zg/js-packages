@@ -22,12 +22,9 @@ modules like `react-native-vision-camera`, TurboModules like `react-native-onesi
 module like `expo-mascot`) throws at import or resolution time. This package makes that a
 controlled, visible fallback instead of a crash.
 
-```mermaid
-flowchart LR
-    APP["Your screen"] --> GUARD["createExpoGoAwareComponent"]
-    GUARD -->|"dev build or store app"| NATIVE["native loader: the real component"]
-    GUARD -->|"Expo Go"| FALLBACK["expoGo loader + 'Expo Go' badge"]
-```
+<p align="center">
+  <img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/packages/expo-native-guard/assets/how-it-works-phone.png" width="400" alt="Will your screen crash Expo Go? Your screen uses a component that needs native code, CameraView. The guard, createExpoGoAwareComponent, checks where the app runs. In Expo Go, the expoGo loader shows the fallback, in a dotted red border with a 'CameraView · Expo Go' badge. In a dev build or the store app, the native loader shows the real component." />
+</p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/packages/expo-native-guard/assets/expo-go-fallback.png" width="300" alt="In Expo Go, a camera screen shows a 'Pick a photo instead' fallback inside a dotted red border with a 'CameraView · Expo Go' badge" />
