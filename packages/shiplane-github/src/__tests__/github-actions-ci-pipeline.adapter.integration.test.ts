@@ -573,11 +573,13 @@ jobs:
       group: ship-\${{ inputs.destination }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
+      - name: Get the code of \${{ inputs.ref || github.ref_name }}
+        uses: actions/checkout@v5
         with:
           ref: \${{ inputs.ref }}
           fetch-depth: 0
-      - uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@${COMMIT} # shiplane@0.6.0
+      - name: \${{ inputs.dry-run && 'Show what would ship' || 'Install, check and ship' }}
+        uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@${COMMIT} # shiplane@0.6.0
         with:
           units: \${{ inputs.units }}
           destination: \${{ inputs.destination }}

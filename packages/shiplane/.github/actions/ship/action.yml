@@ -57,7 +57,7 @@ runs:
   using: composite
   steps:
     # Changesets compares with the local default branch, which a run on another ref does not have.
-    - name: Have the default branch here
+    - name: Get the default branch to compare with
       env:
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       shell: bash
@@ -167,7 +167,7 @@ runs:
         yarn --version
 
     # The installed tree, keyed on the exact lockfile and Node: a hit skips the install.
-    - name: Node version
+    - name: Read the exact Node version
       id: node
       shell: bash
       working-directory: ${{ inputs.working-directory }}
@@ -175,7 +175,7 @@ runs:
 
     # Restores now; its post step saves node_modules at the end of the job, after a miss and
     # only when the job succeeded, so a failed install is never cached.
-    - name: Cache node_modules
+    - name: Reuse installed dependencies
       id: modules
       if: ${{ inputs.install-command == '' }}
       uses: actions/cache@v4
@@ -186,7 +186,7 @@ runs:
           */*/node_modules
         key: shiplane-modules-${{ runner.os }}-${{ steps.node.outputs.version }}-${{ hashFiles('**/pnpm-lock.yaml', '**/package-lock.json', '**/yarn.lock') }}
 
-    - name: Install
+    - name: Install dependencies
       id: install
       if: ${{ steps.modules.outputs.cache-hit != 'true' }}
       env:
@@ -208,7 +208,7 @@ runs:
         esac
 
     # Node 22 ships npm 10: OIDC publishes from 11.5.1 and moves dist-tags from 11.21.
-    - name: Update npm
+    - name: Get an npm that publishes without a token
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       run: |
@@ -216,7 +216,7 @@ runs:
         if [ -n "$ACTIONS_ID_TOKEN_REQUEST_URL" ]; then npm install --global npm@^11.21.0; fi
 
     # Fails here, before anything ships, when something is not supported; installs missing tools.
-    - name: Check what ships
+    - name: Check everything is ready to ship
       # The only steps that see the secrets: each one an adapter reads, by name.
       env:
         EXEC: ${{ steps.detect.outputs.exec }}
