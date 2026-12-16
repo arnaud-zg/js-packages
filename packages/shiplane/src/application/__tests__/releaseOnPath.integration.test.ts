@@ -835,3 +835,232 @@ describe("Feature: what stops a release", () => {
     expect(world.source.received).toEqual([]);
   });
 });
+
+describe("Feature: nothing ships that the person did not pick or agree to", () => {
+  const OPTIONAL = [optional("testing"), optional("staging"), "production"];
+  const two = [{ name: "api" }, { name: "site" }];
+
+  it("given two units and --to, when only one is picked, then only that one ships", async () => {
+    const world = pathWorld(STAGED, two);
+    world.prompter.answer(["site"]);
+
+    await startRelease(world.context, { ...ON, to: "staging" });
+
+    expect(world.asked).toEqual(["What do you want to release to staging?"]);
+    expect(world.shipped()).toEqual(["site@1.3.0-staging.0 fake/staging success"]);
+  });
+
+  it("given a fixed group and --to, when one of them is picked, then the whole group ships and nothing else", async () => {
+    const world = pathWorld(STAGED, [...two, { name: "api-sdk" }]);
+    world.context.services.versioning.fixedGroups = () =>
+      Promise.resolve([["@acme/api", "@acme/api-sdk"]]);
+    world.prompter.answer(["api-sdk"]);
+
+    await startRelease(world.context, { ...ON, to: "staging" });
+
+    expect([...world.shipped()].sort()).toEqual([
+      "api-sdk@1.3.0-staging.0 fake/staging success",
+      "api@1.3.0-staging.0 fake/staging success",
+    ]);
+  });
+
+  it.each([
+    ["picks nothing", []],
+    ["cancels", null],
+  ])("given --to, when the person %s, then nothing ships", async (_, answer) => {
+    const world = pathWorld(STAGED, two);
+    world.prompter.answer(answer);
+
+    await startRelease(world.context, { ...ON, to: "staging" });
+
+    expect(world.output.text).toContain("Nothing shipped.");
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given api runs on staging already, when --to staging asks, then api is greyed out with why and site is offered", async () => {
+    const world = pathWorld(STAGED, two);
+    world.prompter.answer({ api: "staging" }, null);
+    await startRelease(world.context, ON);
+
+    await startRelease(world.context, { ...ON, to: "staging" });
+
+    const offered = choicesOf(world, "What do you want to release to staging?");
+    expect(offered.map(({ value, disabled, hint }) => [value, disabled, hint])).toEqual([
+      ["site", false, ""],
+      ["api", true, "staging runs it"],
+    ]);
+  });
+
+  it("given --to past an optional step, when the person agrees to skip it, then it ships there", async () => {
+    const world = pathWorld(OPTIONAL, [{ name: "api" }]);
+    world.prompter.answer(true, ["api"]);
+
+    await startRelease(world.context, { ...ON, to: "staging" });
+
+    expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging success"]);
+  });
+
+  it("given --yes and a first release, when several steps are possible, then none is picked for the person", async () => {
+    const world = pathWorld(OPTIONAL, [{ name: "api", first: true }], { yes: true });
+
+    const ok = await startRelease(world.context, ON);
+
+    expect(ok).toBe(false);
+    expect(world.output.text).toContain("name one with --to");
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given no terminal and no --yes, when one step is possible, then nothing ships and it says to pass --yes", async () => {
+    const world = pathWorld(STAGED, [{ name: "api" }], { interactive: false });
+
+    const ok = await startRelease(world.context, ON);
+
+    expect(ok).toBe(false);
+    expect(world.output.text).toContain("pass --yes to run it");
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given --yes on a feature branch, when shiplane runs, then it fails and ships nothing", async () => {
+    const world = pathWorld(STAGED, [{ name: "api" }], { yes: true });
+    world.source.seed({ position: { branch: "feat/login", head: "c1", originMain: "c1" } });
+
+    const ok = await startRelease(world.context, ON);
+
+    expect(ok).toBe(false);
+    expect(world.output.text).toContain("You're on feat/login");
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given changes not committed, when shiplane runs, then it stops before asking", async () => {
+    const world = pathWorld(STAGED, [{ name: "api" }]);
+    world.context.services.sourceControl.isClean = () => Promise.resolve(false);
+
+    const ok = await startRelease(world.context, ON);
+
+    expect(ok).toBe(false);
+    expect(world.asked).toEqual([]);
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given a sign-in that fails, when a test version is about to ship, then nothing ships", async () => {
+    const world = pathWorld(STAGED, [{ name: "sdk", package: true }]);
+    const check = { command: "registry", args: ["whoami"] };
+    world.registry.seed({ recorded: true, requirements: [{ label: "registry sign-in", check }] });
+    world.shell.seed("registry whoami", { status: 1 });
+    world.prompter.answer({ sdk: "staging" });
+
+    const ok = await startRelease(world.context, ON);
+
+    expect(ok).toBe(false);
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given units of a group on different versions at a step, when the one left ships, then the whole group starts at a new number", async () => {
+    const world = pathWorld(OPTIONAL, [{ name: "cli" }, { name: "lib" }, { name: "plugin" }]);
+    world.context.services.versioning.fixedGroups = () =>
+      Promise.resolve([["@acme/cli", "@acme/lib", "@acme/plugin"]]);
+    world.source.seed({
+      tags: {
+        "cli@1.2.0": "c0",
+        "lib@1.2.0": "c0",
+        "plugin@1.2.0": "c0",
+        "cli@1.3.0-staging.0": "c1",
+        "lib@1.3.0-staging.1": "c1",
+      },
+    });
+    for (const ref of ["cli@1.3.0-staging.0", "lib@1.3.0-staging.1"])
+      world.host.leave({ ref, destination: "fake/staging", commit: "c1", status: "success" });
+    const before = world.shipped().length;
+    world.prompter.answer({ cli: "staging" });
+
+    await startRelease(world.context, ON);
+
+    expect(world.shipped().slice(before).sort()).toEqual([
+      "cli@1.3.0-staging.2 fake/staging success",
+      "lib@1.3.0-staging.2 fake/staging success",
+      "plugin@1.3.0-staging.2 fake/staging success",
+    ]);
+  });
+
+  it("given a release merged and never tagged, when shiplane runs, then it only asks the last word, and refusing it ships nothing", async () => {
+    const world = pathWorld(STAGED, [{ name: "api", first: true, bump: null }, { name: "site" }]);
+    world.source.seed({
+      tags: { "site@1.2.0": "c0" },
+      versionCommits: {
+        "apps/api@1.2.0": { sha: "c1", subject: "chore(release): api v1.2.0" },
+      },
+    });
+    world.prompter.answer("no");
+
+    await startRelease(world.context, ON);
+
+    expect(world.asked).toEqual(['Release api 1.2.0 to production? Type "production":']);
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given the plugin's publish was cut off after its registry took the number, when shiplane runs again, then the whole group gets a new one", async () => {
+    const world = pathWorld(STAGED, [
+      { name: "cli", package: true },
+      { name: "plugin", package: true },
+    ]);
+    world.context.services.versioning.fixedGroups = () =>
+      Promise.resolve([["@acme/cli", "@acme/plugin"]]);
+    world.source.seed({
+      tags: { "cli@1.2.0": "c0", "plugin@1.2.0": "c0", "cli@1.3.0-staging.0": "c1" },
+    });
+    world.host.leave({
+      ref: "cli@1.3.0-staging.0",
+      destination: "fake/staging",
+      commit: "c1",
+      status: "success",
+    });
+    world.registry.seed({
+      recorded: true,
+      published: ["@acme/cli@1.3.0-staging.0", "@acme/plugin@1.3.0-staging.0"],
+    });
+    world.prompter.answer({ cli: "staging" });
+
+    await startRelease(world.context, ON);
+
+    expect(world.shipped().slice(1).sort()).toEqual([
+      "cli@1.3.0-staging.1 fake/staging success",
+      "plugin@1.3.0-staging.1 fake/staging success",
+    ]);
+  });
+
+  it("given main moved on elsewhere, when the unit a group left out ships, then it ships from the commit the others did", async () => {
+    const world = pathWorld(STAGED, [
+      { name: "cli" },
+      { name: "plugin" },
+      { name: "web", bump: null },
+    ]);
+    world.context.services.versioning.fixedGroups = () =>
+      Promise.resolve([["@acme/cli", "@acme/plugin"]]);
+    world.shell.seedOnce("echo deploy acme-plugin", { status: 1 });
+    world.prompter.answer({ cli: "staging" }, { cli: "staging" }, true);
+    await startRelease(world.context, ON);
+    world.merge(["web"]);
+
+    await startRelease(world.context, ON);
+
+    expect(world.shipped().at(-1)).toBe("plugin@1.3.0-staging.0 fake/staging success");
+    expect([...world.host.records.values()].at(-1)?.commit).toBe("c1");
+  });
+
+  it("given a ship whose run ended since, when shiplane runs with --dry-run, then its record is left as it is", async () => {
+    const world = pathWorld(STAGED, [{ name: "api" }]);
+    world.source.seed({ tags: { "api@1.2.0": "c0", "api@1.3.0-staging.0": "c1" } });
+    world.host.leave({
+      ref: "api@1.3.0-staging.0",
+      destination: "fake/staging",
+      commit: "c1",
+      logUrl: "https://ci.example/runs/7",
+    });
+    world.ci.runAt = () => ({ id: "7", title: "Ship", url: "https://ci.example/runs/7" });
+    world.ci.seed({ outcomes: { 7: "succeeded" } });
+
+    await startRelease(world.context, { ...ON, dryRun: true });
+
+    expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging in-progress"]);
+  });
+});

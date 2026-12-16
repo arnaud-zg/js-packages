@@ -363,4 +363,67 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     expect(line(screen(), "❯")).toContain("○ rc");
     expect(screen().length).toBeLessThan(15);
   });
+
+  it("given a step chosen already, when the person goes back from another question, then the first one is kept", async () => {
+    const { answer, type } = ask(TREE);
+
+    await type("down", "space", "down", "enter", "down", "down", "space", "left", "enter");
+
+    expect(await answer).toEqual([{ value: "site", step: "production" }]);
+  });
+
+  it("given a step one unit of a folder can't go to, when the folder is ticked, then it is blocked for all, with why", async () => {
+    const why = "not yet: staging is required first";
+    const [staging, production] = [steps("staging"), steps("production")].flat();
+    if (!staging || !production) throw new Error("no steps");
+    const free = { ...unit("docs", "to release"), steps: [staging, production] };
+    const held = {
+      ...unit("site", "to release"),
+      steps: [staging, { ...production, disabled: true, hint: why }],
+    };
+    const { answer, type, screen } = ask([{ label: "apps/", open: true, choices: [free, held] }]);
+
+    await type("space");
+    expect(line(screen(), "○ production")).toContain(why);
+    await type("down", "down", "enter", "enter");
+
+    expect(await answer).toEqual([
+      { value: "docs", step: "staging" },
+      { value: "site", step: "staging" },
+    ]);
+  });
+
+  it("given units of one folder sent to different steps, when confirmed, then the summary says where each goes", async () => {
+    const { type, screen } = ask(TREE);
+
+    await type(...toCli, "space", "down", "enter", "down", "down", "space", "up", "enter", "enter");
+
+    expect(screen().at(-1)).toBe("│  packages/ cli, cli-git → beta · sdk → production");
+  });
+
+  it("given a step chosen, when the person opens its steps again and goes back, then it is kept", async () => {
+    const { answer, type } = ask(TREE);
+
+    await type("down", "space", "down", "enter", "right", "left", "enter");
+
+    expect(await answer).toEqual([{ value: "site", step: "production" }]);
+  });
+
+  it("given a folder where every shared step is blocked for someone, when it is ticked, then each is asked on its own", async () => {
+    const [staging, production] = [steps("staging"), steps("production")].flat();
+    if (!staging || !production) throw new Error("no steps");
+    const tested = { ...unit("docs", "to release"), steps: [production] };
+    const fresh = {
+      ...unit("site", "to release"),
+      steps: [staging, { ...production, disabled: true }],
+    };
+    const { answer, type } = ask([{ label: "apps/", open: true, choices: [tested, fresh] }]);
+
+    await type("space", "enter", "down", "enter", "enter", "down", "enter", "enter");
+
+    expect(await answer).toEqual([
+      { value: "docs", step: "production" },
+      { value: "site", step: "staging" },
+    ]);
+  });
 });
