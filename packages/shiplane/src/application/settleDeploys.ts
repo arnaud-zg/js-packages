@@ -173,6 +173,47 @@ const close = async (
   };
 };
 
+/** Each unit's latest ship to an environment, when an earlier run left it in progress. */
+const leftInProgress = (
+  context: ReleaseContext,
+  deploys: readonly Deploy[],
+  { environment, units }: { environment: Environment; units: readonly ReleaseUnit[] },
+) =>
+  units.flatMap((unit) => {
+    const names = recordedNames(moduleOf(context, unit)?.provider ?? "", environment);
+    const latest = deploys.find(
+      ({ saved }) =>
+        saved !== undefined &&
+        names.includes(saved.destination) &&
+        versionOf(saved, unit.name, context.release.tagFormat) !== null,
+    );
+    const saved = latest?.saved;
+    if (!latest || !saved || saved.status !== "in-progress") return [];
+    const version = versionOf(saved, unit.name, context.release.tagFormat) ?? unit.version;
+    return [{ unit, latest, saved, version }];
+  });
+
+/**
+ * Closes the ships left in progress that went out since, such as a staged upload a person approved.
+ * Asks and says nothing. One not out yet is left alone, not failed: it may be shipping right now.
+ */
+export const settleShipped = async (
+  context: ReleaseContext,
+  deploys: readonly Deploy[],
+  at: { environment: Environment; units: readonly ReleaseUnit[] },
+): Promise<Deploy[]> => {
+  const { environment } = at;
+  const settled = new Map<Deploy, Deploy>();
+  for (const { unit, latest, saved, version } of leftInProgress(context, deploys, at)) {
+    const finding = await findingOf(context, unit, saved, { version, environment });
+    if (finding !== "deployed") continue;
+    // A token that only reads deployments leaves the record as it is.
+    const closed = await close(context, latest, saved, "success").catch(() => null);
+    if (closed) settled.set(latest, closed);
+  }
+  return deploys.map((deploy) => settled.get(deploy) ?? deploy);
+};
+
 /**
  * Checks the ships an earlier run left in progress on an environment, each unit's latest one: the CI
  * run first, then the unit's platform, else the person. Each record is closed as it turned out, and
@@ -184,17 +225,10 @@ export const settleDeploys = async (
   { environment, units }: { environment: Environment; units: readonly ReleaseUnit[] },
 ): Promise<Deploy[] | null> => {
   const settled = new Map<Deploy, Deploy>();
-  for (const unit of units) {
-    const names = recordedNames(moduleOf(context, unit)?.provider ?? "", environment);
-    const latest = deploys.find(
-      ({ saved }) =>
-        saved !== undefined &&
-        names.includes(saved.destination) &&
-        versionOf(saved, unit.name, context.release.tagFormat) !== null,
-    );
-    const saved = latest?.saved;
-    if (!latest || !saved || saved.status !== "in-progress") continue;
-    const version = versionOf(saved, unit.name, context.release.tagFormat) ?? unit.version;
+  for (const { unit, latest, saved, version } of leftInProgress(context, deploys, {
+    environment,
+    units,
+  })) {
     const found = await findingOf(context, unit, saved, { version, environment });
     const finding =
       found === "unknown" ? await askPerson(context, unit, saved, environment) : found;

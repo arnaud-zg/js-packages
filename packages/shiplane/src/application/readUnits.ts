@@ -11,7 +11,7 @@ import { isPrerelease, releasedAs, stepOf } from "../domain/testVersion";
 import { compareVersions } from "../domain/versions";
 import { atStep } from "./atStep";
 import { readScope, recordedPath } from "./readScope";
-import { readDeploys, settleDeploys, versionOf } from "./settleDeploys";
+import { readDeploys, settleDeploys, settleShipped, versionOf } from "./settleDeploys";
 import { checkout, decideContext, moduleOf, unitFlow, unitTarget } from "./targets";
 import { plannedUnits } from "./testVersions";
 
@@ -236,11 +236,12 @@ const asGroups = (units: readonly UnitView[], groups: readonly (readonly string[
 
 /**
  * Where every unit stands on the release path. With `settle`, the ships an earlier run left in
- * progress are checked first: null when one cannot be told. Without it nothing is written.
+ * progress are checked first: `ask` asks the person about one that cannot be told, null when nobody
+ * answers; `shipped` only closes those that went out. Without it nothing is written.
  */
 export const readUnits = async (
   context: ReleaseContext,
-  { settle = false, offline = false }: { settle?: boolean; offline?: boolean } = {},
+  { settle, offline = false }: { settle?: "ask" | "shipped"; offline?: boolean } = {},
 ): Promise<PathView | null> => {
   const { release, services } = context;
   const { path } = release.appFlow;
@@ -252,7 +253,11 @@ export const readUnits = async (
   let deploys: Deploy[] = recorded ?? [];
   for (const environment of settle ? path : []) {
     const units = release.units.filter((unit) => pathOf(context, unit).path.includes(environment));
-    const settled = await settleDeploys(context, deploys, { environment, units });
+    const at = { environment, units };
+    const settled =
+      settle === "shipped"
+        ? await settleShipped(context, deploys, at)
+        : await settleDeploys(context, deploys, at);
     if (settled === null) return null;
     deploys = settled;
   }

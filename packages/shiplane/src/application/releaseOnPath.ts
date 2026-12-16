@@ -633,7 +633,7 @@ const move = async (
   if (view === null) return false;
   // Checking a ship in progress closes its record: a dry run leaves it as it is.
   const settled =
-    options.dryRun || !isInProgress(view) ? view : await readUnits(ready, { settle: true });
+    options.dryRun || !isInProgress(view) ? view : await readUnits(ready, { settle: "ask" });
   if (settled === null) return false;
   if (!options.dryRun && isRunning(settled)) return true;
   if (options.to !== undefined)

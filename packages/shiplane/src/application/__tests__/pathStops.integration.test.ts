@@ -123,6 +123,69 @@ describe("Feature: a release its registry holds for approval", () => {
   });
 });
 
+describe("Feature: status closes what went out since the last release", () => {
+  const AWAITS = "approve sdk@1.2.0 on the registry";
+  const waiting = (published: string[]) => {
+    const world = pathWorld(["production"], [{ name: "sdk", package: true, bump: null }]);
+    const [record] = world.host.records.values();
+    if (!record) throw new Error("no record of sdk@1.2.0");
+    const details = {
+      format: 1 as const,
+      unit: "sdk",
+      version: "1.2.0",
+      branch: "main",
+      environment: "production",
+      provider: "fake",
+      target: "@acme/sdk",
+      url: null,
+      via: "local" as const,
+      awaits: AWAITS,
+    };
+    Object.assign(record, { status: "in-progress", details });
+    world.registry.seed({ recorded: true, published });
+    return { ...world, record };
+  };
+  const read = (world: ReturnType<typeof waiting>) =>
+    readUnits(world.context, { settle: "shipped", offline: true });
+
+  it("given a staged version approved since, when status reads it, then its record closes as a success and nothing is asked", async () => {
+    const world = waiting(["@acme/sdk@1.2.0"]);
+
+    const view = await read(world);
+
+    expect(world.record.status).toBe("success");
+    expect(view?.units[0]?.latest.get("production")?.status).toBe("success");
+    expect(world.asked).toEqual([]);
+    expect(world.output.lines).toEqual([]);
+  });
+
+  it.each([
+    ["still waiting", AWAITS],
+    ["shipping from another terminal", undefined],
+  ])(
+    "given a version %s, when status reads it, then its record is left alone",
+    async (_, awaits) => {
+      const world = waiting([]);
+      Object.assign(world.record.details ?? {}, { awaits });
+
+      await read(world);
+
+      expect(world.record.status).toBe("in-progress");
+      expect(world.asked).toEqual([]);
+    },
+  );
+
+  it("given a token that only reads deployments, when status reads an approved version, then it still shows", async () => {
+    const world = waiting(["@acme/sdk@1.2.0"]);
+    world.host.finishDeployment = () => Promise.reject(new Error("HTTP 403"));
+
+    const view = await read(world);
+
+    expect(view?.units).toHaveLength(1);
+    expect(world.record.status).toBe("in-progress");
+  });
+});
+
 describe("Feature: status on a release path", () => {
   it("given staging runs a test version, when status reads it, then each step shows what it runs and promote is next", async () => {
     // given
