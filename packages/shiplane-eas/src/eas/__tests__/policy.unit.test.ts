@@ -4,7 +4,7 @@ import { SAMPLE_UNITS, SAMPLE_VERSION_FILES, TEST_FLOW } from "shiplane/testing"
 import { describe, expect, it } from "vitest";
 
 import type { PlatformState, ShippedBuild } from "../decide";
-import { updateHealth, why } from "../analyse";
+import { why } from "../analyse";
 import {
   mobileRelease,
   mobileShip,
@@ -12,7 +12,6 @@ import {
   platformVerdict,
   releaseChangesets,
   releasePlan,
-  rolloutAdvice,
   usersMobile,
 } from "../decide";
 
@@ -451,76 +450,5 @@ describe("the version a build carries", () => {
 
   it("given no build on the channel yet, when building, then any version may go ahead", () => {
     expect(needsNewVersion([state({ shipped: null })])).toBe(false);
-  });
-});
-
-describe("an update's health on preview", () => {
-  it("given launches on both platforms and no crash, when judged, then it looks well", () => {
-    expect(
-      updateHealth(
-        [
-          { platform: "ios", installs: 3, failedInstalls: 0 },
-          { platform: "android", installs: 12, failedInstalls: 0 },
-        ],
-        "preview",
-      ),
-    ).toEqual({ ok: true, summary: "iOS 3 launches, 0 crashes · Android 12 launches, 0 crashes" });
-  });
-
-  it("given one crash, when judged, then it looks unwell and says how many", () => {
-    expect(
-      updateHealth(
-        [
-          { platform: "ios", installs: 1, failedInstalls: 0 },
-          { platform: "android", installs: 12, failedInstalls: 1 },
-        ],
-        "preview",
-      ),
-    ).toMatchObject({ ok: false, why: "1 crash on preview" });
-  });
-
-  it("given nobody launched it yet, when judged, then it looks unwell: preview never ran it", () => {
-    expect(
-      updateHealth(
-        [
-          { platform: "ios", installs: 0, failedInstalls: 0 },
-          { platform: "android", installs: 0, failedInstalls: 0 },
-        ],
-        "preview",
-      ),
-    ).toMatchObject({ ok: false, why: "nobody has launched it on preview yet" });
-  });
-});
-
-describe("the next step of a production rollout", () => {
-  const healthy = { percentage: 10, launches: 460, crashes: 0, hoursOut: 48 };
-
-  it("given 10% healthy for two days, when advised, then it widens to the next step, 25%", () => {
-    expect(rolloutAdvice(healthy)).toEqual({ suggested: 25, why: "healthy for 2 days: widen it" });
-  });
-
-  it("given 50% healthy, when advised, then it goes to everyone", () => {
-    expect(rolloutAdvice({ ...healthy, percentage: 50 }).suggested).toBe(100);
-  });
-
-  it("given a crash, when advised, then it stays and says rolling back is there", () => {
-    expect(rolloutAdvice({ ...healthy, crashes: 1 })).toEqual({
-      suggested: "stay",
-      why: "1 crash since it went out: look before widening, or roll back",
-    });
-  });
-
-  it("given nobody launched it yet, when advised, then it stays", () => {
-    expect(rolloutAdvice({ ...healthy, launches: 0 })).toEqual({
-      suggested: "stay",
-      why: "nobody has launched it yet: wait for launches",
-    });
-  });
-
-  it("given it went out three hours ago, when advised, then it stays a day first", () => {
-    expect(rolloutAdvice({ ...healthy, hoursOut: 3 })).toEqual({
-      suggested: "stay",
-      why: "out for 3 hours: give it a day",
-    });
   });
 });

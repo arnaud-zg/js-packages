@@ -1,5 +1,6 @@
 import { styleText } from "node:util";
 import type {
+  DecideContext,
   DeployFlow,
   Environment,
   GitPosition,
@@ -16,8 +17,18 @@ import type {
   ReleaseAction,
   ReleasePlan,
 } from "./decide";
+import type { RolloutStep } from "./rollout";
 import { platformVerdict, releasePlan } from "./decide";
+import { doesWell } from "./rollout";
 import { count, PLATFORM_NAME, timeOut } from "./wording";
+
+const STRICT = { minLaunches: 1, maxCrashPercent: 0 };
+
+/** Every platform's launches and crashes together. */
+export const totalsOf = (launches: readonly { installs: number; failedInstalls: number }[]) => ({
+  launches: launches.reduce((sum, { installs }) => sum + installs, 0),
+  crashes: launches.reduce((sum, { failedInstalls }) => sum + failedInstalls, 0),
+});
 
 export const PLATFORMS: Platform[] = ["ios", "android"];
 
@@ -138,29 +149,23 @@ export const analysisJson = ({ channel, version, commit, plan, checked }: Analys
   platforms: checked.map(({ verdict, changes }) => ({ ...verdict, changes })),
 });
 
-/** An update's health from its launches: unwell once it crashed, or while nobody has run it. */
-export const updateHealth = (
-  launches: { platform: Platform; installs: number; failedInstalls: number }[],
-  environment: Environment,
-): Health => {
+/** An update's health from its launches, by the rule of its step: by default one crash is unwell. */
+export const updateHealth = async ({
+  launches,
+  rule = STRICT,
+  context,
+}: {
+  launches: { platform: Platform; installs: number; failedInstalls: number }[];
+  rule?: Pick<RolloutStep, "minLaunches" | "maxCrashPercent">;
+  context: Pick<DecideContext, "root" | "now">;
+}): Promise<Health> => {
   const summary = launches
     .map(
       ({ platform, installs, failedInstalls }) =>
         `${PLATFORM_NAME[platform]} ${count({ total: installs, one: "launch", many: "launches" })}, ${count({ total: failedInstalls, one: "crash", many: "crashes" })}`,
     )
     .join(" · ");
-  const crashes = launches.reduce((sum, { failedInstalls }) => sum + failedInstalls, 0);
-  if (crashes > 0) {
-    return {
-      ok: false,
-      summary,
-      why: `${count({ total: crashes, one: "crash", many: "crashes" })} on ${environment}`,
-    };
-  }
-  if (launches.every(({ installs }) => installs === 0)) {
-    return { ok: false, summary, why: `nobody has launched it on ${environment} yet` };
-  }
-  return { ok: true, summary };
+  return { summary, ...(await doesWell({ measured: totalsOf(launches), rule, context })) };
 };
 
 /** Where a rollout stands, as the lines above the question: whose, how far, how long, how it does. */

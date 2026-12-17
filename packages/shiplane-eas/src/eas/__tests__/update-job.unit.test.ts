@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import type { EasInput } from "../options";
 import { updateJob } from "../jobs";
+import { DEFAULT_ROLLOUT } from "../rollout";
 
 let workspace: Workspace | undefined;
 afterEach(() => workspace?.remove());
@@ -15,7 +16,11 @@ const input: EasInput = {
   tag: "expo@0.7.1",
   environment: "preview",
   flow: TEST_FLOW,
-  options: { versionFile: "app-version.json", update: "eas:update:preview" },
+  options: {
+    versionFile: "app-version.json",
+    rollout: DEFAULT_ROLLOUT,
+    update: "eas:update:preview",
+  },
   commit: "c0ffee",
   defaultBranch: "main",
 };

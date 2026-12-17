@@ -4,11 +4,12 @@ import { capitalized, entryOf, tagName } from "shiplane/plugin";
 
 import type { EasClient } from "./client";
 import type { EasInput } from "./options";
-import { analyse, rolloutLines, updateHealth } from "./analyse";
+import { analyse, rolloutLines, totalsOf, updateHealth } from "./analyse";
 import { buildRefusal, refuse } from "./build-refusal";
 import { clientFor } from "./client";
-import { ROLLOUT_STEPS, rolloutAdvice, usersMobile } from "./decide";
+import { usersMobile } from "./decide";
 import { buildJob, rolloutJob, updateJob } from "./jobs";
+import { nextStep, rolloutAdvice } from "./rollout";
 import { binaryVersion, setBinaryVersion } from "./version-file";
 import { fewFiles } from "./wording";
 
@@ -30,11 +31,12 @@ const rolloutChoice = async ({
   const hoursOut = update.createdAt
     ? (context.now().getTime() - new Date(update.createdAt).getTime()) / 3_600_000
     : 0;
-  const advice = rolloutAdvice({
-    percentage,
-    launches: launches.reduce((sum, { installs }) => sum + installs, 0),
-    crashes: launches.reduce((sum, { failedInstalls }) => sum + failedInstalls, 0),
-    hoursOut,
+  const { rollout } = input.options;
+  const step = nextStep(rollout, percentage);
+  const advice = await rolloutAdvice({
+    step,
+    measured: { ...totalsOf(launches), hoursOut },
+    context,
   });
   const suggested = String(advice.suggested);
   const widen = (to: number) =>
@@ -44,12 +46,14 @@ const rolloutChoice = async ({
       args: ["update:edit", group, "--rollout-percentage", String(to)],
     });
   const options = [
-    ...ROLLOUT_STEPS.filter((step) => step > percentage).map((step) => ({
-      value: String(step),
-      label: step === 100 ? "Everyone" : `${step}% of people`,
-      hint: step === 100 ? "finishes the rollout" : undefined,
-      jobs: [widen(step)],
-    })),
+    ...rollout
+      .filter(({ to }) => to > percentage)
+      .map(({ to }) => ({
+        value: String(to),
+        label: to === 100 ? "Everyone" : `${to}% of people`,
+        hint: to === 100 ? "finishes the rollout" : undefined,
+        jobs: [widen(to)],
+      })),
     {
       value: "stay",
       label: `Stay at ${percentage}%`,
@@ -80,7 +84,7 @@ const rolloutChoice = async ({
       environment,
       percentage,
       hoursOut,
-      health: updateHealth(launches, environment),
+      health: await updateHealth({ launches, rule: step, context }),
     }),
     question: `How far should ${tag} go on ${environment}?`,
     suggested,
