@@ -8,18 +8,25 @@ import type {
   Shell,
   StepState,
 } from "shiplane/plugin";
-import { actionsMinutes, billedMinutes, z } from "shiplane/plugin";
+import { z } from "shiplane/plugin";
 
+import { actionsMinutes, billedMinutes } from "./actions-pricing";
 import { GH_REQUIREMENT, ghCli, GhError } from "./gh-cli";
 
 const RunsSchema = z.array(
   z.object({ displayTitle: z.string(), status: z.string(), conclusion: z.string().nullish() }),
 );
-const UsageSummarySchema = z.object({
+const UsageSchema = z.object({
   usageItems: z.array(
-    z.object({ sku: z.string(), grossQuantity: z.number(), unitType: z.string() }),
+    z.object({
+      sku: z.string(),
+      unitType: z.string(),
+      grossAmount: z.number(),
+      repositoryName: z.string().optional(),
+    }),
   ),
 });
+const RepositoriesSchema = z.array(z.object({ name: z.string() }));
 const OwnerSchema = z.object({ login: z.string(), type: z.string() });
 const JobsSchema = z.array(
   z.object({ startedAt: z.string().nullable(), completedAt: z.string().nullable() }),
@@ -323,13 +330,22 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
   };
 
   /** The account's plan and usage: GitHub bills a person and an organization at different addresses. */
-  const billing = async (personal: boolean) => {
+  const billing = async (login: string, personal: boolean) => {
+    const now = new Date();
+    const month = `year=${now.getUTCFullYear()}&month=${now.getUTCMonth() + 1}`;
     const usage = await json([
       "api",
-      `${personal ? "users" : "organizations"}/{owner}/settings/billing/usage/summary`,
+      `${personal ? "users" : "organizations"}/{owner}/settings/billing/usage?${month}`,
     ]);
-    const plan = await must(["api", personal ? "user" : "orgs/{owner}", "--jq", ".plan.name"]);
-    return actionsMinutes(plan.trim(), UsageSummarySchema.parse(usage).usageItems);
+    const [plan, repositories] = await Promise.all([
+      must(["api", personal ? "user" : "orgs/{owner}", "--jq", ".plan.name"]),
+      json(["repo", "list", login, "--visibility", "public", "--limit", "1000", "--json", "name"]),
+    ]);
+    return actionsMinutes(
+      plan.trim(),
+      UsageSchema.parse(usage).usageItems,
+      RepositoriesSchema.parse(repositories).map(({ name }) => name),
+    );
   };
 
   return {
@@ -474,7 +490,9 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
         if (personal && (await must(["api", "user", "--jq", ".login"])).trim() !== owner.login) {
           return null;
         }
-        return await billing(personal).catch((error: unknown) => blockedBy(error, owner));
+        return await billing(owner.login, personal).catch((error: unknown) =>
+          blockedBy(error, owner),
+        );
       } catch {
         return null;
       }

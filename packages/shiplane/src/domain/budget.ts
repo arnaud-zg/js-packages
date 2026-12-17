@@ -1,34 +1,11 @@
 import type { ShipItem } from "./deploys";
 
-// Minutes a private repository's plan (`pro` is a personal one) includes each month, and how GitHub weighs each runner.
-const INCLUDED_MINUTES: Record<string, number> = {
-  free: 2000,
-  pro: 3000,
-  team: 3000,
-  enterprise: 50000,
-};
-const MINUTE_WEIGHT: Record<string, number> = { actions_windows: 2, actions_macos: 10 };
-
-export interface ActionsMinutes {
+/** This month's CI minutes against what is included, as the CI pipeline's adapter counts them. */
+export interface CiMinutes {
   used: number;
   included: number;
   left: number;
 }
-
-/** This month's Actions minutes against the plan's allowance, from GitHub's usage summary. */
-export const actionsMinutes = (
-  plan: string,
-  usage: { sku: string; grossQuantity: number; unitType: string }[],
-): ActionsMinutes | null => {
-  const included = INCLUDED_MINUTES[plan];
-  if (!included) return null;
-  const used = Math.round(
-    usage
-      .filter(({ unitType }) => unitType === "minutes")
-      .reduce((sum, { sku, grossQuantity }) => sum + grossQuantity * (MINUTE_WEIGHT[sku] ?? 1), 0),
-  );
-  return { used, included, left: Math.max(0, included - used) };
-};
 
 export interface MinutesBudget {
   tone: "green" | "yellow" | "red";
@@ -39,7 +16,7 @@ export interface MinutesBudget {
   pace: string;
   /** The status chip: enough, running short, or about to run out. */
   status: string;
-  /** What is left after this release, or null when it spends nothing on GitHub. */
+  /** What is left after this release, or null when it spends nothing on CI. */
   after: string | null;
 }
 
@@ -53,10 +30,10 @@ const STATUS: Record<MinutesBudget["tone"], string> = {
 
 /**
  * The minutes as the deploy question draws them: a bar of what is left, what this release spends,
- * and where this month ends if the pace so far holds. GitHub resets the allowance on the 1st, UTC.
+ * and where this month ends if the pace so far holds. The allowance covers a calendar month, UTC.
  */
 export const minutesBudget = (
-  budget: ActionsMinutes,
+  budget: CiMinutes,
   now: Date,
   width = 30,
   spend = 0,
@@ -98,19 +75,11 @@ export const minutesBudget = (
   };
 };
 
-/** Minutes GitHub bills for a run: each job rounds up to the minute; unfinished jobs are skipped. */
-export const billedMinutes = (jobs: { startedAt: string | null; completedAt: string | null }[]) =>
-  jobs.reduce((sum, { startedAt, completedAt }) => {
-    if (!startedAt || !completedAt) return sum;
-    const seconds = (Date.parse(completedAt) - Date.parse(startedAt)) / 1000;
-    return sum + Math.max(1, Math.ceil(seconds / 60));
-  }, 0);
-
 // A deploy with no measured run and no typical figure: about what a small web deploy bills.
 const FALLBACK_MINUTES = 5;
 
 /**
- * What the GitHub path costs for these items: each workflow's recent runs when measured, typical
+ * What the CI path costs for these items: each workflow's recent runs when measured, typical
  * figures otherwise. An EAS build runs on EAS and costs no Actions minutes.
  */
 export const deployEstimate = (

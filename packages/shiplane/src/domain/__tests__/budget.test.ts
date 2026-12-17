@@ -1,39 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { SAMPLE_TYPICAL_MINUTES } from "../../testing/sample";
-import { actionsMinutes, billedMinutes, deployEstimate, minutesBudget } from "../budget";
+import { deployEstimate, minutesBudget } from "../budget";
 
 describe("the CI minutes a deploy spends", () => {
-  // October 2026's usage summary for acme, trimmed.
-  const OCTOBER = [
-    { sku: "actions_linux", grossQuantity: 216, unitType: "minutes" },
-    { sku: "actions_storage", grossQuantity: 33.8, unitType: "gigabyte-hours" },
-  ];
-
-  it("given 216 Linux minutes on the Free plan, when read, then 1,784 of 2,000 are left", () => {
-    expect(actionsMinutes("free", OCTOBER)).toEqual({ used: 216, included: 2000, left: 1784 });
-  });
-
-  it("given a personal Pro plan, when read, then 3,000 are included", () => {
-    expect(actionsMinutes("pro", OCTOBER)?.included).toBe(3000);
-  });
-
-  it("given macOS minutes too, when read, then each counts ten times, as they are billed", () => {
-    const usage = [...OCTOBER, { sku: "actions_macos", grossQuantity: 10, unitType: "minutes" }];
-
-    expect(actionsMinutes("free", usage)?.used).toBe(316);
-  });
-
-  it("given more used than included, when read, then none are left rather than a negative count", () => {
-    const usage = [{ sku: "actions_linux", grossQuantity: 2300, unitType: "minutes" }];
-
-    expect(actionsMinutes("free", usage)?.left).toBe(0);
-  });
-
-  it("given a plan with no known allowance, when read, then nothing is claimed", () => {
-    expect(actionsMinutes("custom", OCTOBER)).toBeNull();
-  });
-
   // Sunday 11 October 2026, 09:00 UTC: 10 days and 9 hours of a 31-day month gone.
   const OCTOBER_11 = new Date(Date.UTC(2026, 9, 11, 9));
 
@@ -99,16 +69,6 @@ describe("the CI minutes a deploy spends", () => {
 });
 
 describe("what a release costs on Fake CI", () => {
-  it("given the landing deploy's two jobs, when billed, then each rounds up to the minute", () => {
-    expect(
-      billedMinutes([
-        { startedAt: "2026-10-11T08:23:37Z", completedAt: "2026-10-11T08:25:43Z" },
-        { startedAt: "2026-10-11T08:25:46Z", completedAt: "2026-10-11T08:26:10Z" },
-        { startedAt: "2026-10-11T08:27:00Z", completedAt: null },
-      ]),
-    ).toBe(4);
-  });
-
   it("given api with no past run and landing measured at 4, when estimated, then the Store build is left out", () => {
     expect(
       deployEstimate(

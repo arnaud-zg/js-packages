@@ -1,4 +1,4 @@
-import type { ActionsMinutes } from "../domain/budget";
+import type { CiMinutes } from "../domain/budget";
 import type { Deploy } from "./code-host.port";
 
 /** The workflow a repository ships from, calling shiplane's own, pinned to one shiplane release. */
@@ -86,7 +86,7 @@ export interface CiPipelinePort {
    */
   offers?: (content: string, destination: string) => boolean;
   /** This month's minutes, why they cannot be read, or null when the pipeline won't say. */
-  minutes: () => Promise<ActionsMinutes | MinutesBlocked | null>;
+  minutes: () => Promise<CiMinutes | MinutesBlocked | null>;
   /** Billed minutes of a workflow's last successful runs. */
   measuredMinutes: (workflow: string) => Promise<number[]>;
   /** What a person calls this pipeline, such as `GitHub Actions`; `CI` when unset. */

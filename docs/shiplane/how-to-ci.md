@@ -25,6 +25,10 @@ pnpm shiplane --via ci         # or --via local
 `--via`, it asks per app and shows this month's CI minutes. If gh may not read them, it warns, links
 to the numbers and shows the command that grants the right; you can ship anyway.
 
+On GitHub Actions, only private repositories use your plan's minutes: standard runners are free in
+public ones, so shiplane leaves those runs out. It counts in standard Linux minutes, so a macOS
+minute, which costs about ten times more, counts for about ten.
+
 | You want                | Do                                                        |
 | ----------------------- | --------------------------------------------------------- |
 | to stop being asked     | set `via: "ci"` or `via: "local"` in `shiplane.config.ts` |
