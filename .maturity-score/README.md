@@ -54,7 +54,7 @@ Played on 2026-12-17 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ⬜ 🐣 **Calm API**: out for 3 months on 2027-03-13
 - ✅ 🐣 **Bug free**: no serious bug in 3 months
 - ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
-- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.2.0)
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.3.0)
 - ⬜ 🦅 **Popular**: 0 · 0 · 254 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 
