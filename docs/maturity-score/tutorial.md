@@ -128,5 +128,6 @@ Commit `.maturity-score/`, then show a badge in a README, linked to the leaderbo
 [![maturity](https://raw.githubusercontent.com/<owner>/<repo>/main/.maturity-score/my-lib.svg)](https://github.com/<owner>/<repo>/blob/main/.maturity-score/README.md)
 ```
 
-To refresh it on every release, see
-[Play a round after each release](./how-to.md#play-a-round-after-each-release).
+Next, both recommended:
+[show every package's level in a table](./how-to.md#show-the-maturity-in-your-readme), and
+[refresh it on every release](./how-to.md#play-a-round-after-each-release).

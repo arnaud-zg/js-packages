@@ -100,6 +100,9 @@ It prints the board and writes `.maturity-score/`: one `<id>.svg` badge per subj
 [![maturity](https://raw.githubusercontent.com/<owner>/<repo>/main/.maturity-score/<id>.svg)](https://github.com/<owner>/<repo>/blob/main/.maturity-score/README.md)
 ```
 
+Recommended: one Maturity column in the table of your main README, and the round on each release.
+[How to, with an example](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md#show-the-maturity-in-your-readme).
+
 ### Read the scores elsewhere
 
 Another project, such as a website, reads `save.json` with `maturity-score/save`. It plays nothing:
