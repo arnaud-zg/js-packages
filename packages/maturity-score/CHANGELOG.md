@@ -1,5 +1,13 @@
 # maturity-score
 
+## 0.3.0
+
+### Features
+
+- `maturity-score/decide` asks quests about one thing and gives the level it reached, so a tool can decide from them: no config file, nothing written. A quest that cannot be checked counts as not met. (https://github.com/arnaud-zg/js-packages/pull/355)
+
+- `maturity-score setup` gets you started in one command: it writes a starter config when there is none, plays a round, and prints a table of badges to paste in your README. (https://github.com/arnaud-zg/js-packages/pull/364)
+
 ## 0.2.0
 
 ### Features
