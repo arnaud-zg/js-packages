@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { RecordingShell } from "shiplane/testing";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { gitHubActionsCiPipeline } from "../github-actions-ci-pipeline.adapter";
 import { fakeGh } from "./gh.fake";
@@ -370,19 +370,28 @@ describe("following the runs a ship dispatched", () => {
 });
 
 describe("checking a ship fits the GitHub Actions minutes budget", () => {
-  it("given an organization on the team plan, when the minutes are read, then the month's usage is weighed against its allowance", async () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-12-17T09:00:00Z"), toFake: ["Date"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const BILLING = "api users/{owner}/settings/billing/usage?year=2026&month=12";
+  const ORG_BILLING = "api organizations/{owner}/settings/billing/usage?year=2026&month=12";
+  const linux = (repositoryName: string, minutes: number) => ({
+    repositoryName,
+    sku: "Actions Linux",
+    unitType: "Minutes",
+    grossAmount: minutes * 0.006,
+  });
+
+  it("given an organization on the team plan, when the minutes are read, then this month's private runs are weighed against its allowance", async () => {
     const gh = fakeGh()
       .seed("api users/{owner} --jq", JSON.stringify({ login: "acme", type: "Organization" }))
       .seed("api orgs/{owner}", "team\n")
-      .seed(
-        "api organizations/{owner}/settings/billing/usage/summary",
-        JSON.stringify({
-          usageItems: [
-            { sku: "actions_linux", grossQuantity: 100, unitType: "minutes" },
-            { sku: "actions_macos", grossQuantity: 10, unitType: "minutes" },
-          ],
-        }),
-      );
+      .seed("repo list acme", JSON.stringify([{ name: "docs" }]))
+      .seed(ORG_BILLING, JSON.stringify({ usageItems: [linux("api", 200), linux("docs", 900)] }));
 
     await expect(pipelineOn(gh).minutes()).resolves.toEqual({
       used: 200,
@@ -391,8 +400,9 @@ describe("checking a ship fits the GitHub Actions minutes budget", () => {
     });
     expect(gh.args).toEqual([
       ["api", "users/{owner}", "--jq", "{login, type}"],
-      ["api", "organizations/{owner}/settings/billing/usage/summary"],
+      ["api", "organizations/{owner}/settings/billing/usage?year=2026&month=12"],
       ["api", "orgs/{owner}", "--jq", ".plan.name"],
+      ["repo", "list", "acme", "--visibility", "public", "--limit", "1000", "--json", "name"],
     ]);
   });
 
@@ -400,9 +410,8 @@ describe("checking a ship fits the GitHub Actions minutes budget", () => {
     fakeGh()
       .seed("api users/{owner} --jq", JSON.stringify({ login, type }))
       .seed("api user --jq .login", "ada\n")
-      .seed("api user --jq .plan.name", "pro\n");
-  const BILLING = "api users/{owner}/settings/billing/usage/summary";
-  const ORG_BILLING = "api organizations/{owner}/settings/billing/usage/summary";
+      .seed("api user --jq .plan.name", "pro\n")
+      .seed(`repo list ${login}`, JSON.stringify([{ name: "docs" }]));
   const needing = (scope: string) => ({
     status: 1,
     stderr: `gh: Not Found (HTTP 404)\ngh: This API operation needs the "${scope}" scope. To request it, run:  gh auth refresh -h github.com -s ${scope}\n`,
@@ -411,9 +420,7 @@ describe("checking a ship fits the GitHub Actions minutes budget", () => {
   it("given a personal account, when the minutes are read, then its own billing is weighed against its plan", async () => {
     const gh = owner("ada", "User").seed(
       BILLING,
-      JSON.stringify({
-        usageItems: [{ sku: "actions_linux", grossQuantity: 54, unitType: "minutes" }],
-      }),
+      JSON.stringify({ usageItems: [linux("api", 54), linux("docs", 131)] }),
     );
 
     await expect(pipelineOn(gh).minutes()).resolves.toEqual({

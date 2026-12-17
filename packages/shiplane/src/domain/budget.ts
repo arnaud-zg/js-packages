@@ -1,13 +1,16 @@
 import type { ShipItem } from "./deploys";
 
-// Minutes a private repository's plan (`pro` is a personal one) includes each month, and how GitHub weighs each runner.
+// What a plan (`pro` is a personal one) includes each month, in minutes of a standard Linux runner.
 const INCLUDED_MINUTES: Record<string, number> = {
   free: 2000,
   pro: 3000,
   team: 3000,
   enterprise: 50000,
 };
-const MINUTE_WEIGHT: Record<string, number> = { actions_windows: 2, actions_macos: 10 };
+// GitHub counts the allowance in dollars: each runner spends it at its own price.
+const LINUX_MINUTE_PRICE = 0.006;
+// `Actions Linux` is a standard runner, free in a public repository; `Linux 4-core` is billed anywhere.
+const STANDARD_RUNNER = /^actions[ _]/i;
 
 export interface ActionsMinutes {
   used: number;
@@ -15,18 +18,34 @@ export interface ActionsMinutes {
   left: number;
 }
 
-/** This month's Actions minutes against the plan's allowance, from GitHub's usage summary. */
+export interface ActionsUsage {
+  sku: string;
+  unitType: string;
+  /** Its price in dollars, before what the plan includes is taken off. */
+  grossAmount: number;
+  repositoryName?: string | undefined;
+}
+
+/**
+ * This month's Actions minutes against the plan's allowance, from GitHub's usage report. Standard
+ * runners are free in the public repositories, so their runs there use none of it.
+ */
 export const actionsMinutes = (
   plan: string,
-  usage: { sku: string; grossQuantity: number; unitType: string }[],
+  usage: readonly ActionsUsage[],
+  publicRepositories: readonly string[],
 ): ActionsMinutes | null => {
   const included = INCLUDED_MINUTES[plan];
   if (!included) return null;
-  const used = Math.round(
-    usage
-      .filter(({ unitType }) => unitType === "minutes")
-      .reduce((sum, { sku, grossQuantity }) => sum + grossQuantity * (MINUTE_WEIGHT[sku] ?? 1), 0),
-  );
+  const open = new Set(publicRepositories);
+  const spent = usage
+    .filter(({ unitType }) => unitType.toLowerCase() === "minutes")
+    .filter(
+      ({ sku, repositoryName = "" }) =>
+        !(STANDARD_RUNNER.test(sku) && open.has(repositoryName.replace(/^.*\//, ""))),
+    )
+    .reduce((sum, { grossAmount }) => sum + grossAmount, 0);
+  const used = Math.round(spent / LINUX_MINUTE_PRICE);
   return { used, included, left: Math.max(0, included - used) };
 };
 

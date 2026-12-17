@@ -4,34 +4,54 @@ import { SAMPLE_TYPICAL_MINUTES } from "../../testing/sample";
 import { actionsMinutes, billedMinutes, deployEstimate, minutesBudget } from "../budget";
 
 describe("the CI minutes a deploy spends", () => {
-  // October 2026's usage summary for acme, trimmed.
+  const usageOf = (repositoryName: string, grossAmount: number, sku = "Actions Linux") => ({
+    repositoryName,
+    grossAmount,
+    sku,
+    unitType: "Minutes",
+  });
+  // October 2026's usage report for acme, trimmed: 216 Linux minutes at $0.006.
   const OCTOBER = [
-    { sku: "actions_linux", grossQuantity: 216, unitType: "minutes" },
-    { sku: "actions_storage", grossQuantity: 33.8, unitType: "gigabyte-hours" },
+    usageOf("api", 1.296),
+    { ...usageOf("api", 0.4, "Actions storage"), unitType: "GigabyteHours" },
   ];
 
   it("given 216 Linux minutes on the Free plan, when read, then 1,784 of 2,000 are left", () => {
-    expect(actionsMinutes("free", OCTOBER)).toEqual({ used: 216, included: 2000, left: 1784 });
+    expect(actionsMinutes("free", OCTOBER, [])).toEqual({ used: 216, included: 2000, left: 1784 });
   });
 
   it("given a personal Pro plan, when read, then 3,000 are included", () => {
-    expect(actionsMinutes("pro", OCTOBER)?.included).toBe(3000);
+    expect(actionsMinutes("pro", OCTOBER, [])?.included).toBe(3000);
   });
 
-  it("given macOS minutes too, when read, then each counts ten times, as they are billed", () => {
-    const usage = [...OCTOBER, { sku: "actions_macos", grossQuantity: 10, unitType: "minutes" }];
+  it("given macOS minutes too, when read, then they count for the Linux minutes they cost", () => {
+    const usage = [...OCTOBER, usageOf("mobile", 0.6, "Actions macOS")];
 
-    expect(actionsMinutes("free", usage)?.used).toBe(316);
+    expect(actionsMinutes("free", usage, [])?.used).toBe(316);
+  });
+
+  it("given runs in a public repository, when read, then they use nothing: standard runners are free there", () => {
+    const usage = [...OCTOBER, usageOf("docs", 6)];
+
+    expect(actionsMinutes("free", usage, ["docs"])?.used).toBe(216);
+  });
+
+  it("given a larger runner in a public repository, when read, then it counts: it is billed there too", () => {
+    const usage = [...OCTOBER, usageOf("docs", 0.6, "Linux 4-core")];
+
+    expect(actionsMinutes("team", usage, ["docs"])?.used).toBe(316);
+  });
+
+  it("given a repository named with its owner, when read, then it is still known as public", () => {
+    expect(actionsMinutes("team", [usageOf("acme/docs", 6)], ["docs"])?.used).toBe(0);
   });
 
   it("given more used than included, when read, then none are left rather than a negative count", () => {
-    const usage = [{ sku: "actions_linux", grossQuantity: 2300, unitType: "minutes" }];
-
-    expect(actionsMinutes("free", usage)?.left).toBe(0);
+    expect(actionsMinutes("free", [usageOf("api", 13.8)], [])?.left).toBe(0);
   });
 
   it("given a plan with no known allowance, when read, then nothing is claimed", () => {
-    expect(actionsMinutes("custom", OCTOBER)).toBeNull();
+    expect(actionsMinutes("custom", OCTOBER, [])).toBeNull();
   });
 
   // Sunday 11 October 2026, 09:00 UTC: 10 days and 9 hours of a 31-day month gone.
