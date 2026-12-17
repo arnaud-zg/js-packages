@@ -10,6 +10,7 @@
 | ----------- | ---------------------- | ------------------------------------------------------------------------------------------- |
 | `.`         | a config               | `defineGame`, `workspacePackages`, `version`, `listed`, `badgeSvg`, `leaderboard`, `playIn` |
 | `./plugin`  | a quest plugin         | `defineQuest`, `z`, the port types, `compareVersions`, `monthStart`, `monthsBefore`         |
+| `./decide`  | a tool that decides    | `decide`, `nodeContext`, the types `Decided`, `DecisionLevels`, `Quest`, `QuestContext`     |
 | `./save`    | a reader of the scores | `parseSave`, `subjectsMeeting`, the types `Save`, `SavedSubject`, `QuestResult`             |
 | `./testing` | a plugin's test        | `sampleSubject`, `fakeContext`, `questContract`                                             |
 
@@ -59,6 +60,31 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the `origin` rem
 | `maturity-score --message` | the same, but prints only the commit message for the round                                 |
 
 A quest that throws keeps its last answer from `.maturity-score/save.json`, marked ⚠️.
+
+## `maturity-score/decide`
+
+Asks quests about one thing and gives the level it reached, so a tool decides from it: how far a
+rollout goes, whether a version ships. It reads no config and writes nothing.
+
+```ts
+import { decide, nodeContext } from "maturity-score/decide";
+
+const { reached, next } = await decide({
+  levels: [{ name: "held" }, { name: "out", quests: { "Grown up": version() } }],
+  about: { id: "my-lib", names: ["my-lib"], version: "1.2.0" },
+  context: nodeContext(process.cwd()),
+});
+```
+
+| Field of the answer | Holds                                                                   |
+| ------------------- | ----------------------------------------------------------------------- |
+| `level`, `reached`  | the level reached: its index in `levels`, and its name                  |
+| `next`              | the first quest still to meet, `{ quest, evidence }`; absent at the top |
+| `results`           | every quest's answer, under its name                                    |
+
+A quest that throws is not met, and its evidence says why: a decision never rests on an older
+answer, as a badge does. `about` is whatever your quests ask about: type the first parameter of
+`check` to say what it holds.
 
 ## `maturity-score/save`
 
