@@ -62,31 +62,31 @@ badges in `.maturity-score/`; `pnpm maturity-score` plays one locally.
 
 ```mermaid
 flowchart LR
-  E["🥚 Egg<br/>0.x"] -->|3 quests| H["🐣 Hatchling<br/>release 1.0.0"] -->|3 quests| F["🦅 Ready to fly<br/>open the move-out issue"]
+  E["📦 In the box<br/>0.x"] -->|3 quests| H["🚚 On the road<br/>release 1.0.0"] -->|3 quests| F["🏡 Own address<br/>open the move-out issue"]
 ```
 
-| Level           | What to do                                                                            |
-| --------------- | ------------------------------------------------------------------------------------- |
-| 🥚 Egg          | Work on the next quest                                                                |
-| 🐣 Hatchling    | Release `1.0.0`, see [How-to](./how-to.md#make-a-package-stable)                      |
-| 🦅 Ready to fly | Discuss its own repo, see [How-to](./how-to.md#move-a-mature-package-to-its-own-repo) |
+| Level          | What to do                                                                            |
+| -------------- | ------------------------------------------------------------------------------------- |
+| 📦 In the box  | Work on the next quest                                                                |
+| 🚚 On the road | Release `1.0.0`, see [How-to](./how-to.md#make-a-package-stable)                      |
+| 🏡 Own address | Discuss its own repo, see [How-to](./how-to.md#move-a-mature-package-to-its-own-repo) |
 
-A badge reads `🥚 Egg ▰▰▱ 2/3 · next: Calm API`: the level, the quests met toward the next one, and
-the first quest still open. The level opens each decision; the maintainer makes it. Why a game: see
-[Explanation](./explanation.md#why-the-maturity-score-is-a-game).
+A badge reads `📦 In the box ▰▰▱ 2/3 · next: Calm API`: the level, the quests met toward the next
+one, and the first quest still open. The level opens each decision; the maintainer makes it. Why a
+game: see [Explanation](./explanation.md#why-the-maturity-score-is-a-game).
 
 ### Quests
 
 The quests and their thresholds are set in `maturity-score.config.ts`, at the repository root.
 
-| Level           | Quest          | Met when                                                                                     | Read from                                              |
-| --------------- | -------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 🐣 Hatchling    | Calm API       | Out for 3 months, with 3 releases or more in the last 3 months, none of them breaking        | release tags and `CHANGELOG.md`                        |
-| 🐣 Hatchling    | Bug free       | No serious bug open, and none opened in the last 3 months                                    | issues labelled `bug`, `priority: high`, `pkg: <name>` |
-| 🐣 Hatchling    | Well explained | The maintainer lists it: every public export documented, the first example works when pasted | `listed([...])` in `maturity-score.config.ts`          |
-| 🦅 Ready to fly | Grown up       | Released `1.0.0` or later                                                                    | `package.json`                                         |
-| 🦅 Ready to fly | Popular        | 5,000 npm downloads a month, 3 months in a row                                               | the npm downloads API                                  |
-| 🦅 Ready to fly | Has friends    | 5 people other than the maintainer or a bot opened an issue or wrote a merged commit         | GitHub issues and commits                              |
+| Level          | Quest          | Met when                                                                                     | Read from                                              |
+| -------------- | -------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 🚚 On the road | Calm API       | Out for 3 months, with 3 releases or more in the last 3 months, none of them breaking        | release tags and `CHANGELOG.md`                        |
+| 🚚 On the road | Bug free       | No serious bug open, and none opened in the last 3 months                                    | issues labelled `bug`, `priority: high`, `pkg: <name>` |
+| 🚚 On the road | Well explained | The maintainer lists it: every public export documented, the first example works when pasted | `listed([...])` in `maturity-score.config.ts`          |
+| 🏡 Own address | Grown up       | Released `1.0.0` or later                                                                    | `package.json`                                         |
+| 🏡 Own address | Popular        | 5,000 npm downloads a month, 3 months in a row                                               | the npm downloads API                                  |
+| 🏡 Own address | Has friends    | 5 people other than the maintainer or a bot opened an issue or wrote a merged commit         | GitHub issues and commits                              |
 
 - **A serious bug** loses data, blocks a release or has no workaround: label it `bug` and
   `priority: high`.

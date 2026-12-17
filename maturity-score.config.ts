@@ -23,10 +23,10 @@ export default defineGame({
     ignore: ["@shiplane/integration"],
   }),
   levels: [
-    { name: "Egg", icon: "🥚" },
+    { name: "In the box", icon: "📦" },
     {
-      name: "Hatchling",
-      icon: "🐣",
+      name: "On the road",
+      icon: "🚚",
       hint: "release 1.0.0",
       quests: {
         // Out for 3 months, 3 releases or more in the last 3, none starting `Breaking:`.
@@ -38,8 +38,8 @@ export default defineGame({
       },
     },
     {
-      name: "Ready to fly",
-      icon: "🦅",
+      name: "Own address",
+      icon: "🏡",
       hint: "open the move-out issue",
       quests: {
         "Grown up": version({ atLeast: "1.0.0" }),

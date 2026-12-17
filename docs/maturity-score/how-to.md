@@ -5,6 +5,7 @@
 # 🛠️ How-to guides
 
 - [Show the maturity in your README](#show-the-maturity-in-your-readme)
+- [Name the levels after your project](#name-the-levels-after-your-project)
 - [Play a round after each release](#play-a-round-after-each-release)
 - [Play a round locally](#play-a-round-locally)
 - [Read the scores from another project](#read-the-scores-from-another-project)
@@ -33,6 +34,20 @@ this repository.
 | npm shows that README too       | use full addresses, as in the [tutorial](./tutorial.md#3-show-a-badge): npm needs them for images |
 | Prettier checks your repository | add `.maturity-score` to `.prettierignore`                                                        |
 | release PRs get noisy           | add `.maturity-score/** linguist-generated=true` to `.gitattributes`: GitHub folds it             |
+
+## Name the levels after your project
+
+A name from your own world is easier to remember than a grade. Change `name` and `icon` in
+`maturity-score.config.ts`, then play a round. Names are only labels, and nobody levels up or down.
+
+| Project                   | Levels                                          |
+| ------------------------- | ----------------------------------------------- |
+| packages that get shipped | 📦 In the box → 🚚 On the road → 🏡 Own address |
+| a code safety check       | 🔩 Raw steel → 🛡️ Shield up → 🏰 Blastproof     |
+| a notebook                | ✏️ Scribble → 📓 Field notes → 📘 Print-ready   |
+
+Keep them in an order anyone can guess, and say what to do at each level in `hint`. Rename a quest
+with more care: `maturity-score/save` finds quests by name.
 
 ## Play a round after each release
 
