@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import path from "path";
 import chalk from "chalk";
-import { Command } from "commander";
+import { Command, Option } from "commander";
 
 import type { CatalogPaths } from "./catalogUtils";
+import type { HealthState } from "./health";
 import { runCheck } from "./check";
 import { findWorkspaceRoot } from "./findWorkspaceRoot";
+import { HEALTH_STATES, runHealth } from "./health";
 import { processSignals } from "./processSignals.adapter";
 import { runSync } from "./sync";
 
@@ -37,6 +39,25 @@ program
         dryRun: Boolean(opts.dryRun),
         interrupts: processSignals,
       });
+      if (!passed) process.exitCode = 1;
+    } catch (err: unknown) {
+      console.error(chalk.red("Unexpected error:"), err);
+      process.exitCode = 1;
+    }
+  });
+
+program
+  .command("health")
+  .description("Say whether the Expo app is all green, out of sync (sync fixes it) or needs repair")
+  .addOption(
+    new Option("--require <state>", "the least the app must reach to exit 0")
+      .choices(HEALTH_STATES)
+      .default("all-green"),
+  )
+  .option("--app-dir <path>", "path to the Expo app (defaults to the current working directory)")
+  .action(async (opts: { require: HealthState; appDir?: string }) => {
+    try {
+      const { passed } = await runHealth(resolvePaths(opts.appDir), { require: opts.require });
       if (!passed) process.exitCode = 1;
     } catch (err: unknown) {
       console.error(chalk.red("Unexpected error:"), err);

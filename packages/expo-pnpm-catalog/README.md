@@ -54,6 +54,15 @@ Run directly with `npx`, or add scripts to your workspace root `package.json`:
 that shares an Expo-managed dependency, runs `expo-doctor` against that resolved manifest, then
 restores the original file regardless of outcome (including on `Ctrl-C`).
 
+`health` says which of three states the app is in, and `--require` picks the one your pipeline
+needs:
+
+| State          | Means                                             | What to do                   |
+| -------------- | ------------------------------------------------- | ---------------------------- |
+| `all-green`    | `expo-doctor` passes                              | nothing                      |
+| `out-of-sync`  | only versions differ from what the Expo SDK wants | `expo-pnpm-catalog sync`     |
+| `needs-repair` | `expo-doctor` found more, which `sync` cannot fix | fix what `expo-doctor` lists |
+
 `sync` runs `expo install --fix` against the resolved manifest, writes the versions the current Expo
 SDK wants back into the matching `catalogs.*` section of `pnpm-workspace.yaml` (preserving comments
 and formatting), and runs `pnpm install`. Packages listed under `expo.install.exclude` in the Expo
@@ -67,6 +76,15 @@ Usage: expo-pnpm-catalog check [options]
 Options:
   --dry-run         show resolved versions per package without running expo-doctor
   --app-dir <path>  path to the Expo app (defaults to the current working directory)
+```
+
+```
+Usage: expo-pnpm-catalog health [options]
+
+Options:
+  --require <state>  the least the app must reach to exit 0 (choices: "needs-repair", "out-of-sync",
+                     "all-green", default: "all-green")
+  --app-dir <path>   path to the Expo app (defaults to the current working directory)
 ```
 
 ```

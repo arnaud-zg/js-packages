@@ -70,19 +70,20 @@ function dryRunRows({ resolvedDeps, ...context }: DryRunTable): DryRunRow[] {
     }));
 }
 
-type DoctorRun = {
+type DoctorRun<Result> = {
   manifestFile: ExpoAppManifestFile;
   resolved: ExpoAppManifest;
-  appDir: string;
   interrupts: InterruptGuard;
+  /** Runs while the app's package.json holds the resolved versions. */
+  ask: () => Result;
 };
 
-function expoDoctorPasses(appDir: string): boolean {
+export function expoDoctorPasses(appDir: string, env: Record<string, string> = {}): boolean {
   try {
     execSync("npx expo-doctor", {
       cwd: appDir,
       stdio: "inherit",
-      env: { ...process.env, APP_VARIANT: "development" },
+      env: { ...process.env, APP_VARIANT: "development", ...env },
     });
     return true;
   } catch {
@@ -90,7 +91,12 @@ function expoDoctorPasses(appDir: string): boolean {
   }
 }
 
-function runExpoDoctor({ manifestFile, resolved, appDir, interrupts }: DoctorRun): boolean {
+export function runExpoDoctor<Result>({
+  manifestFile,
+  resolved,
+  interrupts,
+  ask,
+}: DoctorRun<Result>): Result {
   const spinner = startDimSpinner("Starting expo-doctor...");
 
   return interrupts.run({
@@ -100,7 +106,7 @@ function runExpoDoctor({ manifestFile, resolved, appDir, interrupts }: DoctorRun
         manifestFile.write(resolved);
         spinner.stop();
         printSeparator();
-        return expoDoctorPasses(appDir);
+        return ask();
       } finally {
         spinner.stop();
         manifestFile.restore();
@@ -109,9 +115,8 @@ function runExpoDoctor({ manifestFile, resolved, appDir, interrupts }: DoctorRun
   });
 }
 
-export function runCheck(paths: CatalogPaths, options: CheckOptions): boolean {
-  printBlankLine();
-
+/** The app's package.json with every catalog version filled in, and where each came from. */
+export function resolveManifest(paths: CatalogPaths) {
   const workspace = createCatalogWorkspaceFile(paths.workspaceYamlPath).load();
   const manifestFile = createExpoAppManifestFile(paths.packageJsonPath);
   const manifest = manifestFile.load();
@@ -119,6 +124,17 @@ export function runCheck(paths: CatalogPaths, options: CheckOptions): boolean {
 
   const appLabel = path.relative(paths.rootDir, paths.appDir) || ".";
   const extra = scanner.scan(workspace.getAllCatalogVersions(), paths.packageJsonPath);
+  const resolved = ExpoManifestResolver.from(manifest)
+    .withCatalogResolution(workspace)
+    .mergeExtraPackages(extra.versions)
+    .build();
+  return { manifestFile, manifest, appLabel, extra, resolved };
+}
+
+export function runCheck(paths: CatalogPaths, options: CheckOptions): boolean {
+  printBlankLine();
+
+  const { manifestFile, manifest, appLabel, extra, resolved } = resolveManifest(paths);
 
   printScanHeader({
     appCount: manifest.catalogPackages().size,
@@ -127,11 +143,6 @@ export function runCheck(paths: CatalogPaths, options: CheckOptions): boolean {
     appLabel,
   });
   printBlankLine();
-
-  const resolved = ExpoManifestResolver.from(manifest)
-    .withCatalogResolution(workspace)
-    .mergeExtraPackages(extra.versions)
-    .build();
 
   if (options.dryRun) {
     printDryRunTable(
@@ -143,8 +154,8 @@ export function runCheck(paths: CatalogPaths, options: CheckOptions): boolean {
   const passed = runExpoDoctor({
     manifestFile,
     resolved,
-    appDir: paths.appDir,
     interrupts: options.interrupts ?? processSignals,
+    ask: () => expoDoctorPasses(paths.appDir),
   });
   printDoctorResult(passed);
   printBlankLine();

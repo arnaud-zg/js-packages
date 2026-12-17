@@ -20,7 +20,11 @@ fs.appendFileSync(
     packageJson: JSON.parse(fs.readFileSync("package.json", "utf-8")),
   }) + "\\n",
 );
-if (args === "expo-doctor") process.exit(Number(process.env.FAKE_DOCTOR_EXIT ?? "0"));
+if (args === "expo-doctor") {
+  const onlyVersions = process.env.FAKE_DOCTOR_ONLY_VERSIONS === "1";
+  if (onlyVersions && process.env.EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK === "1") process.exit(0);
+  process.exit(Number(process.env.FAKE_DOCTOR_EXIT ?? "0"));
+}
 if (args === "expo install --fix") {
   const fixes = JSON.parse(process.env.FAKE_EXPO_FIX ?? "{}");
   const pkg = JSON.parse(fs.readFileSync("package.json", "utf-8"));
@@ -101,6 +105,8 @@ export type FakeWorkspace = {
   /** What `npx expo install --fix` sets each package to; null removes it. */
   expoFixes: (fixes: Record<string, string | null>) => void;
   doctorExitCode: (code: number) => void;
+  /** expo-doctor fails on versions, and passes once told to skip them. */
+  doctorFindsOnlyVersions: () => void;
   cleanup: () => void;
 };
 
@@ -154,6 +160,7 @@ export function createFakeWorkspace({
   vi.stubEnv("FAKE_CLI_LOG", logPath);
   vi.stubEnv("FAKE_EXPO_FIX", "{}");
   vi.stubEnv("FAKE_DOCTOR_EXIT", "0");
+  vi.stubEnv("FAKE_DOCTOR_ONLY_VERSIONS", "0");
 
   const output: string[] = [];
   const spinners: string[] = [];
@@ -183,6 +190,10 @@ export function createFakeWorkspace({
     readWorkspaceYaml: () => fs.readFileSync(paths.workspaceYamlPath, "utf-8"),
     expoFixes: (fixes) => vi.stubEnv("FAKE_EXPO_FIX", JSON.stringify(fixes)),
     doctorExitCode: (code) => vi.stubEnv("FAKE_DOCTOR_EXIT", String(code)),
+    doctorFindsOnlyVersions: () => {
+      vi.stubEnv("FAKE_DOCTOR_EXIT", "1");
+      vi.stubEnv("FAKE_DOCTOR_ONLY_VERSIONS", "1");
+    },
     cleanup: () => {
       vi.unstubAllEnvs();
       vi.restoreAllMocks();

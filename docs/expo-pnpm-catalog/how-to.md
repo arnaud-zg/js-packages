@@ -5,6 +5,7 @@
 # 🛠️ How-to guides
 
 - [Check Expo SDK versions against a pnpm catalog](#check-expo-sdk-versions-against-a-pnpm-catalog)
+- [Fail only when `sync` cannot fix it](#fail-only-when-sync-cannot-fix-it)
 - [Sync a pnpm catalog with the current Expo SDK](#sync-a-pnpm-catalog-with-the-current-expo-sdk)
 - [Exclude a package from sync](#exclude-a-package-from-sync)
 - [Use `expo-pnpm-catalog` programmatically](#use-expo-pnpm-catalog-programmatically)
@@ -22,6 +23,14 @@ Add `--dry-run` to print the resolved version table without running `expo-doctor
 
 ```sh
 npx expo-pnpm-catalog check --app-dir apps/expo --dry-run
+```
+
+## Fail only when `sync` cannot fix it
+
+`health` tells a version drift, which `sync` fixes, from a real problem. To let a drift pass:
+
+```sh
+npx expo-pnpm-catalog health --app-dir apps/expo --require out-of-sync
 ```
 
 ## Sync a pnpm catalog with the current Expo SDK

@@ -76,6 +76,26 @@ describe("checking an expo app from the terminal", () => {
   });
 });
 
+describe("asking for the health of an expo app from the terminal", () => {
+  beforeEach(() => workspace.doctorFindsOnlyVersions());
+
+  it("given only versions drifted, when health runs, then the exit code is 1", async () => {
+    await runCli(workspace.appDir, "health");
+
+    await vi.waitFor(() => expect(process.exitCode).toBe(1));
+    expect(errors).toEqual([]);
+  });
+
+  it("given only versions drifted, when out-of-sync is enough, then the exit code stays clean", async () => {
+    await runCli(workspace.appDir, "health", "--require", "out-of-sync");
+
+    await vi.waitFor(() =>
+      expect(workspace.output).toContain("  Passes: out-of-sync is enough here"),
+    );
+    expect(process.exitCode).toBeUndefined();
+  });
+});
+
 describe("syncing the catalogs from the terminal", () => {
   beforeEach(() => {
     workspace.expoFixes({ "expo-camera": "~17.0.12" });
