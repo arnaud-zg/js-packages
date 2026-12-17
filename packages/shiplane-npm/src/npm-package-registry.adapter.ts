@@ -151,20 +151,30 @@ const publishedVersions = async (context: DecideContext, input: JobInput<Options
 const StagedVersions = z.array(z.object({ version: z.string() }));
 
 /**
- * Whether the version waits for approval. False when npm cannot say, as on a runner signed in by
- * OIDC: npm then refuses a second upload of the version itself.
+ * The versions npm holds staged for the package; null when npm cannot list them, as on a runner
+ * signed in by OIDC, or when a notice took the JSON's place.
  */
-const waitsForApproval = async (context: DecideContext, input: JobInput<Options>) => {
+const stagedVersions = async (
+  context: DecideContext,
+  input: JobInput<Options>,
+): Promise<string[] | null> => {
   const result = await context.shell.capture("npx", [
     ...STAGING_NPM,
     "list",
     nameOf(input),
     "--json",
   ]);
-  if (result.status !== 0) return false;
+  if (result.status !== 0) return null;
   const parsed = parseJson({ text: result.stdout, schema: StagedVersions });
-  return parsed.success && parsed.data.some(({ version }) => version === input.unit.version);
+  return parsed.success ? parsed.data.map(({ version }) => version) : null;
 };
+
+/**
+ * Whether the version waits for approval. False when npm cannot say: npm then refuses a second
+ * upload of the version itself.
+ */
+const waitsForApproval = async (context: DecideContext, input: JobInput<Options>) =>
+  (await stagedVersions(context, input))?.includes(input.unit.version) ?? false;
 
 /** Packed by pnpm, which resolves `workspace:` and `catalog:`, then staged by npm. */
 const stageCommands = ({ unit, options }: JobInput<Options>) => [
@@ -330,14 +340,21 @@ const live = async (context: DecideContext, input: JobInput<Options>) => {
   return (await distTags(context, name))[tagOf(input)] === input.unit.version;
 };
 
-/** Where a release stands on npm: out, staged for a person to approve, or neither. */
+/**
+ * Where a release stands on npm: out, staged for a person to approve, gone for sure (refused, or
+ * never staged), or unknown when npm cannot list what it holds staged.
+ */
 const progress = async (
   context: DecideContext,
   input: JobInput<Options>,
   stages: boolean,
 ): Promise<Progress> => {
-  if (await live(context, input)) return "deployed";
-  return stages && (await waitsForApproval(context, input)) ? "running" : "absent";
+  if (!stages) return (await live(context, input)) ? "deployed" : "absent";
+  // Approving publishes under the tag it was staged with: out, even once a later version took the tag.
+  if (await published(context, nameOf(input), input.unit.version)) return "deployed";
+  const staged = await stagedVersions(context, input);
+  if (staged === null) return "unknown";
+  return staged.includes(input.unit.version) ? "running" : "absent";
 };
 
 /**

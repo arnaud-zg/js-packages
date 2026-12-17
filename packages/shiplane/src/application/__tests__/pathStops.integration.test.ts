@@ -78,7 +78,7 @@ describe("Feature: a unit that would reach users untested", () => {
 
 describe("Feature: a release its registry holds for approval", () => {
   const AWAITS = "approve sdk@1.3.0 on the registry";
-  const uploaded = async (staged: string[]) => {
+  const uploaded = async (staged: string[], at = "2026-10-12T08:50:00Z") => {
     const world = pathWorld(["production"], [{ name: "sdk", package: true }]);
     world.prompter.answer({ sdk: "production" }, "production");
     await startRelease(world.context, ON);
@@ -86,6 +86,7 @@ describe("Feature: a release its registry holds for approval", () => {
     if (!record?.details) throw new Error("no record of sdk@1.3.0");
     Object.assign(record, {
       status: "in-progress",
+      at,
       details: { ...record.details, awaits: AWAITS },
     });
     world.registry.seed({ recorded: true, published: ["@acme/sdk@1.2.0"], staged });
@@ -102,14 +103,33 @@ describe("Feature: a release its registry holds for approval", () => {
 
     // then
     expect(ok).toBe(true);
-    expect(world.output.lines).toContain(`  ✓ sdk@1.3.0 is uploaded: ${AWAITS}`);
+    expect(world.output.lines).toContain(`  ✓ sdk@1.3.0 is uploaded: ${AWAITS}  10 min ago`);
     expect(world.asked).toEqual([]);
     expect(world.shipped()).toEqual(["sdk@1.3.0 fake/production in-progress"]);
   });
 
-  it("given the registry no longer holds sdk, when the next release starts and the person says it was refused, then it ships again", async () => {
+  it("given the registry no longer holds sdk, when the next release starts later, then it was refused: its record closes as failed and it ships again, unasked", async () => {
     // given
-    const world = await uploaded([]);
+    const world = await uploaded([], "2026-10-12T08:00:00Z");
+    world.prompter.answer({ sdk: "production" }, "production");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.asked).not.toContain("Was sdk@1.3.0 refused? Ship it again");
+    expect(world.output.lines).toContain(
+      "  ✗ sdk@1.3.0 is gone from fake: refused, or never uploaded. The same version is offered again.",
+    );
+    expect(world.shipped()).toEqual([
+      "sdk@1.3.0 fake/production failed",
+      "sdk@1.3.0 fake/production success",
+    ]);
+  });
+
+  it("given the registry no longer holds sdk minutes after its upload, when the person says it was refused, then it ships again", async () => {
+    // given
+    const world = await uploaded([], "2026-10-12T08:58:00Z");
     world.prompter.answer(true, { sdk: "production" }, "production");
 
     // when
@@ -126,7 +146,7 @@ describe("Feature: a release its registry holds for approval", () => {
 
 describe("Feature: status closes what went out since the last release", () => {
   const AWAITS = "approve sdk@1.2.0 on the registry";
-  const waiting = (published: string[]) => {
+  const waiting = (published: string[], staged: string[] = []) => {
     const world = pathWorld(["production"], [{ name: "sdk", package: true, bump: null }]);
     const [record] = world.host.records.values();
     if (!record) throw new Error("no record of sdk@1.2.0");
@@ -143,11 +163,11 @@ describe("Feature: status closes what went out since the last release", () => {
       awaits: AWAITS,
     };
     Object.assign(record, { status: "in-progress", details });
-    world.registry.seed({ recorded: true, published });
+    world.registry.seed({ recorded: true, published, staged });
     return { ...world, record };
   };
   const read = (world: ReturnType<typeof waiting>) =>
-    readUnits(world.context, { settle: "shipped", offline: true });
+    readUnits(world.context, { settle: "quiet", offline: true });
 
   it("given a staged version approved since, when status reads it, then its record closes as a success and nothing is asked", async () => {
     const world = waiting(["@acme/sdk@1.2.0"]);
@@ -161,12 +181,12 @@ describe("Feature: status closes what went out since the last release", () => {
   });
 
   it.each([
-    ["still waiting", AWAITS],
-    ["shipping from another terminal", undefined],
+    ["still waiting on its registry", AWAITS, ["@acme/sdk@1.2.0"]],
+    ["shipping from another terminal", undefined, []],
   ])(
     "given a version %s, when status reads it, then its record is left alone",
-    async (_, awaits) => {
-      const world = waiting([]);
+    async (_, awaits, staged) => {
+      const world = waiting([], staged);
       Object.assign(world.record.details ?? {}, { awaits });
 
       await read(world);
@@ -175,6 +195,18 @@ describe("Feature: status closes what went out since the last release", () => {
       expect(world.asked).toEqual([]);
     },
   );
+
+  it("given a staged version its registry no longer holds, when status reads it later, then its record closes as failed and nothing is asked", async () => {
+    const world = waiting([]);
+    world.record.at = "2026-10-12T08:00:00Z";
+
+    const view = await read(world);
+
+    expect(world.record.status).toBe("failed");
+    expect(view?.units[0]?.latest.get("production")?.status).toBe("failed");
+    expect(world.asked).toEqual([]);
+    expect(world.output.lines).toEqual([]);
+  });
 
   it("given a token that only reads deployments, when status reads an approved version, then it still shows", async () => {
     const world = waiting(["@acme/sdk@1.2.0"]);

@@ -11,8 +11,8 @@ import { isPrerelease, releasedAs, stepOf } from "../domain/testVersion";
 import { compareVersions } from "../domain/versions";
 import { atStep } from "./atStep";
 import { readScope, recordedPath } from "./readScope";
-import { readDeploys, settleDeploys, settleShipped, versionOf } from "./settleDeploys";
-import { checkout, decideContext, moduleOf, unitFlow, unitTarget } from "./targets";
+import { readDeploys, settlePath, versionOf } from "./settleDeploys";
+import { checkout, decideContext, moduleOf, unitPath, unitTarget } from "./targets";
 import { plannedUnits } from "./testVersions";
 
 /** What a step got of a unit. */
@@ -46,12 +46,6 @@ export interface PathView {
 
 const lastOf = ({ path }: DeployFlow) => path.at(-1) ?? path[0];
 const newestFirst = (left: string, right: string) => compareVersions(right, left);
-
-/** A unit's own path; one nothing deploys only has its tag, on the last step. */
-const pathOf = (context: ReleaseContext, unit: ReleaseUnit): DeployFlow => {
-  const flow = unitFlow(context, unit);
-  return moduleOf(context, unit)?.releaseOnly ? { path: [lastOf(flow)], users: flow.users } : flow;
-};
 
 /** A unit's ships to a step, newest first. */
 const shipsTo = (
@@ -139,7 +133,7 @@ const runsOf = (
   unit: ReleaseUnit,
   { deploys, info, published }: Pick<Known, "deploys" | "info"> & { published: readonly string[] },
 ) => {
-  const flow = pathOf(context, unit);
+  const flow = unitPath(context, unit);
   const latest = new Map<Environment, StepRun>();
   const runs = new Map<Environment, StepRun>();
   for (const step of flow.path) {
@@ -167,7 +161,7 @@ const viewOf = async (
   unit: ReleaseUnit,
   known: Known,
 ): Promise<UnitView> => {
-  const flow = pathOf(context, unit);
+  const flow = unitPath(context, unit);
   const last = lastOf(flow);
   const tests = flow.path.filter((step) => step !== last);
   const { next, finishing } = nextOf(unit, known);
@@ -236,30 +230,28 @@ const asGroups = (units: readonly UnitView[], groups: readonly (readonly string[
 
 /**
  * Where every unit stands on the release path. With `settle`, the ships an earlier run left in
- * progress are checked first: `ask` asks the person about one that cannot be told, null when nobody
- * answers; `shipped` only closes those that went out. Without it nothing is written.
+ * progress are checked first and closed as they turned out: `ask` asks the person about one that
+ * cannot be told, null when nobody answers; `quiet` asks and says nothing, and leaves such a record
+ * as it is. Without it nothing is written.
  */
 export const readUnits = async (
   context: ReleaseContext,
-  { settle, offline = false }: { settle?: "ask" | "shipped"; offline?: boolean } = {},
+  { settle, offline = false }: { settle?: "ask" | "quiet"; offline?: boolean } = {},
 ): Promise<PathView | null> => {
   const { release, services } = context;
-  const { path } = release.appFlow;
   const last = lastOf(release.appFlow);
   const recorded = await readDeploys(context, recordedPath(release)).catch((error: unknown) => {
     if (!offline) throw error;
     return null;
   });
   let deploys: Deploy[] = recorded ?? [];
-  for (const environment of settle ? path : []) {
-    const units = release.units.filter((unit) => pathOf(context, unit).path.includes(environment));
-    const at = { environment, units };
-    const settled =
-      settle === "shipped"
-        ? await settleShipped(context, deploys, at)
-        : await settleDeploys(context, deploys, at);
+  if (settle) {
+    const settled = await settlePath(context, deploys, {
+      ask: settle === "ask",
+      ...(settle === "quiet" ? { say: () => undefined } : {}),
+    });
     if (settled === null) return null;
-    deploys = settled;
+    deploys = settled.deploys;
   }
   const atLast = atStep(context, last);
   const [planned, tags, info, groups] = await Promise.all([

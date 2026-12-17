@@ -55,6 +55,16 @@ export const unitFlow = (
   return typeof flow === "string" ? release.appFlow : flow;
 };
 
+/** A unit's own path; one nothing deploys only has its tag, on the last step. */
+export const unitPath = (
+  context: { release: Pick<Release, "appFlow" | "modules"> },
+  unit: Pick<ReleaseUnit, "module">,
+): DeployFlow => {
+  const flow = unitFlow(context, unit);
+  const releaseOnly = context.release.modules.find(({ name }) => name === unit.module)?.releaseOnly;
+  return releaseOnly ? { path: [flow.path.at(-1) ?? flow.path[0]], users: flow.users } : flow;
+};
+
 /** The steps each unit's per-environment values are keyed by. */
 export const pathsOf =
   (context: { release: Pick<Release, "appFlow" | "modules" | "step"> }): PathOf =>

@@ -144,8 +144,10 @@ const chosen = async (
 const CHECKS_AT_ONCE = 4;
 
 /**
- * What the deploy records say, once the ships left in progress are checked; null when one cannot be
- * told. A runner ships what its dispatch recorded, so a record in progress there is its own.
+ * What the deploy records say, once the ships left in progress are checked, and the units whose
+ * upload is still on its way or still waits for a person's approval, which nothing ships over; null
+ * when one cannot be told. A runner ships what its dispatch recorded, so a record in progress there
+ * is its own.
  */
 const recordsOf = async (
   context: ReleaseContext,
@@ -153,8 +155,20 @@ const recordsOf = async (
   units: readonly ReleaseUnit[],
 ) => {
   const recorded = await readDeploys(context, recordedPath(context.release));
-  if (context.options.ci) return recorded.filter(({ state }) => state !== "running");
-  return settleDeploys(context, recorded, { environment, units });
+  if (context.options.ci) {
+    return { deploys: recorded.filter(({ state }) => state !== "running"), held: new Set() };
+  }
+  const settled = await settleDeploys(context, recorded, { environment, units }, { ask: true });
+  if (!settled) return null;
+  const held = new Set(
+    settled.settled
+      .filter(
+        ({ finding, saved, outcome }) =>
+          finding === "running" && saved.details?.awaits !== undefined && outcome === undefined,
+      )
+      .map(({ unit }) => unit.name),
+  );
+  return { deploys: settled.deploys, held };
 };
 
 /**
@@ -174,12 +188,13 @@ const decideAll = async (
     if ((scope && !scope.has(unit.name)) || !found) return [];
     return [{ unit, ...found }];
   });
-  const recorded = await recordsOf(
+  const records = await recordsOf(
     context,
     environment,
     picked.map(({ unit }) => unit),
   );
-  if (recorded === null) return null;
+  if (records === null) return null;
+  const { deploys: recorded, held } = records;
   const tagged = await mapLimit(
     picked,
     CHECKS_AT_ONCE,
@@ -195,9 +210,11 @@ const decideAll = async (
         const names = recordedNames(module.provider, environment);
         const decision: Decision = !module.decide
           ? webDecision(context, module, input, recorded)
-          : isShipping(context, recorded, { unit, names })
-            ? { action: "none", status: WEB_STATUS.deploying }
-            : await module.decide(decideContext(context), input);
+          : held.has(unit.name)
+            ? { action: "none", status: "not out yet" }
+            : isShipping(context, recorded, { unit, names })
+              ? { action: "none", status: WEB_STATUS.deploying }
+              : await module.decide(decideContext(context), input);
         return { input, decision };
       };
       const checked = module.kind === "published-package" ? module.provider : environment;

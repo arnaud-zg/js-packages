@@ -88,8 +88,11 @@ Off by default. A release is uploaded with
 [`npm stage publish`](https://docs.npmjs.com/staged-publishing) and is not installable until a
 maintainer approves it with 2FA: on npmjs.com (Staged Packages), or `npm stage approve <stage-id>`
 (npm 11.15 or later). While npm lists it as staged, the next run counts it as done (✓) and uploads
-nothing. Once approved, `shiplane status` or the next release marks its GitHub deployment as a
-success. Test versions still publish at once.
+nothing. Once approved, the next command (`shiplane`, `status` or `doctor`) marks its GitHub
+deployment as a success. Refuse it instead and, from ten minutes after the upload, the next command
+marks the deployment failed and offers the same version again; `doctor` lists each version still
+waiting, with how long. When npm cannot list staged versions, as with a token signed in by OIDC,
+shiplane asks you whether it was refused. Test versions still publish at once.
 
 It needs Node 22.14, pnpm 10 (`pnpm pack --out`), and 2FA on your npm account; shiplane fetches a
 recent npm with `npx`. A package npm never saw gets a public `0.0.0-stage` placeholder. The git tag

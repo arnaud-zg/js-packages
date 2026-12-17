@@ -9,13 +9,42 @@ import { ago } from "../domain/words";
 import { ciLabel } from "./askPath";
 import { atStep } from "./atStep";
 import { fail, hostLabel, paint, reasonOf } from "./say";
-import { checkout, decideContext, moduleOf, unitTarget } from "./targets";
+import { checkout, decideContext, flowOf, moduleOf, unitPath, unitTarget } from "./targets";
 
 /** How long the CI pipeline may take to list a run it was just asked for. */
 const LISTED_WITHIN_MS = 2 * 60 * 1000;
 
-/** What an unfinished record turned out to be, once its run and its platform were asked. */
-type Finding = "deployed" | "waiting" | "running" | "failed" | "absent" | "unknown";
+/** How long the commands that upload a version for approval may still be running after its record opened. */
+const UPLOADING_WITHIN_MS = 10 * 60 * 1000;
+
+/** How long a version may wait for a person before its wait is flagged. */
+const LONG_WAIT_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * What an unfinished record turned out to be, once its platform and its run were asked. `waiting`: the
+ * platform holds the upload, only a person's approval is left. `refused`: the platform no longer holds
+ * the upload a person had to approve.
+ */
+export type Finding =
+  "deployed" | "waiting" | "running" | "failed" | "refused" | "absent" | "unknown";
+
+/** One record left in progress, what it turned out to be, and how it was closed when it was. */
+export interface Settled {
+  unit: ReleaseUnit;
+  saved: SavedDeploy;
+  environment: Environment;
+  finding: Finding;
+  outcome?: DeployOutcome;
+}
+
+/** How a settled record is said; the default says it under the step, as a ship does. */
+export type SaySettled = (context: ReleaseContext, entry: Settled) => void;
+
+export interface SettleOptions {
+  /** Ask the person about a record nobody can tell; without it, such a record is only said. */
+  ask?: boolean;
+  say?: SaySettled;
+}
 
 /** The records could not be read: what each step runs is unknown, so nothing may ship. */
 export class RecordsUnreadable extends Error {}
@@ -77,8 +106,8 @@ const askPipeline = async (
   return clock.now().getTime() - new Date(at).getTime() < LISTED_WITHIN_MS ? "running" : "failed";
 };
 
-/** What the unit's own platform says: npm, EAS. "unknown" when it has none to ask. */
-const askPlatform = async (
+/** What the unit's own platform says: npm, EAS. "unknown" when it has none to ask, or it cannot say. */
+export const askPlatform = async (
   context: ReleaseContext,
   unit: ReleaseUnit,
   { version, environment }: { version: string; environment: Environment },
@@ -97,6 +126,25 @@ const askPlatform = async (
   return (await live(decideContext(at), target.input)) ? "deployed" : "absent";
 };
 
+const isWithin = ({ clock }: ReleaseContext, { at }: SavedDeploy, ms: number) =>
+  clock.now().getTime() - new Date(at).getTime() < ms;
+
+/**
+ * What an upload a person approves turned out to be, when its platform is sure it does not hold it:
+ * only the platform can, so it is gone, unless the run or the command uploading it is still at it.
+ */
+const uploadFinding = async (
+  context: ReleaseContext,
+  saved: SavedDeploy,
+  onPipeline: boolean,
+): Promise<Finding> => {
+  const run = onPipeline ? await askPipeline(context, saved) : "unknown";
+  if (run === "running" || run === "failed") return run;
+  // Its run uploaded it, or enough time passed for a command here to have: refused since.
+  const uploading = run !== "deployed" && isWithin(context, saved, UPLOADING_WITHIN_MS);
+  return uploading ? "running" : "refused";
+};
+
 const findingOf = async (
   context: ReleaseContext,
   unit: ReleaseUnit,
@@ -105,12 +153,15 @@ const findingOf = async (
 ): Promise<Finding> => {
   try {
     const platform = await askPlatform(context, unit, at);
+    const awaits = saved.details?.awaits !== undefined;
+    if (platform === "deployed" || platform === "failed") return platform;
     // The platform holds the upload: only its approval is left.
-    if (platform === "running" && saved.details?.awaits) return "waiting";
-    if (platform === "deployed" || platform === "running") return platform;
-    // The platform can't say it holds it: refused, or only not listed.
-    if (saved.details?.awaits) return "running";
+    if (platform === "running") return awaits ? "waiting" : "running";
     const onPipeline = saved.details?.via === "ci" || saved.logUrl !== undefined;
+    if (awaits) {
+      // A platform that cannot list what it holds leaves the upload waiting, as before.
+      return platform === "unknown" ? "running" : uploadFinding(context, saved, onPipeline);
+    }
     // A command here closes its own record, even when stopped: one still open was killed, or runs in
     // another terminal right now. Its platform only says the version is not there.
     if (platform === "absent" && !onPipeline) return "absent";
@@ -122,23 +173,33 @@ const findingOf = async (
   }
 };
 
+/** Why a record cannot be told, as a person reads it. */
+const whatOf = (context: ReleaseContext, { unit, saved, finding }: Settled) => {
+  const { services, clock } = context;
+  const provider = moduleOf(context, unit)?.provider ?? "its platform";
+  const since = ago(new Date(saved.at), clock.now());
+  if (finding === "absent") {
+    return `${saved.ref} started on this machine ${since}, and ${provider} does not have it.`;
+  }
+  const where =
+    saved.details?.via === "ci" ? `on ${ciLabel(services.ciPipeline)}` : "on this machine";
+  return `${saved.ref} was cut off ${where} ${since}, and ${provider} can't say if it finished.`;
+};
+
 /** The person says whether a ship from this machine still runs; null when there is nobody to ask. */
 const askStillShipping = async (
   context: ReleaseContext,
-  unit: ReleaseUnit,
-  saved: SavedDeploy,
+  entry: Settled,
 ): Promise<Finding | null> => {
-  const { output, prompter, clock } = context;
-  const provider = moduleOf(context, unit)?.provider ?? "its platform";
-  const since = ago(new Date(saved.at), clock.now());
-  const what = `${saved.ref} started on this machine ${since}, and ${provider} does not have it.`;
+  const { output, prompter } = context;
+  const what = whatOf(context, entry);
   if (!prompter.interactive) {
-    fail(context, `Is ${saved.ref} still shipping?`, what, ["shiplane"]);
+    fail(context, `Is ${entry.saved.ref} still shipping?`, what, ["shiplane"]);
     return null;
   }
   output.line(`  ${paint("yellow", "?")} ${what}`);
   return prompter.select(
-    `Is ${saved.ref} still shipping, such as in another terminal?`,
+    `Is ${entry.saved.ref} still shipping, such as in another terminal?`,
     [
       { value: "running" as const, label: "Yes, leave it" },
       { value: "failed" as const, label: "No, ship the same version again" },
@@ -148,59 +209,75 @@ const askStillShipping = async (
 };
 
 /** The person says whether a ship nobody can check went through; null when there is nobody to ask. */
-const askPerson = async (
-  context: ReleaseContext,
-  unit: ReleaseUnit,
-  saved: SavedDeploy,
-  environment: Environment,
-): Promise<Finding | null> => {
-  const { output, prompter, clock, services } = context;
-  const provider = moduleOf(context, unit)?.provider ?? "its platform";
-  const since = ago(new Date(saved.at), clock.now());
-  const where =
-    saved.details?.via === "ci" ? `on ${ciLabel(services.ciPipeline)}` : "on this machine";
-  const what = `${saved.ref} was cut off ${where} ${since}, and ${provider} can't say if it finished.`;
+const askPerson = async (context: ReleaseContext, entry: Settled): Promise<Finding | null> => {
+  const { output, prompter } = context;
+  const what = whatOf(context, entry);
   if (!prompter.interactive) {
-    fail(context, `Is ${saved.ref} running on ${environment}?`, what, ["shiplane"]);
+    fail(context, `Is ${entry.saved.ref} running on ${entry.environment}?`, what, ["shiplane"]);
     return null;
   }
   output.line(`  ${paint("yellow", "?")} ${what}`);
-  const answer = await prompter.select(
-    `Is it running on ${environment}?`,
+  return prompter.select(
+    `Is it running on ${entry.environment}?`,
     [
       { value: "failed" as const, label: "No, ship the same version again" },
       { value: "deployed" as const, label: "Yes, mark it done" },
     ],
     "failed",
   );
-  return answer;
 };
+
+/** The person's word on a record nobody can tell; null when there is nobody to ask. */
+const askIfNeeded = (context: ReleaseContext, entry: Settled) =>
+  entry.finding === "unknown"
+    ? askPerson(context, entry)
+    : entry.finding === "absent"
+      ? askStillShipping(context, entry)
+      : Promise.resolve(entry.finding);
+
+/** An upload the platform cannot vouch for: the person may know it was refused. Never answered by --yes. */
+const confirmRefused = (context: ReleaseContext, { saved, finding }: Settled) =>
+  finding === "running" &&
+  saved.details?.awaits !== undefined &&
+  context.prompter.interactive &&
+  !context.options.yes &&
+  context.prompter.confirm(`Was ${saved.ref} refused? Ship it again`, false);
 
 const OUTCOMES: Partial<Record<Finding, DeployOutcome>> = {
   deployed: "success",
   failed: "failure",
+  refused: "failure",
 };
 
-const say = (
-  { output, clock }: ReleaseContext,
-  finding: Finding,
-  { ref, at, details }: SavedDeploy,
-  environment: Environment,
-) => {
-  const since = ago(new Date(at), clock.now());
-  const lines: Partial<Record<Finding, string>> = {
-    deployed: `${paint("green", "✓")} ${ref} is on ${environment}`,
-    waiting: `${paint("green", "✓")} ${ref} is uploaded: ${details?.awaits ?? ""}`,
-    running: details?.awaits
-      ? `${paint("dim", "○")} ${ref} waits for you: ${details.awaits}`
-      : `${paint("dim", "○")} ${ref} is still shipping to ${environment}, started ${since}. Run it again once it is done.`,
-    failed: `${paint("red", "✗")} ${ref} failed on ${environment} ${since}`,
+/** One line on a settled record, as a person reads it: its mark, what it is, how long it waited. */
+export const lineOf = (context: ReleaseContext, entry: Settled): string => {
+  const { finding, saved, environment, unit } = entry;
+  const { ref, at, details } = saved;
+  const now = context.clock.now();
+  const since = ago(new Date(at), now);
+  const long = now.getTime() - new Date(at).getTime() > LONG_WAIT_MS;
+  const provider = moduleOf(context, unit)?.provider ?? "its platform";
+  const lines: Record<Finding, () => string> = {
+    deployed: () => `${paint("green", "✓")} ${ref} is on ${environment}`,
+    waiting: () =>
+      `${long ? paint("yellow", "!") : paint("green", "✓")} ${ref} is uploaded: ${details?.awaits ?? ""}  ${paint("dim", since)}`,
+    running: () =>
+      details?.awaits
+        ? `${long ? paint("yellow", "!") : paint("dim", "○")} ${ref} waits for you: ${details.awaits}  ${paint("dim", since)}`
+        : `${paint("dim", "○")} ${ref} is still shipping to ${environment}, started ${since}. Run it again once it is done.`,
+    failed: () => `${paint("red", "✗")} ${ref} failed on ${environment} ${since}`,
+    refused: () =>
+      `${paint("red", "✗")} ${ref} is gone from ${provider}: refused, or never uploaded. The same version is offered again.`,
+    absent: () => `${paint("yellow", "?")} ${whatOf(context, entry)}`,
+    unknown: () => `${paint("yellow", "?")} ${whatOf(context, entry)}`,
   };
-  if (lines[finding]) output.line(`  ${lines[finding]}`);
+  return lines[finding]();
 };
+
+const sayLine: SaySettled = (context, entry) => context.output.line(`  ${lineOf(context, entry)}`);
 
 /** Closes a record as it turned out; the caller reads the new state from the same deploy. */
-const close = async (
+export const close = async (
   context: ReleaseContext,
   deploy: Deploy,
   saved: SavedDeploy,
@@ -215,83 +292,91 @@ const close = async (
   };
 };
 
-/** Each unit's latest ship to an environment, when an earlier run left it in progress. */
-const leftInProgress = (
+/**
+ * Every ship of these units to an environment that an earlier run left in progress, newest first:
+ * an older one a later ship went past is still settled, or it would stay open for good.
+ */
+export const leftInProgress = (
   context: ReleaseContext,
   deploys: readonly Deploy[],
   { environment, units }: { environment: Environment; units: readonly ReleaseUnit[] },
 ) =>
   units.flatMap((unit) => {
     const names = recordedNames(moduleOf(context, unit)?.provider ?? "", environment);
-    const latest = deploys.find(
-      ({ saved }) =>
-        saved !== undefined &&
-        names.includes(saved.destination) &&
-        versionOf(saved, unit.name, context.release.tagFormat) !== null,
-    );
-    const saved = latest?.saved;
-    if (!latest || !saved || saved.status !== "in-progress") return [];
-    const version = versionOf(saved, unit.name, context.release.tagFormat) ?? unit.version;
-    return [{ unit, latest, saved, version }];
+    return deploys.flatMap((deploy) => {
+      const { saved } = deploy;
+      if (saved?.status !== "in-progress" || !names.includes(saved.destination)) return [];
+      const version = versionOf(saved, unit.name, context.release.tagFormat);
+      return version === null ? [] : [{ unit, latest: deploy, saved, version }];
+    });
   });
 
 /**
- * Closes the ships left in progress that went out since, such as a staged upload a person approved.
- * Asks and says nothing. One not out yet is left alone, not failed: it may be shipping right now.
- */
-export const settleShipped = async (
-  context: ReleaseContext,
-  deploys: readonly Deploy[],
-  at: { environment: Environment; units: readonly ReleaseUnit[] },
-): Promise<Deploy[]> => {
-  const { environment } = at;
-  const settled = new Map<Deploy, Deploy>();
-  for (const { unit, latest, saved, version } of leftInProgress(context, deploys, at)) {
-    const finding = await findingOf(context, unit, saved, { version, environment });
-    if (finding !== "deployed") continue;
-    // A token that only reads deployments leaves the record as it is.
-    const closed = await close(context, latest, saved, "success").catch(() => null);
-    if (closed) settled.set(latest, closed);
-  }
-  return deploys.map((deploy) => settled.get(deploy) ?? deploy);
-};
-
-/**
- * Checks the ships an earlier run left in progress on an environment, each unit's latest one: the CI
- * run first, then the unit's platform, else the person. Each record is closed as it turned out, and
- * the deploys come back as they are now. Null when one cannot be told and nobody is there to say.
+ * Checks the ships an earlier run left in progress on an environment, each unit's latest one: the
+ * unit's platform first, then the CI run, then, with `ask`, the person. Each record is closed as it
+ * turned out: a success once it is out, a failure when its run failed or its platform no longer holds
+ * the upload a person had to approve. The rest is left as it is, and said. The deploys come back as
+ * they are now. Null when one cannot be told and nobody is there to say.
  */
 export const settleDeploys = async (
   context: ReleaseContext,
   deploys: readonly Deploy[],
   { environment, units }: { environment: Environment; units: readonly ReleaseUnit[] },
-): Promise<Deploy[] | null> => {
-  const settled = new Map<Deploy, Deploy>();
+  { ask = false, say = sayLine }: SettleOptions = {},
+): Promise<{ deploys: Deploy[]; settled: Settled[] } | null> => {
+  const settled: Settled[] = [];
+  const closed = new Map<Deploy, Deploy>();
   for (const { unit, latest, saved, version } of leftInProgress(context, deploys, {
     environment,
     units,
   })) {
-    const found = await findingOf(context, unit, saved, { version, environment });
-    const finding =
-      found === "unknown"
-        ? await askPerson(context, unit, saved, environment)
-        : found === "absent"
-          ? await askStillShipping(context, unit, saved)
-          : found;
+    const found: Settled = {
+      unit,
+      saved,
+      environment,
+      finding: await findingOf(context, unit, saved, { version, environment }),
+    };
+    const finding = ask ? await askIfNeeded(context, found) : found.finding;
     if (finding === null) return null;
-    say(context, finding, saved, environment);
-    const outcome = OUTCOMES[finding];
-    if (outcome) settled.set(latest, await close(context, latest, saved, outcome));
-    else if (
-      finding === "running" &&
-      saved.details?.awaits &&
-      context.prompter.interactive &&
-      // Never answered by --yes: the upload may still be approved.
-      !context.options.yes &&
-      (await context.prompter.confirm(`Was ${saved.ref} refused? Ship it again`, false))
-    ) {
-      settled.set(latest, await close(context, latest, saved, "failure"));
+    const entry: Settled = { ...found, finding };
+    say(context, entry);
+    const outcome =
+      ask && (await confirmRefused(context, entry)) ? "failure" : OUTCOMES[entry.finding];
+    if (outcome) {
+      // A token that only reads deployments leaves the record as it is; a ship needs it closed.
+      const now = await close(context, latest, saved, outcome).catch((error: unknown) => {
+        if (ask) throw error;
+        return null;
+      });
+      if (now) {
+        closed.set(latest, now);
+        entry.outcome = outcome;
+      }
     }
+    settled.push(entry);
   }
-  return deploys.map((deploy) => settled.get(deploy) ?? deploy);
+  return { deploys: deploys.map((deploy) => closed.get(deploy) ?? deploy), settled };
+};
+
+/**
+ * Settles the records left in progress on every step of the release path, each unit's latest at each
+ * destination it ships to. Null when one cannot be told and nobody is there to say.
+ */
+export const settlePath = async (
+  context: ReleaseContext,
+  deploys: readonly Deploy[],
+  options: SettleOptions = {},
+): Promise<{ deploys: Deploy[]; settled: Settled[] } | null> => {
+  const settled: Settled[] = [];
+  let current: Deploy[] = [...deploys];
+  for (const environment of flowOf(context).path) {
+    const units = context.release.units.filter((unit) =>
+      unitPath(context, unit).path.includes(environment),
+    );
+    const result = await settleDeploys(context, current, { environment, units }, options);
+    if (result === null) return null;
+    current = result.deploys;
+    settled.push(...result.settled);
+  }
+  return { deploys: current, settled };
 };
