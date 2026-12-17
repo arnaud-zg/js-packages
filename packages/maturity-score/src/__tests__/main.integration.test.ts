@@ -32,6 +32,8 @@ describe("running the game from a repository's config", () => {
   it("given no config, then it says where it looked", async () => {
     const repo = await mkdtemp(path.join(tmpdir(), "maturity-none-"));
 
-    await expect(playIn(repo)).rejects.toThrow(`No maturity-score.config.ts in ${repo}.`);
+    await expect(playIn(repo)).rejects.toThrow(
+      `No maturity-score.config.ts in ${repo}. Run maturity-score setup`,
+    );
   });
 });

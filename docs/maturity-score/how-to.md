@@ -4,12 +4,35 @@
 
 # 🛠️ How-to guides
 
+- [Show the maturity in your README](#show-the-maturity-in-your-readme)
 - [Play a round after each release](#play-a-round-after-each-release)
 - [Play a round locally](#play-a-round-locally)
 - [Read the scores from another project](#read-the-scores-from-another-project)
 - [Score a family as one subject](#score-a-family-as-one-subject)
 - [Add a quest from a plugin](#add-a-quest-from-a-plugin)
 - [Write your own quest](#write-your-own-quest)
+
+## Show the maturity in your README
+
+Recommended, not required: a reader sees how far to trust each package before installing it, and one
+click says why.
+
+1. Run `pnpm maturity-score setup`.
+2. Paste the table it prints in your main README.
+3. Commit the README, `maturity-score.config.ts` and `.maturity-score/`.
+
+[A round on each release](#play-a-round-after-each-release) keeps the badges fresh. Added a package?
+Run `setup` again for the new table: it never changes a config you have.
+
+See it live: [the table](https://github.com/arnaud-zg/js-packages#readme) and
+[the leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md) of
+this repository.
+
+| If                              | Then                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| npm shows that README too       | use full addresses, as in the [tutorial](./tutorial.md#3-show-a-badge): npm needs them for images |
+| Prettier checks your repository | add `.maturity-score` to `.prettierignore`                                                        |
+| release PRs get noisy           | add `.maturity-score/** linguist-generated=true` to `.gitattributes`: GitHub folds it             |
 
 ## Play a round after each release
 

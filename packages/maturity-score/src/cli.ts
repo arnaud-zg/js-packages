@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // `maturity-score`: plays the game of the current folder. `--message` prints only the commit message.
+// `maturity-score setup`: writes the config when there is none, and prints the table for a README.
 import type { Board } from "./ports/output.port";
 import { badgeText } from "./adapters/outputs/badge-svg.output";
 import { legend } from "./adapters/outputs/leaderboard.output";
 import { commitMessage } from "./application/play";
 import { playIn } from "./main";
+import { setUp } from "./setup";
 
 const show = (board: Board) => {
   const pad = Math.max(...board.rows.map((row) => row.id.length));
@@ -18,10 +20,16 @@ const show = (board: Board) => {
 };
 
 try {
-  const board = await playIn(process.cwd());
-  process.stdout.write(
-    `${process.argv.includes("--message") ? commitMessage(board) : show(board)}\n`,
-  );
+  if (process.argv[2] === "setup") {
+    const { created, board, table } = await setUp(process.cwd());
+    const wrote = created ? "Wrote maturity-score.config.ts: your levels and quests.\n\n" : "";
+    process.stdout.write(`${wrote}${show(board)}\n\nPaste this in your README:\n\n${table}\n`);
+  } else {
+    const board = await playIn(process.cwd());
+    process.stdout.write(
+      `${process.argv.includes("--message") ? commitMessage(board) : show(board)}\n`,
+    );
+  }
 } catch (error) {
   console.error(`maturity-score: ${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;

@@ -54,10 +54,11 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the `origin` rem
 
 ## The `maturity-score` command
 
-| Command                    | Does                                                                                       |
-| -------------------------- | ------------------------------------------------------------------------------------------ |
-| `maturity-score`           | plays a round from `maturity-score.config.ts`, prints the board, writes `.maturity-score/` |
-| `maturity-score --message` | the same, but prints only the commit message for the round                                 |
+| Command                    | Does                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `maturity-score`           | plays a round from `maturity-score.config.ts`, prints the board, writes `.maturity-score/`       |
+| `maturity-score --message` | the same, but prints only the commit message for the round                                       |
+| `maturity-score setup`     | writes a starter config when there is none, plays a round, prints a table of badges for a README |
 
 A quest that throws keeps its last answer from `.maturity-score/save.json`, marked ⚠️.
 

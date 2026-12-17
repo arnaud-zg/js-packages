@@ -44,11 +44,15 @@ on every release.
 
 ## Set it up
 
-1. **Write `maturity-score.config.ts`** at the repository root. Start from the
-   [complete example](./examples/maturity-score.config.ts), which a test plays: it uses a built-in
-   quest, a plugin's quest and a quest of its own.
-2. **Run `pnpm maturity-score`.** It prints the board and writes `.maturity-score/`.
-3. **Show a badge** from `.maturity-score/<id>.svg` (see [Run it](#run-it)).
+```sh
+pnpm maturity-score setup
+```
+
+1. **Paste the table it prints** in your main README: every package, with its badge.
+2. **Commit** `maturity-score.config.ts`, `.maturity-score/` and the README.
+3. **Choose your quests** in the config, then run `pnpm maturity-score`. The
+   [complete example](./examples/maturity-score.config.ts) uses a built-in quest, a plugin's and one
+   of its own.
 
 ## How a quest is set up
 
@@ -82,6 +86,7 @@ Every quest, its options and their defaults:
 [reference](../../docs/maturity-score/reference.md#quests).
 
 ```sh
+maturity-score setup      # writes a starter config if there is none, plays a round, prints a table for your README
 maturity-score            # plays a round: prints the board, writes .maturity-score/
 maturity-score --message  # the same, but prints only a commit message: "chore: maturity (my-lib reached Hatchling 🐣)"
 ```

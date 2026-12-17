@@ -17,10 +17,18 @@ const CONFIG_FILES = [
   "maturity-score.config.mjs",
 ];
 
+export const findConfig = (cwd: string) =>
+  CONFIG_FILES.map((name) => path.join(cwd, name)).find(existsSync);
+
+export const folderOf = (game: Game) => game.folder ?? ".maturity-score";
+
 /** Reads `maturity-score.config.*` in `cwd`; Node strips the types of a `.ts` one. */
 export const loadGame = async (cwd: string): Promise<Game> => {
-  const found = CONFIG_FILES.map((name) => path.join(cwd, name)).find(existsSync);
-  if (!found) throw new Error(`No maturity-score.config.ts in ${cwd}.`);
+  const found = findConfig(cwd);
+  if (!found)
+    throw new Error(
+      `No maturity-score.config.ts in ${cwd}. Run maturity-score setup to write one.`,
+    );
   const module = (await import(pathToFileURL(found).href)) as { default?: Game };
   if (!module.default)
     throw new Error(`${found} has no default export: export default defineGame({ ... }).`);
@@ -30,7 +38,7 @@ export const loadGame = async (cwd: string): Promise<Game> => {
 /** Plays the game of `cwd` with the real world, and writes the save file and outputs. */
 export const playIn = async (cwd: string, options: { now?: Date } = {}): Promise<Board> => {
   const game = await loadGame(cwd);
-  const folder = path.join(cwd, game.folder ?? ".maturity-score");
+  const folder = path.join(cwd, folderOf(game));
   return play(game, {
     context: nodeContext(cwd, options.now),
     save: saveFile(folder),
