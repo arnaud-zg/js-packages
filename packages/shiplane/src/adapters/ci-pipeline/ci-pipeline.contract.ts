@@ -29,7 +29,7 @@ export const ciPipelineContract = (name: string, subject: () => Promise<CiPipeli
 
       const minutes = await port.minutes();
 
-      expect(minutes === null || "reason" in minutes || minutes.left <= minutes.included).toBe(
+      expect(minutes === null || !("included" in minutes) || minutes.left <= minutes.included).toBe(
         true,
       );
     });

@@ -26,6 +26,7 @@ export type {
   CallerWorkflow,
   CiPipelinePort,
   MinutesBlocked,
+  MinutesFree,
   PipelineRun,
   RunDetail,
   RunJob,

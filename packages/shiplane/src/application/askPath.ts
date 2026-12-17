@@ -59,6 +59,26 @@ const warnBlocked = (
 };
 
 /**
+ * This month's minutes, shown above the question they help answer, or why they cannot be. `low`
+ * when what is left after `estimate` is about to run out, `free` when the pipeline costs nothing.
+ */
+export const ciMinutes = async (
+  context: ReleaseContext,
+  estimate: ReturnType<typeof deployEstimate> = { total: 0, lines: [] },
+) => {
+  const { services, prompter, clock } = context;
+  const minutes = await services.ciPipeline.minutes();
+  if (minutes && "reason" in minutes && prompter.interactive) warnBlocked(context, minutes);
+  const budget = minutes && "included" in minutes ? minutes : null;
+  if (budget) showMinutes(context, budget, estimate);
+  return {
+    budget,
+    free: minutes && "free" in minutes ? minutes.free : null,
+    low: budget !== null && minutesBudget(budget, clock.now(), 30, estimate.total).tone === "red",
+  };
+};
+
+/**
  * How each unit ships, asked one by one with this month's Actions minutes shown once: GitHub Actions
  * or this machine, in the order given. Null when cancelled or without a terminal to ask.
  */
@@ -67,7 +87,7 @@ export const askPaths = async (
   environment: Environment,
   shipments: readonly Shipment[],
 ): Promise<DeployPath[] | null> => {
-  const { services, prompter, clock } = context;
+  const { services, prompter } = context;
   const measured = Object.fromEntries(
     await Promise.all(
       shipments.map(async ({ item, workflows }) => [
@@ -90,11 +110,7 @@ export const askPaths = async (
     measured,
     typical,
   );
-  const minutes = await services.ciPipeline.minutes();
-  const blocked = minutes && "reason" in minutes ? minutes : null;
-  const budget = minutes && "included" in minutes ? minutes : null;
-  if (blocked && prompter.interactive) warnBlocked(context, blocked);
-  if (budget) showMinutes(context, budget, estimate);
+  const { budget, free, low } = await ciMinutes(context, estimate);
   if (!prompter.interactive) {
     fail(context, "Not a terminal", "say how to ship.", [
       "shiplane ship --via ci",
@@ -102,8 +118,7 @@ export const askPaths = async (
     ]);
     return null;
   }
-  const low =
-    budget !== null && minutesBudget(budget, clock.now(), 30, estimate.total).tone === "red";
+  const label = ciLabel(services.ciPipeline);
   const paths: DeployPath[] = [];
   for (const { item, movedOn } of shipments) {
     const cost = estimate.lines.find(({ app }) => app === item.app)?.minutes;
@@ -114,15 +129,15 @@ export const askPaths = async (
           value: "ci",
           label: pathLabel(services.ciPipeline, "ci"),
           hint: budget
-            ? `runs on ${ciLabel(services.ciPipeline)} from its tag, about ${cost} of ${budget.left.toLocaleString("en-US")} minutes left`
-            : `its workflow runs on ${ciLabel(services.ciPipeline)}, from its tag`,
+            ? `runs on ${label} from its tag, about ${cost} of ${budget.left.toLocaleString("en-US")} minutes left`
+            : `its workflow runs on ${label}, from its tag${free ? ` · ${free}` : ""}`,
         },
         {
           value: "local",
           label: pathLabel(services.ciPipeline, "local"),
           hint: movedOn
-            ? `${movedOn} moved past it: runs in a fresh checkout of ${item.tag}, no ${ciLabel(services.ciPipeline)} minutes`
-            : `the same commands, run here: no ${ciLabel(services.ciPipeline)} minutes`,
+            ? `${movedOn} moved past it: runs in a fresh checkout of ${item.tag}${free ? "" : `, no ${label} minutes`}`
+            : `the same commands, run here${free ? "" : `: no ${label} minutes`}`,
         },
       ],
       low ? "local" : "ci",

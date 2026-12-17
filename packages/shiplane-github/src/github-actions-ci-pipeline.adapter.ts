@@ -482,6 +482,9 @@ const githubActions = (root: string, shell: Shell, shipWorkflow: string): CiPipe
     },
     minutes: async () => {
       try {
+        // Standard runners are free in a public repository, whoever owns it.
+        const isPrivate = await must(["api", "repos/{owner}/{repo}", "--jq", ".private"]);
+        if (isPrivate.trim() === "false") return { free: "free on standard runners" };
         const owner = OwnerSchema.parse(
           await json(["api", "users/{owner}", "--jq", "{login, type}"]),
         );

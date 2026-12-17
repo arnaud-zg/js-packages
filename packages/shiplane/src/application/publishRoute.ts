@@ -1,7 +1,7 @@
 import type { DeployPath } from "../domain/deploys";
 import type { ReleaseContext } from "./context";
 import { OTHER_PATH } from "../domain/shipRoute";
-import { ciLabel, pathLabel } from "./askPath";
+import { ciLabel, ciMinutes, pathLabel } from "./askPath";
 import { allows, callerNeedsOf } from "./callerWorkflow";
 import { fail, paint } from "./say";
 import { unattended } from "./unattended";
@@ -50,7 +50,7 @@ const ciBlocked = async (
 
 /**
  * Where a publish runs, once for all its packages: `--via`, else the config's `via`, else asked
- * every time. With nobody to ask, this machine. Null when cancelled, `refused` when `--via ci` cannot.
+ * every time under this month's minutes. With nobody to ask, this machine. Null when cancelled, `refused` when `--via ci` cannot.
  */
 export const publishRoute = async (
   context: ReleaseContext,
@@ -75,16 +75,21 @@ export const publishRoute = async (
     return "local";
   }
   if (wanted) return wanted;
+  const { budget, free, low } = await ciMinutes(context);
   return prompter.select<DeployPath>(
     `Where should ${publish.what} publish from?`,
     [
       {
         value: "ci",
         label: pathLabel(services.ciPipeline, "ci"),
-        hint: `${services.ciPipeline.shipWorkflow} on ${publish.ref}, to ${[publish.environment].flat().join(", ")}`,
+        hint: `${services.ciPipeline.shipWorkflow} on ${publish.ref}, to ${[publish.environment].flat().join(", ")}${free ? ` · ${free}` : ""}`,
       },
-      { value: "local", label: pathLabel(services.ciPipeline, "local") },
+      {
+        value: "local",
+        label: pathLabel(services.ciPipeline, "local"),
+        ...(budget && { hint: `no ${ciLabel(services.ciPipeline)} minutes` }),
+      },
     ],
-    "ci",
+    low ? "local" : "ci",
   );
 };

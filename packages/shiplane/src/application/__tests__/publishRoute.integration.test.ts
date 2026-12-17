@@ -70,6 +70,69 @@ describe("Feature: choosing where a try publishes from", () => {
     expect(shell.calls).toEqual([]);
   });
 
+  const hints = (prompter: ReturnType<typeof world>["prompter"]) =>
+    prompter.choices[ASK]?.map(({ hint }) => hint);
+
+  it("given this month's minutes, when asked, then they show above the question, with CI recommended", async () => {
+    const { context, prompter, output, ci } = world();
+    ci.seed({ minutes: { used: 20, included: 2000, left: 1980 } });
+    prompter.answer(null);
+
+    await tryBranch(context);
+
+    expect(output.text).toContain("1,980 of 2,000 left · 1% used");
+    expect(output.text).not.toContain("This release");
+    expect(hints(prompter)).toEqual([expect.any(String), "no Fake CI minutes"]);
+    expect(prompter.initials[ASK]).toBe("ci");
+  });
+
+  it("given minutes about to run out, when asked, then this machine is recommended", async () => {
+    const { context, prompter, ci } = world();
+    ci.seed({ minutes: { used: 1960, included: 2000, left: 40 } });
+    prompter.answer(null);
+
+    await tryBranch(context);
+
+    expect(prompter.initials[ASK]).toBe("local");
+  });
+
+  it("given a pipeline that is free here, when asked, then it says so and shows no minutes", async () => {
+    const { context, prompter, output, ci } = world();
+    ci.seed({ minutes: { free: "free on standard runners" } });
+    prompter.answer(null);
+
+    await tryBranch(context);
+
+    expect(output.text).not.toContain("Fake CI minutes");
+    expect(hints(prompter)).toEqual([
+      expect.stringMatching(/ · free on standard runners$/),
+      undefined,
+    ]);
+  });
+
+  it("given minutes that cannot be read, when asked, then it warns and still asks", async () => {
+    const { context, prompter, output, ci } = world();
+    ci.seed({ minutes: { reason: "the token lacks the scope.", url: "https://ci.test/billing" } });
+    prompter.answer(null);
+
+    await tryBranch(context);
+
+    expect(output.text).toContain("Fake CI minutes not shown: the token lacks the scope.");
+    expect(prompter.asked).toContain(ASK);
+  });
+
+  it.each(["ci", "local"] as const)(
+    "given via %s in the config, when minutes could show, then they do not",
+    async (via) => {
+      const { context, output, ci } = world();
+      ci.seed({ minutes: { used: 20, included: 2000, left: 1980 } });
+
+      await tryBranch({ ...context, release: { ...context.release, via } });
+
+      expect(output.text).not.toContain("Fake CI minutes");
+    },
+  );
+
   it.each(["ci", "local"] as const)(
     "given via %s in the config, when it runs, then where to publish from is not asked",
     async (via) => {

@@ -33,6 +33,12 @@ export interface MinutesBlocked {
   fix?: string;
 }
 
+/** A pipeline that costs this repository nothing, so there are no minutes to weigh. */
+export interface MinutesFree {
+  /** What is free, as a person reads it, such as `free on standard runners`. */
+  free: string;
+}
+
 /** One run of a workflow, as the pipeline names it: what a person can follow until it ends. */
 export interface PipelineRun {
   /** The pipeline's own id for it. */
@@ -85,8 +91,8 @@ export interface CiPipelinePort {
    * unset.
    */
   offers?: (content: string, destination: string) => boolean;
-  /** This month's minutes, why they cannot be read, or null when the pipeline won't say. */
-  minutes: () => Promise<CiMinutes | MinutesBlocked | null>;
+  /** This month's minutes, that it is free, why they cannot be read, or null when the pipeline won't say. */
+  minutes: () => Promise<CiMinutes | MinutesFree | MinutesBlocked | null>;
   /** Billed minutes of a workflow's last successful runs. */
   measuredMinutes: (workflow: string) => Promise<number[]>;
   /** What a person calls this pipeline, such as `GitHub Actions`; `CI` when unset. */
