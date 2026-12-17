@@ -1,5 +1,11 @@
 # maturity-score
 
+## 0.3.1
+
+### Fixes
+
+- The config `maturity-score setup` writes invites you to name the levels after your project. (https://github.com/arnaud-zg/js-packages/pull/370)
+
 ## 0.3.0
 
 ### Features
