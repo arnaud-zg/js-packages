@@ -136,7 +136,7 @@ tries, `--allow-stage-publish` for `production`. `FAILED`, or a run stopping wit
 
 ## Make a package stable
 
-When its [maturity badge](./reference.md#the-maturity-game) reaches 🐣 Hatchling:
+When its [maturity badge](./reference.md#the-maturity-game) reaches 🚚 On the road:
 
 1. Open an issue with its row of the leaderboard, and decide there.
 2. Add the changeset and release it:
@@ -147,7 +147,7 @@ pnpm changeset --major <pkg> -m "Stable: breaking changes are now major versions
 
 ## Move a mature package to its own repo
 
-When a package's [maturity badge](./reference.md#the-maturity-game) reaches 🦅 Ready to fly:
+When a package's [maturity badge](./reference.md#the-maturity-game) reaches 🏡 Own address:
 
 1. Open an issue with its row of the leaderboard, and decide there.
 2. Create the new repo, keeping the package's git history and npm name.

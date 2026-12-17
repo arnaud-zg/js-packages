@@ -13,6 +13,7 @@ export default defineGame({
   // What is scored: every package of the workspace.
   subjects: workspacePackages(),
   // Lowest first. A package climbs a level when all its quests are met.
+  // Rename them after your project: a bakery goes from Dough to Golden.
   levels: [
     { name: "Egg", icon: "🥚" },
     {
