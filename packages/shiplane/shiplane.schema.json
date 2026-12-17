@@ -334,6 +334,29 @@
                         "type": "object",
                         "additionalProperties": false,
                         "properties": {
+                          "version": {
+                            "description": "What versions the repository: one command, or a list of commands run in order that stops at the first failure. Unset: changeset version",
+                            "anyOf": [
+                              {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "minItems": 1,
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                }
+                              }
+                            ]
+                          },
                           "line": {
                             "description": "A template for each change's line, with {summary}, {authors} and {pr}; or a ready-made one: whatsChanged, compact",
                             "type": "string"

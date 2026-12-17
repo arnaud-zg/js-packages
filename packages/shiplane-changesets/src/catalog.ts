@@ -17,7 +17,14 @@ const template = (named: Readonly<Record<string, string>>) => {
     .optional();
 };
 
-const Notes = {
+/** Both take the same options: commits only write the changesets that changesets then versions. */
+const Options = {
+  version: z
+    .union([z.array(z.string()).min(1), z.array(z.array(z.string()).min(1)).min(1)])
+    .optional()
+    .describe(
+      "What versions the repository: one command, or a list of commands run in order that stops at the first failure. Unset: changeset version",
+    ),
   line: template(lines).describe(
     `A template for each change's line, with {summary}, {authors} and {pr}; or a ready-made one: ${Object.keys(lines).join(", ")}`,
   ),
@@ -47,22 +54,14 @@ export const catalog: readonly CatalogEntry[] = [
     name: "changesets",
     port: "versioning",
     description: "Versions from the changesets in .changeset/, written with each change",
-    options: z.object({
-      version: z
-        .union([z.array(z.string()).min(1), z.array(z.array(z.string()).min(1)).min(1)])
-        .optional()
-        .describe(
-          "What versions the repository: one command, or a list of commands run in order that stops at the first failure. Unset: changeset version",
-        ),
-      ...Notes,
-    }),
+    options: z.object(Options),
     make: (options) => changesetsVersioning(options),
   }),
   adapterEntry({
     name: "commits",
     port: "versioning",
     description: "Versions from conventional commit titles, with no changeset to write",
-    options: z.object(Notes),
+    options: z.object(Options),
     make: (options) => commitsVersioning(options),
   }),
 ];
