@@ -144,6 +144,26 @@ describe("Feature: choosing between Fake CI and this machine for each app", () =
     expect(prompter.initials["How should api@1.0.0 ship to production?"]).toBe("ci");
   });
 
+  it("given a pipeline that is free here, when the person picks how an app ships, then it says so and shows no minutes", async () => {
+    const { context, prompter, output, ci } = given();
+    ci.seed({ minutes: { free: "free on standard runners" } });
+    prompter.answer("ci", "ci");
+
+    await askPaths(context, "production", [
+      shipment("api"),
+      { ...shipment("web"), movedOn: "main" },
+    ]);
+
+    expect(output.lines).toEqual([]);
+    const hints = (app: string) =>
+      prompter.choices[`How should ${app}@1.0.0 ship to production?`]?.map(({ hint }) => hint);
+    expect(hints("api")).toEqual([
+      "its workflow runs on Fake CI, from its tag · free on standard runners",
+      "the same commands, run here",
+    ]);
+    expect(hints("web")?.[1]).toBe("main moved past it: runs in a fresh checkout of web@1.0.0");
+  });
+
   it("given no terminal, when a ship needs to know how apps ship, then it shows the --via flags and asks nothing", async () => {
     const { context, prompter, output } = given({ interactive: false });
 

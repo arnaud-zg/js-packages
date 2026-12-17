@@ -22,12 +22,14 @@ pnpm shiplane --via ci         # or --via local
 ```
 
 `ci` is the flow's CI pipeline, GitHub Actions by default; `--via github` means the same. Without
-`--via`, it asks per app and shows this month's CI minutes. If gh may not read them, it warns, links
-to the numbers and shows the command that grants the right; you can ship anyway.
+`--via`, it asks per app, and once for all the packages it publishes, and shows this month's CI
+minutes. If gh may not read them, it warns, links to the numbers and shows the command that grants
+the right; you can ship anyway.
 
 On GitHub Actions, only private repositories use your plan's minutes: standard runners are free in
 public ones, so shiplane leaves those runs out. It counts in standard Linux minutes, so a macOS
-minute, which costs about ten times more, counts for about ten.
+minute, which costs about ten times more, counts for about ten. In a public repository it says
+`free on standard runners` instead of the minutes; larger runners are billed there too.
 
 | You want                | Do                                                        |
 | ----------------------- | --------------------------------------------------------- |

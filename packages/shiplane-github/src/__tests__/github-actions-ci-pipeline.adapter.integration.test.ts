@@ -399,11 +399,19 @@ describe("checking a ship fits the GitHub Actions minutes budget", () => {
       left: 2800,
     });
     expect(gh.args).toEqual([
+      ["api", "repos/{owner}/{repo}", "--jq", ".private"],
       ["api", "users/{owner}", "--jq", "{login, type}"],
       ["api", "organizations/{owner}/settings/billing/usage?year=2026&month=12"],
       ["api", "orgs/{owner}", "--jq", ".plan.name"],
       ["repo", "list", "acme", "--visibility", "public", "--limit", "1000", "--json", "name"],
     ]);
+  });
+
+  it("given a public repository, when the minutes are read, then it is free and no billing is read", async () => {
+    const gh = fakeGh().seed("api repos/{owner}/{repo} --jq .private", "false\n");
+
+    await expect(pipelineOn(gh).minutes()).resolves.toEqual({ free: "free on standard runners" });
+    expect(gh.calls).toHaveLength(1);
   });
 
   const owner = (login: string, type: string) =>
