@@ -29,6 +29,7 @@ import { releaseToEntry } from "./releaseToEntry";
 import { preflight } from "./requirements";
 import { confirm, fail, listed, paint } from "./say";
 import { shipTest } from "./shipStep";
+import { askStepQuests, stepQuestsMet } from "./stepQuestsMet";
 import { pullDefault } from "./steps";
 import {
   afterShipContext,
@@ -426,6 +427,7 @@ const rehearse = async (
   versions.forEach(({ name, version }) =>
     context.output.line(`  ${tagOf(context, name, version)} would ship to ${step}`),
   );
+  await askStepQuests(context, units, step);
   if (users && units.some(({ finishing }) => !finishing)) {
     context.output.line(paint("dim", `  after its release PR merges, and you type "${step}"`));
   }
@@ -473,7 +475,8 @@ const agreeTo = async (
     return false;
   }
   sayStands(context, picked);
-  if (!(await looksWell(context, picked))) return unattended(context) ? false : nothing(context);
+  const ready = (await looksWell(context, picked)) && (await stepQuestsMet(context, picked, step));
+  if (!ready) return unattended(context) ? false : nothing(context);
   const going = users ? { units: picked, ships: [] } : await leftFor(context, picked, step);
   if (!(await agree(context, going.units, { step, users, command }))) {
     // Refused with nobody to ask is a failure a script should see.

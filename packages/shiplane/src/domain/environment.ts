@@ -1,3 +1,5 @@
+import type { StepQuests } from "./stepQuests";
+
 /** Where an app runs, as its repository names it. */
 export type Environment = string;
 
@@ -9,6 +11,8 @@ export interface DeployFlow {
   users: Environment | null;
   /** The ones a release may skip, when its person agrees; every other one is required. */
   optional?: readonly Environment[];
+  /** What a version must meet before it goes to a step, for the steps that ask something. */
+  quests?: Readonly<Record<Environment, StepQuests>>;
 }
 
 /** Where a release deploys. */

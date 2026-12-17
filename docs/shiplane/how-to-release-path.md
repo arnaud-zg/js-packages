@@ -83,6 +83,33 @@ Release path: testing (optional) → staging → production (users)
 Nobody can skip `staging`. Skipping `testing` takes a person's consent. The last step is never
 optional.
 
+## Ask for proof before a step
+
+Give a step `quests`: what a version must meet before it goes there.
+
+```ts
+releasePath: [
+  { name: "rc", optional: true },
+  {
+    name: "production",
+    quests: { "Had time to break": testedFor({ days: 2, on: "rc" }) },
+  },
+],
+modules: [publishedPackage({ packageRegistry: npmPackageRegistry() })],
+```
+
+```text
+  ! my-lib: Had time to break 1 more day on rc
+Go to production anyway? my-lib: Had time to break, 1 more day on rc.
+```
+
+A person can still go on: the suggested answer is no. `--yes` and CI stop there. `testedFor`, from
+`shiplane`, counts from when the step got exactly this code, so a new change starts it again. Any
+[`maturity-score` quest](../maturity-score/reference.md#quests) fits, such as
+`"Bug free": githubIssues()` from `@maturity-score/github`, and so does
+[one of your own](../maturity-score/how-to.md#write-your-own-quest). Quests need
+`shiplane.config.ts`: YAML holds none.
+
 ## Publish early versions of packages
 
 Use only the steps a release needs: a patch may go straight to users, a big change may start at

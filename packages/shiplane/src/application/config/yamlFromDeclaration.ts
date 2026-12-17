@@ -170,6 +170,13 @@ export const yamlFromDeclaration = (
   if (declared.runtime !== undefined) {
     cannot("runtime", "is a runtime adapter: YAML has no runtime yet", "keep shiplane.config.ts");
   }
+  if (isFunctionIn(declared.releasePath)) {
+    cannot(
+      "releasePath",
+      "holds quests, which are functions: YAML holds values only",
+      "keep shiplane.config.ts, or remove the quests",
+    );
+  }
   const document: Record<string, unknown> = {
     flow: yamlFlow,
     ...(declared.units === undefined ? {} : { units: declared.units }),

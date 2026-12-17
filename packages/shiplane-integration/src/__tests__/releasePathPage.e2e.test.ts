@@ -26,7 +26,7 @@ import { flyServerHosting } from "@shiplane/fly";
 import { gitSourceControl } from "@shiplane/git";
 import { gitHubActionsCiPipeline, gitHubCodeHost } from "@shiplane/github";
 import { npmPackageRegistry } from "@shiplane/npm";
-import { backendService, defineRelease, mobileApp, publishedPackage, releaseFlow, webApp } from "shiplane";
+import { backendService, defineRelease, mobileApp, publishedPackage, releaseFlow, testedFor, webApp } from "shiplane";
 
 export default defineRelease({
   flow: releaseFlow({
@@ -71,8 +71,10 @@ describe("Feature: the release paths the docs give to copy", () => {
       const { output } = statusWith("shiplane.config.ts", configOf(config));
 
       const printed = pathIn(output);
+      // What a step asks names no step.
+      const path = config.replace(/quests: \{[^}]*\{[^}]*\}[^}]*\}/g, "");
       const names = [
-        ...(/^releasePath: \[([\s\S]*?)\],$/m.exec(config)?.[1]?.matchAll(/"([^"]+)"/g) ?? []),
+        ...(/^releasePath: \[([\s\S]*?)\],$/m.exec(path)?.[1]?.matchAll(/"([^"]+)"/g) ?? []),
       ];
       expect(printed?.split(" → ").map((step) => step.replace(/ \(.*/, ""))).toEqual(
         names.length > 0 ? names.map(([, name]) => name) : ["production"],
