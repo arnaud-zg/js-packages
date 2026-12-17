@@ -6,10 +6,10 @@
 
 ## Exports
 
-| Package             | Subpath                 | Resolves to     | Needs                                                                 |
-| ------------------- | ----------------------- | --------------- | --------------------------------------------------------------------- |
-| `expo-pnpm-catalog` | `.`                     | `dist/index.js` | nothing extra (bundles `chalk`, `commander`, `js-yaml`, `ora`, `zod`) |
-| `expo-pnpm-catalog` | bin `expo-pnpm-catalog` | `dist/cli.js`   | same                                                                  |
+| Package             | Subpath                 | Resolves to     | Needs                                                                                   |
+| ------------------- | ----------------------- | --------------- | --------------------------------------------------------------------------------------- |
+| `expo-pnpm-catalog` | `.`                     | `dist/index.js` | nothing extra (bundles `chalk`, `commander`, `js-yaml`, `maturity-score`, `ora`, `zod`) |
+| `expo-pnpm-catalog` | bin `expo-pnpm-catalog` | `dist/cli.js`   | same                                                                                    |
 
 ## API
 
@@ -21,6 +21,15 @@ Usage: expo-pnpm-catalog check [options]
 Options:
   --dry-run         show resolved versions per package without running expo-doctor
   --app-dir <path>  path to the Expo app (defaults to the current working directory)
+```
+
+```
+Usage: expo-pnpm-catalog health [options]
+
+Options:
+  --require <state>  the least the app must reach to exit 0 (choices: "needs-repair", "out-of-sync",
+                     "all-green", default: "all-green")
+  --app-dir <path>   path to the Expo app (defaults to the current working directory)
 ```
 
 ```
@@ -46,10 +55,14 @@ type CheckOptions = { dryRun: boolean; interrupts?: InterruptGuard };
 type InterruptGuard = {
   run<Result>(task: { work: () => Result; onInterrupt: () => void }): Result;
 };
+type HealthState = "needs-repair" | "out-of-sync" | "all-green";
+type HealthOptions = { require?: HealthState; interrupts?: InterruptGuard };
+type Health = { state: HealthState; passed: boolean };
 type SyncOptions = { dryRun: boolean; yes: boolean };
 
 function findWorkspaceRoot(startDir: string): string;
 function runCheck(paths: CatalogPaths, options: CheckOptions): boolean;
+function runHealth(paths: CatalogPaths, options?: HealthOptions): Promise<Health>;
 function runSync(paths: CatalogPaths, options: SyncOptions): Promise<void>;
 ```
 
@@ -61,6 +74,9 @@ function runSync(paths: CatalogPaths, options: SyncOptions): Promise<void>;
   `package.json` back if the process is killed mid-run. By default it listens for `SIGINT` and
   `SIGTERM`, restores the file and exits with code 1. Pass your own to handle your process's signals
   yourself.
+- `runHealth`: runs `expo-doctor`, and when it fails, once more without its version check
+  (`EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK`). Passing then means only versions drifted:
+  `out-of-sync`. `passed` says whether the state reaches `require`, `all-green` by default.
 - `runSync`: writes to `pnpm-workspace.yaml` and runs `pnpm install` unless `dryRun: true`.
 - Packages under `expo.install.exclude` in the Expo app's `package.json` are skipped by `runSync`,
   matching `expo install --fix`'s own exclusion behavior. See

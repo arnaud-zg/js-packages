@@ -93,6 +93,38 @@ export function printDoctorResult(passed: boolean): void {
   );
 }
 
+const HEALTH_LINES = {
+  "all-green": { title: chalk.green("  ✓ All green"), todo: undefined },
+  "out-of-sync": {
+    title: chalk.yellow("  ! Out of sync"),
+    todo: chalk.yellow("  → Run ") + chalk.bold("expo-pnpm-catalog sync"),
+  },
+  "needs-repair": {
+    title: chalk.red("  ✗ Needs repair"),
+    todo: chalk.yellow("  → Fix what expo-doctor lists above, then run this again"),
+  },
+};
+
+export function printHealth({
+  state,
+  why,
+  passed,
+  require,
+}: {
+  state: keyof typeof HEALTH_LINES;
+  why: string | undefined;
+  passed: boolean;
+  require: string;
+}): void {
+  const { title, todo } = HEALTH_LINES[state];
+  console.info(SEPARATOR);
+  console.info("");
+  console.info(title + (why ? chalk.dim(`: ${why}`) : ""));
+  if (todo) console.info(todo);
+  if (todo && passed) console.info(chalk.dim(`  Passes: ${require} is enough here`));
+  console.info("");
+}
+
 function plural(count: number): string {
   return count === 1 ? "" : "s";
 }
