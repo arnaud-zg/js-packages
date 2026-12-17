@@ -19,9 +19,9 @@ export interface QuestAnswer {
 }
 
 /**
- * One question asked of a subject. It reads, never writes, and throws when it cannot tell: the
+ * One question asked of a subject, or of whatever `decide` is about. It reads, never writes, and throws when it cannot tell: the
  * core then keeps the last answer.
  */
-export interface Quest {
-  check: (subject: Subject, context: QuestContext) => Promise<QuestAnswer>;
+export interface Quest<Asked = Subject> {
+  check: (subject: Asked, context: QuestContext) => Promise<QuestAnswer>;
 }

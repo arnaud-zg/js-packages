@@ -25,20 +25,26 @@ export interface Game {
   folder?: string;
 }
 
-/** Checks a game once, when it is loaded, so a mistake shows before any quest runs. */
-export const defineGame = (game: Game): Game => {
-  if (game.levels.length < 2)
+/** Why a list of levels cannot be played, thrown: one level, a level with no quest, a quest twice. */
+export const checkLevels = (
+  levels: readonly { name: string; quests?: Readonly<Record<string, unknown>> }[],
+): void => {
+  if (levels.length < 2)
     throw new Error("A game needs a starting level and at least one above it.");
   const seen = new Set<string>();
-  for (const level of game.levels.slice(1) as Level[]) {
-    if (Object.keys(level.quests).length === 0)
-      throw new Error(`Level "${level.name}" has no quest.`);
-    for (const quest of Object.keys(level.quests)) {
+  for (const { name, quests = {} } of levels.slice(1)) {
+    if (Object.keys(quests).length === 0) throw new Error(`Level "${name}" has no quest.`);
+    for (const quest of Object.keys(quests)) {
       if (seen.has(quest))
         throw new Error(`Quest "${quest}" is in two levels: give each its own name.`);
       seen.add(quest);
     }
   }
+};
+
+/** Checks a game once, when it is loaded, so a mistake shows before any quest runs. */
+export const defineGame = (game: Game): Game => {
+  checkLevels(game.levels);
   return game;
 };
 

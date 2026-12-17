@@ -4,6 +4,7 @@ import { defineLibraryConfig } from "../../tsdown.library.mjs";
 export default defineLibraryConfig({
   entry: {
     index: "src/index.ts",
+    decide: "src/decide.ts",
     plugin: "src/plugin.ts",
     save: "src/save.ts",
     testing: "src/testing/public.ts",
