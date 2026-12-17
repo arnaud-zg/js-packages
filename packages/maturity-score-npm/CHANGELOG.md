@@ -1,5 +1,12 @@
 # @maturity-score/npm
 
+## 0.3.0
+
+### Fixes
+
+- Updated dependencies [[`d8c82aa`](https://github.com/arnaud-zg/js-packages/commit/d8c82aacab30772379d88306813c01a29c90f755), [`6ff2fc3`](https://github.com/arnaud-zg/js-packages/commit/6ff2fc3cb93f3a03823fc1994d678dc270197ebd)]:
+  - maturity-score@0.3.0
+
 ## 0.2.0
 
 ### Fixes
