@@ -1,5 +1,12 @@
 # @maturity-score/changesets
 
+## 0.3.1
+
+### Fixes
+
+- Updated dependencies [[`98f0fe9`](https://github.com/arnaud-zg/js-packages/commit/98f0fe9469c19b8b135d67ddae478ff80ff5e20e)]:
+  - maturity-score@0.3.1
+
 ## 0.3.0
 
 ### Fixes
