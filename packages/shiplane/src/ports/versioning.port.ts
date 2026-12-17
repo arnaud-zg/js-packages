@@ -8,18 +8,23 @@ export interface VersioningPort {
   pending: () => Promise<{ id: string; text: string }[]>;
   /**
    * What versioning would move, with these added and the `waits` held back, writing nothing. With
-   * a `ceiling`, nothing moves by more than that level, whatever a change says.
+   * a `ceiling`, nothing moves by more than that level, whatever a change says. The packages in `behind` keep their version, though one they use moves.
    */
   plan: (
     added: PlannedChangeset[],
     held: PlannedChangeset[],
     ceiling?: BumpLevel,
+    behind?: readonly string[],
   ) => Promise<StatusPlan>;
-  /** Writes `added`, versions everything but `held` up to `ceiling`, and leaves `held` pending. */
+  /**
+   * Writes `added`, versions everything but `held` up to `ceiling`, and leaves `held` pending and
+   * the packages in `behind` at their version.
+   */
   apply: (
     added: PlannedChangeset[],
     held: PlannedChangeset[],
     ceiling?: BumpLevel,
+    behind?: readonly string[],
   ) => Promise<void>;
   /** Adds one pending changeset, as a person would with `pnpm changeset`. */
   write: (changeset: PlannedChangeset) => Promise<void>;

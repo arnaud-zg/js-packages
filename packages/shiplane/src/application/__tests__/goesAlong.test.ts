@@ -76,4 +76,44 @@ describe("a preview release that takes apps along", () => {
     expect(output.text).toContain("api is not picked but ships too");
     expect(output.text).toContain("uses @acme/assets, which expo's changes move");
   });
+
+  it("given only a package picked, when an unpicked one uses it, then the summary and the release PR leave that one at its version", async () => {
+    const { context, output, prompter, versioning } = testContext({
+      units: [testUnit("score", { version: "0.2.0" }), testUnit("tool", { version: "0.5.2" })],
+    });
+    const decide = {
+      id: "decide",
+      summary: "decides.",
+      releases: [{ name: "@acme/score", type: "minor" as const }],
+    };
+    const score = {
+      name: "@acme/score",
+      type: "minor" as const,
+      oldVersion: "0.2.0",
+      newVersion: "0.3.0",
+      changesets: ["decide"],
+    };
+    const tool = {
+      name: "@acme/tool",
+      type: "patch" as const,
+      oldVersion: "0.5.2",
+      newVersion: "0.5.3",
+      changesets: [],
+    };
+    versioning.seed({
+      pending: [{ id: "decide", text: changesetText({ "@acme/score": "minor" }, "decides.") }],
+      plan: (_added, _held, _ceiling, behind = []) => ({
+        changesets: [decide],
+        releases: [score, tool].filter(({ name }) => !behind.includes(name)),
+      }),
+      dependencies: { "@acme/score": [], "@acme/tool": ["@acme/score"] },
+    });
+    prompter.answer("minor");
+
+    await openReleasePr(context, await prepareRelease(context, new Set(["score"])));
+
+    expect(output.text).not.toContain("not picked");
+    expect(output.text).not.toContain("0.5.3");
+    expect(versioning.applied.map(({ behind }) => behind)).toEqual([["@acme/tool"]]);
+  });
 });

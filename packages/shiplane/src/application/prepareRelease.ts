@@ -4,7 +4,7 @@ import type { ForcedVersion } from "../domain/versionChoice";
 import type { VersionChoice, VersionContribution } from "../ports/delivery.port";
 import type { ReleaseContext } from "./context";
 import { appBumps, packageBumps, splitChangesets } from "../domain/changes";
-import { draggedUnits } from "../domain/companions";
+import { draggedUnits, leftBehind } from "../domain/companions";
 import { namedUnits, unitRefs } from "./readScope";
 import { paint } from "./say";
 import { checkout, decideContext, entry, unitTarget } from "./targets";
@@ -27,6 +27,8 @@ export interface Prepared {
   bumps: AppBump[];
   /** Units the person did not pick that move anyway, with the package that drags each. */
   companions: Companion[];
+  /** Packages kept at their version: they use a picked unit, whose released version they can keep. */
+  behind: string[];
   /** Internal packages moved along: changelogs only. */
   packages: number;
   /** Changesets the release writes itself. */
@@ -89,18 +91,22 @@ export const prepareRelease = async (
 ): Promise<Prepared> => {
   const { release, services } = context;
   const refs = unitRefs(release.units);
-  const [dependencies, named, base, pendingFiles] = await Promise.all([
+  const [dependencies, named, base, pendingFiles, fixed] = await Promise.all([
     services.versioning.dependencies(),
     namedUnits(context),
     services.versioning.plan([], []),
     services.versioning.pending(),
+    services.versioning.fixedGroups?.() ?? [],
   ]);
   const held = [...named].filter((app) => !scope.has(app));
   const split = held.length > 0 ? splitChangesets(base.changesets, held, refs) : NOTHING_HELD;
   const own = forced ? [forced.changeset] : [];
   const ceiling = forced?.level;
-  const picked =
+  const moved =
     held.length > 0 || forced ? await services.versioning.plan(own, split.waits, ceiling) : base;
+  const behind = leftBehind(moved, dependencies, refs, { scope, fixed });
+  const picked =
+    behind.length > 0 ? await services.versioning.plan(own, split.waits, ceiling, behind) : moved;
   const contributions = await contributionsOf(
     context,
     scope,
@@ -113,7 +119,7 @@ export const prepareRelease = async (
   ];
   const plan =
     added.length > own.length
-      ? await services.versioning.plan(added, split.waits, ceiling)
+      ? await services.versioning.plan(added, split.waits, ceiling, behind)
       : picked;
   return {
     scope,
@@ -123,6 +129,7 @@ export const prepareRelease = async (
     split,
     bumps: appBumps(plan, dependencies, refs),
     companions: draggedUnits(plan, dependencies, refs, scope),
+    behind,
     packages: packageBumps(plan, refs),
     added,
     shipped: plan.changesets,

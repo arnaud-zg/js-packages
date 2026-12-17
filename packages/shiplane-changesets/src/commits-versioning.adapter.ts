@@ -94,11 +94,11 @@ const commitsFiles = ({
         text: changesetText(changeset),
       })),
     ],
-    plan: async (added, held, ceiling) =>
-      files.plan([...(await fromCommits()), ...added], held, ceiling),
-    apply: async (added, held, ceiling) => {
+    plan: async (added, held, ceiling, behind) =>
+      files.plan([...(await fromCommits()), ...added], held, ceiling, behind),
+    apply: async (added, held, ceiling, behind) => {
       const commits = await fromCommits();
-      await files.apply([...commits, ...added], held, ceiling);
+      await files.apply([...commits, ...added], held, ceiling, behind);
       // A held unit's commits are still there next time: no file keeps them.
       commits.forEach(({ id }) =>
         fs.rmSync(path.join(root, files.changesetFile(id)), { force: true }),

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { StatusPlan } from "../changes";
 import { TEST_FLOW } from "../../testing/flow";
 import { SAMPLE_UNITS } from "../../testing/sample";
-import { draggedUnits } from "../companions";
+import { draggedUnits, leftBehind } from "../companions";
 
 const DEPENDENCIES = {
   "@acme/expo": ["@acme/shared", "@acme/assets"],
@@ -104,3 +104,48 @@ describe("apps a preview release takes along without being picked", () => {
 });
 
 const notes = (...lines: string[]) => `### Patch Changes\n\n${lines.join("\n")}`;
+
+describe("packages that stay at their version when one they use is released", () => {
+  const UNITS = ["score", "tool", "tool-git", "site"].map((name) => ({ name, packageName: name }));
+  const USES = { score: [], tool: ["score"], "tool-git": ["tool"], site: ["assets"], assets: [] };
+  const moved = (...names: string[]): StatusPlan => ({
+    changesets: [
+      { id: "decide", summary: "decides.", releases: [{ name: names[0] ?? "", type: "minor" }] },
+    ],
+    releases: names.map((name, index) => ({
+      name,
+      type: index === 0 ? "minor" : "patch",
+      oldVersion: "0.2.0",
+      newVersion: index === 0 ? "0.3.0" : "0.2.1",
+      changesets: index === 0 ? ["decide"] : [],
+    })),
+  });
+  const behind = (plan: StatusPlan, scope: string[], fixed: string[][] = [], uses = USES) =>
+    leftBehind(plan, uses, UNITS, { scope: new Set(scope), fixed });
+
+  it("given only score picked, when tool uses it and tool-git uses tool, then both stay", () => {
+    const stays = behind(moved("score", "tool", "tool-git"), ["score"]);
+
+    expect(stays).toEqual(expect.arrayContaining(["tool", "tool-git"]));
+    expect(stays).not.toContain("score");
+  });
+
+  it("given a picked unit uses tool, when score moves both, then tool cannot stay", () => {
+    expect(behind(moved("score", "tool", "tool-git"), ["score", "tool-git"])).toEqual([]);
+  });
+
+  it("given tool always releases with score, when only score is picked, then tool goes and what uses it stays", () => {
+    const stays = behind(moved("score", "tool", "tool-git"), ["score"], [["score", "tool"]]);
+
+    expect(stays).toContain("tool-git");
+    expect(stays).not.toContain("tool");
+  });
+
+  it("given an internal package moves, when site uses it, then site still goes along", () => {
+    expect(behind(moved("assets", "site"), ["score"])).toEqual([]);
+  });
+
+  it("given nothing unpicked moves, when the release is planned, then nothing is left behind", () => {
+    expect(behind(moved("score"), ["score"])).toEqual([]);
+  });
+});
