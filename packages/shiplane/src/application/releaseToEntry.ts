@@ -27,7 +27,8 @@ interface Picked {
   prs: OpenPr[];
 }
 
-const STAGES = ["What to release", "Versions", "Release PR", "Merge", "Tags", "Ship"] as const;
+/** What a run goes through once what to release is picked. */
+const STAGES = ["Checks", "Versions", "Release PR", "Merge", "Tags", "Ship"] as const;
 
 type Stage = (name: (typeof STAGES)[number]) => void;
 
@@ -129,7 +130,6 @@ export const releaseToEntry = async (
   // Before the first question: a Node.js no unit that builds can use stops the run at once.
   const building = unitsThatBuild(context, context.release.units);
   if (building.length > 0 && !(await runtimeMeetsRanges(context, building))) return false;
-  stage("What to release");
   const picked = scope
     ? { scope, info: await readScope(context, entry(context)) }
     : await pickScope(context, entry(context));
@@ -137,6 +137,7 @@ export const releaseToEntry = async (
     progress.say("resting", paint("dim", "Nothing ran."));
     return true;
   }
+  stage("Checks");
   if (!(await preflight(context, picked.scope))) return false;
   const picking = context.release.units.filter(({ name }) => picked.scope.has(name));
   if (
