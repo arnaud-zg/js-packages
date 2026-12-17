@@ -89,7 +89,8 @@ Off by default. A release is uploaded with
 maintainer approves it with 2FA: on npmjs.com (Staged Packages), or `npm stage approve <stage-id>`
 (npm 11.15 or later). While npm lists it as staged, the next run counts it as done (✓) and uploads
 nothing. Once approved, the next command (`shiplane`, `status` or `doctor`) marks its GitHub
-deployment as a success. Refuse it instead and, from ten minutes after the upload, the next command
+deployment as a success; with `watch: true`, the ship itself waits at the terminal for up to ten
+minutes and marks it. Refuse it instead and, from ten minutes after the upload, the next command
 marks the deployment failed and offers the same version again; `doctor` lists each version still
 waiting, with how long. When npm cannot list staged versions, as with a token signed in by OIDC,
 shiplane asks you whether it was refused. Test versions still publish at once.

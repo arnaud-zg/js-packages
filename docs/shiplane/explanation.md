@@ -120,7 +120,9 @@ looks at each ship still in progress.
 `shiplane status` and `shiplane doctor` do the same without a question: they close what is sure, a
 success or a failure, and leave the rest as it is. `doctor` lists every record left in progress on
 every destination of the path under Records, each with how long it has waited and what to run about
-it. Nothing runs on a schedule: whichever command runs next settles the records.
+it. With `watch: true`, a ship at a terminal waits for the approval it asked for, up to ten minutes,
+and closes the record itself. Nothing runs on a schedule: whichever command runs next settles the
+records. Why: [ADR-004](./decisions/ADR-004-records-settled-by-every-command.md).
 
 ## A mobile app takes an update unless its native layer changed
 
