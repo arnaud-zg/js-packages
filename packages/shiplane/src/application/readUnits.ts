@@ -48,7 +48,7 @@ const lastOf = ({ path }: DeployFlow) => path.at(-1) ?? path[0];
 const newestFirst = (left: string, right: string) => compareVersions(right, left);
 
 /** A unit's ships to a step, newest first. */
-const shipsTo = (
+export const shipsTo = (
   context: ReleaseContext,
   deploys: readonly Deploy[],
   { unit, step }: { unit: ReleaseUnit; step: Environment },

@@ -4,6 +4,7 @@ import type { Choice, Moves } from "../domain/nextMove";
 import type { ReleaseContext } from "./context";
 import type { UnitChoice } from "./pickUnits";
 import type { PathView, UnitView } from "./readUnits";
+import type { ReadTestReleases } from "./releaseToEntry";
 import type { StartedRun } from "./watchRuns";
 import { capitalized } from "../domain/environment";
 import {
@@ -28,17 +29,11 @@ import { readUnits, sameCode, tagOf } from "./readUnits";
 import { releaseToEntry } from "./releaseToEntry";
 import { preflight } from "./requirements";
 import { confirm, fail, listed, paint } from "./say";
+import { sayReleased, shippedSince } from "./sayReleased";
 import { shipTest } from "./shipStep";
 import { askStepQuests, stepQuestsMet } from "./stepQuestsMet";
 import { pullDefault } from "./steps";
-import {
-  afterShipContext,
-  checkout,
-  decideContext,
-  flowOf,
-  isRegistry,
-  unitTarget,
-} from "./targets";
+import { afterShipContext, checkout, flowOf, isRegistry } from "./targets";
 import { planTestVersions } from "./testVersions";
 import { tryBranch } from "./tryBranch";
 import { unattended } from "./unattended";
@@ -397,21 +392,6 @@ const leftFor = async (
   };
 };
 
-/** How to install each package a step just got. */
-const sayInstalls = async (
-  context: ReleaseContext,
-  units: readonly UnitView[],
-  { step, users }: { step: Environment; users: boolean },
-) => {
-  const at = await checkout(context);
-  for (const { source } of units.slice(0, NAMED)) {
-    const target = unitTarget(context, { unit: source, environment: step, ...at });
-    const name = target?.module.publishedName?.(decideContext(context), target.input);
-    if (!name) continue;
-    context.output.line(`  ${paint("cyan", `npm i ${name}${users ? "" : `@${step}`}`)}`);
-  }
-};
-
 /** `--dry-run`: what would go where, then every command it would run. */
 const rehearse = async (
   context: ReleaseContext,
@@ -488,10 +468,15 @@ const agreeTo = async (
 const shipAgreed = async (
   context: ReleaseContext,
   { step, users, units, ships }: Agreed,
-  { via, held }: { via?: DeployPath; held?: StartedRun[] },
+  {
+    via,
+    held,
+    testReleases,
+  }: { via?: DeployPath; held?: StartedRun[]; testReleases: ReadTestReleases },
 ) => {
   const names = new Set(units.map(({ unit }) => unit));
-  if (users) return releaseToEntry(atStep(context, step), { via, scope: names, held });
+  if (users)
+    return releaseToEntry(atStep(context, step), { via, scope: names, held, testReleases });
   if (!(await preflight(context, names))) return false;
   return shipTest(context, step, { units: ships, via, held });
 };
@@ -531,13 +516,23 @@ const go = async (
   }
   const shipping = { ...context, options: { ...context.options, agreed: true } };
   const held: StartedRun[] | undefined = agreed.length > 1 ? [] : undefined;
+  const steps = agreed.map(({ step }) => step);
+  const tests = agreed.filter(({ users }) => !users).map(({ step }) => step);
+  const testReleases: ReadTestReleases = async () => {
+    const shipped = tests.length > 0 ? await shippedSince(context, view, tests) : [];
+    return new Map(
+      shipped
+        .filter(({ run }) => run.status === "success")
+        .map(({ view: { unit }, step, run }) => [unit, { step, version: run.version }]),
+    );
+  };
   let started = true;
   for (const [index, destination] of agreed.entries()) {
     if (index > 0) {
       const what = whatOf(context, destination.units);
       context.output.line(`  ${paint("bold", "Now:")} ${what} to ${destination.step}`);
     }
-    if (await shipAgreed(shipping, destination, { via, held })) continue;
+    if (await shipAgreed(shipping, destination, { via, held, testReleases })) continue;
     agreed
       .slice(index + 1)
       .forEach(({ step, units }) =>
@@ -550,9 +545,7 @@ const go = async (
   }
   const followed = !held || held.length === 0 || (await watchRuns(shipping, held));
   if (!started || !followed) return false;
-  for (const { step, units, users: toAll } of agreed) {
-    if (!toAll) await sayInstalls(context, units, { step, users: false });
-  }
+  await sayReleased(context, await shippedSince(context, view, steps), lastOf(view));
   if (agreed.every(({ users }) => !users)) {
     const ready = agreed.some(({ step, units }) =>
       units.some(({ flow }) => isLastTest(flow, step)),
