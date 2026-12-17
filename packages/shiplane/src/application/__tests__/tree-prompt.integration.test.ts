@@ -295,11 +295,14 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     ]);
   });
 
-  it("given a folder ticked, when its step is picked, then everything in it goes there, and one can still change", async () => {
-    const { answer, type } = ask(TREE);
+  it("given a folder ticked, when a step is picked, then only that one goes there, and the next is asked its own", async () => {
+    const { answer, type, screen } = ask(TREE);
 
     await type("down", "down", "space", "down", "enter");
-    await type("down", "down", "down", "right", "up", "enter", "enter");
+    expect(line(screen(), "cli-git")).toContain("◼ cli-git → beta");
+    expect(line(screen(), " sdk")).toBe("│        ◼ sdk");
+    expect(line(screen(), "❯")).toContain("Where?");
+    await type("up", "enter", "enter");
 
     expect(await answer).toEqual([
       { value: "cli", step: "beta" },
@@ -308,7 +311,7 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     ]);
   });
 
-  it("given everything ticked, when no step suits all, then enter asks each in turn instead of confirming", async () => {
+  it("given everything ticked, when each step is picked, then each is asked in turn, under its own row", async () => {
     const apart = TREE.map((group) => ({
       ...group,
       choices: group.choices.map((choice) =>
@@ -317,9 +320,9 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     }));
     const { answer, type, screen } = ask(apart);
 
-    await type("a", "enter");
+    await type("a");
     expect(line(screen(), "preview")).toContain("○ preview");
-    await type("down", "enter", "enter", "down", "enter", "enter", "down", "enter", "enter");
+    await type("down", "enter", "down", "enter", "down", "enter", "enter");
 
     expect(await answer).toEqual([
       { value: "site", step: "preview" },
@@ -384,7 +387,7 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     expect(await answer).toEqual([{ value: "site", step: "production" }]);
   });
 
-  it("given a step one unit of a folder can't go to, when the folder is ticked, then it is blocked for all, with why", async () => {
+  it("given a step one unit of a folder can't go to, when the folder is ticked, then it is blocked for that one only, with why", async () => {
     const why = "not yet: staging is required first";
     const [staging, production] = [steps("staging"), steps("production")].flat();
     if (!staging || !production) throw new Error("no steps");
@@ -396,11 +399,13 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     const { answer, type, screen } = ask([{ label: "apps/", open: true, choices: [free, held] }]);
 
     await type("space");
+    expect(line(screen(), "○ production")).not.toContain(why);
+    await type("up", "enter");
     expect(line(screen(), "○ production")).toContain(why);
-    await type("down", "down", "enter", "enter");
+    await type("down", "enter", "enter");
 
     expect(await answer).toEqual([
-      { value: "docs", step: "staging" },
+      { value: "docs", step: "production" },
       { value: "site", step: "staging" },
     ]);
   });
@@ -411,6 +416,18 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     await type(...toCli, "space", "down", "enter", "down", "down", "space", "up", "enter", "enter");
 
     expect(screen().at(-1)).toBe("│  packages/ cli, cli-git → beta · sdk → production");
+  });
+
+  it("given everything ticked, when the person goes back from one, then only that one is left out", async () => {
+    const { answer, type } = ask(TREE);
+
+    await type("a", "left", "enter", "down", "enter", "down", "enter", "enter");
+
+    expect(await answer).toEqual([
+      { value: "cli", step: "beta" },
+      { value: "cli-git", step: "beta" },
+      { value: "sdk", step: "beta" },
+    ]);
   });
 
   it("given a step chosen, when the person opens its steps again and goes back, then it is kept", async () => {
@@ -431,7 +448,7 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     };
     const { answer, type } = ask([{ label: "apps/", open: true, choices: [tested, fresh] }]);
 
-    await type("space", "enter", "down", "enter", "enter", "down", "enter", "enter");
+    await type("space", "down", "enter", "down", "enter", "enter");
 
     expect(await answer).toEqual([
       { value: "docs", step: "production" },
