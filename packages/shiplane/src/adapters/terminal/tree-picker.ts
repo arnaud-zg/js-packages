@@ -89,7 +89,7 @@ const linked = ({ groups }: Tree, choices: readonly Choice[]) => {
     );
 };
 
-/** Asks one step for all of these; asks nothing when no step suits them all. */
+/** Asks the one step of units that release together; asks nothing when no step suits them all. */
 const ask = (tree: Tree, choices: readonly Choice[]): Tree => {
   const [first, ...others] = choices;
   const steps = (first?.steps ?? []).flatMap((step) => {
@@ -104,7 +104,28 @@ const ask = (tree: Tree, choices: readonly Choice[]): Tree => {
   return { ...tree, asking: { values: choices.map(({ value }) => value), steps, cursor: -1 } };
 };
 
-/** Selects every choice that can be and asks where they go, or unselects them when all were. */
+const open = (tree: Tree, { label }: Group): Tree => ({
+  ...tree,
+  opened: new Set([...tree.opened, label]),
+});
+
+/** Asks the first choice left without a step, under its own row. Null when none is. */
+const askNext = (tree: Tree): Tree | null => {
+  for (const group of tree.groups) {
+    const missing = chosen(tree, group.choices).find(
+      ({ value, steps }) => steps && tree.selected.get(value) === undefined,
+    );
+    if (!missing) continue;
+    const opened = open(tree, group);
+    const cursor = rowsOf(opened).findIndex(
+      (row) => row.type === "choice" && row.choice === missing,
+    );
+    return ask({ ...opened, cursor }, linked(opened, [missing]));
+  }
+  return null;
+};
+
+/** Selects every choice that can be, or unselects them when all were. */
 const toggle = (tree: Tree, choices: readonly Choice[]): Tree => {
   const all = linked(tree, choices);
   const added = all.filter(({ value }) => !tree.selected.has(value));
@@ -114,15 +135,29 @@ const toggle = (tree: Tree, choices: readonly Choice[]): Tree => {
     return { ...tree, selected };
   }
   added.forEach(({ value }) => selected.set(value, undefined));
-  return ask({ ...tree, selected }, added);
+  return { ...tree, selected };
 };
 
+/** Ticks one choice and asks where it goes. */
+const toggleOne = (tree: Tree, choice: Choice): Tree => {
+  const next = toggle(tree, [choice]);
+  return next.selected.has(choice.value) ? ask(next, linked(next, [choice])) : next;
+};
+
+/** Ticks many at once, then asks each where it goes: a step picked for one is never given to all. */
+const toggleMany = (tree: Tree, choices: readonly Choice[]): Tree => {
+  const next = toggle(tree, choices);
+  return next.selected.size > tree.selected.size ? (askNext(next) ?? next) : next;
+};
+
+/** The step under the cursor picked, then the next choice left without one asked. */
 const pickStep = (tree: Tree, { values, steps, cursor }: Asking): Tree => {
   const step = steps[cursor];
   if (!step || step.disabled) return tree;
   const selected = new Map(tree.selected);
   values.forEach((value) => selected.set(value, step.value));
-  return { ...tree, selected, asking: undefined };
+  const next = { ...tree, selected, asking: undefined };
+  return askNext(next) ?? next;
 };
 
 /** Back to the tree: what has no step yet is not selected after all. */
@@ -161,11 +196,6 @@ const pressStep = (tree: Tree, asking: Asking, key: string): Tree => {
   }
 };
 
-const open = (tree: Tree, { label }: Group): Tree => ({
-  ...tree,
-  opened: new Set([...tree.opened, label]),
-});
-
 /** Closed, with the cursor on the folder: the choice it was on no longer shows. */
 const close = (tree: Tree, { label }: Group): Tree => {
   const next = { ...tree, opened: new Set([...tree.opened].filter((other) => other !== label)) };
@@ -198,9 +228,11 @@ export const press = (tree: Tree, key: string): Tree => {
     case "h":
       return close(tree, row.group);
     case "space":
-      return toggle(tree, row.type === "group" ? row.group.choices : [row.choice]);
+      return row.type === "group"
+        ? toggleMany(tree, row.group.choices)
+        : toggleOne(tree, row.choice);
     case "a":
-      return toggle(
+      return toggleMany(
         tree,
         tree.groups.flatMap(({ choices }) => choices),
       );
@@ -213,21 +245,8 @@ export const press = (tree: Tree, key: string): Tree => {
  * The tree after Enter: the step under the cursor picked, or the first choice left without one
  * asked. Null once everything selected has its step.
  */
-export const enter = (tree: Tree): Tree | null => {
-  if (tree.asking) return pickStep(tree, tree.asking);
-  for (const group of tree.groups) {
-    const missing = chosen(tree, group.choices).find(
-      ({ value, steps }) => steps && tree.selected.get(value) === undefined,
-    );
-    if (!missing) continue;
-    const opened = open(tree, group);
-    const cursor = rowsOf(opened).findIndex(
-      (row) => row.type === "choice" && row.choice === missing,
-    );
-    return ask({ ...opened, cursor }, linked(opened, [missing]));
-  }
-  return null;
-};
+export const enter = (tree: Tree): Tree | null =>
+  tree.asking ? pickStep(tree, tree.asking) : askNext(tree);
 
 /** What a tree holds, in the order it lists them. */
 export const valuesOf = (tree: Tree): Picked<string>[] =>
