@@ -1,5 +1,6 @@
 import type { AppBump, PlannedChangeset } from "../domain/changes";
 import type { Companion } from "../domain/companions";
+import type { Environment } from "../domain/environment";
 import type { ForcedVersion } from "../domain/versionChoice";
 import type { VersionChoice, VersionContribution } from "../ports/delivery.port";
 import type { ReleaseContext } from "./context";
@@ -14,6 +15,12 @@ export type Split = ReturnType<typeof splitChangesets>;
 
 const NOTHING_HELD: Split = { ships: [], waits: [] };
 
+/** A test version that is out, and the step it is on. */
+export interface TestRelease {
+  step: Environment;
+  version: string;
+}
+
 export interface Prepared {
   /** The units the person picked. */
   scope: ReadonlySet<string>;
@@ -23,6 +30,8 @@ export interface Prepared {
   pending: number;
   /** Units the person left out: their changesets stay pending. */
   held: string[];
+  /** Held units this run already released to a test step, with the version it got. */
+  testReleases?: ReadonlyMap<string, TestRelease>;
   split: Split;
   bumps: AppBump[];
   /** Units the person did not pick that move anyway, with the package that drags each. */

@@ -61,10 +61,21 @@ const printCompanions = ({ output, release }: ReleaseContext, { companions, spli
 /** The table a person reads before anything is written: each unit, its move, what ships. */
 export const printSummary = (context: ReleaseContext, prepared: Prepared) => {
   const { output, release } = context;
-  const { bumps, packages, pending, held, contributions, companions } = prepared;
+  const { bumps, packages, pending, held, contributions, companions, testReleases } = prepared;
   const dot = paint("dim", "·");
   const stays = held.filter((app) => !bumps.some((bump) => bump.app === app));
-  const heldLabel = stays.length > 0 ? `  ${dot}  ${stays.join(", ")} held` : "";
+  const waiting = stays.filter((app) => !testReleases?.has(app));
+  const onSteps = new Map<string, number>();
+  stays.forEach((app) => {
+    const step = testReleases?.get(app)?.step;
+    if (step !== undefined) onSteps.set(step, (onSteps.get(step) ?? 0) + 1);
+  });
+  const heldLabel = [
+    ...[...onSteps].map(([step, count]) => `${count} released to ${step}`),
+    ...(waiting.length > 0 ? [`${waiting.join(", ")} held`] : []),
+  ]
+    .map((label) => `  ${dot}  ${label}`)
+    .join("");
   const moving = bumps.map(({ app }) => app);
   output.line();
   output.line(
@@ -83,6 +94,9 @@ export const printSummary = (context: ReleaseContext, prepared: Prepared) => {
     const bump = bumps.find(({ app }) => app === unit.name);
     const version = bump ? `${bump.from} → ${bump.to}` : unit.version;
     const ships = (() => {
+      const tested = testReleases?.get(unit.name);
+      if (tested && !bump)
+        return `${paint("green", `✓ ${tested.version} released to ${tested.step}`)}${paint("dim", ", not in this release")}`;
       if (held.includes(unit.name) && !bump)
         return paint("yellow", "⏸ held, its changesets stay pending");
       const along = companions.some(({ app }) => app === unit.name)

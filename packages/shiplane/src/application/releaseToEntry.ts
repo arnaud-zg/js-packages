@@ -2,6 +2,7 @@ import type { DeployPath } from "../domain/deploys";
 import type { OpenPr, ReleaseStep } from "../domain/releasePr";
 import type { ReleaseTag } from "../domain/tags";
 import type { ReleaseContext } from "./context";
+import type { TestRelease } from "./prepareRelease";
 import type { StartedRun } from "./watchRuns";
 import { nextStep, RELEASE_BRANCH_PREFIX } from "../domain/releasePr";
 import { plural } from "../domain/words";
@@ -30,20 +31,29 @@ interface Picked {
 /** What a run goes through once what to release is picked. */
 const STAGES = ["Checks", "Versions", "Release PR", "Merge", "Tags", "Ship"] as const;
 
+/** Reads the units this run released to a test step so far. */
+export type ReadTestReleases = () => Promise<ReadonlyMap<string, TestRelease>>;
+
 type Stage = (name: (typeof STAGES)[number]) => void;
 
 /** A new release PR for the picked units: the open ones, or the run's result when it ends here. */
 const openRelease = async (
   context: ReleaseContext,
-  { scope, stage }: { scope: ReadonlySet<string>; stage: Stage },
+  {
+    scope,
+    stage,
+    testReleases,
+  }: { scope: ReadonlySet<string>; stage: Stage; testReleases?: ReadTestReleases },
 ): Promise<OpenPr[] | boolean> => {
   const { output, progress } = context;
   stage("Versions");
-  const prepared = await progress.during(
+  const planned = await progress.during(
     "Planning each app's version with changesets, and what its target ships",
     "thinking",
     () => prepareRelease(context, scope),
   );
+  // Read as late as can be: a test version counts only once it is out.
+  const prepared = { ...planned, testReleases: await testReleases?.() };
   if (prepared.bumps.length === 0 && prepared.packages === 0) {
     printSummary(context, prepared);
     output.line(
@@ -80,15 +90,17 @@ const releasePrsOf = async (
     scope,
     missing,
     stage,
+    testReleases,
   }: {
     step: ReleaseStep;
     scope: ReadonlySet<string>;
     missing: readonly ReleaseTag[];
     stage: Stage;
+    testReleases?: ReadTestReleases;
   },
 ): Promise<Picked | boolean> => {
   if (step.step === "release-pr") {
-    const opened = await openRelease(context, { scope, stage });
+    const opened = await openRelease(context, { scope, stage, testReleases });
     return typeof opened === "boolean" ? opened : { context, prs: opened };
   }
   if (step.step === "wait-merge") return pickUpRelease(context, { prs: step.prs, scope });
@@ -117,12 +129,15 @@ export const releaseToEntry = async (
     via,
     scope,
     held,
+    testReleases,
   }: {
     via?: DeployPath;
     /** Takes the runs started, for the caller to follow. */
     held?: StartedRun[];
     /** The units it covers, picked already; asked when absent. */
     scope?: ReadonlySet<string>;
+    /** What this run released to test steps before, for the summary to say. */
+    testReleases?: ReadTestReleases;
   } = {},
 ): Promise<boolean> => {
   const { output, services, progress } = context;
@@ -162,7 +177,13 @@ export const releaseToEntry = async (
   if (step.step === "release-pr" && !(await mayVersion(context))) return false;
   const built = await buildBeforeRelease(context, picking);
   if (!built) return false;
-  const pickedUp = await releasePrsOf(context, { step, scope: picked.scope, missing, stage });
+  const pickedUp = await releasePrsOf(context, {
+    step,
+    scope: picked.scope,
+    missing,
+    stage,
+    testReleases,
+  });
   if (typeof pickedUp === "boolean") return pickedUp;
   let current = pickedUp.context;
   const { prs } = pickedUp;

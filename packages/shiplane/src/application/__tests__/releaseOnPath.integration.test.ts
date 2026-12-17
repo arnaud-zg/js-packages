@@ -1228,3 +1228,115 @@ describe("Feature: nothing ships that the person did not pick or agree to", () =
     expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging in-progress"]);
   });
 });
+
+describe("Feature: a run says which version each step got", () => {
+  const PATH = [optional("rc"), "production"];
+  /** cli picked for rc and guard for users, shipping through the CI pipeline. */
+  const throughCi = () => {
+    const world = pathWorld(PATH, [
+      { name: "cli", package: true },
+      { name: "guard", package: true },
+    ]);
+    world.context.options = { ...world.context.options, watch: true };
+    world.ci.offers = () => true;
+    world.source.seed({
+      files: {
+        "cli@1.3.0-rc.0:ci/ship.yml": "on: dispatch",
+        "guard@1.3.0:ci/ship.yml": "on: dispatch",
+      },
+    });
+    world.prompter.answer({ cli: "rc", guard: "production" }, "production");
+    return world;
+  };
+  const rowOf = ({ output }: World, unit: string) =>
+    output.lines.find((line) => line.startsWith(`  ${unit} `));
+
+  it("given one unit released to rc and one for users, when the release is summed up, then the first shows its rc version", async () => {
+    // given
+    const world = pathWorld(PATH, [{ name: "api" }, { name: "site" }]);
+    world.prompter.answer({ api: "production", site: "rc" }, "production");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(rowOf(world, "site")).toContain("✓ 1.3.0-rc.0 released to rc, not in this release");
+    expect(world.output.text).toContain("1 released to rc");
+    expect(world.output.text).not.toContain("held");
+  });
+
+  it("given the rc run still going, when the release is summed up, then the unit is only said pending", async () => {
+    // given
+    const world = throughCi();
+    world.ci.seed({ outcomes: { "run-1": "running", "run-2": "running" } });
+    world.prompter.press("q");
+
+    // when
+    await startRelease(world.context, { via: "ci" });
+
+    // then
+    expect(rowOf(world, "cli")).toContain("⏸ held, its changesets stay pending");
+    expect(rowOf(world, "cli")).not.toContain("rc.0");
+    expect(world.output.text).toContain("◐ rc          1.3.0-rc.0  cli    pending");
+    expect(world.output.text).not.toContain("npm i @acme/cli@rc");
+  });
+
+  it("given two packages shipped to two steps, when the run ends, then each step shows its version and how to install it", async () => {
+    // given
+    const world = pathWorld(PATH, [
+      { name: "cli", package: true },
+      { name: "guard", package: true },
+    ]);
+    world.prompter.answer({ cli: "rc", guard: "production" }, "production");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.output.text).toContain("✓ rc          1.3.0-rc.0  cli    npm i @acme/cli@rc");
+    expect(world.output.text).toContain("✓ production  1.3.0       guard  npm i @acme/guard\n");
+  });
+
+  it("given a version its registry holds for approval, when the run ends, then it is not said released", async () => {
+    // given
+    const world = throughCi();
+    const read = world.host.deployments;
+    world.host.deployments = async () =>
+      (await read()).map((deploy) =>
+        deploy.saved?.ref === "guard@1.3.0" && deploy.saved.details
+          ? {
+              ...deploy,
+              saved: {
+                ...deploy.saved,
+                status: "in-progress" as const,
+                details: { ...deploy.saved.details, awaits: "approve it on npmjs.com" },
+              },
+            }
+          : deploy,
+      );
+
+    // when
+    await startRelease(world.context, { via: "ci" });
+
+    // then
+    expect(world.output.text).toMatch(
+      /◐ production {2}1\.3\.0 +guard {2}waits for you: approve it on npmjs\.com/,
+    );
+  });
+
+  it("given more than three packages at one version, when the run ends, then they are counted on one line", async () => {
+    // given
+    const names = ["cli", "core", "guard", "sdk"];
+    const world = pathWorld(
+      PATH,
+      names.map((name) => ({ name, package: true })),
+    );
+    world.prompter.answer(Object.fromEntries(names.map((name) => [name, "rc"])));
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.output.text).toContain("✓ rc  1.3.0-rc.0  cli and 3 more  npm i @acme/cli@rc");
+  });
+});
