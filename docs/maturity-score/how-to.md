@@ -15,40 +15,24 @@
 ## Show the maturity in your README
 
 Recommended, not required: a reader sees how far to trust each package before installing it, and one
-click says why. Three parts work together:
+click says why.
 
-| Part                                                        | The reader gets                                |
-| ----------------------------------------------------------- | ---------------------------------------------- |
-| a Maturity column in the main README                        | each package's level, beside its version       |
-| `.maturity-score/`, committed                               | the leaderboard: every level, quest and reason |
-| [a round on each release](#play-a-round-after-each-release) | badges as fresh as the last release            |
+1. Run `pnpm maturity-score setup`.
+2. Paste the table it prints in your main README.
+3. Commit the README, `maturity-score.config.ts` and `.maturity-score/`.
 
-1. Keep both outputs in `maturity-score.config.ts`: `outputs: [badgeSvg(), leaderboard()]`.
-2. Run `pnpm maturity-score`, and commit `.maturity-score/`.
-3. Add the column to the table of your main README, each badge linked to the leaderboard:
-
-```md
-| Library                             | Version                                                                                       | Maturity                                                                              |
-| ----------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [`my-lib`](./packages/my-lib)       | [![npm](https://img.shields.io/npm/v/my-lib.svg)](https://www.npmjs.com/package/my-lib)       | [![my-lib maturity](./.maturity-score/my-lib.svg)](./.maturity-score/README.md)       |
-| [`other-lib`](./packages/other-lib) | [![npm](https://img.shields.io/npm/v/other-lib.svg)](https://www.npmjs.com/package/other-lib) | [![other-lib maturity](./.maturity-score/other-lib.svg)](./.maturity-score/README.md) |
-```
-
-It shows as this, with this repository's own badges:
-
-| Library             | Version                                                                                                       | Maturity                                                                                                                                                                                                          |
-| ------------------- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `shiplane`          | [![npm](https://img.shields.io/npm/v/shiplane.svg)](https://www.npmjs.com/package/shiplane)                   | [![shiplane maturity](https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/shiplane.svg)](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md)                   |
-| `expo-native-guard` | [![npm](https://img.shields.io/npm/v/expo-native-guard.svg)](https://www.npmjs.com/package/expo-native-guard) | [![expo-native-guard maturity](https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/expo-native-guard.svg)](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md) |
-
-In a README that npm shows too, use the full addresses, as above: npm does not resolve a relative
-image. Add `.maturity-score` to `.prettierignore`, so a formatter never rewrites what the round
-wrote, and `.maturity-score/** linguist-generated=true` to `.gitattributes`, so GitHub folds it in
-the release PR.
+[A round on each release](#play-a-round-after-each-release) keeps the badges fresh. Added a package?
+Run `setup` again for the new table: it never changes a config you have.
 
 See it live: [the table](https://github.com/arnaud-zg/js-packages#readme) and
 [the leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md) of
 this repository.
+
+| If                              | Then                                                                                              |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| npm shows that README too       | use full addresses, as in the [tutorial](./tutorial.md#3-show-a-badge): npm needs them for images |
+| Prettier checks your repository | add `.maturity-score` to `.prettierignore`                                                        |
+| release PRs get noisy           | add `.maturity-score/** linguist-generated=true` to `.gitattributes`: GitHub folds it             |
 
 ## Play a round after each release
 

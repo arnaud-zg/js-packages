@@ -19,7 +19,9 @@ Install it, and the plugins you use, at the repository root:
 npm install --save-dev maturity-score @maturity-score/changesets @maturity-score/npm @maturity-score/github
 ```
 
-Then copy the two example files, which a test plays, to the repository root:
+In a hurry? `pnpm maturity-score setup` writes a smaller config, plays it and prints the badges to
+paste. To learn how it works, copy the two example files, which a test plays, to the repository
+root:
 
 - [`examples/maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts):
   the game.
