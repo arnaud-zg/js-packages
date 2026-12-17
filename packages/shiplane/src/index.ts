@@ -11,6 +11,8 @@ export type { PerEnv } from "./application/config/perEnv";
 export { perEnv } from "./application/config/perEnv";
 export type { ReleaseConfig } from "./application/config/defineRelease";
 export type { ReleasePath, ReleaseStep } from "./domain/releasePath";
+export type { ReleaseSubject, StepQuests } from "./domain/stepQuests";
+export { testedFor } from "./application/testedFor";
 export { defineRelease } from "./application/config/defineRelease";
 export type { Feature, ReleaseFlow, ReleaseModule } from "./modules/module";
 export type {
