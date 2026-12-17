@@ -118,10 +118,10 @@ export const easMobileDistribution = (): EasMobileDistributionAdapter =>
       if (!last || !tagged) return null;
       const { commit } = await client.updateOrigin({ group: last.group, environment });
       if (!commit || (await context.changedCode(unit, tagged, commit)).length > 0) return null;
-      return updateHealth(
-        await client.updateLaunches({ group: last.group, environment }),
-        environment,
-      );
+      return updateHealth({
+        launches: await client.updateLaunches({ group: last.group, environment }),
+        context,
+      });
     },
     beforeVersion,
   });

@@ -67,6 +67,28 @@ In the app's `shiplane.unit.yml`, next to `module: mobile-app`.
 | ------------- | ------------------ | ------------------------------------------------------------ |
 | `update`      | required           | The package script that publishes an update, per environment |
 | `versionFile` | `app-version.json` | Each environment's binary version                            |
+| `rollout`     | see below          | What an update must show before it reaches more people       |
+
+### Widen a rollout by your own rules
+
+Each step of `rollout` says how many people it reaches, and what the update must show first:
+
+```yaml
+rollout:
+  - { to: 10, minHours: 6 }
+  - { to: 50, minLaunches: 1000, maxCrashPercent: 0.5 }
+  - { to: 100, minLaunches: 10000, maxCrashPercent: 0.1, minHours: 72 }
+```
+
+| Key               | Default  | Means                                                     |
+| ----------------- | -------- | --------------------------------------------------------- |
+| `to`              | required | The share of people it reaches; the last step is `100`    |
+| `minLaunches`     | `1`      | Launches EAS counted, over its last 7 days                |
+| `maxCrashPercent` | `0`      | The share of launches that may crash; `0` allows no crash |
+| `minHours`        | `24`     | Hours since the update went out                           |
+
+A step earned is suggested. One not earned suggests staying, and says what is missing. A person
+always picks. Without `rollout`, the steps are 10, 25, 50 and 100%, with the defaults above.
 
 Source: `EasOptions` in `src/eas-mobile-distribution.adapter.ts`.
 
@@ -115,7 +137,8 @@ suffix, so **the app itself says `3.1.0`**.
 
 - Builds return at once (`--no-wait`).
 - An update script with `--rollout-percentage` starts with some of your users. To reach more of
-  them, run `pnpm shiplane ship mobile --channel eas/production`.
+  them, run `pnpm shiplane ship mobile --channel eas/production`:
+  [your rules](#widen-a-rollout-by-your-own-rules) say when it is safe.
 - Off a terminal, such as on a runner, `eas update` needs a message. Shiplane passes the tag
   (`--message mobile@3.1.0-preview.0`), unless the script already has `--message`, `-m` or `--auto`.
 - Keep `cli.requireCommit` off in `eas.json`: EAS refuses a version nobody committed when it is on.

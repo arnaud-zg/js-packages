@@ -1,8 +1,6 @@
 import type { AppBump, DeployFlow, Environment, PlannedChangeset } from "shiplane/plugin";
 import { compareVersions, entryOf, nextPatch } from "shiplane/plugin";
 
-import { count, timeOut } from "./wording";
-
 export type Platform = "ios" | "android";
 
 export interface ShippedBuild {
@@ -255,41 +253,6 @@ export const usersMobile = (
     return state.usersVersion === state.expoVersion ? "build" : "promote";
   }
   return "update";
-};
-
-/** The shares of people a rollout widens through, in order. */
-export const ROLLOUT_STEPS = [10, 25, 50, 100] as const;
-
-/**
- * The next move for an update reaching part of users: hold while it crashed, nobody ran it or
- * it is under a day old; otherwise the next step up.
- */
-export const rolloutAdvice = ({
-  percentage,
-  launches,
-  crashes,
-  hoursOut,
-}: {
-  percentage: number;
-  launches: number;
-  crashes: number;
-  hoursOut: number;
-}): { suggested: number | "stay"; why: string } => {
-  if (crashes > 0) {
-    return {
-      suggested: "stay",
-      why: `${count({ total: crashes, one: "crash", many: "crashes" })} since it went out: look before widening, or roll back`,
-    };
-  }
-  if (launches === 0) {
-    return { suggested: "stay", why: "nobody has launched it yet: wait for launches" };
-  }
-  if (hoursOut < 24)
-    return { suggested: "stay", why: `out for ${timeOut(hoursOut)}: give it a day` };
-  return {
-    suggested: ROLLOUT_STEPS.find((step) => step > percentage) ?? 100,
-    why: `healthy for ${timeOut(hoursOut)}: widen it`,
-  };
 };
 
 /** What one platform still needs for a version a release tagged, from its builds on EAS. */

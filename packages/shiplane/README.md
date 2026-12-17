@@ -180,7 +180,7 @@ Modules, in release order
                      used by api
   web-app            cloudflare-pages  project, dist, build, branch, secretsIn, wrangler
                      used by site
-  mobile-app         eas  versionFile, update
+  mobile-app         eas  versionFile, update, rollout
                      used by mobile
   published-package  npm  publishAs, access, tag
                      used by toolkit
