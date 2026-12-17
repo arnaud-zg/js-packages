@@ -99,7 +99,7 @@ describe("Feature: releasing to preview, from picking the apps to shipping them"
       "Ship api@0.1.0 to preview through this machine?",
     ]);
     expect(ok).toBe(true);
-    expect(stages(world)).toEqual(["What to release", "Merge", "Tags", "Ship"]);
+    expect(stages(world)).toEqual(["Checks", "Merge", "Tags", "Ship"]);
     expect(world.output.lines).toContain("↻ Picking up release #12: still waiting for a merge");
     expect(world.output.lines).toContain("✓ Release PR #12 merged");
     expect(world.progress.events.map(({ text }) => text)).toEqual(
@@ -142,8 +142,22 @@ describe("Feature: releasing to preview, from picking the apps to shipping them"
     // then
     expect(ok).toBe(true);
     expect(world.output.lines).toContain("Nothing ran.");
-    expect(stages(world)).toEqual(["What to release"]);
+    expect(stages(world)).toEqual([]);
     expect(opened(world)).toEqual([]);
+  });
+
+  it("given api already picked, when releasing to preview, then the journey starts at the checks and nothing asks what to release again", async () => {
+    // given
+    const world = setUp({ pending: false });
+    world.prompter.answer(true);
+
+    // when
+    const ok = await releaseToEntry(world.context, { scope: new Set(["api"]) });
+
+    // then
+    expect(ok).toBe(true);
+    expect(stages(world)).toEqual(["Checks", "Ship"]);
+    expect(world.prompter.asked).toEqual(["Ship api@0.0.1 to preview through this machine?"]);
   });
 
   it("given no changeset pending and api tagged, when releasing to preview, then it goes straight to shipping", async () => {
@@ -156,7 +170,7 @@ describe("Feature: releasing to preview, from picking the apps to shipping them"
 
     // then
     expect(ok).toBe(true);
-    expect(stages(world)).toEqual(["What to release", "Ship"]);
+    expect(stages(world)).toEqual(["Checks", "Ship"]);
     expect(world.output.text).not.toContain("Picking up");
     expect(opened(world)).toEqual([]);
   });

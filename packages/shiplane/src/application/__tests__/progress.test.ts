@@ -59,7 +59,7 @@ describe("showing where the release is", () => {
     await releaseToEntry(context);
 
     expect(progress.events.filter(({ kind }) => kind === "stage").map(({ text }) => text)).toEqual([
-      "What to release",
+      "Checks",
       "Versions",
       "Release PR",
     ]);
