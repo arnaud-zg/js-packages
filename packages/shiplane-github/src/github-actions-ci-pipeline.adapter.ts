@@ -8,8 +8,9 @@ import type {
   Shell,
   StepState,
 } from "shiplane/plugin";
-import { actionsMinutes, billedMinutes, z } from "shiplane/plugin";
+import { z } from "shiplane/plugin";
 
+import { actionsMinutes, billedMinutes } from "./actions-pricing";
 import { GH_REQUIREMENT, ghCli, GhError } from "./gh-cli";
 
 const RunsSchema = z.array(

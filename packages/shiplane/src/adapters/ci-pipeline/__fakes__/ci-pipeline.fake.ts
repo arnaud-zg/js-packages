@@ -1,4 +1,4 @@
-import type { ActionsMinutes } from "../../../domain/budget";
+import type { CiMinutes } from "../../../domain/budget";
 import type { ServiceAdapter } from "../../../ports/adapter.port";
 import type {
   CiPipelinePort,
@@ -12,7 +12,7 @@ import type { Deploy } from "../../../ports/code-host.port";
 
 interface PipelineState {
   workflowRuns: Record<string, Deploy[]>;
-  minutes: ActionsMinutes | MinutesBlocked | null;
+  minutes: CiMinutes | MinutesBlocked | null;
   measured: Record<string, number[]>;
   /** Whether each run a dispatch starts shows up to watch; true unless seeded. */
   showsRuns: boolean;

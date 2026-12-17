@@ -1,4 +1,4 @@
-import type { ActionsMinutes } from "../domain/budget";
+import type { CiMinutes } from "../domain/budget";
 import type { DeployPath, ShipItem } from "../domain/deploys";
 import type { Environment } from "../domain/environment";
 import type { CiPipelinePort, MinutesBlocked } from "../ports/ci-pipeline.port";
@@ -25,7 +25,7 @@ export const pathLabel = (ci: CiPipelinePort, path: DeployPath) =>
 /** The minutes block above the question: status, what is left, this release shaded in, the pace. */
 const showMinutes = (
   { output, clock, services }: ReleaseContext,
-  budget: ActionsMinutes,
+  budget: CiMinutes,
   estimate: ReturnType<typeof deployEstimate>,
 ) => {
   const label = ciLabel(services.ciPipeline);

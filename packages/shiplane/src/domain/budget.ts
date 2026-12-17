@@ -1,53 +1,11 @@
 import type { ShipItem } from "./deploys";
 
-// What a plan (`pro` is a personal one) includes each month, in minutes of a standard Linux runner.
-const INCLUDED_MINUTES: Record<string, number> = {
-  free: 2000,
-  pro: 3000,
-  team: 3000,
-  enterprise: 50000,
-};
-// GitHub counts the allowance in dollars: each runner spends it at its own price.
-const LINUX_MINUTE_PRICE = 0.006;
-// `Actions Linux` is a standard runner, free in a public repository; `Linux 4-core` is billed anywhere.
-const STANDARD_RUNNER = /^actions[ _]/i;
-
-export interface ActionsMinutes {
+/** This month's CI minutes against what is included, as the CI pipeline's adapter counts them. */
+export interface CiMinutes {
   used: number;
   included: number;
   left: number;
 }
-
-export interface ActionsUsage {
-  sku: string;
-  unitType: string;
-  /** Its price in dollars, before what the plan includes is taken off. */
-  grossAmount: number;
-  repositoryName?: string | undefined;
-}
-
-/**
- * This month's Actions minutes against the plan's allowance, from GitHub's usage report. Standard
- * runners are free in the public repositories, so their runs there use none of it.
- */
-export const actionsMinutes = (
-  plan: string,
-  usage: readonly ActionsUsage[],
-  publicRepositories: readonly string[],
-): ActionsMinutes | null => {
-  const included = INCLUDED_MINUTES[plan];
-  if (!included) return null;
-  const open = new Set(publicRepositories);
-  const spent = usage
-    .filter(({ unitType }) => unitType.toLowerCase() === "minutes")
-    .filter(
-      ({ sku, repositoryName = "" }) =>
-        !(STANDARD_RUNNER.test(sku) && open.has(repositoryName.replace(/^.*\//, ""))),
-    )
-    .reduce((sum, { grossAmount }) => sum + grossAmount, 0);
-  const used = Math.round(spent / LINUX_MINUTE_PRICE);
-  return { used, included, left: Math.max(0, included - used) };
-};
 
 export interface MinutesBudget {
   tone: "green" | "yellow" | "red";
@@ -58,7 +16,7 @@ export interface MinutesBudget {
   pace: string;
   /** The status chip: enough, running short, or about to run out. */
   status: string;
-  /** What is left after this release, or null when it spends nothing on GitHub. */
+  /** What is left after this release, or null when it spends nothing on CI. */
   after: string | null;
 }
 
@@ -72,10 +30,10 @@ const STATUS: Record<MinutesBudget["tone"], string> = {
 
 /**
  * The minutes as the deploy question draws them: a bar of what is left, what this release spends,
- * and where this month ends if the pace so far holds. GitHub resets the allowance on the 1st, UTC.
+ * and where this month ends if the pace so far holds. The allowance covers a calendar month, UTC.
  */
 export const minutesBudget = (
-  budget: ActionsMinutes,
+  budget: CiMinutes,
   now: Date,
   width = 30,
   spend = 0,
@@ -117,19 +75,11 @@ export const minutesBudget = (
   };
 };
 
-/** Minutes GitHub bills for a run: each job rounds up to the minute; unfinished jobs are skipped. */
-export const billedMinutes = (jobs: { startedAt: string | null; completedAt: string | null }[]) =>
-  jobs.reduce((sum, { startedAt, completedAt }) => {
-    if (!startedAt || !completedAt) return sum;
-    const seconds = (Date.parse(completedAt) - Date.parse(startedAt)) / 1000;
-    return sum + Math.max(1, Math.ceil(seconds / 60));
-  }, 0);
-
 // A deploy with no measured run and no typical figure: about what a small web deploy bills.
 const FALLBACK_MINUTES = 5;
 
 /**
- * What the GitHub path costs for these items: each workflow's recent runs when measured, typical
+ * What the CI path costs for these items: each workflow's recent runs when measured, typical
  * figures otherwise. An EAS build runs on EAS and costs no Actions minutes.
  */
 export const deployEstimate = (
