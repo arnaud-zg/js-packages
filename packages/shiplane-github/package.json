@@ -1,6 +1,6 @@
 {
   "name": "@shiplane/github",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "GitHub plugin for shiplane: release PRs, GitHub Releases, deployment records, the ship workflow on Actions, and a project board that follows each ship.",
   "keywords": [
     "shiplane",

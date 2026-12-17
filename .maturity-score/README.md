@@ -1,6 +1,6 @@
 # 🏆 Maturity leaderboard
 
-Played on 2026-12-16 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, not this file.
+Played on 2026-12-17 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, not this file.
 
 🥚 Egg → 🐣 Hatchling (release 1.0.0) → 🦅 Ready to fly (open the move-out issue)
 
@@ -18,10 +18,10 @@ Played on 2026-12-16 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 
 <details><summary>expo-native-guard</summary>
 
-- ✅ 🐣 **Calm API**: 6 releases in 3 months, none breaking
+- ✅ 🐣 **Calm API**: 7 releases in 3 months, none breaking
 - ✅ 🐣 **Bug free**: no serious bug in 3 months
 - ⬜ 🐣 **Well explained**: your call: list it in maturity-score.config.ts
-- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.2.2)
+- ⬜ 🦅 **Grown up**: release 1.0.0 (on 0.2.3)
 - ⬜ 🦅 **Popular**: 542 · 107 · 1,914 a month, needs 5,000 each
 - ⬜ 🦅 **Has friends**: 0 of 5 outside people
 

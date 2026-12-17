@@ -1,6 +1,6 @@
 {
   "name": "@shiplane/fly",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "description": "Fly.io plugin for shiplane: deploy any Dockerfile app per environment with flyctl.",
   "keywords": [
     "shiplane",

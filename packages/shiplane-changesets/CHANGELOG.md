@@ -1,5 +1,12 @@
 # @shiplane/changesets
 
+## 0.5.3
+
+### Fixes
+
+- Updated dependencies []:
+  - shiplane@0.5.3
+
 ## 0.5.2
 
 ### Patch Changes

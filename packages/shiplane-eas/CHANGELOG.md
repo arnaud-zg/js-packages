@@ -1,5 +1,13 @@
 # @shiplane/eas
 
+## 0.5.3
+
+### Fixes
+
+- Updated dependencies [[`d8c82aa`](https://github.com/arnaud-zg/js-packages/commit/d8c82aacab30772379d88306813c01a29c90f755)]:
+  - maturity-score@0.3.0
+  - shiplane@0.5.3
+
 ## 0.5.2
 
 ### Patch Changes

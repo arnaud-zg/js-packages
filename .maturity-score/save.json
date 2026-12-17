@@ -1,38 +1,38 @@
 {
-  "playedAt": "2026-12-16T15:20:59.160Z",
+  "playedAt": "2026-12-17T20:53:47.319Z",
   "subjects": {
     "expo-native-guard": {
       "level": 0,
       "results": {
         "Calm API": {
           "met": true,
-          "evidence": "6 releases in 3 months, none breaking",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "evidence": "7 releases in 3 months, none breaking",
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Bug free": {
           "met": true,
           "evidence": "no serious bug in 3 months",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Well explained": {
           "met": false,
           "evidence": "your call: list it in maturity-score.config.ts",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Grown up": {
           "met": false,
-          "evidence": "release 1.0.0 (on 0.2.2)",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "evidence": "release 1.0.0 (on 0.2.3)",
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Popular": {
           "met": false,
           "evidence": "542 · 107 · 1,914 a month, needs 5,000 each",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Has friends": {
           "met": false,
           "evidence": "0 of 5 outside people",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         }
       }
     },
@@ -42,32 +42,32 @@
         "Calm API": {
           "met": true,
           "evidence": "4 releases in 3 months, none breaking",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Bug free": {
           "met": true,
           "evidence": "no serious bug in 3 months",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Well explained": {
           "met": false,
           "evidence": "your call: list it in maturity-score.config.ts",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Grown up": {
           "met": false,
           "evidence": "release 1.0.0 (on 0.2.1)",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Popular": {
           "met": false,
           "evidence": "542 · 95 · 1,198 a month, needs 5,000 each",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Has friends": {
           "met": false,
           "evidence": "0 of 5 outside people",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         }
       }
     },
@@ -77,32 +77,32 @@
         "Calm API": {
           "met": false,
           "evidence": "out for 3 months on 2027-01-31",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Bug free": {
           "met": true,
           "evidence": "no serious bug in 3 months",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Well explained": {
           "met": false,
           "evidence": "your call: list it in maturity-score.config.ts",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Grown up": {
           "met": false,
           "evidence": "release 1.0.0 (on 0.2.1)",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Popular": {
           "met": false,
           "evidence": "0 · 291 · 1,477 a month, needs 5,000 each",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Has friends": {
           "met": false,
           "evidence": "0 of 5 outside people",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         }
       }
     },
@@ -112,32 +112,32 @@
         "Calm API": {
           "met": false,
           "evidence": "out for 3 months on 2027-03-13",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Bug free": {
           "met": true,
           "evidence": "no serious bug in 3 months",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Well explained": {
           "met": false,
           "evidence": "your call: list it in maturity-score.config.ts",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Grown up": {
           "met": false,
           "evidence": "release 1.0.0 (on 0.2.0)",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Popular": {
           "met": false,
           "evidence": "0 · 0 · 254 a month, needs 5,000 each",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Has friends": {
           "met": false,
           "evidence": "0 of 5 outside people",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         }
       }
     },
@@ -147,32 +147,32 @@
         "Calm API": {
           "met": false,
           "evidence": "out for 3 months on 2027-02-01",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Bug free": {
           "met": true,
           "evidence": "no serious bug in 3 months",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Well explained": {
           "met": false,
           "evidence": "your call: list it in maturity-score.config.ts",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Grown up": {
           "met": false,
           "evidence": "release 1.0.0 (on 0.5.2)",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Popular": {
           "met": false,
           "evidence": "0 · 281 · 8,698 a month, needs 5,000 each",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Has friends": {
           "met": false,
           "evidence": "0 of 5 outside people",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         }
       }
     },
@@ -182,32 +182,32 @@
         "Calm API": {
           "met": false,
           "evidence": "out for 3 months on 2027-03-13",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Bug free": {
           "met": true,
           "evidence": "no serious bug in 3 months",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Well explained": {
           "met": false,
           "evidence": "your call: list it in maturity-score.config.ts",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Grown up": {
           "met": false,
           "evidence": "release 1.0.0 (on 0.1.1)",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Popular": {
           "met": false,
           "evidence": "0 · 0 · 0 a month, needs 5,000 each",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Has friends": {
           "met": false,
           "evidence": "0 of 5 outside people",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         }
       }
     },
@@ -217,32 +217,32 @@
         "Calm API": {
           "met": false,
           "evidence": "out for 3 months on 2027-01-30",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Bug free": {
           "met": true,
           "evidence": "no serious bug in 3 months",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Well explained": {
           "met": false,
           "evidence": "your call: list it in maturity-score.config.ts",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Grown up": {
           "met": false,
           "evidence": "release 1.0.0 (on 0.1.4)",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Popular": {
           "met": false,
           "evidence": "0 · 286 · 1,292 a month, needs 5,000 each",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         },
         "Has friends": {
           "met": false,
           "evidence": "0 of 5 outside people",
-          "checkedAt": "2026-12-16T15:20:59.160Z"
+          "checkedAt": "2026-12-17T20:53:47.319Z"
         }
       }
     }
