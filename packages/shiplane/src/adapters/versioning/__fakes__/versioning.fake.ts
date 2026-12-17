@@ -10,6 +10,7 @@ type PlanOf = (
   added: PlannedChangeset[],
   held: PlannedChangeset[],
   ceiling?: BumpLevel,
+  behind?: readonly string[],
 ) => StatusPlan;
 
 interface VersioningState {
@@ -18,6 +19,7 @@ interface VersioningState {
   plan: PlanOf;
   dependencies: Record<string, string[]>;
   folders: Record<string, string>;
+  fixedGroups: string[][];
 }
 
 /** Versioning held in memory: seed the pending changes and the plan, read back what it received. */
@@ -27,12 +29,14 @@ export class VersioningFake implements VersioningPort {
     plan: () => ({ changesets: [], releases: [] }),
     dependencies: {},
     folders: {},
+    fixedGroups: [],
   };
 
   readonly applied: {
     added: PlannedChangeset[];
     held: PlannedChangeset[];
     ceiling?: BumpLevel;
+    behind?: readonly string[];
   }[] = [];
   readonly written: PlannedChangeset[] = [];
 
@@ -42,13 +46,23 @@ export class VersioningFake implements VersioningPort {
   }
 
   pending = () => Promise.resolve(this.state.pending);
-  plan = (added: PlannedChangeset[], held: PlannedChangeset[], ceiling?: BumpLevel) =>
-    Promise.resolve(this.state.plan(added, held, ceiling));
+  plan = (
+    added: PlannedChangeset[],
+    held: PlannedChangeset[],
+    ceiling?: BumpLevel,
+    behind?: readonly string[],
+  ) => Promise.resolve(this.state.plan(added, held, ceiling, behind));
   dependencies = () => Promise.resolve(this.state.dependencies);
+  fixedGroups = () => Promise.resolve(this.state.fixedGroups);
   folders = () => Promise.resolve(this.state.folders);
 
-  apply = (added: PlannedChangeset[], held: PlannedChangeset[], ceiling?: BumpLevel) => {
-    this.applied.push({ added, held, ceiling });
+  apply = (
+    added: PlannedChangeset[],
+    held: PlannedChangeset[],
+    ceiling?: BumpLevel,
+    behind?: readonly string[],
+  ) => {
+    this.applied.push({ added, held, ceiling, ...(behind?.length ? { behind } : {}) });
     return Promise.resolve();
   };
 

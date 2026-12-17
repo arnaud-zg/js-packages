@@ -79,11 +79,15 @@ whole group up.
 
 ## Picking a package can ship an app
 
-Changesets bumps every workspace package that uses one it moves (`updateInternalDependencies`). An
-app bumped that way ships, even unpicked: a version tagged but never deployed would name code nobody
-runs. So the first question says beside a package which deployed apps use it, and an app that goes
-along says why and asks how it ships (a new build or an update) before the summary, which the person
-then confirms or cancels as a whole.
+Changesets bumps every workspace package that uses one it moves. When the one that moves is a unit
+you picked, shiplane leaves those using it behind: they keep their version, with the version of it
+already released, until you pick them. Shipping them would publish their own waiting changes with no
+changelog. Only a unit fixed to a picked one, or used by one, still goes with it.
+
+An internal package has no release to stay on. An app that uses one that moves ships, even unpicked:
+a version tagged but never deployed would name code nobody runs. So the first question says beside a
+package which deployed apps use it, and an app that goes along says why and asks how it ships (a new
+build or an update) before the summary, which the person then confirms or cancels as a whole.
 
 ## A plugin or an internal tool deploys nowhere
 

@@ -224,7 +224,12 @@ const openOne = async (
       {
         label: "versions and changelogs",
         run: () =>
-          services.versioning.apply(prepared.added, prepared.split.waits, prepared.forced?.level),
+          services.versioning.apply(
+            prepared.added,
+            prepared.split.waits,
+            prepared.forced?.level,
+            prepared.behind,
+          ),
       },
       ...Object.values(prepared.contributions).flatMap(({ writes }) => writes),
       {

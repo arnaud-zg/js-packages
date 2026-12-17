@@ -67,6 +67,8 @@ const PackageSchema = z.object({
   peerDependencies: z.record(z.string(), z.string()).optional(),
 });
 
+const ConfigSchema = z.looseObject({ ignore: z.array(z.string()).default([]) });
+
 /** A command and its arguments, such as `["pnpm", "exec", "changeset", "version"]`. */
 export type VersionCommand = readonly string[];
 
@@ -162,6 +164,17 @@ const changesetsFiles = (
     return () => originals.forEach((text, id) => fs.writeFileSync(fileOf(id), text));
   };
 
+  /** Has changesets ignore `packages` too; the returned function puts its config back. */
+  const ignoring = (packages: readonly string[]) => {
+    if (packages.length === 0) return () => undefined;
+    const file = path.join(dir, "config.json");
+    const original = fs.readFileSync(file, "utf8");
+    const config = ConfigSchema.parse(JSON.parse(original));
+    const ignore = [...new Set([...config.ignore, ...packages])];
+    fs.writeFileSync(file, JSON.stringify({ ...config, ignore }, null, 2));
+    return () => fs.writeFileSync(file, original);
+  };
+
   return {
     pending: () =>
       Promise.resolve(
@@ -169,13 +182,14 @@ const changesetsFiles = (
       ),
     // changeset status computes every move, dependents included, without writing anything. What
     // the release adds, holds back and caps lasts only for the time of the call.
-    plan: async (added, held, ceiling) => {
+    plan: async (added, held, ceiling, behind = []) => {
       // Its own folder per call, so two plans never read or remove each other's answer.
       const folder = fs.mkdtempSync(path.join(os.tmpdir(), "release-status-"));
       const output = path.join(folder, "status.json");
       added.forEach(write);
       const restore = holdBack(held);
       const uncap = capAt(ceiling);
+      const unignore = ignoring(behind);
       try {
         // changeset status writes nothing and exits 1 when no changeset is left.
         if (pendingIds().length === 0) return { changesets: [], releases: [] };
@@ -188,16 +202,18 @@ const changesetsFiles = (
         }
         return StatusPlanSchema.parse(JSON.parse(fs.readFileSync(output, "utf8")));
       } finally {
+        unignore();
         uncap();
         restore();
         added.forEach(({ id }) => fs.rmSync(fileOf(id), { force: true }));
         fs.rmSync(folder, { recursive: true, force: true });
       }
     },
-    apply: async (added, held, ceiling) => {
+    apply: async (added, held, ceiling, behind = []) => {
       added.forEach(write);
       const restore = holdBack(held);
       const uncap = capAt(ceiling);
+      const unignore = ignoring(behind);
       try {
         const steps = versionSteps(options.version);
         // A GitHub changelog asks GitHub who wrote each change: gh's sign-in answers it.
@@ -222,6 +238,7 @@ const changesetsFiles = (
         added.forEach(({ id }) => fs.rmSync(fileOf(id), { force: true }));
         throw error;
       } finally {
+        unignore();
         restore();
       }
       // A held changeset that also named a released unit keeps only its waiting lines.
