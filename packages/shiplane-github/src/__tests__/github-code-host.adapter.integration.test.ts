@@ -541,6 +541,18 @@ describe("knowing what GitHub Deployments already shipped", () => {
 
     expect(gh.args).toEqual([statusArgs("failure")]);
   });
+
+  it("given a reason, when a deployment ends, then GitHub shows it as the status description", async () => {
+    const gh = fakeGh();
+
+    await hostOn(gh).finishDeployment({
+      id: "77",
+      outcome: "failure",
+      description: "Refused on npm",
+    });
+
+    expect(gh.args).toEqual([statusArgs("failure", ["-f", "description=Refused on npm"])]);
+  });
 });
 
 describe("reading what shipped pull requests link to", () => {

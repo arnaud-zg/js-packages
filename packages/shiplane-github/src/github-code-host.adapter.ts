@@ -157,8 +157,15 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
     json(["api", "graphql", ...variables, "-f", `query=${query}`]);
   /** A query on this repository: gh fills in its owner and name. */
   const repoQuery = (query: string) => graphql(query, ["-F", "owner={owner}", "-F", "name={repo}"]);
-  /** A deployment's next state; GitHub shows the latest one, with its run link when given. */
-  const deploymentStatus = async (id: string, state: string, logUrl?: string) => {
+  /**
+   * A deployment's next state; GitHub shows the latest one, with its run link and why when given.
+   */
+  const deploymentStatus = async (
+    id: string,
+    state: string,
+    logUrl?: string,
+    description?: string,
+  ) => {
     await must([
       "api",
       `repos/{owner}/{repo}/deployments/${id}/statuses`,
@@ -167,6 +174,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
       "-f",
       `state=${state}`,
       ...(logUrl ? ["-f", `log_url=${logUrl}`] : []),
+      ...(description ? ["-f", `description=${description}`] : []),
     ]);
   };
   let lastPost = 0;
@@ -305,7 +313,8 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
       await deploymentStatus(id, "in_progress", logUrl);
       return id;
     },
-    finishDeployment: ({ id, outcome, logUrl }) => deploymentStatus(id, outcome, logUrl),
+    finishDeployment: ({ id, outcome, logUrl, description }) =>
+      deploymentStatus(id, outcome, logUrl, description),
     resumeDeployment: ({ id, logUrl }) => deploymentStatus(id, "in_progress", logUrl),
     pullRequests: async (numbers) => {
       const fields = numbers.map(

@@ -123,13 +123,16 @@ describe("Feature: waiting for the approval a ship asked for", () => {
 
   it("given the platform is sure the upload is gone, when watching, then it was refused: its record closes as failed", async () => {
     // given
-    const { context, output, record } = staging(["running", "absent"]);
+    const { context, output, record, host } = staging(["running", "absent"]);
 
     // when
     await shipTo(context, "preview", {});
 
     // then
     expect(record()?.status).toBe("failed");
+    expect(host.received).toContainEqual(
+      expect.objectContaining({ type: "record-failure", description: "Refused on store" }),
+    );
     expect(output.lines).toContain(
       "  ✗ sdk@0.1.0 is gone from store: refused, or never uploaded. The same version is offered again.",
     );

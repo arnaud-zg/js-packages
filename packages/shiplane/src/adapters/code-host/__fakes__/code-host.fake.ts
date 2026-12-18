@@ -52,6 +52,7 @@ export type HostEvent =
       ref: string;
       destination: Environment;
       logUrl?: string;
+      description?: string;
     }
   | { type: "comment"; issue: string; body: string }
   | { type: "upsert-comment"; issue: string; body: string; edited: boolean };
@@ -269,15 +270,20 @@ export class CodeHostFake implements CodeHostPort {
     return Promise.resolve();
   };
 
-  /** A success is received as `record`, a failure as `record-failure`; `logUrl` only when given. */
+  /**
+   * A success is received as `record`, a failure as `record-failure`; `logUrl` and `description`
+   * only when given.
+   */
   finishDeployment = ({
     id,
     outcome,
     logUrl,
+    description,
   }: {
     id: string;
     outcome: DeployOutcome;
     logUrl?: string;
+    description?: string;
   }) => {
     const saved = this.records.get(id);
     if (!saved) return Promise.reject(new Error(`no deploy record ${id}`));
@@ -288,6 +294,7 @@ export class CodeHostFake implements CodeHostPort {
       ref,
       destination,
       ...(logUrl ? { logUrl } : {}),
+      ...(description ? { description } : {}),
     });
     return Promise.resolve();
   };

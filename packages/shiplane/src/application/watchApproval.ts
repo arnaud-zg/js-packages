@@ -6,7 +6,14 @@ import type { Finding, Settled } from "./settleDeploys";
 import { elapsed } from "../domain/runProgress";
 import { recordedPath } from "./readScope";
 import { keyHints, paint } from "./say";
-import { askPlatform, close, leftInProgress, lineOf, readDeploys } from "./settleDeploys";
+import {
+  askPlatform,
+  close,
+  leftInProgress,
+  lineOf,
+  readDeploys,
+  refusedOn,
+} from "./settleDeploys";
 
 /** How often the platform is asked while an upload waits for its approval. */
 const POLL_MS = 20_000;
@@ -69,7 +76,10 @@ const look = async (context: ReleaseContext, rows: readonly Row[], environment: 
     }).catch((): Finding => "unknown");
     const end = ENDED[platform];
     if (!end) continue;
-    const closed = await close(context, record.latest, record.saved, end.outcome).catch(() => null);
+    const why = end.finding === "refused" ? refusedOn(context, unit) : undefined;
+    const closed = await close(context, record.latest, record.saved, end.outcome, why).catch(
+      () => null,
+    );
     if (!closed) continue;
     row.ended = { unit, saved: record.saved, environment, ...end };
   }

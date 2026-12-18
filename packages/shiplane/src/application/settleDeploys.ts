@@ -276,14 +276,26 @@ export const lineOf = (context: ReleaseContext, entry: Settled): string => {
 
 const sayLine: SaySettled = (context, entry) => context.output.line(`  ${lineOf(context, entry)}`);
 
-/** Closes a record as it turned out; the caller reads the new state from the same deploy. */
+/** Why a record failed when a person refused its upload, as the code host shows it. */
+export const refusedOn = (context: ReleaseContext, unit: ReleaseUnit) =>
+  `Refused on ${moduleOf(context, unit)?.provider ?? "its platform"}`;
+
+/**
+ * Closes a record as it turned out, saying why when given; the caller reads the new state from the
+ * same deploy.
+ */
 export const close = async (
   context: ReleaseContext,
   deploy: Deploy,
   saved: SavedDeploy,
   outcome: DeployOutcome,
+  description?: string,
 ): Promise<Deploy> => {
-  await context.services.codeHost.finishDeployment({ id: saved.id, outcome });
+  await context.services.codeHost.finishDeployment({
+    id: saved.id,
+    outcome,
+    ...(description ? { description } : {}),
+  });
   const done = outcome === "success";
   return {
     title: deploy.title,
@@ -340,11 +352,12 @@ export const settleDeploys = async (
     if (finding === null) return null;
     const entry: Settled = { ...found, finding };
     say(context, entry);
-    const outcome =
-      ask && (await confirmRefused(context, entry)) ? "failure" : OUTCOMES[entry.finding];
+    const refused = (ask && (await confirmRefused(context, entry))) || entry.finding === "refused";
+    const outcome = refused ? "failure" : OUTCOMES[entry.finding];
     if (outcome) {
+      const why = refused ? refusedOn(context, unit) : undefined;
       // A token that only reads deployments leaves the record as it is; a ship needs it closed.
-      const now = await close(context, latest, saved, outcome).catch((error: unknown) => {
+      const now = await close(context, latest, saved, outcome, why).catch((error: unknown) => {
         if (ask) throw error;
         return null;
       });
