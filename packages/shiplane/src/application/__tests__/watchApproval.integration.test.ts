@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Progress } from "../../ports/delivery.port";
 import { shipTo } from "../ship";
-import { decidingModule, jobOn, shipWorld } from "./shipWorld";
+import { decidingModule, jobOn, SHIP_YML, shipWorld } from "./shipWorld";
 
 // After a ship uploads a version a person approves, the approval is waited for at a terminal.
 
@@ -18,7 +18,14 @@ const staging = (
     interactive = true,
     watch = true,
     ci = false,
-  }: { interactive?: boolean; watch?: boolean | "unset"; ci?: boolean } = {},
+    published = false,
+  }: {
+    interactive?: boolean;
+    watch?: boolean | "unset";
+    ci?: boolean;
+    /** An npm-like package, built first: a ship may publish it from a CI run. */
+    published?: boolean;
+  } = {},
 ) => {
   const answers = [...script];
   let last: Progress = "running";
@@ -30,9 +37,17 @@ const staging = (
       () => ({
         action: "ship",
         kind: "publish",
-        jobs: [{ ...jobOn("stage sdk"), record: true, awaitsApproval: AWAITS }],
+        jobs: [
+          {
+            ...jobOn("stage sdk"),
+            record: true,
+            awaitsApproval: AWAITS,
+            ...(published ? { needsBuild: true } : {}),
+          },
+        ],
       }),
       {
+        ...(published ? { kind: "published-package" as const } : {}),
         progress: () => {
           looks += 1;
           // Each answer once, the last one for good.
@@ -74,6 +89,36 @@ describe("Feature: waiting for the approval a ship asked for", () => {
     ]);
     expect(output.lines).toContain("  ✓ sdk@0.1.0 is on preview");
     expect(output.lines.some((line) => line.includes("still waits for you"))).toBe(false);
+  });
+
+  it("given a CI run staged the version, when the run succeeds and the version goes live, then this terminal closes its record as a success", async () => {
+    // given
+    const { context, source, ci, output, record } = staging(["running", "deployed"], {
+      published: true,
+    });
+    source.seed({ files: { [`sdk@0.1.0:${SHIP_YML}`]: "store/preview" } });
+
+    // when
+    await shipTo(context, "preview", { via: "ci" });
+
+    // then
+    expect(ci.received).toHaveLength(1);
+    expect(record()?.status).toBe("success");
+    expect(output.lines).toContain("  ✓ sdk@0.1.0 is on preview");
+  });
+
+  it("given the CI run that should stage the version fails, when shipped, then no approval is waited for", async () => {
+    // given
+    const { context, source, ci, looks } = staging(["deployed"], { published: true });
+    source.seed({ files: { [`sdk@0.1.0:${SHIP_YML}`]: "store/preview" } });
+    ci.seed({ outcomes: { "run-1": "failed" } });
+
+    // when
+    await shipTo(context, "preview", { via: "ci" });
+
+    // then
+    expect(ci.received).toHaveLength(1);
+    expect(looks()).toBe(0);
   });
 
   it("given the platform is sure the upload is gone, when watching, then it was refused: its record closes as failed", async () => {
