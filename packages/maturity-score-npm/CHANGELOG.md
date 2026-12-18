@@ -1,5 +1,16 @@
 # @maturity-score/npm
 
+## 0.4.0
+
+### Features
+
+- Two quests that show a package is used. `npmDailyDownloads` counts the downloads of a typical day, so a release-day spike from mirrors and crawlers counts once. `publicDependents` counts the public GitHub repos that list the package as a dependency, never your own. (https://github.com/arnaud-zg/js-packages/pull/382)
+
+### Fixes
+
+- Updated dependencies [[`d2b2835`](https://github.com/arnaud-zg/js-packages/commit/d2b2835b41f5ae6516c5a6980280a2326bef1415), [`ee78e3c`](https://github.com/arnaud-zg/js-packages/commit/ee78e3c59fd9e1905f583ab269f22db058a40441)]:
+  - maturity-score@0.4.0
+
 ## 0.3.2
 
 ### Fixes
