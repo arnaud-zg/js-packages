@@ -1,5 +1,12 @@
 # expo-pnpm-catalog
 
+## 0.3.5
+
+### Fixes
+
+- Updated dependencies []:
+  - maturity-score@0.6.0
+
 ## 0.3.4
 
 ### Fixes
