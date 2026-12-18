@@ -1,33 +1,82 @@
 import type { BoardRow, Output } from "../../ports/output.port";
 import { xpBar } from "../../domain/game";
 
-const COLORS = { start: "#e8590c", middle: "#2f9e44", top: "#d4a017" };
+/** A level box's colour: the first level, the levels between, the top level. */
+export interface BadgeColors {
+  start: string;
+  middle: string;
+  top: string;
+}
+
+/**
+ * Ready-made colours for the level box. `accessible`, `blue-ramp` and `okabe-ito` keep white text
+ * at WCAG AA (4.5:1); `accessible` also tells its levels apart best for colour-blind readers.
+ */
+export const badgePalettes = {
+  /** Orange, green, gold: the default. Bright, but under AA contrast for white text. */
+  classic: { start: "#e8590c", middle: "#2f9e44", top: "#d4a017" },
+  /** Orange, teal, navy: AA, and the most distinct levels for every kind of colour blindness. */
+  accessible: { start: "#b54708", middle: "#0e7c7b", top: "#1d3a8a" },
+  /** Slate, blue, navy: AA; the levels darken, so they read even in greyscale. */
+  "blue-ramp": { start: "#5b6b7f", middle: "#1f6feb", top: "#0b2f6b" },
+  /** Orange, blue, purple, after Okabe-Ito: AA. */
+  "okabe-ito": { start: "#b34700", middle: "#0b6e99", top: "#6a3d9a" },
+} satisfies Record<string, BadgeColors>;
+
+export type BadgePalette = keyof typeof badgePalettes;
+
+export interface BadgeOptions {
+  /**
+   * The level box's colours: a palette's name, such as `"accessible"`, or your own colours; the
+   * ones left out keep `classic`'s. Build on a palette with `{ ...badgePalettes.accessible, top }`.
+   */
+  colors?: BadgePalette | Partial<BadgeColors>;
+  /**
+   * `"shared"`, the default: every badge as wide as the widest level, so a column of badges lines
+   * up. `"own"`: each badge as wide as its own level, for a badge shown alone.
+   */
+  width?: "shared" | "own";
+}
 
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** How wide Verdana 11px draws one character, close enough that `textLength` barely has to squeeze. */
+/** Close to what Verdana 11px draws, never much under: a wide guess only adds margin. */
 const charWidth = (char: string) =>
   /\p{Extended_Pictographic}/u.test(char)
     ? 15
-    : /[▰▱]/.test(char)
-      ? 10
-      : /[ijlI.,:;'|!]/.test(char)
-        ? 3.5
-        : /[frt ]/.test(char)
-          ? 4.3
-          : /[mwMW]/.test(char)
-            ? 10.5
-            : /[A-Z]/.test(char)
-              ? 7.8
-              : 6.9;
+    : /[ ijlft.,:;'!|-]/.test(char)
+      ? 4
+      : /[mwMW]/.test(char)
+        ? 10
+        : /[A-Z]/.test(char)
+          ? 7.5
+          : 6.6;
 
-/** The text's own width; the renderer is held to it with `textLength`, so a wider font never crops. */
 const textWidth = (text: string) =>
-  Math.ceil([...text].reduce((sum, char) => sum + charWidth(char), 0));
+  Math.ceil([...text.replace(/\uFE0F/g, "")].reduce((sum, char) => sum + charWidth(char), 0));
 
-/** The text plus 6px padding on each side. */
-const width = (text: string) => textWidth(text) + 12;
+/** The padding inside each box, on each side. */
+const PAD = 4;
+
+/** An XP step is a box this wide, with this space after it: drawn, not a font's glyph. */
+const STEP = 6;
+const STEP_GAP = 2;
+
+/** How wide `steps` XP steps draw. */
+const barWidth = (steps: number) => (steps === 0 ? 0 : steps * (STEP + STEP_GAP) - STEP_GAP);
+
+/** The steps a badge shows: toward the next level, or at the top its own quests, all met. */
+const stepsOf = ({ standing }: BoardRow) =>
+  standing.of === 0
+    ? { done: standing.reached.quests.length, of: standing.reached.quests.length }
+    : { done: standing.xp, of: standing.of };
+
+/** The space between a level's name and its XP steps. */
+const SPACE = 6;
+
+/** The space between the icon box and the level box. */
+const GAP = 2;
 
 export const badgeFileName = (id: string) => `${id.replace(/^@/, "").replace(/\//g, "-")}.svg`;
 
@@ -39,25 +88,40 @@ export const badgeText = (row: BoardRow): [string, string] => {
   return [`${level.icon} ${level.name}`, progress];
 };
 
-/** The visible halves, `🥚` and `Egg ▰▰▱`, in full: the badge grows with the name and the XP steps. */
-export const badgeFace = (row: BoardRow): [string, string] => {
-  const { reached: level, xp, of } = row.standing;
-  const bar = of === 0 ? "" : ` ${xpBar(xp, of)}`;
-  return [level.icon, `${level.name}${bar}`];
-};
+/** The space a badge gives its icon, its name and its XP steps. */
+interface Layout {
+  icon: number;
+  name: number;
+  bar: number;
+}
 
-const svg = (row: BoardRow, color: string) => {
-  const [left, right] = badgeFace(row);
-  const [a, b] = [width(left), width(right)];
+/** The widest of each part over the given levels, each with the XP steps it shows. */
+const layout = (levels: { icon: string; name: string; steps: number }[]): Layout => ({
+  icon: Math.max(...levels.map((level) => textWidth(level.icon))) + 2 * PAD,
+  name: Math.max(...levels.map((level) => textWidth(level.name))),
+  bar: Math.max(...levels.map((level) => barWidth(level.steps))),
+});
+
+/** The icon centred in its box; the name on the left; the XP steps in a column after the widest name. */
+const svg = (row: BoardRow, color: string, { icon, name, bar }: Layout) => {
+  const level = row.standing.reached;
+  const { done, of } = stepsOf(row);
   const label = badgeText(row).join(": ");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${a + b}" height="20" role="img" aria-label="${escape(label)}">
+  const x = icon + GAP;
+  const box = PAD + name + (bar === 0 ? 0 : SPACE + bar) + PAD;
+  const column = x + PAD + name + SPACE;
+  const steps = Array.from({ length: of }, (_, step) => {
+    const left = column + step * (STEP + STEP_GAP);
+    const todo = step < done ? "" : ' fill-opacity=".35"';
+    return `\n<rect class="step" x="${left}" y="6" width="${STEP}" height="8" rx="1"${todo}/>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${x + box}" height="20" role="img" aria-label="${escape(label)}">
 <title>${escape(label)}</title>
-<rect width="${a}" height="20" rx="3" fill="#555"/>
-<rect x="${a}" width="${b}" height="20" rx="3" fill="${color}"/>
-<rect x="${a}" width="4" height="20" fill="${color}"/>
+<rect width="${icon}" height="20" rx="3" fill="#555"/>
+<rect x="${x}" width="${box}" height="20" rx="3" fill="${color}"/>
 <g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
-<text x="6" y="14" textLength="${textWidth(left)}" lengthAdjust="spacingAndGlyphs">${escape(left)}</text>
-<text x="${a + 6}" y="14" textLength="${textWidth(right)}" lengthAdjust="spacingAndGlyphs">${escape(right)}</text>
+<text x="${icon / 2}" y="14" text-anchor="middle">${escape(level.icon)}</text>
+<text x="${x + PAD}" y="14">${escape(level.name)}</text>${steps}
 </g>
 </svg>
 `;
@@ -65,14 +129,23 @@ const svg = (row: BoardRow, color: string) => {
 
 /** One badge per subject, `<folder>/<id>.svg`: orange to start, gold at the top, green between. */
 export const badgeSvg =
-  (): Output =>
+  ({ colors, width = "shared" }: BadgeOptions = {}): Output =>
   async (board, { write }) => {
+    const palette: BadgeColors =
+      typeof colors === "string" ? badgePalettes[colors] : { ...badgePalettes.classic, ...colors };
     const top = board.levels.length - 1;
+    const shared = layout(
+      board.levels.map((level, index) => ({
+        ...level,
+        steps: (board.levels[index + 1] ?? level).quests.length,
+      })),
+    );
     await Promise.all(
       board.rows.map((row) => {
-        const level = row.standing.level;
-        const color = level === 0 ? COLORS.start : level === top ? COLORS.top : COLORS.middle;
-        return write(badgeFileName(row.id), svg(row, color));
+        const { level, reached } = row.standing;
+        const color = level === 0 ? palette.start : level === top ? palette.top : palette.middle;
+        const size = width === "own" ? layout([{ ...reached, steps: stepsOf(row).of }]) : shared;
+        return write(badgeFileName(row.id), svg(row, color, size));
       }),
     );
   };

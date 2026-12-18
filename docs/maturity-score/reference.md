@@ -32,11 +32,30 @@ is `{ id, names, version?, dirs? }`.
 
 ## Subjects and outputs
 
-| Adapter                                   | Does                                                                                       |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `workspacePackages({ families, ignore })` | every workspace package; a family of packages is one subject                               |
-| `badgeSvg()`                              | writes `<id>.svg`, as wide as its level name and XP steps; its tooltip adds the next quest |
-| `leaderboard()`                           | writes `README.md`: every subject, its level, XP and next quest                            |
+| Adapter                                   | Does                                                                                                                                     |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspacePackages({ families, ignore })` | every workspace package; a family of packages is one subject                                                                             |
+| `badgeSvg({ colors, width })`             | writes `<id>.svg`: the icon, the level name, then its XP steps in a column, all filled at the top level; its tooltip adds the next quest |
+| `leaderboard()`                           | writes `README.md`: every subject, its level, XP and next quest                                                                          |
+
+`badgeSvg` takes two options, both optional:
+
+| Option   | Default     | Does                                                                                                                                                 |
+| -------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `colors` | `"classic"` | a palette's name, or your own `{ start, middle, top }`: the first level, the levels between, the top level; the ones left out keep `classic`'s       |
+| `width`  | `"shared"`  | `"shared"`: every badge as wide as the widest level, so a column of badges lines up; `"own"`: each as wide as its own level, for a badge shown alone |
+
+The palettes, all exported as `badgePalettes`:
+
+| Name         | start / middle / top          | White text                   | Colour-blind readers                         |
+| ------------ | ----------------------------- | ---------------------------- | -------------------------------------------- |
+| `classic`    | `#e8590c` `#2f9e44` `#d4a017` | under WCAG AA (2.4 to 3.6:1) | orange and green look alike                  |
+| `accessible` | `#b54708` `#0e7c7b` `#1d3a8a` | AA (5.0:1 or more)           | the most distinct levels, for every kind     |
+| `blue-ramp`  | `#5b6b7f` `#1f6feb` `#0b2f6b` | AA (4.6:1 or more)           | the levels darken, so they read in greyscale |
+| `okabe-ito`  | `#b34700` `#0b6e99` `#6a3d9a` | AA (5.5:1 or more)           | orange and blue apart; blue and purple close |
+
+Pick one by name, `badgeSvg({ colors: "accessible" })`, or build on it:
+`badgeSvg({ colors: { ...badgePalettes.accessible, top: "#000000" } })`.
 
 ## Quests
 
