@@ -131,6 +131,20 @@ ${table(head, rows)}
     );
 };
 
+/** Rows as plain-text columns, for where Markdown does not render, such as a notice. */
+const columns = (rows: string[][]) => {
+  const widths =
+    rows[0]?.map((_, at) => Math.max(...rows.map((row) => row[at]?.length ?? 0))) ?? [];
+  return rows
+    .map((row) =>
+      row
+        .map((text, at) => text.padEnd(widths[at] ?? 0))
+        .join("  ")
+        .trimEnd(),
+    )
+    .join("\n");
+};
+
 /** Text kept whole in a workflow command: its `%`, line breaks and, in a property, `:` and `,`. */
 const escapeCommand = (text: string, property = false) => {
   const escaped = text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
@@ -147,16 +161,14 @@ export const writePlan = (
   units: ReadonlySet<string>,
 ) => {
   if (!summaryFile(context)) return;
-  const going = context.release.units.filter(({ name }) => units.has(name));
-  const plan = going.map(({ name, version }) => `${name} ${version}`).join(", ");
+  const head = ["Unit", "Target", "Version"];
+  const rows = context.release.units
+    .filter(({ name }) => units.has(name))
+    .map((unit) => [unit.name, moduleOf(context, unit)?.provider ?? "", unit.version]);
+  const title = `Ships to ${environment} (${rows.length})`;
   context.output.line(
-    `::notice title=${escapeCommand(`Ships to ${environment}`, true)}::${escapeCommand(plan)}`,
+    `::notice title=${escapeCommand(title, true)}::${escapeCommand(columns([head, ...rows]))}`,
   );
-  const rows = going.map((unit) => [
-    unit.name,
-    moduleOf(context, unit)?.provider ?? "",
-    unit.version,
-  ]);
   writeSection(context, `Ship to ${environment}`, ["Unit", "Target", "Version"], rows);
 };
 

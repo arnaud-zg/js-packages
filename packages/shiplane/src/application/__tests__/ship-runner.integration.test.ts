@@ -43,7 +43,12 @@ describe("Feature: shipping every unit on a runner, whatever fails", () => {
     expect(ok).toBe(false);
     expect(deploys(shell.calls)).toEqual(["acme-api", "acme-web", "acme-worker"]);
     expect(output.lines.filter((line) => line.startsWith("::"))).toEqual([
-      "::notice title=Ships to preview::api 0.1.0, web 0.1.0, worker 0.1.0",
+      [
+        "::notice title=Ships to preview (3)::Unit    Target  Version",
+        "api     fake    0.1.0",
+        "web     fake    0.1.0",
+        "worker  fake    0.1.0",
+      ].join("%0A"),
       "::group::api",
       "::endgroup::",
       "::group::web",
