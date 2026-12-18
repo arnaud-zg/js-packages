@@ -71,7 +71,7 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the remote `vers
 | `npmDailyDownloads` | `@maturity-score/npm`        | `perDay: 20`, `days: 30`                                                                    | a typical day (the middle one) of the last `days` has `perDay` downloads          |
 | `githubIssues`      | `@maturity-score/github`     | `labels: ["bug", "priority: high"]`, `months: 3`, `packageLabel: "pkg: "`, `repo: <origin>` | no issue with `labels` open, none opened in `months`                              |
 | `outsidePeople`     | `@maturity-score/github`     | `min: 5`, `maintainers: []`, `packageLabel: "pkg: "`, `repo: <origin>`                      | `min` issue or commit authors other than the owner, maintainers, bots             |
-| `publicDependents`  | `@maturity-score/github`     | `min: 2`, `owners: []`, `repo: <origin>`                                                    | `min` public repos list it as a dependency, outside the owner and `owners`        |
+| `publicDependents`  | `@maturity-score/github`     | `min: 2`, `excludedOwners: [<owner>]`, `repo: <origin>`                                     | `min` public repos list it as a dependency, none owned by `excludedOwners`        |
 | your own            | your file                    | its zod schema                                                                              | its `check` says so: see [Write your own quest](./how-to.md#write-your-own-quest) |
 
 ## The `maturity-score` command

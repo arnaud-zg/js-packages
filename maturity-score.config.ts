@@ -49,7 +49,10 @@ export default defineGame({
         // The middle day of the last 30: release-day spikes from mirrors and crawlers do not count.
         "Used every day": npmDailyDownloads({ perDay: 20, days: 30 }),
         // Public repos only, never this repository's owner nor the maintainer's organization.
-        "Used by other repos": publicDependents({ min: 2, owners: ["airmelon-studio"] }),
+        "Used by other repos": publicDependents({
+          min: 2,
+          excludedOwners: ["arnaud-zg", "airmelon-studio"],
+        }),
       },
     },
   ],

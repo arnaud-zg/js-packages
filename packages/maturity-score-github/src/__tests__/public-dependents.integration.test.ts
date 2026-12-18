@@ -37,7 +37,7 @@ describe("Used by other repos, read from GitHub code search", () => {
     });
   });
 
-  it("given the owner's repos, owners', private repos and look-alike names, then none count", async () => {
+  it("given excludedOwners, private repos and look-alike names, then none count", async () => {
     const context = github(
       [hit("me/tool"), hit("my-org/app"), hit("carol/secret", true), hit("dave/shiplane")],
       {
@@ -48,9 +48,35 @@ describe("Used by other repos, read from GitHub code search", () => {
       },
     );
 
-    expect(await publicDependents({ owners: ["My-Org"] }).check(subject, context)).toEqual({
+    expect(
+      await publicDependents({ excludedOwners: ["me", "My-Org"] }).check(subject, context),
+    ).toEqual({
       met: false,
       evidence: "0 of 2 public repos use it",
+    });
+  });
+
+  it("given no excludedOwners, then only the repository's owner is left out", async () => {
+    const context = github([hit("me/tool"), hit("my-org/app")], {
+      "me/tool": { dependencies: { shiplane: "^0.5.0" } },
+      "my-org/app": { dependencies: { shiplane: "^0.5.0" } },
+    });
+
+    expect(await publicDependents().check(subject, context)).toEqual({
+      met: false,
+      evidence: "1 of 2 public repos use it: my-org/app",
+    });
+  });
+
+  it("given excludedOwners without the repository's owner, then the owner's repos count", async () => {
+    const context = github([hit("me/tool"), hit("my-org/app")], {
+      "me/tool": { dependencies: { shiplane: "^0.5.0" } },
+      "my-org/app": { dependencies: { shiplane: "^0.5.0" } },
+    });
+
+    expect(await publicDependents({ excludedOwners: ["my-org"] }).check(subject, context)).toEqual({
+      met: false,
+      evidence: "1 of 2 public repos use it: me/tool",
     });
   });
 
