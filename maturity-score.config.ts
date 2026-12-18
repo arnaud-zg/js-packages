@@ -1,15 +1,16 @@
 // How this repository scores its own packages, with maturity-score itself: `pnpm maturity-score`.
 // Each level is a promise to someone about to install the package; the levels and quests are
 // explained in docs/contributing/reference.md#the-maturity-game.
+import { changelog } from "@maturity-score/changesets";
+import { githubIssues } from "@maturity-score/github";
+import { badgeSvg, defineGame, leaderboard, version, workspacePackages } from "maturity-score";
+
 import {
   saysWhereItRuns,
   usedByOtherRepos,
   usedEveryDay,
   worksFromReadme,
-} from "@arnaud-zg/maturity-quests";
-import { changelog } from "@maturity-score/changesets";
-import { githubIssues } from "@maturity-score/github";
-import { badgeSvg, defineGame, leaderboard, version, workspacePackages } from "maturity-score";
+} from "./maturity-score.quests.ts";
 
 export default defineGame({
   // Every workspace package, private ones too; a family is one subject, led by its first name.
@@ -19,7 +20,7 @@ export default defineGame({
       "maturity-score": ["maturity-score", "@maturity-score/*"],
       "starlight-importer": ["starlight-importer", "@starlight-importer/*"],
     },
-    ignore: ["@shiplane/integration", "@arnaud-zg/maturity-quests"],
+    ignore: ["@shiplane/integration"],
   }),
   levels: [
     // Try it: the API may change in any release.

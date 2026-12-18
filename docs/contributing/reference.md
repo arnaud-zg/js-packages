@@ -16,7 +16,6 @@ packages/
   shiplane-integration/     private: tests across several plugins
   maturity-score/           the maturity game, src/cli.ts (the `maturity-score` command)
   maturity-score-<source>/  one plugin per source of quests: changesets, github, npm
-  maturity-quests/          private: the quests only this repository's game uses
   starlight-importer/       docs into Starlight, src/cli.ts (the `starlight-importer` command)
   starlight-importer-<src>/ one source of docs: github, plus site/, the Starlight check of these docs
 .maturity-score/                  the leaderboard, badges and save file, written on each release PR
@@ -81,8 +80,8 @@ makes it. Why a game: see [Explanation](./explanation.md#why-the-maturity-score-
 ### Quests
 
 The quests and their thresholds are set in `maturity-score.config.ts`, at the repository root. The
-four this repository adds live in the private package
-[`packages/maturity-quests`](../../packages/maturity-quests/src).
+four quests only this repository plays live beside it, in
+[`maturity-score.quests.ts`](../../maturity-score.quests.ts): maturity-score itself stays generic.
 
 | Level             | Quest                 | The user's question              | Met when                                                                          | Read from                                              |
 | ----------------- | --------------------- | -------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
