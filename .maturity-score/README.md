@@ -6,8 +6,8 @@ Played on 2026-12-18 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 
 | Subject | Level | XP | Next quest |
 | ------- | ----- | -- | ---------- |
-| expo-native-guard | 🟢 Ready to adopt 🎉 | ▰▱▱▱ 1/4 | 1.0 released: release 1.0.0 (on 0.2.3) |
-| expo-pnpm-catalog | 🟢 Ready to adopt 🎉 | ▰▱▱▱ 1/4 | 1.0 released: release 1.0.0 (on 0.3.2) |
+| expo-native-guard | 🟢 Ready to adopt | ▰▱▱▱ 1/4 | 1.0 released: release 1.0.0 (on 0.2.3) |
+| expo-pnpm-catalog | 🟢 Ready to adopt | ▰▱▱▱ 1/4 | 1.0 released: release 1.0.0 (on 0.3.2) |
 | agent-context-budget | 🧪 Experimental | ▰▰▰▱ 3/4 | No surprise breaks: out for 3 months on 2027-01-31 |
 | maturity-score | 🧪 Experimental | ▰▰▰▱ 3/4 | No surprise breaks: out for 3 months on 2027-03-13 |
 | shiplane | 🧪 Experimental | ▰▰▱▱ 2/4 | No surprise breaks: out for 3 months on 2027-02-01 |
@@ -24,7 +24,7 @@ Played on 2026-12-18 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ✅ 🟢 **Says where it runs**: runs on expo, react, react-native
 - ⬜ 🛡️ **1.0 released**: release 1.0.0 (on 0.2.3)
 - ⬜ 🛡️ **Kept its promise**: out for 6 months on 2027-03-02
-- ✅ 🛡️ **Used every day**: 41 downloads on a typical day, last 30 days
+- ✅ 🛡️ **Used every day**: 43 downloads on a typical day, last 30 days
 - ⬜ 🛡️ **Used by other repos**: 0 of 2 public repos use it
 
 </details>
@@ -37,7 +37,7 @@ Played on 2026-12-18 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ✅ 🟢 **Says where it runs**: runs on node >=22.12.0
 - ⬜ 🛡️ **1.0 released**: release 1.0.0 (on 0.3.2)
 - ⬜ 🛡️ **Kept its promise**: out for 6 months on 2027-03-02
-- ✅ 🛡️ **Used every day**: 28 downloads on a typical day, last 30 days
+- ✅ 🛡️ **Used every day**: 31 downloads on a typical day, last 30 days
 - ⬜ 🛡️ **Used by other repos**: 0 of 2 public repos use it
 
 </details>
@@ -76,7 +76,7 @@ Played on 2026-12-18 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ⬜ 🟢 **Says where it runs**: add engines.node or peerDependencies to its package.json
 - ⬜ 🛡️ **1.0 released**: release 1.0.0 (on 0.5.2)
 - ⬜ 🛡️ **Kept its promise**: out for 6 months on 2027-05-01
-- ✅ 🛡️ **Used every day**: 358 downloads on a typical day, last 30 days
+- ✅ 🛡️ **Used every day**: 365 downloads on a typical day, last 30 days
 - ⬜ 🛡️ **Used by other repos**: 0 of 2 public repos use it
 
 </details>
