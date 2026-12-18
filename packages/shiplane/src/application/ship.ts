@@ -273,8 +273,8 @@ const decideAll = async (
       return null;
     }
     if (decision.action === "none") {
-      if (decision.setup) {
-        setups.push({ unit, tag, status: decision.status, steps: decision.setup });
+      if (decision.fromMachine) {
+        setups.push({ unit, tag, status: decision.status, provider: module.provider });
         continue;
       }
       output.line(`  ${paint("dim", "·")} ${tag}  ${paint("dim", decision.status)}`);
@@ -294,7 +294,7 @@ const decideAll = async (
       confirmed: decision.confirmed === true,
     });
   }
-  return (await setUpFirst(context, ready, setups)) ? ready : null;
+  return setUpFirst(context, environment, ready, setups);
 };
 
 /** Main changed more than version files since the tag: this checkout is not the tag's code. */

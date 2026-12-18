@@ -170,11 +170,10 @@ export type Decision =
       confirmed?: boolean;
     }
   /**
-   * Nothing to do; the status says why. With `setup`, it cannot ship from here until a person runs
-   * these steps once: it is left for a later run, and a release that ships a unit depending on it
-   * stops before anything is written.
+   * Nothing to do; the status says why. With `fromMachine`, only a person's machine can ship it
+   * this time, such as a first release: it waits, with every unit that depends on it.
    */
-  | { action: "none"; status: string; setup?: string[] }
+  | { action: "none"; status: string; fromMachine?: boolean }
   /**
    * A move only a person picks, such as how far a rollout goes: `lines` say where it stands, then
    * the question; an option with no jobs ships nothing and says `held`. A picked option's `then`

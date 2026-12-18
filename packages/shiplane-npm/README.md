@@ -164,19 +164,18 @@ repository, and no environment, or the one the run uses. Remove a wrong entry wi
 
 npm trusts a workflow only for a package it already has, so a first release cannot come from the
 runner. On GitHub Actions, shiplane asks npm before anything is written. A package npm does not
-trust is left for a later run, and the rest ships. When a package that ships depends on it, nothing
-ships. Either way, shiplane prints these steps. Run them once on your own machine:
+trust waits for a later run, with every package that needs it, and the rest ships. The run prints
+one command. Run it on your own machine:
 
-1. Sign in, with 2FA: `npm login`.
-2. Build it: `pnpm --filter ./packages/<name> run --if-present build`.
-3. Publish it: `pnpm --filter ./packages/<name> publish --access public --no-git-checks`. pnpm swaps
-   `workspace:` and `catalog:` for real versions; npm would not.
-4. Trust the workflow: the `npx -y npm@^11.21.0 trust github …` command above.
-5. Check it: `npx -y npm@^11.21.0 trust list <package>`.
-6. Run the workflow again. What is already staged waits for approval and is not uploaded again; the
-   package left for later ships.
+```sh
+shiplane ship <unit> --channel npm/<step> --via local
+```
 
-A package already on npm skips steps 2 and 3.
+It asks you to sign in to npm when you are not, builds, publishes or stages the package, then makes
+npm trust your ship workflow for it. From then on, the workflow publishes it. Approve it on
+npmjs.com when it was staged.
+
+A package already on npm that the workflow cannot publish only needs the trust command above.
 
 The check runs on GitHub Actions only. There, npm trusted publishing is the only supported sign-in:
 a job without `id-token: write`, or with only an npm token, stops and says so. A package of another

@@ -4,30 +4,26 @@ import type { Decision } from "../../ports/delivery.port";
 import { shipTo } from "../ship";
 import { decidingModule, jobOn, shipWorld } from "./shipWorld";
 
-// A package a platform cannot take from here until a person sets it up once, such as a first
-// release on a registry that trusts a CI workflow only for a package it already has.
+// A package only a person's machine can ship this time, such as a first release on a registry
+// that trusts a CI workflow only for a package it already has.
 
-const STEPS = [
-  "sign in to the registry",
-  "trust the workflow for kit",
-  "then run the workflow again",
-];
-
-const kitNeedsSetup = () =>
+const kitFromMachine = () =>
   decidingModule(
     (tag): Decision =>
       tag.startsWith("kit@")
-        ? { action: "none", status: "first release", setup: STEPS }
+        ? { action: "none", status: "first release", fromMachine: true }
         : { action: "ship", kind: "publish", jobs: [jobOn(`publish ${tag}`)] },
     { kind: "published-package" },
   );
 
-describe("Feature: a package that needs setup before it can ship from here", () => {
-  it("given kit needs setup and nothing shipping depends on it, when shipping, then kit is left for later with its steps and app still ships", async () => {
+const COMMAND = "    shiplane ship kit --channel store/preview --via local";
+
+describe("Feature: a package only a machine can ship this time", () => {
+  it("given kit ships from a machine and nothing needs it, when shipping, then kit waits with one command and app still ships", async () => {
     // given
     const { context, output, shell } = shipWorld([], {
       yes: true,
-      deciding: kitNeedsSetup(),
+      deciding: kitFromMachine(),
       decided: ["kit", "app"],
     });
 
@@ -37,38 +33,37 @@ describe("Feature: a package that needs setup before it can ship from here", () 
     // then
     expect(ok).toBe(true);
     expect(output.lines).toContain(
-      "  ! kit@0.1.0  first release: left for a later run, the rest ships. On your machine:",
+      "  ! kit@0.1.0  first release: left for a later run. On your machine:",
     );
-    expect(output.lines).toContain("    1. sign in to the registry");
-    expect(output.lines).toContain("    3. then run the workflow again");
+    expect(output.lines).toContain(COMMAND);
     expect(shell.calls.map(({ args }) => args)).toEqual([["publish app@0.1.0"]]);
   });
 
-  it("given kit needs setup and app depends on it, when shipping, then nothing ships and the steps are said", async () => {
+  it("given app needs kit, and web needs app, when shipping, then all three wait and tool still ships", async () => {
     // given
     const { context, output, shell, versioning } = shipWorld([], {
       yes: true,
-      deciding: kitNeedsSetup(),
-      decided: ["kit", "app"],
+      deciding: kitFromMachine(),
+      decided: ["kit", "app", "web", "tool"],
     });
-    versioning.seed({ dependencies: { "@acme/app": ["@acme/kit"] } });
+    versioning.seed({ dependencies: { "@acme/app": ["@acme/kit"], "@acme/web": ["@acme/app"] } });
 
     // when
     const ok = await shipTo(context, "preview", {});
 
     // then
-    expect(ok).toBe(false);
-    expect(output.text).toContain("kit@0.1.0 needs setup first");
-    expect(output.text).toContain("first release, and app depends on it. Nothing was written.");
-    expect(output.lines).toContain("    2. trust the workflow for kit");
-    expect(shell.calls).toEqual([]);
+    expect(ok).toBe(true);
+    expect(output.lines).toContain(COMMAND);
+    expect(output.lines).toContain("  ! app@0.1.0  needs a unit above first: left for a later run");
+    expect(output.lines).toContain("  ! web@0.1.0  needs a unit above first: left for a later run");
+    expect(shell.calls.map(({ args }) => args)).toEqual([["publish tool@0.1.0"]]);
   });
 
-  it("given kit needs setup alone, when shipping, then nothing ships and the run still succeeds", async () => {
+  it("given kit ships from a machine alone, when shipping, then nothing ships and the run still succeeds", async () => {
     // given
     const { context, progress, shell } = shipWorld([], {
       yes: true,
-      deciding: kitNeedsSetup(),
+      deciding: kitFromMachine(),
       decided: ["kit"],
     });
 
@@ -81,11 +76,11 @@ describe("Feature: a package that needs setup before it can ship from here", () 
     expect(shell.calls).toEqual([]);
   });
 
-  it("given kit needs setup on a runner, when shipping, then the run page warns with its steps", async () => {
+  it("given kit ships from a machine on a runner, when shipping, then the run page warns with the command", async () => {
     // given
     const { context, output, shell } = shipWorld([], {
       yes: true,
-      deciding: kitNeedsSetup(),
+      deciding: kitFromMachine(),
       decided: ["kit"],
     });
     context.options.ci = true;
@@ -96,7 +91,7 @@ describe("Feature: a package that needs setup before it can ship from here", () 
 
     // then
     expect(output.lines).toContain(
-      "::warning title=kit@0.1.0 left for a later run::first release. On your machine:%0A1. sign in to the registry%0A2. trust the workflow for kit%0A3. then run the workflow again",
+      "::warning title=kit@0.1.0 ships from your machine first::first release. On your machine:%0Ashiplane ship kit --channel store/preview --via local",
     );
   });
 });

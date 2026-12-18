@@ -96,25 +96,29 @@ export const trustRequirement = (
 /** The npm that sets up trust: the one a Node release ships with may be too old. */
 const TRUST_NPM = ["--yes", "npm@^11.21.0", "trust"];
 
-/** Makes npm trust this run's workflow to publish and stage `name`. */
-const trustCommand = (name: string) => {
-  const { file, repository } = thisRun();
-  return {
-    command: "npx",
-    args: [
-      ...TRUST_NPM,
-      "github",
-      name,
-      "--file",
-      file,
-      "--repo",
-      repository,
-      "--allow-publish",
-      "--allow-stage-publish",
-      "--yes",
-    ],
-  };
-};
+/** Makes npm trust `file` of `repository` to publish and stage `name`. */
+export const trustCommand = (
+  name: string,
+  { file, repository }: { file: string; repository: string } = thisRun(),
+) => ({
+  command: "npx",
+  args: [
+    ...TRUST_NPM,
+    "github",
+    name,
+    "--file",
+    file,
+    "--repo",
+    repository,
+    "--allow-publish",
+    "--allow-stage-publish",
+    "--yes",
+  ],
+});
+
+/** `owner/repo` of a GitHub remote URL, ssh or https; null for any other host. */
+export const githubRepository = (url: string) =>
+  /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(url.trim())?.[1] ?? null;
 
 interface Capture {
   capture: (
@@ -136,34 +140,3 @@ export const npmTrusts = async (
   if (!onGitHubActions() || !process.env.ACTIONS_ID_TOKEN_REQUEST_URL) return true;
   return (await shell.capture("node", ["-e", SCRIPT, name, registry], { cwd })).status === 0;
 };
-
-const line = ({ command, args }: { command: string; args: readonly string[] }) =>
-  [command, ...args].join(" ");
-
-/**
- * What a person runs once on their own machine so this workflow can publish `name`: a first
- * release is published from there, since npm trusts a workflow only for a package it already has.
- */
-export const trustSteps = ({
-  name,
-  dir,
-  firstRelease,
-  access,
-}: {
-  name: string;
-  /** The package's folder, relative to the repository root. */
-  dir: string;
-  firstRelease: boolean;
-  access: string;
-}): string[] => [
-  "npm login",
-  ...(firstRelease
-    ? [
-        `pnpm --filter ./${dir} run --if-present build`,
-        `pnpm --filter ./${dir} publish --access ${access} --no-git-checks`,
-      ]
-    : []),
-  line(trustCommand(name)),
-  line({ command: "npx", args: [...TRUST_NPM, "list", name] }),
-  "then run the workflow again",
-];

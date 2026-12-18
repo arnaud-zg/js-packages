@@ -73,7 +73,10 @@ describe("publishing a package to npm under next, then latest", () => {
 
     expect(await shipTo(context, "preview", {})).toBe(true);
 
-    expect(shell.calls.slice(1).map(({ command, args }) => [command, ...args].join(" "))).toEqual([
+    const writes = shell.calls
+      .map(({ command, args }) => [command, ...args].join(" "))
+      .filter((line) => !line.startsWith("npm view") && !line.startsWith("git remote"));
+    expect(writes).toEqual([
       "npm pkg set name=@acme/context-budget",
       "pnpm run --if-present prepublishOnly",
       "pnpm pack --out .shiplane-stage.tgz",

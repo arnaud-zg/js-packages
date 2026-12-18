@@ -1,57 +1,71 @@
+import type { Environment } from "../domain/environment";
 import type { ReleaseUnit } from "../domain/unit";
 import type { ReleaseContext } from "./context";
-import { fail, paint } from "./say";
+import { destinationOf } from "../domain/deploys";
+import { paint } from "./say";
 import { writeWarning } from "./shipSteps";
 
-/** A unit that cannot ship from here until a person runs its steps once. */
+/** A unit only a person's machine can ship this time, such as a first release. */
 export interface Setup {
   unit: ReleaseUnit;
   tag: string;
   status: string;
-  steps: string[];
+  provider: string;
 }
 
-const numbered = (steps: readonly string[]) => steps.map((step, at) => `${at + 1}. ${step}`);
+/** Every unit in `shipping` that needs one of `waiting`, directly or through another. */
+const needing = <Shipping extends { unit: ReleaseUnit }>(
+  shipping: readonly Shipping[],
+  waiting: ReadonlySet<string>,
+  dependencies: Record<string, string[]>,
+): Shipping[] => {
+  const held = new Set(waiting);
+  const found: Shipping[] = [];
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const entry of shipping) {
+      const { packageName } = entry.unit;
+      if (held.has(packageName)) continue;
+      if (!(dependencies[packageName] ?? []).some((name) => held.has(name))) continue;
+      held.add(packageName);
+      found.push(entry);
+      grew = true;
+    }
+  }
+  return found;
+};
 
 /**
- * Units that need a person's setup first: each is left for a later run and the rest ships. When a
- * unit that ships depends on one, nothing ships: it would point at a version users cannot install.
- * False when the release stops.
+ * Leaves each unit only a machine can ship, and every unit that needs it, for a later run, with
+ * the one command that ships it from a machine. The rest ships.
  */
-export const setUpFirst = async (
+export const setUpFirst = async <Shipping extends { unit: ReleaseUnit; input: { tag: string } }>(
   context: ReleaseContext,
-  shipping: readonly { unit: ReleaseUnit }[],
+  environment: Environment,
+  shipping: Shipping[],
   setups: readonly Setup[],
-): Promise<boolean> => {
-  if (setups.length === 0) return true;
+): Promise<Shipping[]> => {
+  if (setups.length === 0) return shipping;
   const dependencies = shipping.length > 0 ? await context.services.versioning.dependencies() : {};
-  for (const setup of setups) {
-    const needing = shipping.filter(({ unit }) =>
-      (dependencies[unit.packageName] ?? []).includes(setup.unit.packageName),
+  const waiting = new Set(setups.map(({ unit }) => unit.packageName));
+  const held = needing(shipping, waiting, dependencies);
+  const { output } = context;
+  for (const { unit, tag, status, provider } of setups) {
+    const command = `shiplane ship ${unit.name} --channel ${destinationOf(provider, environment)} --via local`;
+    output.line(
+      `  ${paint("yellow", "!")} ${tag}  ${paint("dim", `${status}: left for a later run. On your machine:`)}`,
     );
-    if (needing.length === 0) continue;
-    const names = needing.map(({ unit }) => unit.name).join(", ");
-    fail(
-      context,
-      `${setup.tag} needs setup first`,
-      `${setup.status}, and ${names} depends on it. Nothing was written. On your machine:`,
-      numbered(setup.steps),
-    );
-    writeWarning(context, `${setup.tag} needs setup first`, [
-      `${setup.status}, and ${names} depends on it. Nothing shipped. On your machine:`,
-      ...numbered(setup.steps),
-    ]);
-    return false;
-  }
-  for (const { tag, status, steps } of setups) {
-    context.output.line(
-      `  ${paint("yellow", "!")} ${tag}  ${paint("dim", `${status}: left for a later run, the rest ships. On your machine:`)}`,
-    );
-    numbered(steps).forEach((step) => context.output.line(`    ${paint("cyan", step)}`));
-    writeWarning(context, `${tag} left for a later run`, [
+    output.line(`    ${paint("cyan", command)}`);
+    writeWarning(context, `${tag} ships from your machine first`, [
       `${status}. On your machine:`,
-      ...numbered(steps),
+      command,
     ]);
   }
-  return true;
+  for (const { input } of held) {
+    output.line(
+      `  ${paint("yellow", "!")} ${input.tag}  ${paint("dim", "needs a unit above first: left for a later run")}`,
+    );
+  }
+  return shipping.filter((entry) => !held.includes(entry));
 };
