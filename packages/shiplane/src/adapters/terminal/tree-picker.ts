@@ -150,14 +150,16 @@ const toggleMany = (tree: Tree, choices: readonly Choice[]): Tree => {
   return next.selected.size > tree.selected.size ? (askNext(next) ?? next) : next;
 };
 
-/** The step under the cursor picked, then the next choice left without one asked. */
+/**
+ * The step under the cursor picked, then back to the tree: the next question waits for Enter, so it
+ * never looks as if this answer ticked it.
+ */
 const pickStep = (tree: Tree, { values, steps, cursor }: Asking): Tree => {
   const step = steps[cursor];
   if (!step || step.disabled) return tree;
   const selected = new Map(tree.selected);
   values.forEach((value) => selected.set(value, step.value));
-  const next = { ...tree, selected, asking: undefined };
-  return askNext(next) ?? next;
+  return { ...tree, selected, asking: undefined };
 };
 
 /** Back to the tree: what has no step yet is not selected after all. */

@@ -295,12 +295,15 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     ]);
   });
 
-  it("given a folder ticked, when a step is picked, then only that one goes there, and the next is asked its own", async () => {
+  it("given a folder ticked, when a step is picked, then only that one goes there, the tree is back, and enter asks the next its own", async () => {
     const { answer, type, screen } = ask(TREE);
 
     await type("down", "down", "space", "down", "enter");
     expect(line(screen(), "cli-git")).toContain("◼ cli-git → beta");
     expect(line(screen(), " sdk")).toBe("│        ◼ sdk");
+    expect(line(screen(), "Where")).toBeUndefined();
+    expect(line(screen(), "❯")).toContain("◼ cli → beta");
+    await type("enter");
     expect(line(screen(), "❯")).toContain("Where?");
     await type("up", "enter", "enter");
 
@@ -311,7 +314,7 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     ]);
   });
 
-  it("given everything ticked, when each step is picked, then each is asked in turn, under its own row", async () => {
+  it("given everything ticked, when each step is picked, then enter asks the next in turn, under its own row", async () => {
     const apart = TREE.map((group) => ({
       ...group,
       choices: group.choices.map((choice) =>
@@ -322,7 +325,7 @@ describe("Feature: picking where each thing goes, in the tree", () => {
 
     await type("a");
     expect(line(screen(), "preview")).toContain("○ preview");
-    await type("down", "enter", "down", "enter", "down", "enter", "enter");
+    await type("down", "enter", "enter", "down", "enter", "enter", "down", "enter", "enter");
 
     expect(await answer).toEqual([
       { value: "site", step: "preview" },
@@ -400,7 +403,7 @@ describe("Feature: picking where each thing goes, in the tree", () => {
 
     await type("space");
     expect(line(screen(), "○ production")).not.toContain(why);
-    await type("up", "enter");
+    await type("up", "enter", "enter");
     expect(line(screen(), "○ production")).toContain(why);
     await type("down", "enter", "enter");
 
@@ -421,7 +424,7 @@ describe("Feature: picking where each thing goes, in the tree", () => {
   it("given everything ticked, when the person goes back from one, then only that one is left out", async () => {
     const { answer, type } = ask(TREE);
 
-    await type("a", "left", "enter", "down", "enter", "down", "enter", "enter");
+    await type("a", "left", "enter", "down", "enter", "enter", "down", "enter", "enter");
 
     expect(await answer).toEqual([
       { value: "cli", step: "beta" },
@@ -448,7 +451,7 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     };
     const { answer, type } = ask([{ label: "apps/", open: true, choices: [tested, fresh] }]);
 
-    await type("space", "down", "enter", "down", "enter", "enter");
+    await type("space", "down", "enter", "enter", "down", "enter", "enter");
 
     expect(await answer).toEqual([
       { value: "docs", step: "production" },

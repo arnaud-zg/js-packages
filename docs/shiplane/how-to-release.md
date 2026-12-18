@@ -60,8 +60,9 @@ $ pnpm shiplane
 3. Repeat for the next one, then press Enter to confirm.
 
 Each thing can go to its own step. Space on a folder, or `a` for everything, picks all of it and
-asks each one its step in turn, under its own row: a step picked for one is never given to the
-others. To change a step, press → on the unit.
+asks the first one its step, under its own row. Once it has one, you are back on the list: Enter
+asks the next, and a step picked for one is never given to the others. To change a step, press → on
+the unit.
 
 Units that cannot go yet are greyed out, with why. Once you confirm, test steps ship first and your
 users last. Runs started on your CI pipeline go on while the next step starts, and all are followed
