@@ -139,16 +139,30 @@ describe("running shiplane again after staging a release", () => {
     return { ...world, staged, status: () => world.host.records.get(id)?.status };
   };
 
-  it("given npm lists it as staged, when shiplane runs again, then it counts as done and it never asks if it was refused", async () => {
+  it("given npm lists it as staged, when shiplane runs again, then it counts as done, says nothing and never asks if it was refused", async () => {
     const { context, shell, prompter, output, status } = leftStaged();
     shell.seed(LIST, { stdout: JSON.stringify([{ version: "0.2.0", status: "validating" }]) });
     prompter.answer("production");
 
     expect(await shipTo(context, "production", {})).toBe(true);
 
-    expect(output.text).toContain(`✓ kit@0.2.0 is uploaded: ${AWAITS}`);
+    expect(output.text).not.toContain(`kit@0.2.0 is uploaded: ${AWAITS}`);
     expect(prompter.asked).not.toContain(REFUSED);
     expect(status()).toBe("in-progress");
+  });
+
+  it("given it is approved while shiplane reads npm, when it is no longer staged, then it counts as published, not refused", async () => {
+    const { context, shell, prompter, output, status } = leftStaged(undefined, "preview");
+    // Not published at the first read, out of the stage list by the second: approved in between.
+    shell.seedOnce("npm view kit@0.2.0 version", { stdout: "0.2.0\n" });
+    shell.seedOnce("npm view kit@0.2.0 version", { status: 1, stderr: "npm error code E404" });
+    shell.seed(LIST, { stdout: "[]" });
+    prompter.answer(true);
+
+    expect(await shipTo(context, "preview", {})).toBe(true);
+
+    expect(status()).toBe("success");
+    expect(output.text).not.toContain("is gone from npm");
   });
 
   it("given npm no longer lists it, when shiplane runs again later, then it was refused: its record closes as failed and the same version is staged again, unasked", async () => {
