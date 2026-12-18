@@ -1,4 +1,4 @@
-import type { Requirement } from "shiplane/plugin";
+import type { Requirement, Shell } from "shiplane/plugin";
 
 const NPMJS = "https://registry.npmjs.org";
 const DOCS =
@@ -88,23 +88,47 @@ export const trustRequirement = (
         `${NO_TOKEN} npm does not let ${file} of ${repository} publish these packages. On your own machine, ` +
         `signed in to npm with 2FA, run each line below, then run the workflow again. ` +
         `Already set up? Compare with npm trust list <package>: ${DOCS}`,
-      fix: {
-        command: "npx",
-        args: [
-          "--yes",
-          "npm@^11.21.0",
-          "trust",
-          "github",
-          name,
-          "--file",
-          file,
-          "--repo",
-          repository,
-          "--allow-publish",
-          "--allow-stage-publish",
-          "--yes",
-        ],
-      },
+      fix: trustCommand(name),
     },
   ];
+};
+
+/** The npm that sets up trust: the one a Node release ships with may be too old. */
+const TRUST_NPM = ["--yes", "npm@^11.21.0", "trust"];
+
+/** Makes npm trust `file` of `repository` to publish and stage `name`. */
+export const trustCommand = (
+  name: string,
+  { file, repository }: { file: string; repository: string } = thisRun(),
+) => ({
+  command: "npx",
+  args: [
+    ...TRUST_NPM,
+    "github",
+    name,
+    "--file",
+    file,
+    "--repo",
+    repository,
+    "--allow-publish",
+    "--allow-stage-publish",
+    "--yes",
+  ],
+});
+
+/** `owner/repo` of a GitHub remote URL, ssh or https; null for any other host. */
+export const githubRepository = (url: string) =>
+  /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(url.trim())?.[1] ?? null;
+
+/**
+ * On GitHub Actions, whether npm lets this workflow publish `name`: asked as `npm publish` asks,
+ * before anything is written. True off GitHub Actions, and when npm cannot say.
+ */
+export const npmTrusts = async (
+  shell: Pick<Shell, "capture">,
+  { name, cwd }: { name: string; cwd: string },
+  registry = NPMJS,
+) => {
+  if (!onGitHubActions() || !process.env.ACTIONS_ID_TOKEN_REQUEST_URL) return true;
+  return (await shell.capture("node", ["-e", SCRIPT, name, registry], { cwd })).status === 0;
 };

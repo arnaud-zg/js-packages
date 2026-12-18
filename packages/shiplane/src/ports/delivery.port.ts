@@ -169,8 +169,11 @@ export type Decision =
       /** A person already said go, such as by picking a retry: no "Ship …?" follows. */
       confirmed?: boolean;
     }
-  /** Nothing to do; the status says why. */
-  | { action: "none"; status: string }
+  /**
+   * Nothing to do; the status says why. With `fromMachine`, only a person's machine can ship it
+   * this time, such as a first release: it waits, with every unit that depends on it.
+   */
+  | { action: "none"; status: string; fromMachine?: boolean }
   /**
    * A move only a person picks, such as how far a rollout goes: `lines` say where it stands, then
    * the question; an option with no jobs ships nothing and says `held`. A picked option's `then`

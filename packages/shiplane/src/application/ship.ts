@@ -7,6 +7,7 @@ import type { Deploy } from "../ports/code-host.port";
 import type { Decision, Job, ShipKind } from "../ports/delivery.port";
 import type { Shipment } from "./askPath";
 import type { ReleaseContext } from "./context";
+import type { Setup } from "./setUpFirst";
 import type { Outcomes, ShipStep } from "./shipSteps";
 import type { ShipRecord } from "./targets";
 import type { StartedRun } from "./watchRuns";
@@ -28,6 +29,7 @@ import { deployedOn, recordedPath } from "./readScope";
 import { signIn, signInsOf } from "./requirements";
 import { confirm, fail, paint } from "./say";
 import { isShipping, readDeploys, settleDeploys } from "./settleDeploys";
+import { setUpFirst } from "./setUpFirst";
 import { runShipSteps, writePlan, writeResult } from "./shipSteps";
 import {
   checkout,
@@ -246,6 +248,7 @@ const decideAll = async (
           { done: () => done, total: units.length },
         );
   const ready: Ready[] = [];
+  const setups: Setup[] = [];
   // A merged PR moves main: every unit after it decides again on the new commit.
   let moved = false;
   for (const [index, { unit, module, tag, decide, label }] of units.entries()) {
@@ -270,6 +273,10 @@ const decideAll = async (
       return null;
     }
     if (decision.action === "none") {
+      if (decision.fromMachine) {
+        setups.push({ unit, tag, status: decision.status, provider: module.provider });
+        continue;
+      }
       output.line(`  ${paint("dim", "·")} ${tag}  ${paint("dim", decision.status)}`);
       continue;
     }
@@ -287,7 +294,7 @@ const decideAll = async (
       confirmed: decision.confirmed === true,
     });
   }
-  return ready;
+  return setUpFirst(context, environment, ready, setups);
 };
 
 /** Main changed more than version files since the tag: this checkout is not the tag's code. */

@@ -158,13 +158,31 @@ npx -y npm@^11.21.0 trust github <package> --file ship.yml --repo <owner>/<repo>
 
 Already done? `npx -y npm@^11.21.0 trust list <package>` must show the same workflow file and
 repository, and no environment, or the one the run uses. Remove a wrong entry with
-`npx -y npm@^11.21.0 trust revoke <package> --id=<id>`, then add it again. A package must be on npm
-before npm can trust a workflow for it: publish it once from your machine.
+`npx -y npm@^11.21.0 trust revoke <package> --id=<id>`, then add it again.
 
-The check runs on GitHub Actions, before anything is written. There, npm trusted publishing is the
-only supported sign-in: a job without `id-token: write`, or with only an npm token, stops and says
-so. A package of another registry passes it. It cannot see whether publishing is allowed: when the
-publish still fails, check the entry allows it.
+### First release of a package
+
+npm trusts a workflow only for a package it already has, so a first release cannot come from the
+runner. On GitHub Actions, shiplane asks npm before anything is written. A package npm does not
+trust waits for a later run, with every package that needs it, and the rest ships. The run prints
+one command. Run it on your own machine:
+
+```sh
+shiplane ship <unit> --channel npm/<step> --via local
+```
+
+It asks you to sign in to npm when you are not, builds, publishes or stages the package, then makes
+npm trust your ship workflow for it. From then on, the workflow publishes it. Approve it on
+npmjs.com when it was staged.
+
+A package already on npm that the workflow cannot publish: the run prints the trust command above,
+with its package, workflow and repository filled in. Run it once on your machine, then run the
+workflow again.
+
+The check runs on GitHub Actions only. There, npm trusted publishing is the only supported sign-in:
+a job without `id-token: write`, or with only an npm token, stops and says so. A package of another
+registry passes it. It cannot see whether publishing is allowed: when the publish still fails, check
+the entry allows it.
 
 ## 📚 Documentation
 

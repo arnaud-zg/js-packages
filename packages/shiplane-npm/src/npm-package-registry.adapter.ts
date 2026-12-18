@@ -1,3 +1,4 @@
+import path from "node:path";
 import type {
   DecideContext,
   Decision,
@@ -22,7 +23,13 @@ import {
 } from "shiplane/plugin";
 
 import { PNPM_TOOL } from "./pnpm-tool";
-import { onGitHubActions, trustRequirement } from "./trusted-publishing";
+import {
+  githubRepository,
+  npmTrusts,
+  onGitHubActions,
+  trustCommand,
+  trustRequirement,
+} from "./trusted-publishing";
 
 const NpmOptions = z.object({
   publishAs: z
@@ -292,6 +299,48 @@ const registryFacts = (context: DecideContext, input: JobInput<Options>): Regist
   };
 };
 
+/**
+ * On GitHub Actions, npm publishes only for a workflow it trusts, and it trusts one only for a
+ * package it already has. Not trusted: it ships from a person's machine this time.
+ */
+const fromMachine = async (
+  context: DecideContext,
+  input: JobInput<Options>,
+): Promise<Decision | null> => {
+  const name = nameOf(input);
+  const cwd = path.join(context.root, input.unit.dir);
+  if (await npmTrusts(context.shell, { name, cwd })) return null;
+  const workflow = context.ciPipeline.shipWorkflow;
+  const firstRelease = (await publishedVersions(context, input)).length === 0;
+  // A machine's first release sets up trust itself; a package npm already has needs it by hand.
+  const { command, args } = trustCommand(name);
+  return {
+    action: "none",
+    status: firstRelease
+      ? `first release: npm trusts ${workflow} only for a package it already has`
+      : `npm does not trust ${workflow} for it: once, run ${[command, ...args].join(" ")}`,
+    fromMachine: true,
+  };
+};
+
+/**
+ * From a machine, a package npm never had: once it is out, npm trusts the ship workflow for it,
+ * so the next release ships from the CI pipeline. None when the repository is not on GitHub.
+ */
+const trustJob = async (context: DecideContext, input: JobInput<Options>): Promise<Job[]> => {
+  if ((await publishedVersions(context, input)).length > 0) return [];
+  const remote = await context.shell.capture("git", ["remote", "get-url", "origin"]);
+  const repository = githubRepository(remote.stdout);
+  if (remote.status !== 0 || !repository) return [];
+  const file = path.basename(context.ciPipeline.shipWorkflow);
+  return [
+    {
+      label: `let ${file} publish ${nameOf(input)} from now on`,
+      local: [trustCommand(nameOf(input), { file, repository })],
+    },
+  ];
+};
+
 const decide = async (
   context: DecideContext,
   input: JobInput<Options>,
@@ -313,6 +362,11 @@ const decide = async (
   if (staged && releases && (await waitsForApproval(context, input))) {
     return { action: "none", status: "staged on npm: approve it on npmjs.com" };
   }
+  if (releases && onGitHubActions()) {
+    const waits = await fromMachine(context, input);
+    if (waits) return waits;
+  }
+  const trust = releases && !onGitHubActions() ? await trustJob(context, input) : [];
   const releaseJob = staged ? stageJob : publishJob;
   const decisions: Record<RegistryShip, () => Decision> = {
     "not-released": () => ({ action: "none", status: "not released yet" }),
@@ -324,10 +378,10 @@ const decide = async (
     "moved-past": () => ({
       action: "ship",
       kind: "publish",
-      jobs: [releaseJob(input)],
+      jobs: [releaseJob(input), ...trust],
       fromTag: true,
     }),
-    publish: () => ({ action: "ship", kind: "publish", jobs: [releaseJob(input)] }),
+    publish: () => ({ action: "ship", kind: "publish", jobs: [releaseJob(input), ...trust] }),
     "on-tag": () => ({ action: "none", status: `on npm under ${tagOf(input)}` }),
     "move-tag": () => ({ action: "ship", kind: "publish", jobs: [moveTagJob(input)] }),
   };

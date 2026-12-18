@@ -172,6 +172,14 @@ export const writePlan = (
   writeSection(context, `Ship to ${environment}`, ["Unit", "Target", "Version"], rows);
 };
 
+/** On a runner's run page, from the start: a warning, such as a unit left for a later run. */
+export const writeWarning = (context: ReleaseContext, title: string, lines: readonly string[]) => {
+  if (!summaryFile(context)) return;
+  context.output.line(
+    `::warning title=${escapeCommand(title, true)}::${escapeCommand(lines.join("\n"))}`,
+  );
+};
+
 /** On a runner's run page: how each unit's prepare and ship went. */
 export const writeResult = (context: ReleaseContext, outcomes: Outcomes) => {
   const rows = [...outcomes].map(([unit, { prepare, ship }]) => [unit, prepare, ship]);
