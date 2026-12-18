@@ -131,16 +131,32 @@ ${table(head, rows)}
     );
 };
 
-/** On a runner's run page: each unit about to ship, in release order. */
+/** Text kept whole in a workflow command: its `%`, line breaks and, in a property, `:` and `,`. */
+const escapeCommand = (text: string, property = false) => {
+  const escaped = text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+  return property ? escaped.replaceAll(":", "%3A").replaceAll(",", "%2C") : escaped;
+};
+
+/**
+ * On a runner's run page: each unit about to ship, in release order. A notice shows it from the
+ * start; the table on the summary shows only once the step ends.
+ */
 export const writePlan = (
   context: ReleaseContext,
   environment: Environment,
   units: ReadonlySet<string>,
 ) => {
   if (!summaryFile(context)) return;
-  const rows = context.release.units
-    .filter(({ name }) => units.has(name))
-    .map((unit) => [unit.name, moduleOf(context, unit)?.provider ?? "", unit.version]);
+  const going = context.release.units.filter(({ name }) => units.has(name));
+  const plan = going.map(({ name, version }) => `${name} ${version}`).join(", ");
+  context.output.line(
+    `::notice title=${escapeCommand(`Ships to ${environment}`, true)}::${escapeCommand(plan)}`,
+  );
+  const rows = going.map((unit) => [
+    unit.name,
+    moduleOf(context, unit)?.provider ?? "",
+    unit.version,
+  ]);
   writeSection(context, `Ship to ${environment}`, ["Unit", "Target", "Version"], rows);
 };
 

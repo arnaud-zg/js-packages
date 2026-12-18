@@ -43,6 +43,7 @@ describe("Feature: shipping every unit on a runner, whatever fails", () => {
     expect(ok).toBe(false);
     expect(deploys(shell.calls)).toEqual(["acme-api", "acme-web", "acme-worker"]);
     expect(output.lines.filter((line) => line.startsWith("::"))).toEqual([
+      "::notice title=Ships to preview::api 0.1.0, web 0.1.0, worker 0.1.0",
       "::group::api",
       "::endgroup::",
       "::group::web",
@@ -130,7 +131,7 @@ describe("Feature: stopping at the first failure on a laptop", () => {
     expect(output.text).toContain(
       "deploy web@0.1.0 to acme-web (fake) failed: echo exited with 1, nothing after it ran.",
     );
-    expect(output.lines.some((line) => line.startsWith("::group::"))).toBe(false);
+    expect(output.lines.some((line) => line.startsWith("::"))).toBe(false);
     expect(files.changes).toEqual([]);
   });
 });
