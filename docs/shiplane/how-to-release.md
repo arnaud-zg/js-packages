@@ -53,15 +53,14 @@ $ pnpm shiplane
 │        ◻ sdk
 ```
 
-1. Press space on what you want. Units that always release together are under each other: picking
-   one picks them all.
-2. Pick its step with the arrows, then Enter. No step is selected for you, even when there is only
-   one.
-3. Repeat for the next one, then press Enter to confirm.
+1. Press space on what you want: on a unit, on a folder for all of it, or `a` for everything. Units
+   that always release together are under each other: picking one picks them all.
+2. Press Enter. Each unit without a step is asked its own, one at a time, under its own row. Pick
+   with the arrows, then Enter. No step is selected for you, even when there is only one.
+3. Press Enter once more to confirm.
 
-Each thing can go to its own step. Space on a folder, or `a` for everything, picks all of it and
-asks each one its step in turn, under its own row: a step picked for one is never given to the
-others. To change a step, press → on the unit.
+Each thing can go to its own step: a step picked for one is never given to the others. To change a
+step, press → on the unit.
 
 Units that cannot go yet are greyed out, with why. Once you confirm, test steps ship first and your
 users last. Runs started on your CI pipeline go on while the next step starts, and all are followed
@@ -360,8 +359,8 @@ Units are always listed by parent folder. With more than 15, a folder can start 
 │        ◻ blog (starts at preview)
 │        ◻ docs (starts at preview)
 │  ❯ ▸ ◻ packages/  0/40 selected · 40 first release
-│  ↑/↓ move • →/← open or close a folder • space select • a all or none • enter confirm
-│  esc cancel • → on a selected one changes its step
+│  ↑/↓ move • →/← open or close a folder • space select • a all or none
+│  enter ask where, then confirm • esc cancel • → on a selected one changes its step
 └
 ```
 
