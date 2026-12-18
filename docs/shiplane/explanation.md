@@ -121,17 +121,10 @@ looks at each ship still in progress.
 | The approval was refused | When the platform is sure it no longer holds the upload, marks it failed with the reason `Refused on <platform>` and offers the same version again. When the platform cannot say, asks you |
 | Nothing can tell         | Asks you. With nobody to ask, it stops                                                                                                                                                     |
 
-`shiplane status` and `shiplane doctor` do the same without a question: they close what is sure, a
-success or a failure, on every step of the release path, and leave the rest as it is. Either one
-turns a deployment green once its version is out. They differ in what they show:
-
-|                     | `shiplane status`                                    | `shiplane doctor`                                                                |
-| ------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Closes what is sure | Yes, on every step                                   | Yes, on every step                                                               |
-| Shows               | Where each unit now stands, and what to run next     | Each record still in progress under Records: how long it waited, and what to run |
-| Also checks         | Nothing                                              | The config, tools, sign-ins and `ship.yml`                                       |
-| Asks                | Never                                                | Only to offer a fix                                                              |
-| Run it              | To see where things stand, such as after an approval | When something looks stuck or wrong                                              |
+`shiplane status` and `shiplane doctor` both close what is sure, a success or a failure, on every
+step of the release path, and leave the rest as it is. So either one turns a deployment green once
+its version is out. `status` shows where each unit now stands. `doctor` also checks your config,
+tools, sign-ins and `ship.yml`, and lists each ship still in progress with how long it has waited.
 
 With `watch: true`, a ship at a terminal waits up to ten minutes for the approval it asked for, from
 this machine or from the CI run it started, and closes the record itself. Nothing runs on a
