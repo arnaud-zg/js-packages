@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { playIn } from "../main";
+import { contextFor, loadGame, playIn } from "../main";
+import { fakeVersionControl } from "../testing/public";
 
 const config = `export default {
   subjects: async () => [{ id: "tidy", names: ["tidy"], version: "0.1.0" }],
@@ -34,6 +35,29 @@ describe("running the game from a repository's config", () => {
 
     await expect(playIn(repo)).rejects.toThrow(
       `No maturity-score.config.ts in ${repo}. Run maturity-score setup`,
+    );
+  });
+
+  it("given a config with no version control, then reading it says how to set one", async () => {
+    const repo = await mkdtemp(path.join(tmpdir(), "maturity-no-vcs-"));
+    await writeFile(path.join(repo, "maturity-score.config.mjs"), config);
+    const { versionControl } = contextFor(repo, await loadGame(repo));
+
+    await expect(versionControl.tags("tidy@")).rejects.toThrow(
+      "set `versionControl` in maturity-score.config.ts, such as git() from @maturity-score/git",
+    );
+  });
+
+  it("given a config with version control, then the context reads the repository through it", async () => {
+    const repo = await mkdtemp(path.join(tmpdir(), "maturity-vcs-"));
+    await writeFile(path.join(repo, "maturity-score.config.mjs"), config);
+    const game = {
+      ...(await loadGame(repo)),
+      versionControl: () => fakeVersionControl({ remoteUrl: "https://example.com/repo.git" }),
+    };
+
+    expect(await contextFor(repo, game).versionControl.remoteUrl()).toBe(
+      "https://example.com/repo.git",
     );
   });
 });

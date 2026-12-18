@@ -1,7 +1,7 @@
 import type { QuestContext } from "maturity-score/plugin";
 
 export interface GitHubOptions {
-  /** `owner/name`. Default: GITHUB_REPOSITORY, else the `origin` remote. */
+  /** `owner/name`. Default: GITHUB_REPOSITORY, else the remote the game's version control reads. */
   repo?: string;
 }
 
@@ -16,10 +16,9 @@ export const repoOf = (remote: string): string | undefined =>
 
 export const resolveRepo = async (
   repo: string | undefined,
-  { env, run }: QuestContext,
+  { env, versionControl }: QuestContext,
 ): Promise<string> => {
-  const found =
-    repo ?? env.GITHUB_REPOSITORY ?? repoOf(await run("git", ["remote", "get-url", "origin"]));
+  const found = repo ?? env.GITHUB_REPOSITORY ?? repoOf((await versionControl.remoteUrl()) ?? "");
   if (!found) throw new Error("no GitHub repository: set `repo` or GITHUB_REPOSITORY");
   return found;
 };

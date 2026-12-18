@@ -101,6 +101,21 @@ leaderboard, with every quest's answer) and `save.json`.
 { name: "Ready to fly", icon: "🦅", quests: { "Well explained": listed(["ui-icons", "beta-forms", "date-utils"]) } },
 ```
 
+The commit message comes from your version control. Add the git adapter:
+
+```sh
+npm install --save-dev @maturity-score/git
+```
+
+```ts
+import { git } from "@maturity-score/git";
+
+export default defineGame({
+  // subjects, levels, outputs as before
+  versionControl: git(),
+});
+```
+
 Play again, this time asking for the commit message:
 
 ```sh

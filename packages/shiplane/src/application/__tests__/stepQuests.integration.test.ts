@@ -1,4 +1,5 @@
 import type { Quest } from "maturity-score/decide";
+import { fakeVersionControl } from "maturity-score/testing";
 import { describe, expect, it } from "vitest";
 
 import type { StepQuests } from "../../domain/stepQuests";
@@ -127,6 +128,7 @@ describe("testedFor", () => {
         env: {},
         fetch: globalThis.fetch,
         run: () => Promise.reject(new Error("not used")),
+        versionControl: fakeVersionControl(),
       },
     );
 

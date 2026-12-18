@@ -4,7 +4,7 @@
 import type { Board } from "./ports/output.port";
 import { badgeText } from "./adapters/outputs/badge-svg.output";
 import { legend } from "./adapters/outputs/leaderboard.output";
-import { commitMessageOf, loadGame, playGame } from "./main";
+import { contextFor, loadGame, playGame } from "./main";
 import { setUp } from "./setup";
 
 const show = (board: Board) => {
@@ -24,10 +24,12 @@ try {
     const wrote = created ? "Wrote maturity-score.config.ts: your levels and quests.\n\n" : "";
     process.stdout.write(`${wrote}${show(board)}\n\nPaste this in your README:\n\n${table}\n`);
   } else {
-    const game = await loadGame(process.cwd());
-    const board = await playGame(process.cwd(), game);
+    const cwd = process.cwd();
+    const game = await loadGame(cwd);
+    const context = contextFor(cwd, game);
+    const board = await playGame(cwd, game, context);
     process.stdout.write(
-      `${process.argv.includes("--message") ? commitMessageOf(game)(board) : show(board)}\n`,
+      `${process.argv.includes("--message") ? context.versionControl.commitMessage(board) : show(board)}\n`,
     );
   }
 } catch (error) {

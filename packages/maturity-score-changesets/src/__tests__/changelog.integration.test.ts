@@ -1,16 +1,28 @@
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { fakeContext, questContract, sampleSubject } from "maturity-score/testing";
+import {
+  fakeContext,
+  fakeVersionControl,
+  questContract,
+  sampleSubject,
+} from "maturity-score/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { changelog } from "../changelog.quest";
 
 let repo: string;
 const subject = sampleSubject({ id: "tidy", names: ["tidy"], dirs: ["packages/tidy"] });
-const tags = (...lines: string[]) => ({ "git tag --list tidy@*": lines.join("\n") });
+/** `2026-10-01T10:00:00Z tidy@0.1.1` lines: when each release was tagged. */
+const tags = (...lines: string[]) =>
+  fakeVersionControl({
+    tags: lines.map((line) => {
+      const [date = "", name = ""] = line.split(" ");
+      return { name, date: new Date(date) };
+    }),
+  });
 const world = (lines: string[], now = "2026-12-08T12:00:00Z") =>
-  fakeContext({ cwd: repo, now: new Date(now), run: tags(...lines) });
+  fakeContext({ cwd: repo, now: new Date(now), versionControl: tags(...lines) });
 const calmApi = () => changelog();
 
 beforeEach(async () => {
@@ -79,4 +91,7 @@ describe("Calm API, read from release tags and the CHANGELOG", () => {
   });
 });
 
-questContract("changelog", calmApi, { subject, context: fakeContext({ run: tags(OLD) }) });
+questContract("changelog", calmApi, {
+  subject,
+  context: fakeContext({ versionControl: tags(OLD) }),
+});

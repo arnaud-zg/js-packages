@@ -1,6 +1,6 @@
 import type { QuestContext } from "maturity-score/decide";
 import type { DecideContext } from "shiplane/plugin";
-import { decide } from "maturity-score/decide";
+import { decide, noVersionControl } from "maturity-score/decide";
 import { defineQuest } from "maturity-score/plugin";
 import { z } from "shiplane/plugin";
 
@@ -81,6 +81,7 @@ const worldOf = ({ root, now }: Pick<DecideContext, "root" | "now">): QuestConte
   env: {},
   fetch: globalThis.fetch,
   run: () => Promise.reject(new Error("a rollout only reads what EAS measured")),
+  versionControl: noVersionControl,
 });
 
 /** Whether an update does well where it runs, and why not: `rule` says what it may crash. */

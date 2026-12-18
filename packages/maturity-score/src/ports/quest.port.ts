@@ -1,4 +1,5 @@
 import type { Subject } from "../domain/subject";
+import type { VersionControl } from "./version-control.port";
 
 /** What the core lends a quest, so tests can hand it fakes. */
 export interface QuestContext {
@@ -10,6 +11,8 @@ export interface QuestContext {
   fetch: typeof globalThis.fetch;
   /** Runs a command in `cwd` and returns its standard output; rejects when it fails. */
   run: (command: string, args: readonly string[]) => Promise<string>;
+  /** The repository's tags and remote. */
+  versionControl: VersionControl;
 }
 
 export interface QuestAnswer {

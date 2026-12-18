@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Subject } from "../domain/subject";
 import type { Quest, QuestContext } from "../ports/quest.port";
+import type { Tag, VersionControl } from "../ports/version-control.port";
+import { noVersionControl } from "../adapters/version-control/no-version-control";
 
 export const sampleSubject = (overrides: Partial<Subject> = {}): Subject => ({
   id: "sample",
@@ -15,6 +17,29 @@ export const sampleSubject = (overrides: Partial<Subject> = {}): Subject => ({
 export type Routes = Record<string, unknown>;
 
 /**
+ * A repository with no git: `tags` answers those starting with the prefix, oldest first. Anything
+ * left out throws, as when a game names no version control.
+ */
+export const fakeVersionControl = ({
+  tags,
+  remoteUrl,
+  commitMessage = noVersionControl.commitMessage,
+}: { tags?: Tag[]; remoteUrl?: string; commitMessage?: VersionControl["commitMessage"] } = {}) =>
+  ({
+    tags: (prefix: string) =>
+      tags
+        ? Promise.resolve(
+            tags
+              .filter((tag) => tag.name.startsWith(prefix))
+              .sort((a, b) => a.date.getTime() - b.date.getTime()),
+          )
+        : noVersionControl.tags(prefix),
+    remoteUrl: () =>
+      remoteUrl === undefined ? noVersionControl.remoteUrl() : Promise.resolve(remoteUrl),
+    commitMessage,
+  }) satisfies VersionControl;
+
+/**
  * A world with no network and no shell: `fetch` answers the URL that starts with a route's key
  * with its JSON (a 404 when none does), and `run` answers `command args…` the same way.
  */
@@ -24,12 +49,14 @@ export const fakeContext = ({
   env = {},
   fetch = {},
   run = {},
+  versionControl = noVersionControl,
 }: {
   now?: Date;
   cwd?: string;
   env?: Record<string, string>;
   fetch?: Routes;
   run?: Record<string, string>;
+  versionControl?: VersionControl;
 } = {}): QuestContext => ({
   now,
   cwd,
@@ -51,6 +78,7 @@ export const fakeContext = ({
       ? Promise.reject(new Error(`${line}: not faked`))
       : Promise.resolve(answer);
   },
+  versionControl,
 });
 
 /** What every quest keeps: an answer of met and evidence, and the same answer for the same world. */
