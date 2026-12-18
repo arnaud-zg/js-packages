@@ -17,6 +17,15 @@ A score of 73/100 says nothing about what to do next. A level and its next quest
 line of evidence a person acts on, such as `1 more release (2 in 3 months)`. How this repository
 plays it: [the maturity game](../contributing/reference.md#the-maturity-game).
 
+## Why a level needs every level below it
+
+Levels are steps on a ladder, not a pile of points. A package at 0.3.0 that you already call well
+explained is still an Egg until it reaches 1.0.0: the badge says the next thing to do, and that is
+the lowest step still open. Counting quests out of order would let a package look ready while its
+first step is missing. The board of
+[the README example](../../packages/maturity-score/README.md#see-it-on-four-packages) shows this
+case next to three others.
+
 ## Why ports and adapters
 
 ```mermaid

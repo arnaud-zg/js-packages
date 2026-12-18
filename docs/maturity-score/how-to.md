@@ -31,7 +31,7 @@ this repository.
 
 | If                              | Then                                                                                              |
 | ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| npm shows that README too       | use full addresses, as in the [tutorial](./tutorial.md#3-show-a-badge): npm needs them for images |
+| npm shows that README too       | use full addresses, as in the [tutorial](./tutorial.md#4-show-a-badge): npm needs them for images |
 | Prettier checks your repository | add `.maturity-score` to `.prettierignore`                                                        |
 | release PRs get noisy           | add `.maturity-score/** linguist-generated=true` to `.gitattributes`: GitHub folds it             |
 
@@ -151,8 +151,22 @@ import { onCall } from "./on-call.quest";
 "On call": onCall({ team: "core" }),
 ```
 
+3. Test it with `questContract` from `maturity-score/testing`, which hands it a fake `fetch`, clock
+   and shell:
+
+```ts
+import { fakeContext, questContract, sampleSubject } from "maturity-score/testing";
+
+questContract("onCall", () => onCall({ team: "core" }), {
+  subject: sampleSubject(),
+  context: fakeContext({ fetch: { "https://pager.example/core/": {} } }),
+});
+```
+
+- **`check` reads, never writes.** It gets `now`, `cwd`, `env`, `fetch` and `run` from the core.
+- **Throw when you cannot tell**: the core keeps the last answer.
+- **Evidence is one line a person acts on**: "1 more release (2 in 3 months)", not "false".
+
 Both files, played by a test:
 [`examples/maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts)
-and [`examples/on-call.quest.ts`](../../packages/maturity-score/examples/on-call.quest.ts). Test a
-quest with `questContract` from `maturity-score/testing`, which hands it a fake `fetch`, clock and
-shell: see the [package README](../../packages/maturity-score/README.md#write-a-quest).
+and [`examples/on-call.quest.ts`](../../packages/maturity-score/examples/on-call.quest.ts).
