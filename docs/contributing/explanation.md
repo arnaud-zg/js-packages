@@ -43,13 +43,16 @@ the bump, so the one who writes the changeset applies this rule.
 ## When a package is stable
 
 `1.0.0` says the API can be relied on, not that the package is popular: a small package can be
-stable and stay here. So the 🚚 On the road quests count confidence (a calm API, no serious bug,
-docs that work), and only the 🏡 Own address quests count people outside. An abandoned API is calm
-too, which is why Calm API needs releases in its 3 months, and 3 months out at all.
+stable and stay here. So the 🟢 Ready to adopt quests check what a user meets on day one (an example
+that runs, a declared runtime, no surprise breaks, no known serious bug), and only the 🛡️
+Battle-tested quests check use. An abandoned API never breaks either, which is why No surprise
+breaks needs a release in its 3 months.
 
-Downloads are a rough sign: npm counts bots, mirrors and CI installs, and each release alone brings
-some. So they never gate a `1.0.0`, and the bar to fly is high: 5,000 a month, three months in a
-row. The npm downloads API gave the small packages here 1,198 to 1,914 in November 2026.
+Use is read the way a user would trust it. Downloads a month follow releases more than people: each
+release brings about 300 from mirrors and crawlers, so Used every day takes the middle day of the
+last 30, where a spike counts for one day at most. Outside issue authors never came (every issue
+here was the maintainer's), so Used by other repos counts public repos, outside the maintainer's own
+accounts, that list the package as a dependency.
 
 Moving out already changes the repo, the issues and the links. A stable API means users do not face
 breaking changes at the same time.

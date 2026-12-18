@@ -1,7 +1,7 @@
 # Contributing
 
 This repo is an incubator for small npm packages: experiments, fixes and ideas are all welcome. A
-package that is stable (`1.0.0`) and outgrows it moves to its own repo, see the
+package that other projects run every day and that outgrows it moves to its own repo, see the
 [maturity game](./docs/contributing/reference.md#the-maturity-game).
 
 ## Report an issue

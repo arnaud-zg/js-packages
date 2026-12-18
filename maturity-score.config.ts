@@ -1,16 +1,15 @@
 // How this repository scores its own packages, with maturity-score itself: `pnpm maturity-score`.
-// The levels and quests are explained in docs/contributing/reference.md#the-maturity-game.
-import { changelog } from "@maturity-score/changesets";
-import { githubIssues, outsidePeople } from "@maturity-score/github";
-import { npmDownloads } from "@maturity-score/npm";
+// Each level is a promise to someone about to install the package; the levels and quests are
+// explained in docs/contributing/reference.md#the-maturity-game.
 import {
-  badgeSvg,
-  defineGame,
-  leaderboard,
-  listed,
-  version,
-  workspacePackages,
-} from "maturity-score";
+  saysWhereItRuns,
+  usedByOtherRepos,
+  usedEveryDay,
+  worksFromReadme,
+} from "@arnaud-zg/maturity-quests";
+import { changelog } from "@maturity-score/changesets";
+import { githubIssues } from "@maturity-score/github";
+import { badgeSvg, defineGame, leaderboard, version, workspacePackages } from "maturity-score";
 
 export default defineGame({
   // Every workspace package, private ones too; a family is one subject, led by its first name.
@@ -20,33 +19,42 @@ export default defineGame({
       "maturity-score": ["maturity-score", "@maturity-score/*"],
       "starlight-importer": ["starlight-importer", "@starlight-importer/*"],
     },
-    ignore: ["@shiplane/integration"],
+    ignore: ["@shiplane/integration", "@arnaud-zg/maturity-quests"],
   }),
   levels: [
-    { name: "In the box", icon: "📦" },
+    // Try it: the API may change in any release.
+    { name: "Experimental", icon: "🧪" },
     {
-      name: "On the road",
-      icon: "🚚",
-      hint: "release 1.0.0",
+      // Install it today, follow the README, and it works.
+      name: "Ready to adopt",
+      icon: "🟢",
+      hint: "then: release 1.0.0",
       quests: {
-        // Out for 3 months, 3 releases or more in the last 3, none starting `Breaking:`.
-        "Calm API": changelog({ outFor: 3, months: 3, minReleases: 3 }),
-        // No issue labelled bug and priority: high open, and none opened in 3 months.
-        "Bug free": githubIssues({ labels: ["bug", "priority: high"], months: 3 }),
-        // The READMEs the maintainer vouches for: every export documented, the first example works.
-        "Well explained": listed([]),
+        // Out for 3 months, a release in the last 3, none starting `Breaking:`.
+        "No surprise breaks": changelog({ outFor: 3, months: 3, minReleases: 1 }),
+        // No issue labelled bug and priority: high open, and none opened this last month.
+        "No open serious bug": githubIssues({ labels: ["bug", "priority: high"], months: 1 }),
+        // An examples/ folder, run by a test.
+        "Works from the README": worksFromReadme(),
+        // engines.node or peerDependencies in its package.json.
+        "Says where it runs": saysWhereItRuns(),
       },
     },
     {
-      name: "Own address",
-      icon: "🏡",
-      hint: "open the move-out issue",
+      // Other projects run it every day, and it kept its 1.0 promise.
+      name: "Battle-tested",
+      icon: "🛡️",
       quests: {
-        "Grown up": version({ atLeast: "1.0.0" }),
-        // A family's lead package only: plugins never reach the core's numbers.
-        Popular: npmDownloads({ perMonth: 5000, months: 3 }),
-        // Issue authors and commit authors, never the owner or a bot.
-        "Has friends": outsidePeople({ min: 5 }),
+        "1.0 released": version({ atLeast: "1.0.0" }),
+        // Out for 6 months, a release in the last 6, none breaking: after 1.0.0, a major is breaking.
+        "Kept its promise": changelog({ outFor: 6, months: 6, minReleases: 1 }),
+        // The middle day of the last 30: release-day spikes from mirrors and crawlers do not count.
+        "Used every day": usedEveryDay({ perDay: 20, days: 30 }),
+        // Public repos only, never the maintainer's own accounts.
+        "Used by other repos": usedByOtherRepos({
+          min: 2,
+          owners: ["arnaud-zg", "airmelon-studio"],
+        }),
       },
     },
   ],

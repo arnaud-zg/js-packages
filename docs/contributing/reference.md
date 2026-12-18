@@ -16,6 +16,7 @@ packages/
   shiplane-integration/     private: tests across several plugins
   maturity-score/           the maturity game, src/cli.ts (the `maturity-score` command)
   maturity-score-<source>/  one plugin per source of quests: changesets, github, npm
+  maturity-quests/          private: the quests only this repository's game uses
   starlight-importer/       docs into Starlight, src/cli.ts (the `starlight-importer` command)
   starlight-importer-<src>/ one source of docs: github, plus site/, the Starlight check of these docs
 .maturity-score/                  the leaderboard, badges and save file, written on each release PR
@@ -55,51 +56,55 @@ source maps map back to the source. `expo-pnpm-catalog` and `agent-context-budge
 
 ## The maturity game
 
-Every package plays a game of three levels. It stands on the highest level whose quests are all met,
-and its badge shows the next quest. Every release PR plays a round and commits the
+Every package plays a game of three levels, each a promise to someone about to install it. It stands
+on the highest level whose quests, and every quest below, are met, and its badge shows the next
+quest. Every release PR plays a round and commits the
 [leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md) and the
-badges in `.maturity-score/`; `pnpm maturity-score` plays one locally.
+badges in `.maturity-score/`; `pnpm maturity-score` plays one locally. How the quests were chosen:
+[Choose quests your users care about](../maturity-score/how-to.md#choose-quests-your-users-care-about).
 
 ```mermaid
 flowchart LR
-  E["📦 In the box<br/>0.x"] -->|3 quests| H["🚚 On the road<br/>release 1.0.0"] -->|3 quests| F["🏡 Own address<br/>open the move-out issue"]
+  E["🧪 Experimental"] -->|4 quests| H["🟢 Ready to adopt<br/>release 1.0.0"] -->|4 quests| F["🛡️ Battle-tested"]
 ```
 
-| Level          | What to do                                                                            |
-| -------------- | ------------------------------------------------------------------------------------- |
-| 📦 In the box  | Work on the next quest                                                                |
-| 🚚 On the road | Release `1.0.0`, see [How-to](./how-to.md#make-a-package-stable)                      |
-| 🏡 Own address | Discuss its own repo, see [How-to](./how-to.md#move-a-mature-package-to-its-own-repo) |
+| Level             | The promise to the user                                      | What to do                                                                                |
+| ----------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| 🧪 Experimental   | Try it, but the API may change in any release                | Work on the next quest                                                                    |
+| 🟢 Ready to adopt | Install it today, follow the README, and it works            | Release `1.0.0`, see [How-to](./how-to.md#make-a-package-stable)                          |
+| 🛡️ Battle-tested  | Other projects run it every day, and it kept its 1.0 promise | Decide whether it needs [its own repo](./how-to.md#move-a-mature-package-to-its-own-repo) |
 
-A badge reads `📦 In the box ▰▰▱ 2/3 · next: Calm API`: the level, the quests met toward the next
-one, and the first quest still open. The level opens each decision; the maintainer makes it. Why a
-game: see [Explanation](./explanation.md#why-the-maturity-score-is-a-game).
+A badge reads `🧪 Experimental ▰▰▰▱ 3/4 · next: No surprise breaks`: the level, the quests met
+toward the next one, and the first quest still open. The level opens each decision; the maintainer
+makes it. Why a game: see [Explanation](./explanation.md#why-the-maturity-score-is-a-game).
 
 ### Quests
 
-The quests and their thresholds are set in `maturity-score.config.ts`, at the repository root.
+The quests and their thresholds are set in `maturity-score.config.ts`, at the repository root. The
+four this repository adds live in the private package
+[`packages/maturity-quests`](../../packages/maturity-quests/src).
 
-| Level          | Quest          | Met when                                                                                     | Read from                                              |
-| -------------- | -------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 🚚 On the road | Calm API       | Out for 3 months, with 3 releases or more in the last 3 months, none of them breaking        | release tags and `CHANGELOG.md`                        |
-| 🚚 On the road | Bug free       | No serious bug open, and none opened in the last 3 months                                    | issues labelled `bug`, `priority: high`, `pkg: <name>` |
-| 🚚 On the road | Well explained | The maintainer lists it: every public export documented, the first example works when pasted | `listed([...])` in `maturity-score.config.ts`          |
-| 🏡 Own address | Grown up       | Released `1.0.0` or later                                                                    | `package.json`                                         |
-| 🏡 Own address | Popular        | 5,000 npm downloads a month, 3 months in a row                                               | the npm downloads API                                  |
-| 🏡 Own address | Has friends    | 5 people other than the maintainer or a bot opened an issue or wrote a merged commit         | GitHub issues and commits                              |
+| Level             | Quest                 | The user's question              | Met when                                                                          | Read from                                              |
+| ----------------- | --------------------- | -------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 🟢 Ready to adopt | No surprise breaks    | Will an upgrade break me?        | Out for 3 months, a release in the last 3, none of them breaking                  | release tags and `CHANGELOG.md`                        |
+| 🟢 Ready to adopt | No open serious bug   | Is something known to be broken? | No serious bug open, and none opened in the last month                            | issues labelled `bug`, `priority: high`, `pkg: <name>` |
+| 🟢 Ready to adopt | Works from the README | Will the README example work?    | An `examples/` folder, and a test in `src/` that names it                         | the package's folder                                   |
+| 🟢 Ready to adopt | Says where it runs    | Will it run on my setup?         | `engines.node` or `peerDependencies` declared                                     | `package.json`                                         |
+| 🛡️ Battle-tested  | 1.0 released          | Has it promised semver?          | Released `1.0.0` or later                                                         | `package.json`                                         |
+| 🛡️ Battle-tested  | Kept its promise      | Did it keep that promise?        | Out for 6 months, a release in the last 6, none of them breaking                  | release tags and `CHANGELOG.md`                        |
+| 🛡️ Battle-tested  | Used every day        | Is it used, or only downloaded?  | 20 npm downloads or more on a typical day: the middle one of the last 30          | the npm downloads API                                  |
+| 🛡️ Battle-tested  | Used by other repos   | Does anyone else depend on it?   | 2 public repos list it as a dependency, outside `arnaud-zg` and `airmelon-studio` | GitHub code search, with `GITHUB_TOKEN`                |
 
 - **A serious bug** loses data, blocks a release or has no workaround: label it `bug` and
   `priority: high`.
-- **A breaking change** starts its changeset with `Breaking:`, so Calm API can see it. After
-  `1.0.0`, a major release is breaking too.
+- **A breaking change** starts its changeset with `Breaking:`, so the changelog quests can see it.
+  After `1.0.0`, a major release is breaking too.
 - **A family is one player**: `shiplane` and its `@shiplane/*` plugins (and `maturity-score` with
   `@maturity-score/*`, `starlight-importer` with `@starlight-importer/*`) share one version, so they
-  share one level. Its lead package speaks for its releases and downloads; any member's issues and
-  commits count.
+  share one level. Its lead package speaks for its folder, releases, downloads and dependents; any
+  member's issues count.
 - **A quest that cannot be checked** (no network, a rate limit) keeps its last answer, marked ⚠️ on
   the leaderboard: a failed check never changes a level.
-
-After `1.0.0`, two majors within 6 months mean it hatched too early.
 
 ## Findability rules
 
