@@ -169,11 +169,10 @@ alone, and a release never waits on a round.
    });
    ```
 
-3. Add the script to `package.json`. The token lifts GitHub's limit of 60 requests an hour for the
-   GitHub quests:
+3. Add the script to `package.json`:
 
    ```json
-   "scripts": { "maturity-score:pr": "GH_TOKEN=${GH_TOKEN:-$(gh auth token)} maturity-score pr" }
+   "scripts": { "maturity-score:pr": "maturity-score pr" }
    ```
 
 4. Run `pnpm maturity-score:pr` on your default branch, up to date, with nothing uncommitted.
@@ -186,13 +185,13 @@ opens nothing.
 | ----------------------------------------------- | ----------------------------------------------------------------------- |
 | it says your working tree has changes           | `git stash --include-untracked`, run it again, then `git stash pop`     |
 | `gh` is not signed in                           | `gh auth login`                                                         |
-| your config imports packages built in this repo | build them first: `"pnpm build && GH_TOKEN=… maturity-score pr"`        |
+| your config imports packages built in this repo | build them first: `"pnpm build && maturity-score pr"`                   |
 | you use another forge than GitHub               | write a `pullRequests` adapter: `{ open({ base, head, title, body }) }` |
 
 ## Play a round locally
 
 ```sh
-GH_TOKEN=$(gh auth token) pnpm maturity-score   # the token lifts GitHub's limit of 60 requests an hour
+pnpm maturity-score
 ```
 
 ## Read the scores from another project

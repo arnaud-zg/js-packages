@@ -1,6 +1,6 @@
 import { defineQuest, z } from "maturity-score/plugin";
 
-import { resolveRepo } from "./github";
+import { resolveRepo, tokenOf } from "./github";
 
 interface Hit {
   /** The GitHub contents API address of the matching file. */
@@ -55,9 +55,12 @@ export const publicDependents = defineQuest({
   }),
   check: (subject, { min, owners, repo }, context) =>
     oneAtATime(async () => {
-      const { fetch, env } = context;
-      const token = env.GITHUB_TOKEN ?? env.GH_TOKEN;
-      if (!token) throw new Error("GitHub code search needs GITHUB_TOKEN");
+      const { fetch } = context;
+      const token = await tokenOf(context);
+      if (!token)
+        throw new Error(
+          "GitHub code search needs a token: run `gh auth login` or set GITHUB_TOKEN",
+        );
       const headers = { accept: "application/vnd.github+json", authorization: `Bearer ${token}` };
       const insiders = new Set(
         [(await resolveRepo(repo, context)).split("/")[0], ...owners].map((owner) =>

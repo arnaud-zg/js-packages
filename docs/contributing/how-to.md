@@ -169,17 +169,17 @@ pnpm maturity-score:pr
 
 It builds the packages, plays a round, commits `.maturity-score/` alone on
 `chore/maturity-score-<date>-<time>`, opens a PR into `main`, and switches back. Merge the PR by
-hand. When nothing changed, it opens none. It takes the token from `gh auth token`.
+hand. When nothing changed, it opens none.
 
 To play a round with what you changed, without a PR:
 
 ```sh
 pnpm build
-GH_TOKEN=$(gh auth token) pnpm maturity-score   # the token lifts GitHub's rate limit
+pnpm maturity-score
 ```
 
 It prints each package's level and next quest, and writes `.maturity-score/`; leave it out of a
-feature PR. Used by other repos needs the token: without it, the quest keeps its last answer.
+feature PR. Used by other repos needs `gh` signed in: without it, the quest keeps its last answer.
 
 ## Keep a package findable
 
