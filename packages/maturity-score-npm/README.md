@@ -15,25 +15,29 @@
 
 </div>
 
-**Popular, a [maturity-score](../maturity-score/README.md) quest: npm downloads a month, several
-full months in a row.** It reads the public npm downloads API for the lead package; a family's
-plugins never count.
+**Two [maturity-score](../maturity-score/README.md) quests read from npm downloads: is the package
+used every day, and over full months.** They read the public npm downloads API for the lead package;
+a family's plugins never count.
 
 ```ts
-import { npmDownloads } from "@maturity-score/npm";
+import { npmDailyDownloads, npmDownloads } from "@maturity-score/npm";
 
 quests: {
-  Popular: npmDownloads({ perMonth: 5000, months: 3 });
+  "Used every day": npmDailyDownloads({ perDay: 20, days: 30 }),
+  Popular: npmDownloads({ perMonth: 5000, months: 3 }),
 }
 ```
 
-| Option     | Default | Means                         |
-| ---------- | ------- | ----------------------------- |
-| `perMonth` | `5000`  | downloads needed each month   |
-| `months`   | `3`     | full calendar months in a row |
+| Quest               | Met when                                                              | Options              | Defaults    |
+| ------------------- | --------------------------------------------------------------------- | -------------------- | ----------- |
+| `npmDailyDownloads` | a typical day of the last `days` has `perDay` downloads or more       | `perDay`, `days`     | `20`, `30`  |
+| `npmDownloads`      | each of the last `months` full calendar months has `perMonth` or more | `perMonth`, `months` | `5000`, `3` |
 
-Evidence reads `542 · 98 · 1,914 a month, needs 5,000 each`, oldest month first. A package npm does
-not know is `not on npm`; any other error throws, so the last answer is kept.
+**Prefer `npmDailyDownloads` for small packages.** A typical day is the middle one once the days are
+sorted: each release brings a few hundred downloads from mirrors and crawlers, and a monthly total
+counts them all, where a typical day counts that spike once. Evidence reads
+`41 downloads on a typical day, last 30 days` and `542 · 98 · 1,914 a month, needs 5,000 each`. A
+package npm does not know is `not on npm`; any other error throws, so the last answer is kept.
 
 ## 📚 Documentation
 

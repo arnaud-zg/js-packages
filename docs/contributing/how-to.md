@@ -136,7 +136,7 @@ tries, `--allow-stage-publish` for `production`. `FAILED`, or a run stopping wit
 
 ## Make a package stable
 
-When its [maturity badge](./reference.md#the-maturity-game) reaches 🚚 On the road:
+When its [maturity badge](./reference.md#the-maturity-game) reaches 🟢 Ready to adopt:
 
 1. Open an issue with its row of the leaderboard, and decide there.
 2. Add the changeset and release it:
@@ -147,7 +147,8 @@ pnpm changeset --major <pkg> -m "Stable: breaking changes are now major versions
 
 ## Move a mature package to its own repo
 
-When a package's [maturity badge](./reference.md#the-maturity-game) reaches 🏡 Own address:
+When a package's [maturity badge](./reference.md#the-maturity-game) reaches 🛡️ Battle-tested, and it
+needs its own issues, roadmap and maintainers:
 
 1. Open an issue with its row of the leaderboard, and decide there.
 2. Create the new repo, keeping the package's git history and npm name.
@@ -169,8 +170,17 @@ GH_TOKEN=$(gh auth token) pnpm maturity-score   # the token lifts GitHub's rate 
 ```
 
 It prints each package's level and next quest, and writes `.maturity-score/`; leave it out of a
-feature PR. To vouch for a package's docs, add its name to `listed([...])` in
-`maturity-score.config.ts`.
+feature PR. Used by other repos needs the token: without it, the quest keeps its last answer.
+
+To refresh the board between releases, with a clean working tree:
+
+```sh
+pnpm maturity-score:pr
+```
+
+It plays a round on the latest `main`, commits `.maturity-score/` alone on
+`chore/maturity-score-<date>`, opens a PR, and switches back to your branch. Merge the PR by hand.
+When nothing changed, it opens none. It takes the token from `gh auth token`.
 
 ## Keep a package findable
 

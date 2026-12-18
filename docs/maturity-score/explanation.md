@@ -17,6 +17,21 @@ A score of 73/100 says nothing about what to do next. A level and its next quest
 line of evidence a person acts on, such as `1 more release (2 in 3 months)`. How this repository
 plays it: [the maturity game](../contributing/reference.md#the-maturity-game).
 
+## Why each level is a promise to the user
+
+The people who read a badge are about to depend on what it scores. They do not need to know how busy
+its maintainer is: they need to know what they risk. So a level works best when it says what it lets
+them do ("try it", "build on it", "rely on it"), and each quest proves one part of that promise with
+a yes or no.
+
+Which promises and which proofs is the project's call, never the core's: a library, a service and a
+set of docs are trusted for different reasons. That is why the core ships only `version` and
+`listed`, every other quest is a plugin or the project's own, and a config names them all. A quest
+earns its place when it is honest for that reader: it can be met, it is not met by default, and only
+real progress meets it.
+[Choose quests your users care about](./how-to.md#choose-quests-your-users-care-about) shows how to
+pick them.
+
 ## Why a level needs every level below it
 
 Levels are steps on a ladder, not a pile of points. A package at 0.3.0 that you already call well

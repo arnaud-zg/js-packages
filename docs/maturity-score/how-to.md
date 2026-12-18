@@ -5,6 +5,7 @@
 # 🛠️ How-to guides
 
 - [Show the maturity in your README](#show-the-maturity-in-your-readme)
+- [Choose quests your users care about](#choose-quests-your-users-care-about)
 - [Name the levels after your project](#name-the-levels-after-your-project)
 - [Play a round after each release](#play-a-round-after-each-release)
 - [Play a round locally](#play-a-round-locally)
@@ -35,19 +36,119 @@ this repository.
 | Prettier checks your repository | add `.maturity-score` to `.prettierignore`                                                        |
 | release PRs get noisy           | add `.maturity-score/** linguist-generated=true` to `.gitattributes`: GitHub folds it             |
 
+## Choose quests your users care about
+
+A badge is read by someone deciding whether to rely on what you score. Design the game from their
+side: each level is a promise to them, and each quest proves one part of it. maturity-score decides
+nothing about which promises or which proofs: they are your config, so each project writes its own.
+
+1. **Write each level as a promise, in the user's words.** "Try it, the API may change" is a
+   promise. "On the road" is not: nobody knows what it lets them do.
+2. **List the questions a user asks before trusting that promise.** "Will an upgrade break me?", "Is
+   something known to be broken?", "Does anyone else run it?"
+3. **Answer each question with one yes or no.** Take a quest from a plugin when one fits. Otherwise
+   [write your own](#write-your-own-quest), reading a file, a changelog or an API. When no script
+   can tell, list the subject by hand with `listed([...])`, and only if you stand behind it.
+4. **Play a round on your real subjects, then cut what does not hold** (see the tables below).
+5. **Check the board reads as a promise**: each next quest is one thing to do, or a date to wait
+   for.
+
+### An example: a library's three promises
+
+| Level             | The promise to the user                           | The user's question              | Quest                                           |
+| ----------------- | ------------------------------------------------- | -------------------------------- | ----------------------------------------------- |
+| 🧪 Experimental   | Try it, but the API may change in any release     | —                                | —                                               |
+| 🟢 Ready to adopt | Install it today, follow the README, and it works | Will an upgrade break me?        | `changelog()`: out a while, none breaking       |
+|                   |                                                   | Is something known to be broken? | `githubIssues()`: no serious bug open           |
+|                   |                                                   | Will the README example work?    | `listed([...])`: you checked it by hand         |
+| 🛡️ Battle-tested  | Safe to rely on for years                         | Has it promised semver?          | `version()`: `1.0.0` or later                   |
+|                   |                                                   | Did it keep that promise?        | `changelog()` over a longer window              |
+|                   |                                                   | Does anyone else run it?         | `publicDependents()`: public repos depend on it |
+
+```ts
+import { changelog } from "@maturity-score/changesets";
+import { githubIssues, publicDependents } from "@maturity-score/github";
+import {
+  badgeSvg,
+  defineGame,
+  leaderboard,
+  listed,
+  version,
+  workspacePackages,
+} from "maturity-score";
+
+export default defineGame({
+  subjects: workspacePackages(),
+  levels: [
+    { name: "Experimental", icon: "🧪" },
+    {
+      name: "Ready to adopt",
+      icon: "🟢",
+      hint: "then: release 1.0.0",
+      quests: {
+        "No surprise breaks": changelog({ outFor: 3, months: 3, minReleases: 1 }),
+        "No open serious bug": githubIssues({ months: 1 }),
+        "Works from the README": listed(["ui-icons"]),
+      },
+    },
+    {
+      name: "Battle-tested",
+      icon: "🛡️",
+      quests: {
+        "1.0 released": version({ atLeast: "1.0.0" }),
+        "Kept its promise": changelog({ outFor: 6, months: 6, minReleases: 1 }),
+        "Used by other repos": publicDependents({ min: 2 }),
+      },
+    },
+  ],
+  outputs: [badgeSvg(), leaderboard()],
+});
+```
+
+Another project asks other questions, so it plays other quests:
+
+| Project             | A promise                  | A question, and the quest that answers it                              |
+| ------------------- | -------------------------- | ---------------------------------------------------------------------- |
+| an internal service | "Other teams can call it"  | "Is someone paged when it breaks?": your own quest, read from the rota |
+| a design system     | "Safe to use in a product" | "Does it pass accessibility checks?": your own quest, read from CI     |
+| a set of docs       | "Up to date with the code" | "Was it reviewed since the last release?": `listed([...])`             |
+
+[How this repository plays it](../contributing/reference.md#the-maturity-game): its promises, its
+quests, and the numbers that made it drop some.
+
+### Measure what a user feels, not what is easy to count
+
+| Easy to count, but often misleading                                                              | Ask instead                                                                 |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| **A total that follows your own activity**, such as downloads a month: releases and bots move it | A measure a spike cannot move, such as a typical day: `npmDailyDownloads()` |
+| **How often you ship.** A settled subject that ships rarely fails, a busy one passes             | Whether a change broke users, with one sign that the subject is kept up     |
+| **What strangers must do**, such as outside people opening issues                                | Where users already leave a trace you can read: `publicDependents()`        |
+| **An absence**, such as no bug reported. True of anything nobody uses                            | Keep it as a guard only, next to quests that prove use                      |
+| **A list kept by hand** for something a script can read                                          | The file, the changelog or the API that answers it                          |
+
+### Cut a quest when
+
+| Sign on the board                                      | Why it fails the user                                 |
+| ------------------------------------------------------ | ----------------------------------------------------- |
+| No subject meets it, and none is getting closer        | The level above it is a wall: the badge stops meaning |
+| Every subject meets it, whatever its state             | It tells the user nothing                             |
+| More releases, more noise or more clicks would meet it | It rewards the wrong work                             |
+| Its next step is "get strangers to do something"       | Nobody can act on it                                  |
+
 ## Name the levels after your project
 
 A name from your own world is easier to remember than a grade. Change `name` and `icon` in
 `maturity-score.config.ts`, then play a round. Names are only labels, and nobody levels up or down.
 
-| Project                   | Levels                                          |
-| ------------------------- | ----------------------------------------------- |
-| packages that get shipped | 📦 In the box → 🚚 On the road → 🏡 Own address |
-| a code safety check       | 🔩 Raw steel → 🛡️ Shield up → 🏰 Blastproof     |
-| a notebook                | ✏️ Scribble → 📓 Field notes → 📘 Print-ready   |
+| Project                 | Levels                                                 |
+| ----------------------- | ------------------------------------------------------ |
+| packages people install | 🧪 Experimental → 🟢 Ready to adopt → 🛡️ Battle-tested |
+| a code safety check     | 🔩 Raw steel → 🛡️ Shield up → 🏰 Blastproof            |
+| a notebook              | ✏️ Scribble → 📓 Field notes → 📘 Print-ready          |
 
-Keep them in an order anyone can guess, and say what to do at each level in `hint`. Rename a quest
-with more care: `maturity-score/save` finds quests by name.
+Keep them in an order anyone can guess, name each after what it promises the user, and say what to
+do at each level in `hint`. Rename a quest with more care: `maturity-score/save` finds quests by
+name.
 
 ## Play a round after each release
 

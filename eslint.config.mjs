@@ -13,6 +13,7 @@ export default tseslint.config(
     ignores: [
       "shiplane.config.ts",
       "maturity-score.config.ts",
+      "maturity-score.quests.ts",
       "packages/shiplane*/*.config.ts",
       ".claude/worktrees/**",
       "packages/starlight-importer-github/site/.astro/**",
