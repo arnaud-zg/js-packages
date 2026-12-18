@@ -1,6 +1,6 @@
 # 🏆 Maturity leaderboard
 
-Played on 2026-12-17 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, not this file.
+Played on 2026-12-18 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, not this file.
 
 📦 In the box → 🚚 On the road (release 1.0.0) → 🏡 Own address (open the move-out issue)
 
@@ -29,10 +29,10 @@ Played on 2026-12-17 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 
 <details><summary>expo-pnpm-catalog</summary>
 
-- ✅ 🚚 **Calm API**: 5 releases in 3 months, none breaking
+- ✅ 🚚 **Calm API**: 6 releases in 3 months, none breaking
 - ✅ 🚚 **Bug free**: no serious bug in 3 months
 - ⬜ 🚚 **Well explained**: your call: list it in maturity-score.config.ts
-- ⬜ 🏡 **Grown up**: release 1.0.0 (on 0.3.0)
+- ⬜ 🏡 **Grown up**: release 1.0.0 (on 0.3.1)
 - ⬜ 🏡 **Popular**: 542 · 95 · 1,198 a month, needs 5,000 each
 - ⬜ 🏡 **Has friends**: 0 of 5 outside people
 
@@ -54,7 +54,7 @@ Played on 2026-12-17 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ⬜ 🚚 **Calm API**: out for 3 months on 2027-03-13
 - ✅ 🚚 **Bug free**: no serious bug in 3 months
 - ⬜ 🚚 **Well explained**: your call: list it in maturity-score.config.ts
-- ⬜ 🏡 **Grown up**: release 1.0.0 (on 0.3.0)
+- ⬜ 🏡 **Grown up**: release 1.0.0 (on 0.3.1)
 - ⬜ 🏡 **Popular**: 0 · 0 · 254 a month, needs 5,000 each
 - ⬜ 🏡 **Has friends**: 0 of 5 outside people
 
