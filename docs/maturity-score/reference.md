@@ -135,13 +135,15 @@ export default defineGame({
 });
 ```
 
-`githubPullRequests()` opens it with the `gh` command, signed in. The pull request goes from
-`chore/maturity-score-<date>-<time>` into the branch checked out. Its title is the round's commit
-message header, and its body lists each subject's level and XP.
+`githubPullRequests()` opens it with the `gh` command, signed in, and checks `gh auth status` before
+the round plays. The pull request goes from `chore/maturity-score-<date>-<time>` into the branch
+checked out. Its title is the round's commit message header, and its body lists each subject's level
+and XP.
 
 Another forge implements `PullRequests` from `maturity-score/plugin`:
 `{ open({ base, head, title, body }) }`, answering the pull request's URL, built from
-`{ cwd, run }`.
+`{ cwd, run }`. It may add `ready()`, run before the round: it throws, saying how to fix it, when no
+pull request could be opened.
 
 ## `maturity-score/decide`
 

@@ -89,6 +89,26 @@ describe("opening a pull request for a round", () => {
     expect(pushed).toEqual([]);
   });
 
+  it("given pull requests that are not ready, then it plays nothing and passes on their hint", async () => {
+    const { round, pushed } = world("", " M .maturity-score/save.json");
+    let played = false;
+
+    await expect(
+      openRoundPullRequest({
+        ...round,
+        play: () => {
+          played = true;
+          return round.play();
+        },
+        pullRequests: {
+          ...round.pullRequests,
+          ready: () => Promise.reject(new Error("gh is not signed in: run `gh auth login`")),
+        },
+      }),
+    ).rejects.toThrow("gh auth login");
+    expect([played, pushed]).toEqual([false, []]);
+  });
+
   it("given a version control that only reads, then it says what it lacks", async () => {
     const { round } = world("", "");
 
