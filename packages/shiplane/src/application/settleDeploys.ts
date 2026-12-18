@@ -253,13 +253,15 @@ const OUTCOMES: Partial<Record<Finding, DeployOutcome>> = {
   refused: "failure",
 };
 
+const waitsLong = ({ clock }: ReleaseContext, { at }: SavedDeploy) =>
+  clock.now().getTime() - new Date(at).getTime() > LONG_WAIT_MS;
+
 /** One line on a settled record, as a person reads it: its mark, what it is, how long it waited. */
 export const lineOf = (context: ReleaseContext, entry: Settled): string => {
   const { finding, saved, environment, unit } = entry;
   const { ref, at, details } = saved;
-  const now = context.clock.now();
-  const since = ago(new Date(at), now);
-  const long = now.getTime() - new Date(at).getTime() > LONG_WAIT_MS;
+  const since = ago(new Date(at), context.clock.now());
+  const long = waitsLong(context, saved);
   const provider = moduleOf(context, unit)?.provider ?? "its platform";
   const lines: Record<Finding, () => string> = {
     deployed: () => `${paint("green", "✓")} ${ref} is on ${environment}`,
@@ -278,7 +280,14 @@ export const lineOf = (context: ReleaseContext, entry: Settled): string => {
   return lines[finding]();
 };
 
-const sayLine: SaySettled = (context, entry) => context.output.line(`  ${lineOf(context, entry)}`);
+/** Out, or uploaded and waiting for approval not long: nothing to do, so nothing is said. */
+const isFine = (context: ReleaseContext, { finding, saved }: Settled) =>
+  finding === "deployed" || (finding === "waiting" && !waitsLong(context, saved));
+
+/** Only what needs a look is said. */
+const sayLine: SaySettled = (context, entry) => {
+  if (!isFine(context, entry)) context.output.line(`  ${lineOf(context, entry)}`);
+};
 
 /** Why a record failed when a person refused its upload, as the code host shows it. */
 export const refusedOn = (context: ReleaseContext, unit: ReleaseUnit) =>
