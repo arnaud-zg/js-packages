@@ -10,6 +10,8 @@ export interface PullRequest {
 
 /** Where `maturity-score pr` opens its pull request, such as GitHub. */
 export interface PullRequests {
+  /** Throws, saying how to fix it, when no pull request could be opened. Asked before the round plays. */
+  ready?: () => Promise<void>;
   /** Opens the pull request and answers its URL. */
   open: (request: PullRequest) => Promise<string>;
 }

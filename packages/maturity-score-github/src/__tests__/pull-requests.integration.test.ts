@@ -37,3 +37,25 @@ describe("opening a pull request on GitHub", () => {
     ]);
   });
 });
+
+describe("checking gh before a round", () => {
+  const readyWith = (run: (command: string, args: readonly string[]) => Promise<string>) =>
+    githubPullRequests()({ cwd: "/repo", run }).ready?.();
+
+  it("given gh signed in, then it is ready", async () => {
+    const calls: string[] = [];
+
+    await readyWith((command, args) => {
+      calls.push([command, ...args].join(" "));
+      return Promise.resolve("Logged in to github.com\n");
+    });
+
+    expect(calls).toEqual(["gh auth status"]);
+  });
+
+  it("given gh missing or signed out, then it says how to get it ready", async () => {
+    await expect(readyWith(() => Promise.reject(new Error("exit 1")))).rejects.toThrow(
+      "install it from https://cli.github.com, then run `gh auth login`",
+    );
+  });
+});

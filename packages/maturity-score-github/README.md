@@ -36,9 +36,10 @@ quests: {
 | `publicDependents` | `min` public repos list the lead package as a dependency in a `package.json`, not the owner's nor `owners`' | `min`, `owners`                      |
 
 All take `repo` (`owner/name`; default `GITHUB_REPOSITORY`, else the remote the game's
-`versionControl` reads, such as `git()` from `@maturity-score/git`). Set `GITHUB_TOKEN` or
-`GH_TOKEN`: without one GitHub allows 60 requests an hour, and `publicDependents` throws, since code
-search needs a token. Locally: `GH_TOKEN=$(gh auth token) pnpm maturity-score`.
+`versionControl` reads, such as `git()` from `@maturity-score/git`). They take the token from
+`GITHUB_TOKEN`, else `GH_TOKEN`, else `gh auth token`, so locally a signed-in `gh` is enough.
+Without a token GitHub allows 60 requests an hour, and `publicDependents` throws, since code search
+needs one.
 
 `publicDependents` counts a repo only when the package is under `dependencies`, `devDependencies`,
 `peerDependencies` or `optionalDependencies`: a repo that only shares the name never counts, nor a

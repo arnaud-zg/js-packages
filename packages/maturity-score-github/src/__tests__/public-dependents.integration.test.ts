@@ -54,9 +54,25 @@ describe("Used by other repos, read from GitHub code search", () => {
     });
   });
 
-  it("given no token, then it throws so the last answer is kept", async () => {
+  it("given no token set and gh signed in, then it searches with gh's token", async () => {
+    let authorization: string | null = null;
+    const context = fakeContext({
+      env: { GITHUB_REPOSITORY: "me/packages" },
+      run: { "gh auth token": "gho_signed_in\n" },
+    });
+    context.fetch = (input, init) => {
+      authorization = new Headers(init?.headers).get("authorization");
+      return Promise.resolve(Response.json({ items: [] }));
+    };
+
+    await publicDependents().check(subject, context);
+
+    expect(authorization).toBe("Bearer gho_signed_in");
+  });
+
+  it("given no token set and gh signed out, then it throws so the last answer is kept", async () => {
     await expect(publicDependents().check(subject, fakeContext())).rejects.toThrow(
-      "GitHub code search needs GITHUB_TOKEN",
+      "GitHub code search needs a token: run `gh auth login` or set GITHUB_TOKEN",
     );
   });
 });

@@ -16,7 +16,7 @@
     "lint:fix": "eslint . --fix --cache --cache-location .cache/.eslintcache",
     "lint:md": "remark . --frail --quiet",
     "maturity-score": "maturity-score",
-    "maturity-score:pr": "pnpm build && GH_TOKEN=${GH_TOKEN:-$(gh auth token)} maturity-score pr",
+    "maturity-score:pr": "pnpm build && maturity-score pr",
     "prepare": "lefthook install",
     "release": "pnpm build && shiplane",
     "shiplane": "shiplane",

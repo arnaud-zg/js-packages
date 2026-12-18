@@ -35,8 +35,26 @@ export const list = <T>(path: string, context: QuestContext): Promise<T[]> => {
   return known as Promise<T[]>;
 };
 
-const pages = async (path: string, { fetch, env }: QuestContext): Promise<unknown[]> => {
-  const token = env.GITHUB_TOKEN ?? env.GH_TOKEN;
+const tokens = new WeakMap<QuestContext, Promise<string | undefined>>();
+
+/**
+ * GITHUB_TOKEN, else GH_TOKEN, else the token of the signed-in `gh` command; none when `gh` is
+ * missing or signed out. Asked once per round.
+ */
+export const tokenOf = (context: QuestContext): Promise<string | undefined> => {
+  const known =
+    tokens.get(context) ??
+    (async () =>
+      context.env.GITHUB_TOKEN ??
+      context.env.GH_TOKEN ??
+      ((await context.run("gh", ["auth", "token"]).catch(() => "")).trim() || undefined))();
+  tokens.set(context, known);
+  return known;
+};
+
+const pages = async (path: string, context: QuestContext): Promise<unknown[]> => {
+  const { fetch } = context;
+  const token = await tokenOf(context);
   const headers: Record<string, string> = { accept: "application/vnd.github+json" };
   if (token) headers.authorization = `Bearer ${token}`;
   const items: unknown[] = [];
@@ -46,7 +64,9 @@ const pages = async (path: string, { fetch, env }: QuestContext): Promise<unknow
       { headers },
     );
     if (!response.ok)
-      throw new Error(`GitHub answered ${response.status}${token ? "" : " (no GITHUB_TOKEN)"}`);
+      throw new Error(
+        `GitHub answered ${response.status}${token ? "" : " (no token: run `gh auth login` or set GITHUB_TOKEN)"}`,
+      );
     const batch = (await response.json()) as unknown[];
     items.push(...batch);
     if (batch.length < 100) break;

@@ -44,6 +44,8 @@ export const openRoundPullRequest = async ({
     throw new Error(
       "your versionControl cannot push a round: it needs changes, currentBranch and pushBranch, as git() from @maturity-score/git has",
     );
+  // A round that cannot end in a pull request is not played at all.
+  await pullRequests.ready?.();
   // The round goes on its own branch: other work would ride along, or block the switch.
   const before = await changes();
   if (before !== "")
