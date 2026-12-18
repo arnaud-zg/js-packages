@@ -169,8 +169,12 @@ export type Decision =
       /** A person already said go, such as by picking a retry: no "Ship …?" follows. */
       confirmed?: boolean;
     }
-  /** Nothing to do; the status says why. */
-  | { action: "none"; status: string }
+  /**
+   * Nothing to do; the status says why. With `setup`, it cannot ship from here until a person runs
+   * these steps once: it is left for a later run, and a release that ships a unit depending on it
+   * stops before anything is written.
+   */
+  | { action: "none"; status: string; setup?: string[] }
   /**
    * A move only a person picks, such as how far a rollout goes: `lines` say where it stands, then
    * the question; an option with no jobs ships nothing and says `held`. A picked option's `then`

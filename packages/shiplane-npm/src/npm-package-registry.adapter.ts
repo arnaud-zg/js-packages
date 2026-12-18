@@ -1,3 +1,4 @@
+import path from "node:path";
 import type {
   DecideContext,
   Decision,
@@ -22,7 +23,7 @@ import {
 } from "shiplane/plugin";
 
 import { PNPM_TOOL } from "./pnpm-tool";
-import { onGitHubActions, trustRequirement } from "./trusted-publishing";
+import { npmTrusts, onGitHubActions, trustRequirement, trustSteps } from "./trusted-publishing";
 
 const NpmOptions = z.object({
   publishAs: z
@@ -292,6 +293,27 @@ const registryFacts = (context: DecideContext, input: JobInput<Options>): Regist
   };
 };
 
+/**
+ * On GitHub Actions, npm publishes only for a workflow it trusts, and it trusts one only for a
+ * package it already has. Not trusted: nothing ships, with what to run once on a machine.
+ */
+const setupFirst = async (
+  context: DecideContext,
+  input: JobInput<Options>,
+): Promise<Decision | null> => {
+  const name = nameOf(input);
+  const { dir } = input.unit;
+  if (await npmTrusts(context.shell, { name, cwd: path.join(context.root, dir) })) return null;
+  const firstRelease = (await publishedVersions(context, input)).length === 0;
+  return {
+    action: "none",
+    status: firstRelease
+      ? "first release: npm needs it published once from your machine"
+      : "npm does not trust this workflow to publish it yet",
+    setup: trustSteps({ name, dir, firstRelease, access: input.options.access }),
+  };
+};
+
 const decide = async (
   context: DecideContext,
   input: JobInput<Options>,
@@ -312,6 +334,10 @@ const decide = async (
   const releases = ship === "publish" || ship === "moved-past";
   if (staged && releases && (await waitsForApproval(context, input))) {
     return { action: "none", status: "staged on npm: approve it on npmjs.com" };
+  }
+  if (releases) {
+    const untrusted = await setupFirst(context, input);
+    if (untrusted) return untrusted;
   }
   const releaseJob = staged ? stageJob : publishJob;
   const decisions: Record<RegistryShip, () => Decision> = {
