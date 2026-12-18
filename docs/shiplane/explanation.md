@@ -121,15 +121,18 @@ looks at each ship still in progress.
 | The approval was refused | When the platform is sure it no longer holds the upload, marks it failed with the reason `Refused on <platform>` and offers the same version again. When the platform cannot say, asks you |
 | Nothing can tell         | Asks you. With nobody to ask, it stops                                                                                                                                                     |
 
-`shiplane status` and `shiplane doctor` both close what is sure, a success or a failure, on every
-step of the release path, and leave the rest as it is. So either one turns a deployment green once
-its version is out. `status` shows where each unit now stands. `doctor` also checks your config,
-tools, sign-ins and `ship.yml`, and lists each ship still in progress with how long it has waited.
+**`status` reads, `doctor` writes.**
+
+- `shiplane status` shows each ship as it turned out, and changes nothing. When GitHub still shows a
+  ship in progress that ended, it says so and names `shiplane doctor`.
+- `shiplane doctor` records each ship that ended, as a success or a failure. It also checks your
+  config, tools, sign-ins and `ship.yml`.
+- `shiplane` and `promote` record them too, before they ship.
 
 With `watch: true`, a ship at a terminal waits up to ten minutes for the approval it asked for, from
-this machine or from the CI run it started, and closes the record itself. Nothing runs on a
-schedule: whichever command runs next settles the records. Why:
-[ADR-004](./decisions/ADR-004-records-settled-by-every-command.md).
+this machine or from the CI run it started, and records it itself. Nothing runs on a schedule. Why:
+[ADR-004](./decisions/ADR-004-records-settled-by-every-command.md) and
+[ADR-005](./decisions/ADR-005-status-reads-doctor-writes.md).
 
 ## A mobile app takes an update unless its native layer changed
 

@@ -33,10 +33,10 @@ approves it with 2FA. See
 ### Turn the deployment green after you approve
 
 1. Approve each staged version on npmjs.com, or with `npm stage approve <stage-id>`.
-2. Run `pnpm shiplane status`. Each approved version's deployment turns green.
+2. Run `pnpm shiplane doctor`. Each approved version's deployment turns green.
 
-Why, and what `doctor` adds:
-[records left in progress](./explanation.md#what-runs-where-is-read-from-the-platform).
+To only look, run `pnpm shiplane status`: it shows the version out and changes nothing. Why:
+[`status` reads, `doctor` writes](./explanation.md#what-runs-where-is-read-from-the-platform).
 
 ## Release Claude Code plugins
 

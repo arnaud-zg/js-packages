@@ -42,6 +42,8 @@ export interface PathView {
   units: UnitView[];
   /** The deploy records could not be read: what runs where is unknown. */
   unread?: true;
+  /** Read only: how many records GitHub still shows in progress though they ended. */
+  behind?: number;
 }
 
 const lastOf = ({ path }: DeployFlow) => path.at(-1) ?? path[0];
@@ -230,13 +232,13 @@ const asGroups = (units: readonly UnitView[], groups: readonly (readonly string[
 
 /**
  * Where every unit stands on the release path. With `settle`, the ships an earlier run left in
- * progress are checked first and closed as they turned out: `ask` asks the person about one that
- * cannot be told, null when nobody answers; `quiet` asks and says nothing, and leaves such a record
- * as it is. Without it nothing is written.
+ * progress are checked first: `ask` closes each as it turned out and asks the person about one that
+ * cannot be told, null when nobody answers; `read` shows each as it turned out, says nothing and
+ * writes nothing, counting the records left behind. Without it nothing is checked.
  */
 export const readUnits = async (
   context: ReleaseContext,
-  { settle, offline = false }: { settle?: "ask" | "quiet"; offline?: boolean } = {},
+  { settle, offline = false }: { settle?: "ask" | "read"; offline?: boolean } = {},
 ): Promise<PathView | null> => {
   const { release, services } = context;
   const last = lastOf(release.appFlow);
@@ -245,13 +247,15 @@ export const readUnits = async (
     return null;
   });
   let deploys: Deploy[] = recorded ?? [];
+  let behind = 0;
   if (settle) {
     const settled = await settlePath(context, deploys, {
       ask: settle === "ask",
-      ...(settle === "quiet" ? { say: () => undefined } : {}),
+      ...(settle === "read" ? { say: () => undefined, write: false } : {}),
     });
     if (settled === null) return null;
     deploys = settled.deploys;
+    behind = settled.settled.filter((entry) => entry.behind).length;
   }
   const atLast = atStep(context, last);
   const [planned, tags, info, groups] = await Promise.all([
@@ -278,6 +282,7 @@ export const readUnits = async (
     flow: release.appFlow,
     units: asGroups(units, groups),
     ...(recorded ? {} : { unread: true }),
+    ...(behind > 0 ? { behind } : {}),
   };
 };
 
