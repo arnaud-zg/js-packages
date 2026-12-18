@@ -51,7 +51,7 @@ export default defineGame({
         // Public repos only, never this repository's owner nor the maintainer's organization.
         "Used by other repos": publicDependents({
           min: 2,
-          owners: ["arnaud-zg", "airmelon-studio"],
+          excludedOwners: ["arnaud-zg", "airmelon-studio"],
         }),
       },
     },

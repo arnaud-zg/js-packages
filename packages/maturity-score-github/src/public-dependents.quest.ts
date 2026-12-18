@@ -37,14 +37,14 @@ const oneAtATime = <T>(task: () => Promise<T>): Promise<T> => {
 
 /**
  * Used by other repos: `min` public GitHub repos list the lead package as a dependency in a
- * `package.json`, none owned by `owners` (default: this repository's owner). Read from GitHub code
+ * `package.json`, none owned by `excludedOwners` (default: this repository's owner). Read from GitHub code
  * search, which needs a token: a private repo the token can see never counts, nor a repo that only
  * shares the package's name.
  */
 export const publicDependents = defineQuest({
   options: z.object({
     min: z.number().int().min(1).default(2).describe("Public repos needed"),
-    owners: z
+    excludedOwners: z
       .array(z.string())
       .optional()
       .describe("GitHub users and organizations whose repos never count; default: the owner"),
@@ -53,7 +53,7 @@ export const publicDependents = defineQuest({
       .optional()
       .describe("owner/name; default: GITHUB_REPOSITORY or the origin remote"),
   }),
-  check: (subject, { min, owners, repo }, context) =>
+  check: (subject, { min, excludedOwners, repo }, context) =>
     oneAtATime(async () => {
       const { fetch } = context;
       const token = await tokenOf(context);
@@ -63,7 +63,7 @@ export const publicDependents = defineQuest({
         );
       const headers = { accept: "application/vnd.github+json", authorization: `Bearer ${token}` };
       const insiders = new Set(
-        (owners ?? [(await resolveRepo(repo, context)).split("/")[0]]).map((owner) =>
+        (excludedOwners ?? [(await resolveRepo(repo, context)).split("/")[0]]).map((owner) =>
           owner?.toLowerCase(),
         ),
       );
