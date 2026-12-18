@@ -1,5 +1,16 @@
 # @maturity-score/github
 
+## 0.6.0
+
+### Features
+
+- `publicDependents` takes `excludedOwners` in place of `owners`: the whole list of owners whose repos never count. The repository's owner is left out only when `excludedOwners` is not set. (https://github.com/arnaud-zg/js-packages/pull/400)
+
+### Fixes
+
+- Updated dependencies []:
+  - maturity-score@0.6.0
+
 ## 0.5.0
 
 ### Features
