@@ -84,9 +84,11 @@ export interface Checkout {
 
 /** The commit this machine is on and the default branch, read once for every unit a run looks at. */
 export const checkout = async ({ services }: ReleaseContext): Promise<Checkout> => {
-  const [{ head }, defaultBranch] = await Promise.all([
-    services.sourceControl.position(),
-    services.sourceControl.defaultBranch(),
+  const { sourceControl } = services;
+  // Only the commit is read: fetching origin for it, once per unit and step, made reads slow.
+  const [head, defaultBranch] = await Promise.all([
+    sourceControl.head?.() ?? sourceControl.position().then((position) => position.head),
+    sourceControl.defaultBranch(),
   ]);
   return { commit: head, defaultBranch };
 };

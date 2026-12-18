@@ -347,16 +347,16 @@ export const settleDeploys = async (
 ): Promise<{ deploys: Deploy[]; settled: Settled[] } | null> => {
   const settled: Settled[] = [];
   const closed = new Map<Deploy, Deploy>();
-  for (const { unit, latest, saved, version } of leftInProgress(context, deploys, {
-    environment,
-    units,
-  })) {
-    const found: Settled = {
-      unit,
-      saved,
-      environment,
-      finding: await findingOf(context, unit, saved, { version, environment }),
-    };
+  const left = leftInProgress(context, deploys, { environment, units });
+  // Each platform and run is asked at once: one after the other, five uploads took twenty seconds.
+  // The person is still asked, and each record said and closed, in order.
+  const findings = await Promise.all(
+    left.map(({ unit, saved, version }) =>
+      findingOf(context, unit, saved, { version, environment }),
+    ),
+  );
+  for (const [index, { unit, latest, saved }] of left.entries()) {
+    const found: Settled = { unit, saved, environment, finding: findings[index] ?? "unknown" };
     const finding = ask ? await askIfNeeded(context, found) : found.finding;
     if (finding === null) return null;
     const entry: Settled = { ...found, finding };

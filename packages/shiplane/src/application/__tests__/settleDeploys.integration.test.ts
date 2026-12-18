@@ -322,6 +322,41 @@ describe("Feature: the next run checks a ship left in progress", () => {
     expect(prompter.asked).toEqual([]);
   });
 
+  it("given several uploads that wait for approval, when shipping again, then their platforms are asked at once and each is said in order", async () => {
+    // given
+    let asking = 0;
+    let most = 0;
+    const { context, host, output } = shipWorld([], {
+      deciding: decidingModule(() => ({ action: "none", status: "staged" }), {
+        progress: async () => {
+          most = Math.max(most, ++asking);
+          await new Promise((done) => setTimeout(done, 5));
+          asking -= 1;
+          return "running";
+        },
+      }),
+      decided: ["sdk", "kit"],
+    });
+    for (const unit of ["sdk", "kit"]) {
+      host.leave({
+        ref: `${unit}@0.1.0`,
+        destination: "store/preview",
+        details: details({ unit, provider: "store", awaits: "approve it on the store" }),
+      });
+    }
+
+    // when
+    await shipTo(context, "preview", {});
+
+    // then
+    expect(most).toBe(2);
+    const said = output.lines.filter((line) => line.includes("is uploaded"));
+    expect(said).toEqual([
+      "  ✓ sdk@0.1.0 is uploaded: approve it on the store  10 min ago",
+      "  ✓ kit@0.1.0 is uploaded: approve it on the store  10 min ago",
+    ]);
+  });
+
   describe("given an upload that waits for approval, which its platform is sure it no longer holds", () => {
     const AWAITS = "approve it on the store";
     const gone = (
