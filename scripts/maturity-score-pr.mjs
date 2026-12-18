@@ -29,7 +29,12 @@ Put them aside, then run it again:
   process.exit(1);
 }
 
-const branch = `chore/maturity-score-${new Date().toISOString().slice(0, 10)}`;
+// The time down to the second keeps each run's branch its own, so a day can hold several rounds.
+const branch = `chore/maturity-score-${new Date()
+  .toISOString()
+  .slice(0, 19)
+  .replace("T", "-")
+  .replaceAll(":", "")}`;
 // The GitHub quests need a token: GitHub allows 60 requests an hour without one, and no code search.
 const env = { ...process.env, GH_TOKEN: process.env.GH_TOKEN ?? read("gh", ["auth", "token"]) };
 
