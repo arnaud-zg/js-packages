@@ -99,7 +99,7 @@ describe("Feature: the next run checks a ship left in progress", () => {
     expect(ci.received).toEqual([]);
   });
 
-  it("given its run succeeded, when shipping again, then the record closes as a success and nothing ships twice", async () => {
+  it("given its run succeeded, when shipping again, then the record closes as a success, quietly, and nothing ships twice", async () => {
     // given
     const { context, host, ci, output } = shipWorld(["api"], { yes: true });
     const id = host.leave({ ...left, details: details(), logUrl: RUN });
@@ -109,7 +109,8 @@ describe("Feature: the next run checks a ship left in progress", () => {
 
     // then
     expect(host.records.get(id)?.status).toBe("success");
-    expect(output.lines).toContain("  ✓ api@0.1.0 is on preview");
+    expect(output.lines).not.toContain("  ✓ api@0.1.0 is on preview");
+    expect(output.lines).toContain("  · api@0.1.0  already there");
     expect(ci.received).toEqual([]);
   });
 
@@ -297,7 +298,7 @@ describe("Feature: the next run checks a ship left in progress", () => {
     expect(shell.calls).toEqual([]);
   });
 
-  it("given the platform holds an upload that waits for approval, when shipping again, then it counts as done and never asks if it was refused", async () => {
+  it("given the platform holds an upload that waits for approval, when shipping again, then it counts as done, says nothing and never asks if it was refused", async () => {
     // given
     const { context, host, output, prompter } = shipWorld([], {
       deciding: decidingModule(() => ({ action: "none", status: "staged" }), {
@@ -316,13 +317,11 @@ describe("Feature: the next run checks a ship left in progress", () => {
 
     // then
     expect(host.records.get(id)?.status).toBe("in-progress");
-    expect(output.lines).toContain(
-      "  ✓ sdk@0.1.0 is uploaded: approve it on the store  10 min ago",
-    );
+    expect(output.lines.filter((line) => line.includes("is uploaded"))).toEqual([]);
     expect(prompter.asked).toEqual([]);
   });
 
-  it("given several uploads that wait for approval, when shipping again, then their platforms are asked at once and each is said in order", async () => {
+  it("given several uploads that wait for approval, when shipping again, then their platforms are asked at once and nothing is said", async () => {
     // given
     let asking = 0;
     let most = 0;
@@ -350,11 +349,7 @@ describe("Feature: the next run checks a ship left in progress", () => {
 
     // then
     expect(most).toBe(2);
-    const said = output.lines.filter((line) => line.includes("is uploaded"));
-    expect(said).toEqual([
-      "  ✓ sdk@0.1.0 is uploaded: approve it on the store  10 min ago",
-      "  ✓ kit@0.1.0 is uploaded: approve it on the store  10 min ago",
-    ]);
+    expect(output.lines.filter((line) => line.includes("is uploaded"))).toEqual([]);
   });
 
   describe("given an upload that waits for approval, which its platform is sure it no longer holds", () => {

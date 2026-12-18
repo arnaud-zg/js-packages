@@ -99,7 +99,7 @@ describe("Feature: a release its registry holds for approval", () => {
     return world;
   };
 
-  it("given sdk is staged, when the next release starts, then it shows as done and is not offered again", async () => {
+  it("given sdk is staged, when the next release starts, then it counts as done, says nothing and is not offered again", async () => {
     // given
     const world = await uploaded(["@acme/sdk@1.3.0"]);
 
@@ -108,7 +108,7 @@ describe("Feature: a release its registry holds for approval", () => {
 
     // then
     expect(ok).toBe(true);
-    expect(world.output.lines).toContain(`  ✓ sdk@1.3.0 is uploaded: ${AWAITS}  10 min ago`);
+    expect(world.output.lines.filter((line) => line.includes("is uploaded"))).toEqual([]);
     expect(world.asked).toEqual([]);
     expect(world.shipped()).toEqual(["sdk@1.3.0 fake/production in-progress"]);
   });
