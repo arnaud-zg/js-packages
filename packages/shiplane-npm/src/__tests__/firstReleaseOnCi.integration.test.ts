@@ -62,8 +62,24 @@ describe("Feature: a package npm cannot take from the runner yet", () => {
     // then
     expect(ok).toBe(true);
     expect(ran().some((line) => line.startsWith(STAGE))).toBe(false);
-    expect(output.text).toContain("npm does not trust ship.yml for it yet, as for a first release");
+    expect(output.text).toContain(
+      "first release: npm trusts ship.yml only for a package it already has",
+    );
     expect(output.lines).toContain("    shiplane ship kit --channel npm/preview --via local");
+  });
+
+  it("given kit already on npm and the workflow not trusted, when it ships on GitHub Actions, then it says the trust command to run once", async () => {
+    // given
+    onRunner();
+    const { context, output, ran } = setUp({ onNpm: true });
+
+    // when
+    const ok = await shipTo(context, "preview", {});
+
+    // then
+    expect(ok).toBe(true);
+    expect(ran().some((line) => line.startsWith(STAGE))).toBe(false);
+    expect(output.text).toContain(`npm does not trust ship.yml for it: once, run ${TRUST}`);
   });
 
   it("given npm trusts the workflow, when it ships on GitHub Actions, then it stages as before", async () => {

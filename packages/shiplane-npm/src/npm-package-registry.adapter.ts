@@ -307,11 +307,18 @@ const fromMachine = async (
   context: DecideContext,
   input: JobInput<Options>,
 ): Promise<Decision | null> => {
+  const name = nameOf(input);
   const cwd = path.join(context.root, input.unit.dir);
-  if (await npmTrusts(context.shell, { name: nameOf(input), cwd })) return null;
+  if (await npmTrusts(context.shell, { name, cwd })) return null;
+  const workflow = context.ciPipeline.shipWorkflow;
+  const firstRelease = (await publishedVersions(context, input)).length === 0;
+  // A machine's first release sets up trust itself; a package npm already has needs it by hand.
+  const { command, args } = trustCommand(name);
   return {
     action: "none",
-    status: `npm does not trust ${context.ciPipeline.shipWorkflow} for it yet, as for a first release`,
+    status: firstRelease
+      ? `first release: npm trusts ${workflow} only for a package it already has`
+      : `npm does not trust ${workflow} for it: once, run ${[command, ...args].join(" ")}`,
     fromMachine: true,
   };
 };

@@ -175,7 +175,9 @@ It asks you to sign in to npm when you are not, builds, publishes or stages the 
 npm trust your ship workflow for it. From then on, the workflow publishes it. Approve it on
 npmjs.com when it was staged.
 
-A package already on npm that the workflow cannot publish only needs the trust command above.
+A package already on npm that the workflow cannot publish: the run prints the trust command above,
+with its package, workflow and repository filled in. Run it once on your machine, then run the
+workflow again.
 
 The check runs on GitHub Actions only. There, npm trusted publishing is the only supported sign-in:
 a job without `id-token: write`, or with only an npm token, stops and says so. A package of another
