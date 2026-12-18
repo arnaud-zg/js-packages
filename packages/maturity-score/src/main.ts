@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 
 import type { Game } from "./application/define-game";
 import type { Board } from "./ports/output.port";
+import type { QuestContext } from "./ports/quest.port";
 import { nodeContext } from "./adapters/context/node.context";
 import { saveFile } from "./adapters/save/save-file.store";
 import { play } from "./application/play";
@@ -35,12 +36,21 @@ export const loadGame = async (cwd: string): Promise<Game> => {
   return module.default;
 };
 
+/** The real world for a game in `cwd`, with the version control its config names. */
+export const contextFor = (cwd: string, game: Game, now?: Date): QuestContext =>
+  nodeContext(cwd, now, game.versionControl);
+
 /** Plays the game of `cwd` with the real world, and writes the save file and outputs. */
 export const playIn = async (cwd: string, options: { now?: Date } = {}): Promise<Board> => {
   const game = await loadGame(cwd);
+  return playGame(cwd, game, contextFor(cwd, game, options.now));
+};
+
+/** Plays a loaded game in `cwd` with `context`, and writes the save file and outputs. */
+export const playGame = async (cwd: string, game: Game, context: QuestContext): Promise<Board> => {
   const folder = path.join(cwd, folderOf(game));
   return play(game, {
-    context: nodeContext(cwd, options.now),
+    context,
     save: saveFile(folder),
     write: async (file, content) => {
       await mkdir(folder, { recursive: true });

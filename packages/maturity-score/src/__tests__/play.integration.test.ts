@@ -11,7 +11,7 @@ import { version } from "../adapters/quests/version.quest";
 import { saveFile } from "../adapters/save/save-file.store";
 import { workspacePackages } from "../adapters/subjects/workspace-packages.source";
 import { defineGame } from "../application/define-game";
-import { commitMessage, play } from "../application/play";
+import { play } from "../application/play";
 import { fakeContext } from "../testing/public";
 
 let repo: string;
@@ -88,7 +88,7 @@ describe("playing the maturity game on a workspace", () => {
     });
   });
 
-  it("given a package that reaches a new level, then the commit message names it", async () => {
+  it("given a package that reaches a new level, then the board marks it levelled up", async () => {
     const grownUp = defineGame({
       subjects: workspacePackages(),
       levels: [
@@ -99,14 +99,10 @@ describe("playing the maturity game on a workspace", () => {
     await round(grownUp);
     await pkg("packages/messy", "messy", "1.0.0");
 
-    expect(commitMessage(await round(grownUp))).toBe(
-      "chore: maturity (messy reached Hatchling 🐣)",
-    );
-  });
+    const board = await round(grownUp);
 
-  it("given nobody levelled up, then the commit message is plain", async () => {
-    await round(game());
-
-    expect(commitMessage(await round(game()))).toBe("chore: maturity");
+    expect(board.rows.filter((row) => row.standing.levelledUp).map((row) => row.id)).toEqual([
+      "messy",
+    ]);
   });
 });

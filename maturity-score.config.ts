@@ -2,6 +2,7 @@
 // Each level is a promise to someone about to install the package; the levels and quests are
 // explained in docs/contributing/reference.md#the-maturity-game.
 import { changelog } from "@maturity-score/changesets";
+import { conventionalCommit, git } from "@maturity-score/git";
 import { githubIssues, publicDependents } from "@maturity-score/github";
 import { npmDailyDownloads } from "@maturity-score/npm";
 import { badgeSvg, defineGame, leaderboard, version, workspacePackages } from "maturity-score";
@@ -53,4 +54,6 @@ export default defineGame({
     },
   ],
   outputs: [badgeSvg(), leaderboard()],
+  // Release tags and the GitHub remote come from git; commitlint here asks for a package as scope.
+  versionControl: git({ commitMessage: conventionalCommit({ scope: "maturity-score" }) }),
 });

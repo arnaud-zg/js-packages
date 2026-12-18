@@ -60,7 +60,8 @@ try {
       "--head",
       branch,
       "--title",
-      message,
+      // The message may carry a body listing the level-ups: the title is its header alone.
+      message.split("\n")[0],
       "--body",
       body,
     ]);

@@ -11,6 +11,7 @@
 <tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
 <tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score/README.md"><code>maturity-score</code></a></td><td><a href="https://www.npmjs.com/package/maturity-score"><img src="https://img.shields.io/npm/v/maturity-score.svg?label=npm" alt="maturity-score npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=maturity-score"><img src="https://img.shields.io/npm/dm/maturity-score.svg?label=downloads" alt="maturity-score npm downloads"></a></td></tr>
 <tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score-changesets/README.md"><code>@maturity-score/changesets</code></a></td><td><a href="https://www.npmjs.com/package/@maturity-score/changesets"><img src="https://img.shields.io/npm/v/@maturity-score/changesets.svg?label=npm" alt="@maturity-score/changesets npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@maturity-score/changesets"><img src="https://img.shields.io/npm/dm/@maturity-score/changesets.svg?label=downloads" alt="@maturity-score/changesets npm downloads"></a></td></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score-git/README.md"><code>@maturity-score/git</code></a></td><td><a href="https://www.npmjs.com/package/@maturity-score/git"><img src="https://img.shields.io/npm/v/@maturity-score/git.svg?label=npm" alt="@maturity-score/git npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@maturity-score/git"><img src="https://img.shields.io/npm/dm/@maturity-score/git.svg?label=downloads" alt="@maturity-score/git npm downloads"></a></td></tr>
 <tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score-github/README.md"><code>@maturity-score/github</code></a></td><td><a href="https://www.npmjs.com/package/@maturity-score/github"><img src="https://img.shields.io/npm/v/@maturity-score/github.svg?label=npm" alt="@maturity-score/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@maturity-score/github"><img src="https://img.shields.io/npm/dm/@maturity-score/github.svg?label=downloads" alt="@maturity-score/github npm downloads"></a></td></tr>
 <tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score-npm/README.md"><code>@maturity-score/npm</code></a></td><td><a href="https://www.npmjs.com/package/@maturity-score/npm"><img src="https://img.shields.io/npm/v/@maturity-score/npm.svg?label=npm" alt="@maturity-score/npm npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@maturity-score/npm"><img src="https://img.shields.io/npm/dm/@maturity-score/npm.svg?label=downloads" alt="@maturity-score/npm npm downloads"></a></td></tr>
 </table>
@@ -94,7 +95,8 @@ npx maturity-score setup
    [how](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md#play-a-round-after-each-release).
 
 Quests from npm, GitHub and Changesets come as plugins (`@maturity-score/npm`, `/github`,
-`/changesets`), and a quest of your own is one function. This repository
+`/changesets`); the repository's tags, remote and commit message come from `@maturity-score/git`. A
+quest of your own is one function. This repository
 [plays it on its own packages](https://github.com/arnaud-zg/js-packages/blob/main/maturity-score.config.ts).
 
 ## 📚 Documentation

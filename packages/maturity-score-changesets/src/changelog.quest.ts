@@ -12,21 +12,11 @@ const day = (date: Date) => date.toISOString().slice(0, 10);
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 /** The subject's releases, oldest first, from its tags: `<prefix>@<version>`. */
-const releases = async (prefix: string, { run }: QuestContext): Promise<Release[]> => {
-  const out = await run("git", [
-    "tag",
-    "--list",
-    `${prefix}@*`,
-    "--format=%(creatordate:iso-strict) %(refname:short)",
-  ]);
-  return out
-    .split("\n")
-    .map((line) => line.trim().split(" "))
-    .flatMap(([date, tag]) =>
-      date && tag ? [{ version: tag.slice(prefix.length + 1), date: new Date(date) }] : [],
-    )
-    .sort((a, b) => a.date.getTime() - b.date.getTime());
-};
+const releases = async (prefix: string, { versionControl }: QuestContext): Promise<Release[]> =>
+  (await versionControl.tags(`${prefix}@`)).map(({ name, date }) => ({
+    version: name.slice(prefix.length + 1),
+    date,
+  }));
 
 /**
  * The versions a CHANGELOG marks breaking: an entry that starts `Breaking:`, or a major after

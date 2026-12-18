@@ -33,7 +33,8 @@ quests: { "Calm API": changelog({ outFor: 3, months: 3, minReleases: 3 }) }
 
 A release is breaking when its CHANGELOG entry starts with `Breaking:`, or when it is a major after
 `1.0.0`. Evidence reads `1 more release (2 in 3 months)`, `out for 3 months on 2027-01-31` or
-`breaking 0.3.0 on 2026-11-14: calm again on 2027-02-14`. The release job needs the tags:
+`breaking 0.3.0 on 2026-11-14: calm again on 2027-02-14`. It reads the tags through the game's
+`versionControl`, such as `git()` from `@maturity-score/git`; the release job then needs them:
 `actions/checkout` with `fetch-depth: 0`.
 
 ## 📚 Documentation

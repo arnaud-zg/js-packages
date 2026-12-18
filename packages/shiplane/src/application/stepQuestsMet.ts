@@ -1,4 +1,5 @@
 import type { QuestContext } from "maturity-score/decide";
+import { git } from "@maturity-score/git";
 import { decide } from "maturity-score/decide";
 
 import type { Environment } from "../domain/environment";
@@ -10,21 +11,27 @@ import { flowOf } from "./targets";
 import { unattended } from "./unattended";
 
 /** The world a quest reads, through the ports the release already runs on. */
-const questContext = ({ release, clock, shell }: ReleaseContext): QuestContext => ({
-  now: clock.now(),
-  cwd: release.root,
-  // Any variable by its name, read from the shell only when a quest asks for it.
-  env: new Proxy<Record<string, string | undefined>>(
-    {},
-    { get: (_, name) => (typeof name === "string" ? shell.env(name) : undefined) },
-  ),
-  fetch: (...request) => globalThis.fetch(...request),
-  run: async (command, args) => {
-    const { status, stdout, stderr } = await shell.capture(command, args, { cwd: release.root });
+const questContext = ({ release, clock, shell }: ReleaseContext): QuestContext => {
+  const cwd = release.root;
+  const run: QuestContext["run"] = async (command, args) => {
+    const { status, stdout, stderr } = await shell.capture(command, args, { cwd });
     if (status !== 0) throw new Error(stderr.trim() || `${command} exited with ${status}`);
     return stdout;
-  },
-});
+  };
+  return {
+    now: clock.now(),
+    cwd,
+    // Any variable by its name, read from the shell only when a quest asks for it.
+    env: new Proxy<Record<string, string | undefined>>(
+      {},
+      { get: (_, name) => (typeof name === "string" ? shell.env(name) : undefined) },
+    ),
+    fetch: (...request) => globalThis.fetch(...request),
+    run,
+    // Release tags and the remote, read with git through the release's own shell.
+    versionControl: git()({ cwd, run }),
+  };
+};
 
 const subjectOf = (view: UnitView, step: Environment): ReleaseSubject => ({
   id: view.unit,

@@ -1,5 +1,6 @@
 // maturity-score.config.ts, at the repository root: `pnpm maturity-score` plays it.
 import { changelog } from "@maturity-score/changesets";
+import { git } from "@maturity-score/git";
 import { npmDownloads } from "@maturity-score/npm";
 import {
   badgeSvg,
@@ -44,4 +45,6 @@ export default defineGame({
   ],
   // Where the board goes: one badge per package, and the leaderboard.
   outputs: [badgeSvg(), leaderboard()],
+  // changelog() reads the release tags from here.
+  versionControl: git(),
 });

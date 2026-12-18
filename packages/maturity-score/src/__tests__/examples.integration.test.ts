@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { onCall } from "../../examples/on-call.quest";
 import { play } from "../application/play";
 import { loadGame } from "../main";
-import { fakeContext, questContract, sampleSubject } from "../testing/public";
+import { fakeContext, fakeVersionControl, questContract, sampleSubject } from "../testing/public";
 
 const example = path.resolve(import.meta.dirname, "../../examples/maturity-score.config.ts");
 
@@ -35,7 +35,9 @@ describe("the example config, with a built-in, a plugin and a custom quest", () 
     const cwd = await workspace();
     const context = fakeContext({
       cwd,
-      run: { "git tag --list my-lib@*": "2026-11-20T10:00:00Z my-lib@0.2.0\n" },
+      versionControl: fakeVersionControl({
+        tags: [{ name: "my-lib@0.2.0", date: new Date("2026-11-20T10:00:00Z") }],
+      }),
       fetch: { "https://pager.example/core/my-lib": {} },
     });
 

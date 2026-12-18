@@ -1,7 +1,12 @@
-import { fakeContext, questContract, sampleSubject } from "maturity-score/testing";
+import {
+  fakeContext,
+  fakeVersionControl,
+  questContract,
+  sampleSubject,
+} from "maturity-score/testing";
 import { describe, expect, it } from "vitest";
 
-import { repoOf } from "../github";
+import { repoOf, resolveRepo } from "../github";
 import { githubIssues } from "../github-issues.quest";
 import { outsidePeople } from "../outside-people.quest";
 
@@ -115,6 +120,14 @@ describe("finding the repository", () => {
   it("reads owner/name from an ssh or https remote", () => {
     expect(repoOf("git@github.com:arnaud-zg/js-packages.git\n")).toBe("arnaud-zg/js-packages");
     expect(repoOf("https://github.com/arnaud-zg/js-packages")).toBe("arnaud-zg/js-packages");
+  });
+
+  it("given no repo nor GITHUB_REPOSITORY, then it reads the remote from version control", async () => {
+    const context = fakeContext({
+      versionControl: fakeVersionControl({ remoteUrl: "git@github.com:me/packages.git" }),
+    });
+
+    expect(await resolveRepo(undefined, context)).toBe("me/packages");
   });
 });
 

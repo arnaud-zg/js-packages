@@ -2,6 +2,7 @@ import type { LevelRule } from "../domain/game";
 import type { Output } from "../ports/output.port";
 import type { Quest } from "../ports/quest.port";
 import type { SubjectSource } from "../ports/subject-source.port";
+import type { VersionControlAdapter } from "../ports/version-control.port";
 
 export interface StartLevel {
   name: string;
@@ -21,6 +22,8 @@ export interface Game {
   /** Where every subject starts, then each level above it, in order. */
   levels: [StartLevel, ...Level[]];
   outputs?: Output[];
+  /** The repository's tags, remote and commit message: `git()` from `@maturity-score/git`. */
+  versionControl?: VersionControlAdapter;
   /** The folder the save file and outputs go to, from the repository root. Default `.maturity`. */
   folder?: string;
 }

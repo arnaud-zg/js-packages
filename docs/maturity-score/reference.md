@@ -6,25 +6,26 @@
 
 ## Exports
 
-| Subpath     | For                    | Holds                                                                                       |
-| ----------- | ---------------------- | ------------------------------------------------------------------------------------------- |
-| `.`         | a config               | `defineGame`, `workspacePackages`, `version`, `listed`, `badgeSvg`, `leaderboard`, `playIn` |
-| `./plugin`  | a quest plugin         | `defineQuest`, `z`, the port types, `compareVersions`, `monthStart`, `monthsBefore`         |
-| `./decide`  | a tool that decides    | `decide`, `nodeContext`, the types `Decided`, `DecisionLevels`, `Quest`, `QuestContext`     |
-| `./save`    | a reader of the scores | `parseSave`, `subjectsMeeting`, the types `Save`, `SavedSubject`, `QuestResult`             |
-| `./testing` | a plugin's test        | `sampleSubject`, `fakeContext`, `questContract`                                             |
+| Subpath     | For                    | Holds                                                                                                       |
+| ----------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `.`         | a config               | `defineGame`, `workspacePackages`, `version`, `listed`, `badgeSvg`, `leaderboard`, `playIn`                 |
+| `./plugin`  | a quest plugin         | `defineQuest`, `z`, the port types, `compareVersions`, `monthStart`, `monthsBefore`                         |
+| `./decide`  | a tool that decides    | `decide`, `nodeContext`, `noVersionControl`, the types `Decided`, `DecisionLevels`, `Quest`, `QuestContext` |
+| `./save`    | a reader of the scores | `parseSave`, `subjectsMeeting`, the types `Save`, `SavedSubject`, `QuestResult`                             |
+| `./testing` | a plugin's test        | `sampleSubject`, `fakeContext`, `fakeVersionControl`, `questContract`                                       |
 
-## `defineGame({ subjects, levels, outputs })`
+## `defineGame({ subjects, levels, outputs, versionControl })`
 
 A full config, played by a test:
 [`examples/maturity-score.config.ts`](../../packages/maturity-score/examples/maturity-score.config.ts).
 
-| Field      | Holds                                                                              |
-| ---------- | ---------------------------------------------------------------------------------- |
-| `subjects` | what is scored: `workspacePackages()` or any `({ cwd }) => Promise<Subject[]>`     |
-| `levels`   | the first one `{ name, icon }`, then `{ name, icon, hint?, quests }`, lowest first |
-| `outputs`  | where the board goes: `badgeSvg()`, `leaderboard()` or your own                    |
-| `folder`   | where the round writes, from the repository root: `.maturity-score` by default     |
+| Field            | Holds                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| `subjects`       | what is scored: `workspacePackages()` or any `({ cwd }) => Promise<Subject[]>`     |
+| `levels`         | the first one `{ name, icon }`, then `{ name, icon, hint?, quests }`, lowest first |
+| `outputs`        | where the board goes: `badgeSvg()`, `leaderboard()` or your own                    |
+| `folder`         | where the round writes, from the repository root: `.maturity-score` by default     |
+| `versionControl` | tags, remote and commit message: `git()`, see [Version control](#version-control)  |
 
 A subject stands on the highest level whose quests, and every quest below, are all met. A `Subject`
 is `{ id, names, version?, dirs? }`.
@@ -40,7 +41,7 @@ is `{ id, names, version?, dirs? }`.
 ## Quests
 
 Each goes in a level's `quests`, under the name the badge shows: `"Grown up": version()`. An option
-left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the `origin` remote's.
+left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the remote `versionControl` reads.
 
 | Quest               | Import from                  | Options, with their defaults                                                                | Met when                                                                          |
 | ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
@@ -63,6 +64,41 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the `origin` rem
 | `maturity-score setup`     | writes a starter config when there is none, plays a round, prints a table of badges for a README |
 
 A quest that throws keeps its last answer from `.maturity-score/save.json`, marked ⚠️.
+
+## Version control
+
+`versionControl` in the config reads the repository: release tags for `changelog`, the remote for
+the GitHub quests, and the message `--message` prints. Left out, each of those throws and says to
+set one.
+
+```ts
+import { conventionalCommit, git } from "@maturity-score/git";
+
+export default defineGame({
+  // subjects, levels, outputs…
+  versionControl: git({ commitMessage: conventionalCommit({ scope: "deps" }) }),
+});
+```
+
+| `git()` option  | Default                | Does                                 |
+| --------------- | ---------------------- | ------------------------------------ |
+| `remote`        | `origin`               | the remote the GitHub quests read    |
+| `commitMessage` | `conventionalCommit()` | writes the message, `(board) => str` |
+
+| `conventionalCommit()` option | Default    | Does                                                                     |
+| ----------------------------- | ---------- | ------------------------------------------------------------------------ |
+| `type`                        | `chore`    | the Conventional Commits type                                            |
+| `scope`                       | `maturity` | the scope; `""` leaves it out                                            |
+| `headerMax`                   | `100`      | the longest header; past it, the header counts level-ups, the body lists |
+
+| Level-ups         | Message                                                                     |
+| ----------------- | --------------------------------------------------------------------------- |
+| none              | `chore(maturity): play a round`                                             |
+| fit in the header | `chore(maturity): shiplane reached Hatchling 🐣`                            |
+| too many          | `chore(maturity): 3 subjects levelled up`, then one `- …` line each in body |
+
+Another version control implements `VersionControl` from `maturity-score/plugin`:
+`{ tags(prefix), remoteUrl(), commitMessage(board) }`, built from `{ cwd, run }`.
 
 ## `maturity-score/decide`
 

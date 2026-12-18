@@ -63,6 +63,7 @@
   },
   "dependencies": {
     "@clack/prompts": "1.9.0",
+    "@maturity-score/git": "workspace:*",
     "jiti": "2.7.0",
     "maturity-score": "workspace:*",
     "ora": "10.0.0",

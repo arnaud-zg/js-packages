@@ -56,11 +56,3 @@ export const play = async (game: Game, { context, save, write }: PlayPorts): Pro
   for (const output of game.outputs ?? []) await output(board, { cwd: context.cwd, write });
   return board;
 };
-
-/** `chore: maturity (shiplane hatched 🐣)`, or `chore: maturity` when nobody levelled up. */
-export const commitMessage = (board: Board): string => {
-  const ups = board.rows
-    .filter((row) => row.standing.levelledUp)
-    .map(({ id, standing: { reached } }) => `${id} reached ${reached.name} ${reached.icon}`);
-  return ups.length === 0 ? "chore: maturity" : `chore: maturity (${ups.join(", ")})`;
-};

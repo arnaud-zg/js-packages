@@ -36,6 +36,7 @@
     "@eslint/js": "catalog:",
     "@ianvs/prettier-plugin-sort-imports": "catalog:",
     "@maturity-score/changesets": "workspace:*",
+    "@maturity-score/git": "workspace:*",
     "@maturity-score/github": "workspace:*",
     "@maturity-score/npm": "workspace:*",
     "@shiplane/changesets": "workspace:*",
