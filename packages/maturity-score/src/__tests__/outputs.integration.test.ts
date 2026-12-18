@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { LevelRule, QuestResult } from "../domain/game";
 import type { Board } from "../ports/output.port";
-import { badgeSvg } from "../adapters/outputs/badge-svg.output";
+import { badgePalettes, badgeSvg } from "../adapters/outputs/badge-svg.output";
 import { leaderboard } from "../adapters/outputs/leaderboard.output";
 import { standing } from "../domain/game";
 
@@ -47,46 +47,57 @@ describe("showing the board", () => {
   it("draws one badge per subject: its level and XP, with the next quest on hover", async () => {
     const files = await shown(badgeSvg());
 
-    expect(files.get("messy.svg")).toContain(">Egg ▰▱</text>");
+    expect(files.get("messy.svg")).toContain(">Egg</text>");
+    expect(files.get("messy.svg")?.match(/class="step"/g)).toHaveLength(2);
+    expect(files.get("messy.svg")?.match(/class="step" [^>]*opacity/g)).toHaveLength(1);
     expect(files.get("messy.svg")).toContain("<title>🥚 Egg: ▰▱ 1/2 · next: Calm API</title>");
     expect(files.get("tidy.svg")).toContain("<title>🐣 Hatchling: top level</title>");
   });
 
-  it("sizes each badge to its text: the full level name and every XP step", async () => {
-    const badgeWidth = async (name: string, steps: number) => {
-      const quests = Array.from({ length: steps }, (_, i) => `Quest ${i}`);
-      const rules: LevelRule[] = [
-        { name, icon: "🥚", quests: [] },
-        { name: "Top", icon: "🐣", quests },
-      ];
-      const files = new Map<string, string>();
-      await badgeSvg()(
-        {
-          playedAt: at,
-          levels: rules,
-          rows: [
-            {
-              id: "x",
-              subject: { id: "x", names: ["x"] },
-              standing: standing(rules, {}),
-              results: {},
-            },
-          ],
-        },
-        { cwd: "/repo", write: (file, content) => Promise.resolve(void files.set(file, content)) },
-      );
-      const svg = files.get("x.svg") ?? "";
-      return { svg, width: Number(/width="(\d+)"/.exec(svg)?.[1]) };
-    };
+  it("gives every badge one width, the widest level's, its name on the left and its bar in a column after the widest name", async () => {
+    const files = await shown(badgeSvg());
+    const widthOf = (svg = "") => Number(/width="(\d+)"/.exec(svg)?.[1]);
+    const [messy, tidy] = [files.get("messy.svg"), files.get("tidy.svg")];
 
-    const long = await badgeWidth("An extraordinarily long starting level", 2);
-    const short = await badgeWidth("Egg", 2);
-    const manySteps = await badgeWidth("Egg", 6);
+    expect(widthOf(messy)).toBe(widthOf(tidy));
+    expect(widthOf(tidy)).toBeGreaterThanOrEqual(6 * "Hatchling".length + 27);
+    const name = Number(/x="([\d.]+)"[^>]*>Egg<\/text>/.exec(messy ?? "")?.[1]);
+    const step = Number(/class="step" x="([\d.]+)"/.exec(messy ?? "")?.[1]);
+    expect(step - name).toBeGreaterThanOrEqual(6 * "Hatchling".length);
+    expect(messy).not.toContain("textLength");
+    const icon = Number(/<rect width="(\d+)"/.exec(messy ?? "")?.[1]);
+    expect(messy).toContain(`<rect x="${icon + 2}"`);
+  });
 
-    expect(long.svg).toContain(">An extraordinarily long starting level ▱▱</text>");
-    expect(long.width).toBeGreaterThan(short.width);
-    expect(manySteps.svg).toContain(">Egg ▱▱▱▱▱▱</text>");
-    expect(manySteps.width).toBeGreaterThan(short.width);
+  it("fills every step of the top level's own quests, where the steps start on the other badges", async () => {
+    const files = await shown(badgeSvg());
+    const tidy = files.get("tidy.svg") ?? "";
+    const first = (svg = "") => /class="step" x="([\d.]+)"/.exec(svg)?.[1];
+
+    expect(tidy.match(/class="step"/g)).toHaveLength(2);
+    expect(tidy).not.toContain("opacity");
+    expect(tidy).not.toContain(">max<");
+    expect(first(tidy)).toBe(first(files.get("messy.svg")));
+  });
+
+  it("paints the level box in the colours given, and sizes each badge alone when asked", async () => {
+    const files = await shown(badgeSvg({ colors: { start: "#123456" }, width: "own" }));
+    const widthOf = (svg = "") => Number(/width="(\d+)"/.exec(svg)?.[1]);
+
+    expect(files.get("messy.svg")).toContain('fill="#123456"');
+    expect(files.get("tidy.svg")).toContain('fill="#d4a017"');
+    expect(widthOf(files.get("messy.svg"))).toBeLessThan(widthOf(files.get("tidy.svg")));
+  });
+
+  it("paints the level box from a palette picked by name, or one built on it", async () => {
+    const named = await shown(badgeSvg({ colors: "accessible" }));
+    const built = await shown(
+      badgeSvg({ colors: { ...badgePalettes.accessible, top: "#000000" } }),
+    );
+
+    expect(named.get("messy.svg")).toContain(`fill="${badgePalettes.accessible.start}"`);
+    expect(named.get("tidy.svg")).toContain(`fill="${badgePalettes.accessible.top}"`);
+    expect(built.get("tidy.svg")).toContain('fill="#000000"');
   });
 
   it("writes a leaderboard with the levels, each row, and every quest's evidence", async () => {
