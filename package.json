@@ -6,7 +6,7 @@
   "scripts": {
     "build": "turbo run build",
     "changeset": "changeset",
-    "changeset:version": "pnpm maturity-score && changeset version",
+    "changeset:version": "changeset version",
     "clean": "pnpm -r run clean",
     "docs:check": "pnpm --filter @starlight-importer/github... build && pnpm --filter @starlight-importer/github check",
     "docs:dev": "pnpm --filter @starlight-importer/github... build && pnpm --filter @starlight-importer/github dev",
@@ -16,7 +16,7 @@
     "lint:fix": "eslint . --fix --cache --cache-location .cache/.eslintcache",
     "lint:md": "remark . --frail --quiet",
     "maturity-score": "maturity-score",
-    "maturity-score:pr": "node scripts/maturity-score-pr.mjs",
+    "maturity-score:pr": "pnpm build && GH_TOKEN=${GH_TOKEN:-$(gh auth token)} maturity-score pr",
     "prepare": "lefthook install",
     "release": "pnpm build && shiplane",
     "shiplane": "shiplane",

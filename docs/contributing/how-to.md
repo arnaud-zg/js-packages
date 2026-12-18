@@ -159,10 +159,19 @@ needs its own issues, roadmap and maintainers:
 
 ## See where each package stands
 
-Every release PR refreshes the
-[leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md):
-`pnpm release` plays a round while it versions, and the PR commits `.maturity-score/`. To play a
-round now, with what you changed:
+The [leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md)
+changes only through its own pull request, never with a release. To refresh it, on an up-to-date
+`main` with a clean working tree:
+
+```sh
+pnpm maturity-score:pr
+```
+
+It builds the packages, plays a round, commits `.maturity-score/` alone on
+`chore/maturity-score-<date>-<time>`, opens a PR into `main`, and switches back. Merge the PR by
+hand. When nothing changed, it opens none. It takes the token from `gh auth token`.
+
+To play a round with what you changed, without a PR:
 
 ```sh
 pnpm build
@@ -171,16 +180,6 @@ GH_TOKEN=$(gh auth token) pnpm maturity-score   # the token lifts GitHub's rate 
 
 It prints each package's level and next quest, and writes `.maturity-score/`; leave it out of a
 feature PR. Used by other repos needs the token: without it, the quest keeps its last answer.
-
-To refresh the board between releases, with a clean working tree:
-
-```sh
-pnpm maturity-score:pr
-```
-
-It plays a round on the latest `main`, commits `.maturity-score/` alone on
-`chore/maturity-score-<date>`, opens a PR, and switches back to your branch. Merge the PR by hand.
-When nothing changed, it opens none. It takes the token from `gh auth token`.
 
 ## Keep a package findable
 

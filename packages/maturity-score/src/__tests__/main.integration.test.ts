@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { contextFor, loadGame, playIn } from "../main";
+import { contextFor, loadGame, playIn, pullRequestIn } from "../main";
 import { fakeVersionControl } from "../testing/public";
 
 const config = `export default {
@@ -58,6 +58,15 @@ describe("running the game from a repository's config", () => {
 
     expect(await contextFor(repo, game).versionControl.remoteUrl()).toBe(
       "https://example.com/repo.git",
+    );
+  });
+
+  it("given a config with no pull requests, then maturity-score pr says how to set one", async () => {
+    const repo = await mkdtemp(path.join(tmpdir(), "maturity-no-prs-"));
+    await writeFile(path.join(repo, "maturity-score.config.mjs"), config);
+
+    await expect(pullRequestIn(repo)).rejects.toThrow(
+      "set `pullRequests` in maturity-score.config.ts, such as githubPullRequests() from @maturity-score/github",
     );
   });
 });

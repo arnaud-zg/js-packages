@@ -1,5 +1,6 @@
 import type { LevelRule } from "../domain/game";
 import type { Output } from "../ports/output.port";
+import type { PullRequestsAdapter } from "../ports/pull-request.port";
 import type { Quest } from "../ports/quest.port";
 import type { SubjectSource } from "../ports/subject-source.port";
 import type { VersionControlAdapter } from "../ports/version-control.port";
@@ -24,6 +25,8 @@ export interface Game {
   outputs?: Output[];
   /** The repository's tags, remote and commit message: `git()` from `@maturity-score/git`. */
   versionControl?: VersionControlAdapter;
+  /** Where `maturity-score pr` opens its pull request: `githubPullRequests()` from `@maturity-score/github`. */
+  pullRequests?: PullRequestsAdapter;
   /** The folder the save file and outputs go to, from the repository root. Default `.maturity`. */
   folder?: string;
 }

@@ -44,6 +44,22 @@ search needs a token. Locally: `GH_TOKEN=$(gh auth token) pnpm maturity-score`.
 `peerDependencies` or `optionalDependencies`: a repo that only shares the name never counts, nor a
 private repo the token can see. Evidence reads `1 of 2 public repos use it: alice/app`.
 
+## Open the round's pull request
+
+`githubPullRequests()` is where `maturity-score pr` opens its pull request, with the `gh` command
+signed in. The pull request holds `.maturity-score/` alone.
+
+```ts
+import { git } from "@maturity-score/git";
+import { githubPullRequests } from "@maturity-score/github";
+
+export default defineGame({
+  // subjects, levels, outputs…
+  versionControl: git(),
+  pullRequests: githubPullRequests(),
+});
+```
+
 ## 📚 Documentation
 
 | If you want to…                    | Read                                                                                                           |

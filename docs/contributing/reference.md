@@ -18,7 +18,7 @@ packages/
   maturity-score-<source>/  one plugin per source of quests: changesets, github, npm
   starlight-importer/       docs into Starlight, src/cli.ts (the `starlight-importer` command)
   starlight-importer-<src>/ one source of docs: github, plus site/, the Starlight check of these docs
-.maturity-score/                  the leaderboard, badges and save file, written on each release PR
+.maturity-score/                  the leaderboard, badges and save file, written by `pnpm maturity-score:pr`
 docs/                       this documentation
 ```
 
@@ -36,32 +36,32 @@ source maps map back to the source. `expo-pnpm-catalog` and `agent-context-budge
 
 ## Scripts (for contributors to this repo)
 
-| Script (from repo root)        | Runs                                                                                      |
-| ------------------------------ | ----------------------------------------------------------------------------------------- |
-| `pnpm lint`                    | `eslint .`                                                                                |
-| `pnpm lint:md`                 | `remark . --frail --quiet`                                                                |
-| `pnpm format` / `format:check` | `prettier --write .` / `prettier --check .`                                               |
-| `pnpm typecheck`               | `tsc` (or the package's typecheck config) in every package                                |
-| `pnpm test`                    | `vitest run` in every package                                                             |
-| `pnpm test:mutate`             | Stryker mutation testing, one package at a time; fails under 70%, by hand only            |
-| `pnpm build`                   | builds the packages that changed with `tsdown`, minified; `--force` rebuilds all          |
-| `pnpm verify`                  | typecheck, lint, lint:md, format:check, test, build, docs:check                           |
-| `pnpm docs:dev`                | the docs as a local website that follows every save                                       |
-| `pnpm docs:check`              | builds the docs as a Starlight site; fails on a broken link or `#anchor`                  |
-| `pnpm changeset`               | records a pending version bump, see [How-to](./how-to.md#release-a-new-version)           |
-| `pnpm release`                 | `pnpm build && shiplane`, see [How-to](./how-to.md#release-a-new-version)                 |
-| `pnpm shiplane status`         | what each package would release next                                                      |
-| `pnpm maturity-score`          | plays a round of [the maturity game](#the-maturity-game), after `pnpm build`              |
-| `pnpm maturity-score:pr`       | plays a round on the latest `main` and opens a PR of `.maturity-score/` alone, no release |
+| Script (from repo root)        | Runs                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------- |
+| `pnpm lint`                    | `eslint .`                                                                       |
+| `pnpm lint:md`                 | `remark . --frail --quiet`                                                       |
+| `pnpm format` / `format:check` | `prettier --write .` / `prettier --check .`                                      |
+| `pnpm typecheck`               | `tsc` (or the package's typecheck config) in every package                       |
+| `pnpm test`                    | `vitest run` in every package                                                    |
+| `pnpm test:mutate`             | Stryker mutation testing, one package at a time; fails under 70%, by hand only   |
+| `pnpm build`                   | builds the packages that changed with `tsdown`, minified; `--force` rebuilds all |
+| `pnpm verify`                  | typecheck, lint, lint:md, format:check, test, build, docs:check                  |
+| `pnpm docs:dev`                | the docs as a local website that follows every save                              |
+| `pnpm docs:check`              | builds the docs as a Starlight site; fails on a broken link or `#anchor`         |
+| `pnpm changeset`               | records a pending version bump, see [How-to](./how-to.md#release-a-new-version)  |
+| `pnpm release`                 | `pnpm build && shiplane`, see [How-to](./how-to.md#release-a-new-version)        |
+| `pnpm shiplane status`         | what each package would release next                                             |
+| `pnpm maturity-score`          | plays a round of [the maturity game](#the-maturity-game), after `pnpm build`     |
+| `pnpm maturity-score:pr`       | builds, plays a round and opens a PR of `.maturity-score/` alone                 |
 
 ## The maturity game
 
 Every package plays a game of three levels, each a promise to someone about to install it. It stands
 on the highest level whose quests, and every quest below, are met, and its badge shows the next
-quest. Every release PR plays a round and commits the
+quest. `pnpm maturity-score:pr` plays a round and opens a PR of the
 [leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md) and the
-badges in `.maturity-score/`; `pnpm maturity-score` plays one locally, and `pnpm maturity-score:pr`
-refreshes the board between releases. How the quests were chosen:
+badges in `.maturity-score/`, apart from any release; `pnpm maturity-score` plays one locally. How
+the quests were chosen:
 [Choose quests your users care about](../maturity-score/how-to.md#choose-quests-your-users-care-about).
 
 ```mermaid

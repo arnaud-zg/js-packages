@@ -28,8 +28,9 @@ export default defineGame({
 });
 ```
 
-`changelog` from `@maturity-score/changesets` reads the tags, the GitHub quests read the remote, and
-`maturity-score --message` prints the message:
+`changelog` from `@maturity-score/changesets` reads the tags, the GitHub quests read the remote,
+`maturity-score pr` pushes the round on its own branch, and `maturity-score --message` prints the
+message:
 
 ```
 chore(deps): 2 subjects levelled up
