@@ -6,12 +6,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Game } from "../application/define-game";
 import type { Quest } from "../ports/quest.port";
 import type { SubjectSource } from "../ports/subject-source.port";
+import { conventionalCommit } from "../adapters/messages/conventional-commit.message";
 import { listed } from "../adapters/quests/listed.quest";
 import { version } from "../adapters/quests/version.quest";
 import { saveFile } from "../adapters/save/save-file.store";
 import { workspacePackages } from "../adapters/subjects/workspace-packages.source";
 import { defineGame } from "../application/define-game";
-import { commitMessage, play } from "../application/play";
+import { play } from "../application/play";
+import { commitMessageOf } from "../main";
 import { fakeContext } from "../testing/public";
 
 let repo: string;
@@ -99,8 +101,8 @@ describe("playing the maturity game on a workspace", () => {
     await round(grownUp);
     await pkg("packages/messy", "messy", "1.0.0");
 
-    expect(commitMessage(await round(grownUp))).toBe(
-      "chore(maturity-score): messy reached Hatchling 🐣",
+    expect(commitMessageOf(grownUp)(await round(grownUp))).toBe(
+      "chore(maturity): messy reached Hatchling 🐣",
     );
   });
 
@@ -117,9 +119,9 @@ describe("playing the maturity game on a workspace", () => {
     await pkg("packages/messy", "messy", "1.0.0");
     await pkg("packages/tidy", "tidy", "1.0.0");
 
-    expect(commitMessage(await round(grownUp))).toBe(
+    expect(conventionalCommit()(await round(grownUp))).toBe(
       [
-        "chore(maturity-score): 2 subjects levelled up",
+        "chore(maturity): 2 subjects levelled up",
         "",
         "- messy reached A level with a rather long name 🐣",
         "- tidy reached A level with a rather long name 🐣",
@@ -130,6 +132,32 @@ describe("playing the maturity game on a workspace", () => {
   it("given nobody levelled up, then the commit message is plain", async () => {
     await round(game());
 
-    expect(commitMessage(await round(game()))).toBe("chore(maturity-score): play a round");
+    expect(conventionalCommit()(await round(game()))).toBe("chore(maturity): play a round");
+  });
+
+  it("given a type, a scope and a header limit, then the message follows them", async () => {
+    const grownUp = defineGame({
+      subjects: workspacePackages(),
+      levels: [
+        { name: "Egg", icon: "🥚" },
+        { name: "Hatchling", icon: "🐣", quests: { "Grown up": version() } },
+      ],
+    });
+    await round(grownUp);
+    await pkg("packages/messy", "messy", "1.0.0");
+    const board = await round(grownUp);
+
+    expect(conventionalCommit({ type: "build", scope: "" })(board)).toBe(
+      "build: messy reached Hatchling 🐣",
+    );
+    expect(conventionalCommit({ scope: "score", headerMax: 30 })(board)).toBe(
+      "chore(score): 1 subject levelled up\n\n- messy reached Hatchling 🐣",
+    );
+  });
+
+  it("given a game with its own commit message, then that one writes it", async () => {
+    const own = defineGame({ ...game(), commitMessage: (board) => `score: ${board.rows.length}` });
+
+    expect(commitMessageOf(own)(await round(own))).toBe("score: 2");
   });
 });

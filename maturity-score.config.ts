@@ -4,7 +4,14 @@
 import { changelog } from "@maturity-score/changesets";
 import { githubIssues, publicDependents } from "@maturity-score/github";
 import { npmDailyDownloads } from "@maturity-score/npm";
-import { badgeSvg, defineGame, leaderboard, version, workspacePackages } from "maturity-score";
+import {
+  badgeSvg,
+  conventionalCommit,
+  defineGame,
+  leaderboard,
+  version,
+  workspacePackages,
+} from "maturity-score";
 
 import { saysWhereItRuns, worksFromReadme } from "./maturity-score.quests.ts";
 
@@ -53,4 +60,6 @@ export default defineGame({
     },
   ],
   outputs: [badgeSvg(), leaderboard()],
+  // commitlint here asks for a scope, and a package's name is one.
+  commitMessage: conventionalCommit({ scope: "maturity-score" }),
 });

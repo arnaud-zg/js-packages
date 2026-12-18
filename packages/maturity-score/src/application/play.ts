@@ -56,22 +56,3 @@ export const play = async (game: Game, { context, save, write }: PlayPorts): Pro
   for (const output of game.outputs ?? []) await output(board, { cwd: context.cwd, write });
   return board;
 };
-
-/** Commitlint's default `header-max-length`. */
-const HEADER_MAX = 100;
-
-/**
- * `chore(maturity-score): shiplane reached Hatchling 🐣`, or `chore(maturity-score): play a round`
- * when nobody levelled up. With a scope, and a header of 100 characters at most: when the level-ups
- * do not fit, the header counts them and the body lists them, one a line.
- */
-export const commitMessage = (board: Board): string => {
-  const ups = board.rows
-    .filter((row) => row.standing.levelledUp)
-    .map(({ id, standing: { reached } }) => `${id} reached ${reached.name} ${reached.icon}`);
-  const header = (subject: string) => `chore(maturity-score): ${subject}`;
-  if (ups.length === 0) return header("play a round");
-  const all = header(ups.join(", "));
-  if ([...all].length <= HEADER_MAX) return all;
-  return `${header(`${ups.length} subjects levelled up`)}\n\n${ups.map((up) => `- ${up}`).join("\n")}`;
-};

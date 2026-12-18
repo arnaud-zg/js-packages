@@ -1,4 +1,5 @@
 import type { LevelRule } from "../domain/game";
+import type { CommitMessage } from "../ports/commit-message.port";
 import type { Output } from "../ports/output.port";
 import type { Quest } from "../ports/quest.port";
 import type { SubjectSource } from "../ports/subject-source.port";
@@ -21,6 +22,8 @@ export interface Game {
   /** Where every subject starts, then each level above it, in order. */
   levels: [StartLevel, ...Level[]];
   outputs?: Output[];
+  /** Writes the round's commit message. Default `conventionalCommit()`: `chore(maturity): …`. */
+  commitMessage?: CommitMessage;
   /** The folder the save file and outputs go to, from the repository root. Default `.maturity`. */
   folder?: string;
 }

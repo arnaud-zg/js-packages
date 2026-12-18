@@ -64,6 +64,32 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the `origin` rem
 
 A quest that throws keeps its last answer from `.maturity-score/save.json`, marked ⚠️.
 
+## The commit message
+
+`--message` prints what the game's `commitMessage` writes. Left out, it is `conventionalCommit()`.
+
+| Option      | Default    | Does                                                                     |
+| ----------- | ---------- | ------------------------------------------------------------------------ |
+| `type`      | `chore`    | the Conventional Commits type                                            |
+| `scope`     | `maturity` | the scope; `""` leaves it out                                            |
+| `headerMax` | `100`      | the longest header; past it, the header counts level-ups, the body lists |
+
+```ts
+import { conventionalCommit, defineGame } from "maturity-score";
+
+export default defineGame({
+  // subjects, levels, outputs…
+  commitMessage: conventionalCommit({ scope: "deps", headerMax: 72 }),
+  // or your own: (board) => string
+});
+```
+
+| Level-ups         | Message                                                                     |
+| ----------------- | --------------------------------------------------------------------------- |
+| none              | `chore(maturity): play a round`                                             |
+| fit in the header | `chore(maturity): shiplane reached Hatchling 🐣`                            |
+| too many          | `chore(maturity): 3 subjects levelled up`, then one `- …` line each in body |
+
 ## `maturity-score/decide`
 
 Asks quests about one thing and gives the level it reached, so a tool decides from it: how far a
