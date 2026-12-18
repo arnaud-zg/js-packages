@@ -17,171 +17,92 @@
 
 </div>
 
-**The maturity game: each package, family or service climbs levels by meeting quests, and a badge
-shows its level and its next quest.** You choose the levels and the quests; a quest is a plugin, so
-the core knows no npm and no GitHub.
+**Show how far each package can be trusted, and the one thing to do next: each one climbs levels you
+choose by meeting yes-or-no quests, and a badge shows where it stands.**
+
+A score like 73/100 tells nobody what to fix. A level and its next quest do:
 
 ```
 🥚 Egg  ▰▰▱ 2/3 · next: Calm API
 ```
 
-```mermaid
-flowchart LR
-  S["subjects<br/>workspacePackages()"] --> P["play"]
-  Q["quests<br/>one plugin each"] --> P
-  P --> B["badges<br/>&lt;id&gt;.svg"]
-  P --> L["leaderboard<br/>README.md"]
-  P --> V["save.json<br/>last answers"]
+## See it on four packages
+
+Three levels, two quests: a package grows up at 1.0.0, and is ready to fly once you list it as well
+explained.
+
+```ts
+import {
+  badgeSvg,
+  defineGame,
+  leaderboard,
+  listed,
+  version,
+  workspacePackages,
+} from "maturity-score";
+
+export default defineGame({
+  subjects: workspacePackages(),
+  levels: [
+    { name: "Egg", icon: "🥚" },
+    { name: "Hatchling", icon: "🐣", quests: { "Grown up": version({ atLeast: "1.0.0" }) } },
+    {
+      name: "Ready to fly",
+      icon: "🦅",
+      quests: { "Well explained": listed(["ui-icons", "beta-forms"]) },
+    },
+  ],
+  outputs: [badgeSvg(), leaderboard()],
+});
 ```
 
-```sh
-npm install --save-dev maturity-score @maturity-score/changesets @maturity-score/npm @maturity-score/github
+`pnpm maturity-score` prints the board, and writes one badge per package:
+
+```
+🏆 Maturity, 2026-12-18
+🥚 Egg → 🐣 Hatchling → 🦅 Ready to fly
+
+ui-icons    🦅 Ready to fly  top level
+date-utils  🐣 Hatchling  ▱ 0/1 · next: Well explained
+            └ your call: list it in maturity-score.config.ts
+app-kit     🥚 Egg  ▱ 0/1 · next: Grown up
+            └ release 1.0.0 (on 0.2.0)
+beta-forms  🥚 Egg  ▱ 0/1 · next: Grown up
+            └ release 1.0.0 (on 0.3.0)
 ```
 
-This repository
-[plays it on its own packages](https://github.com/arnaud-zg/js-packages/blob/main/maturity-score.config.ts)
-on every release.
+| Package    | Version | Listed | Level           | Why                                                    |
+| ---------- | ------- | ------ | --------------- | ------------------------------------------------------ |
+| ui-icons   | 1.0.0   | yes    | 🦅 Ready to fly | every quest met                                        |
+| date-utils | 1.1.0   | no     | 🐣 Hatchling    | grown up, not listed yet                               |
+| app-kit    | 0.2.0   | no     | 🥚 Egg          | not 1.0.0 yet                                          |
+| beta-forms | 0.3.0   | yes    | 🥚 Egg          | listed, but a level counts only once the ones below do |
 
-## Set it up
+**A level is reached when its quests, and every quest of the levels below, are met.** So
+`beta-forms` stays an Egg: it can't skip being grown up.
+
+## Start
 
 ```sh
-pnpm maturity-score setup
+npm install --save-dev maturity-score
+npx maturity-score setup
 ```
 
 1. **Paste the table it prints** in your main README: every package, with its badge.
 2. **Commit** `maturity-score.config.ts`, `.maturity-score/` and the README.
-3. **Choose your quests** in the config, then run `pnpm maturity-score`. The
-   [complete example](./examples/maturity-score.config.ts) uses a built-in quest, a plugin's and one
-   of its own.
+3. **Run it again** on each release, so the badges stay fresh:
+   [how](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md#play-a-round-after-each-release).
 
-## How a quest is set up
-
-A level lists its quests. Each one is a name, the one the badge shows, and a quest called with its
-options:
-
-```ts
-levels: [
-  { name: "Egg", icon: "🥚" }, // the first level: no quests, every package starts here
-  {
-    name: "Hatchling",
-    icon: "🐣",
-    quests: {
-      "Well explained": listed(["my-lib"]), // built in: from "maturity-score"
-      "Calm API": changelog({ minReleases: 1 }), // a plugin: from "@maturity-score/changesets"
-      "On call": onCall({ team: "core" }), // your own: from ./on-call.quest.ts
-    },
-  },
-],
-```
-
-| Rule                | What it means                                                      |
-| ------------------- | ------------------------------------------------------------------ |
-| A level is reached  | when its quests, and every quest of the levels below, are met      |
-| XP `▰▱▱ 1/3`        | the quests met toward the next level                               |
-| The next quest      | the first one not met; the badge shows its name, the board its why |
-| A quest that throws | keeps its last answer from `save.json`, flagged ⚠️                 |
-| Options left out    | take their defaults; wrong ones fail when the config loads         |
-
-Every quest, its options and their defaults:
-[reference](../../docs/maturity-score/reference.md#quests).
-
-```sh
-maturity-score setup      # writes a starter config if there is none, plays a round, prints a table for your README
-maturity-score            # plays a round: prints the board, writes .maturity-score/
-maturity-score --message  # the same, but prints only a commit message: "chore: maturity (my-lib reached Hatchling 🐣)"
-```
-
-## Run it
-
-```sh
-pnpm build
-GH_TOKEN=$(gh auth token) pnpm maturity-score   # the token lifts GitHub's limit of 60 requests an hour
-```
-
-It prints the board and writes `.maturity-score/`: one `<id>.svg` badge per subject, `README.md`
-(the leaderboard) and `save.json`. Commit the folder, and show a badge from it:
-
-```md
-[![maturity](https://raw.githubusercontent.com/<owner>/<repo>/main/.maturity-score/<id>.svg)](https://github.com/<owner>/<repo>/blob/main/.maturity-score/README.md)
-```
-
-### Read the scores elsewhere
-
-Another project, such as a website, reads `save.json` with `maturity-score/save`. It plays nothing:
-
-```ts
-import { parseSave, subjectsMeeting } from "maturity-score/save";
-
-const url = "https://raw.githubusercontent.com/<owner>/<repo>/main/.maturity-score/save.json";
-const save = parseSave(await (await fetch(url)).json());
-subjectsMeeting(save, { anyOf: ["Calm API", "Popular"] }); // ["my-lib"]
-```
-
-### On each release
-
-Play the round in the command that versions the release, so the release PR carries it. With shiplane
-and Changesets:
-
-```json
-"scripts": { "changeset:version": "pnpm maturity-score && changeset version" }
-```
-
-```ts
-versioning: changesetsVersioning({ version: ["pnpm", "-s", "changeset:version"] }),
-```
-
-Only a release PR runs it: a test version never does, and nothing pushes to the default branch.
-
-## What plugs in
-
-| Port       | Answers                        | Built in                                  | Plugins                                         |
-| ---------- | ------------------------------ | ----------------------------------------- | ----------------------------------------------- |
-| `subjects` | what is scored                 | `workspacePackages({ families, ignore })` | any `() => Promise<Subject[]>`                  |
-| quests     | one question about one subject | `version({ atLeast })`, `listed([names])` | `@maturity-score/changesets`, `/npm`, `/github` |
-| `outputs`  | where the board is shown       | `badgeSvg()`, `leaderboard()`             | any `(board, { write }) => Promise<void>`       |
-
-A `Subject` is `{ id, names, version?, dirs? }`: a family's first name is its lead. Nothing needs a
-folder, so a list of services is a subject source too.
-
-## Write a quest
-
-A plugin imports only `maturity-score/plugin`, and checks itself with `maturity-score/testing`:
-
-```ts
-import { defineQuest, z } from "maturity-score/plugin";
-
-export const onCall = defineQuest({
-  options: z.object({ team: z.string().describe("Who answers the pager") }),
-  check: async (subject, { team }, { fetch }) => {
-    const ok = (await fetch(`https://pager.example/${team}/${subject.id}`)).ok;
-    return ok
-      ? { met: true, evidence: `${team} on call` }
-      : { met: false, evidence: `no rota for ${team}` };
-  },
-});
-```
-
-```ts
-import { fakeContext, questContract, sampleSubject } from "maturity-score/testing";
-
-questContract("onCall", () => onCall({ team: "core" }), {
-  subject: sampleSubject(),
-  context: fakeContext({ fetch: { "https://pager.example/core/": {} } }),
-});
-```
-
-- **`check` reads, never writes.** It gets `now`, `cwd`, `env`, `fetch` and `run` from the core, so
-  a test hands it fakes.
-- **Throw when you cannot tell**: the core keeps the last answer.
-- **Evidence is one line a person acts on**: "1 more release (2 in 3 months)", not "false".
-- Wrong options fail when the config loads, with what to fix.
+Quests from npm, GitHub and Changesets come as plugins (`@maturity-score/npm`, `/github`,
+`/changesets`), and a quest of your own is one function. This repository
+[plays it on its own packages](https://github.com/arnaud-zg/js-packages/blob/main/maturity-score.config.ts).
 
 ## 📚 Documentation
 
-| If you want to…                  | Read                                                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| learn by doing, from scratch     | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/tutorial.md)       |
-| get a specific task done         | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md)    |
-| look up a command, field or rule | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/reference.md)     |
-| understand why it works this way | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/explanation.md) |
-| see what changed in each release | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score/CHANGELOG.md) |
+| If you want to…                                                    | Read                                                                                                    |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| learn by doing, from scratch                                       | 🚀 [Tutorial](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/tutorial.md)       |
+| add a plugin quest, write your own, show badges, run it on release | 🛠️ [How-to guides](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md)    |
+| look up a quest, option or command                                 | 📖 [Reference](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/reference.md)     |
+| understand why it works this way                                   | 💡 [Explanation](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/explanation.md) |
+| see what changed in each release                                   | 📜 [Changelog](https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score/CHANGELOG.md) |
