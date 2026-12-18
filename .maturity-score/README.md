@@ -50,7 +50,7 @@ Played on 2026-12-18 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ✅ 🟢 **Says where it runs**: runs on node >=22.12.0
 - ⬜ 🛡️ **1.0 released**: release 1.0.0 (on 0.2.1)
 - ⬜ 🛡️ **Kept its promise**: out for 6 months on 2027-05-01
-- ✅ 🛡️ **Used every day**: 28 downloads on a typical day, last 30 days
+- ✅ 🛡️ **Used every day**: 29 downloads on a typical day, last 30 days
 - ⬜ 🛡️ **Used by other repos**: 0 of 2 public repos use it
 
 </details>
@@ -63,7 +63,7 @@ Played on 2026-12-18 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ✅ 🟢 **Says where it runs**: runs on vitest
 - ⬜ 🛡️ **1.0 released**: release 1.0.0 (on 0.3.2)
 - ⬜ 🛡️ **Kept its promise**: out for 6 months on 2027-06-13
-- ⬜ 🛡️ **Used every day**: 4 downloads on a typical day, last 30 days; needs 20
+- ⬜ 🛡️ **Used every day**: 6 downloads on a typical day, last 30 days; needs 20
 - ⬜ 🛡️ **Used by other repos**: 0 of 2 public repos use it
 
 </details>
@@ -102,7 +102,7 @@ Played on 2026-12-18 by `pnpm maturity-score`. Edit `maturity-score.config.ts`, 
 - ⬜ 🟢 **Says where it runs**: add engines.node or peerDependencies to its package.json
 - ⬜ 🛡️ **1.0 released**: release 1.0.0 (on 0.1.4)
 - ⬜ 🛡️ **Kept its promise**: out for 6 months on 2027-04-30
-- ✅ 🛡️ **Used every day**: 25 downloads on a typical day, last 30 days
+- ✅ 🛡️ **Used every day**: 26 downloads on a typical day, last 30 days
 - ⬜ 🛡️ **Used by other repos**: 0 of 2 public repos use it
 
 </details>
