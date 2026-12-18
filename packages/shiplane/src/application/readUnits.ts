@@ -242,6 +242,14 @@ export const readUnits = async (
 ): Promise<PathView | null> => {
   const { release, services } = context;
   const last = lastOf(release.appFlow);
+  // What needs no deploy record is read meanwhile: git and changesets, not GitHub or the registry.
+  const local = Promise.all([
+    plannedUnits(context),
+    services.sourceControl.tags(),
+    services.versioning.fixedGroups?.() ?? [],
+  ]);
+  // A failed read of the records ends the run before `local` is awaited: it must not go unhandled.
+  local.catch(() => undefined);
   const recorded = await readDeploys(context, recordedPath(release)).catch((error: unknown) => {
     if (!offline) throw error;
     return null;
@@ -258,12 +266,8 @@ export const readUnits = async (
     behind = settled.settled.filter((entry) => entry.behind).length;
   }
   const atLast = atStep(context, last);
-  const [planned, tags, info, groups] = await Promise.all([
-    plannedUnits(context),
-    services.sourceControl.tags(),
-    readScope(atLast, last, { deploys }),
-    services.versioning.fixedGroups?.() ?? [],
-  ]);
+  const [planned, tags, groups] = await local;
+  const info = await readScope(atLast, last, { deploys, tags });
   const choices = scopeChoices(info, last, atLast.release.appFlow);
   const units = await Promise.all(
     release.units.map((unit) =>

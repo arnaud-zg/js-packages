@@ -408,7 +408,9 @@ const progress = async (
   if (await published(context, nameOf(input), input.unit.version)) return "deployed";
   const staged = await stagedVersions(context, input);
   if (staged === null) return "unknown";
-  return staged.includes(input.unit.version) ? "running" : "absent";
+  if (staged.includes(input.unit.version)) return "running";
+  // Approved between the two reads, it is neither staged nor seen published yet: asked once more.
+  return (await published(context, nameOf(input), input.unit.version)) ? "deployed" : "absent";
 };
 
 /**

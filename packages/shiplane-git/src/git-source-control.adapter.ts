@@ -48,6 +48,16 @@ const gitSource = ({
     const result = await run(args);
     return result.status === 0 ? result.stdout.trim() : null;
   };
+  // Callers reading at the same time share one fetch: two at once only race for the same refs.
+  const fetching = new Map<string, Promise<unknown>>();
+  const fetchOnce = (args: string[]) => {
+    const key = args.join(" ");
+    const running = fetching.get(key);
+    if (running) return running;
+    const started = run(["fetch", "--quiet", ...args]).finally(() => fetching.delete(key));
+    fetching.set(key, started);
+    return started;
+  };
   const lines = (text: string | null) => (text ?? "").split("\n").filter(Boolean);
   const exists = async (ref: string) =>
     (await maybe(["rev-parse", "--verify", "--quiet", ref])) !== null;
@@ -91,7 +101,7 @@ const gitSource = ({
     position: async () => {
       const main = await defaultBranch();
       // Offline, the last fetched origin/<default> still says whether it moved.
-      await run(["fetch", "--quiet", "origin", main]);
+      await fetchOnce(["origin", main]);
       return {
         branch: await must(["rev-parse", "--abbrev-ref", "HEAD"]),
         head: await must(["rev-parse", "HEAD"]),
@@ -133,7 +143,7 @@ const gitSource = ({
     fileAt: (ref, file) => maybe(["show", `${ref}:${file}`]),
     tags: async () => {
       // Offline, the tags fetched last still say what is tagged.
-      await run(["fetch", "--quiet", "--tags", "origin"]);
+      await fetchOnce(["--tags", "origin"]);
       return new Set(lines(await maybe(["tag", "--list"])));
     },
     ignoredFiles: async (patterns) =>

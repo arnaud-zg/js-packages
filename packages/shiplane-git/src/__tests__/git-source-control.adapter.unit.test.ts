@@ -148,3 +148,28 @@ describe("checking the machine before a release", () => {
     ]);
   });
 });
+
+const fetches = (shell: RecordingShell) => shell.calls.filter(({ args }) => args[0] === "fetch");
+
+describe("fetching from origin", () => {
+  it("given the tags read twice at the same time, when both are read, then origin is fetched once and both get the tags", async () => {
+    const shell = new RecordingShell().seed("git tag --list", { stdout: "api@1.0.0\n" });
+    const source = gitSourceControl().create({ root: "/repo", shell });
+
+    const [first, second] = await Promise.all([source.tags(), source.tags()]);
+
+    expect(fetches(shell)).toHaveLength(1);
+    expect([...first]).toEqual(["api@1.0.0"]);
+    expect([...second]).toEqual(["api@1.0.0"]);
+  });
+
+  it("given the tags read once, when they are read again later, then origin is fetched again", async () => {
+    const shell = new RecordingShell();
+    const source = gitSourceControl().create({ root: "/repo", shell });
+
+    await source.tags();
+    await source.tags();
+
+    expect(fetches(shell)).toHaveLength(2);
+  });
+});

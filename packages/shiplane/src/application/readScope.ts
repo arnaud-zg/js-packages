@@ -81,10 +81,13 @@ export const readScope = async (
   {
     unreadable,
     deploys,
+    tags: known,
   }: {
     unreadable?: (error: unknown) => void;
     /** The deploys the caller read already. */
     deploys?: readonly Deploy[];
+    /** The tags the caller read already. */
+    tags?: ReadonlySet<string>;
   } = {},
 ): Promise<ScopeInfo[]> => {
   const { release, services } = context;
@@ -99,7 +102,7 @@ export const readScope = async (
         unreadable(error);
         return [];
       }),
-    services.sourceControl.tags(),
+    known ?? services.sourceControl.tags(),
     services.versioning.dependencies(),
   ]);
   const deployable = new Set(
