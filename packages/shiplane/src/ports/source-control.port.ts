@@ -4,6 +4,8 @@ import type { GitPosition } from "../domain/governance";
 export interface SourceControlPort {
   /** After fetching the default branch: the branch, its head and the default branch on origin. */
   position: () => Promise<GitPosition>;
+  /** The commit checked out, read without fetching; unset, `position` tells it. */
+  head?: () => Promise<string>;
   /** The branch releases start from: origin's default, else whichever of main or master exists. */
   defaultBranch: () => Promise<string>;
   /** No tracked file changed. */

@@ -21,6 +21,13 @@ export const sourceControlContract = (name: string, subject: () => Promise<Sourc
       expect(await port.isClean()).toBe(true);
     });
 
+    it("given a fresh checkout, when its head is read, then it is the commit its position names", async () => {
+      const { port, head } = await subject();
+
+      expect(await port.head?.()).toBe(await head());
+      expect((await port.position()).head).toBe(await head());
+    });
+
     it("given a fresh checkout of main, when its default branch is read, then it is main", async () => {
       const { port } = await subject();
 

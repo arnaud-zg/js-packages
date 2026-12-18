@@ -77,6 +77,7 @@ export class SourceControlFake implements SourceControlPort {
   }
 
   position = () => Promise.resolve(this.state.position);
+  head = () => Promise.resolve(this.state.position.head);
   defaultBranch = () => Promise.resolve(this.state.defaultBranch);
   isClean = () => Promise.resolve(this.state.clean);
   checkoutAt = async (ref: string) => {

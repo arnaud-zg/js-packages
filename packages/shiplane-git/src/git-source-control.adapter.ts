@@ -98,6 +98,7 @@ const gitSource = ({
         originMain: await must(["rev-parse", `origin/${main}`]),
       };
     },
+    head: () => must(["rev-parse", "HEAD"]),
     isClean: async () => (await must(["status", "--porcelain", "--untracked-files=no"])) === "",
     tagCommit: (tag) => maybe(["rev-parse", "--verify", "--quiet", `${tag}^{commit}`]),
     versionCommit: async (dir, manifest, version) => {
