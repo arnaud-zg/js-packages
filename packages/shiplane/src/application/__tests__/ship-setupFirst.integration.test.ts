@@ -59,6 +59,23 @@ describe("Feature: a package only a machine can ship this time", () => {
     expect(shell.calls.map(({ args }) => args)).toEqual([["publish tool@0.1.0"]]);
   });
 
+  it("given web needs lib, which is not shipping, and lib needs kit, when shipping, then web waits too", async () => {
+    // given
+    const { context, output, shell, versioning } = shipWorld([], {
+      yes: true,
+      deciding: kitFromMachine(),
+      decided: ["kit", "web"],
+    });
+    versioning.seed({ dependencies: { "@acme/web": ["@acme/lib"], "@acme/lib": ["@acme/kit"] } });
+
+    // when
+    await shipTo(context, "preview", {});
+
+    // then
+    expect(output.lines).toContain("  ! web@0.1.0  needs a unit above first: left for a later run");
+    expect(shell.calls).toEqual([]);
+  });
+
   it("given kit ships from a machine alone, when shipping, then nothing ships and the run still succeeds", async () => {
     // given
     const { context, progress, shell } = shipWorld([], {

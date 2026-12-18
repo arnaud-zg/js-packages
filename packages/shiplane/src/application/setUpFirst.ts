@@ -2,6 +2,7 @@ import type { Environment } from "../domain/environment";
 import type { ReleaseUnit } from "../domain/unit";
 import type { ReleaseContext } from "./context";
 import { destinationOf } from "../domain/deploys";
+import { deployedUsers } from "../domain/scope";
 import { paint } from "./say";
 import { writeWarning } from "./shipSteps";
 
@@ -12,29 +13,6 @@ export interface Setup {
   status: string;
   provider: string;
 }
-
-/** Every unit in `shipping` that needs one of `waiting`, directly or through another. */
-const needing = <Shipping extends { unit: ReleaseUnit }>(
-  shipping: readonly Shipping[],
-  waiting: ReadonlySet<string>,
-  dependencies: Record<string, string[]>,
-): Shipping[] => {
-  const held = new Set(waiting);
-  const found: Shipping[] = [];
-  let grew = true;
-  while (grew) {
-    grew = false;
-    for (const entry of shipping) {
-      const { packageName } = entry.unit;
-      if (held.has(packageName)) continue;
-      if (!(dependencies[packageName] ?? []).some((name) => held.has(name))) continue;
-      held.add(packageName);
-      found.push(entry);
-      grew = true;
-    }
-  }
-  return found;
-};
 
 /**
  * Leaves each unit only a machine can ship, and every unit that needs it, for a later run, with
@@ -48,8 +26,12 @@ export const setUpFirst = async <Shipping extends { unit: ReleaseUnit; input: { 
 ): Promise<Shipping[]> => {
   if (setups.length === 0) return shipping;
   const dependencies = shipping.length > 0 ? await context.services.versioning.dependencies() : {};
-  const waiting = new Set(setups.map(({ unit }) => unit.packageName));
-  const held = needing(shipping, waiting, dependencies);
+  const units = shipping.map(({ unit }) => unit);
+  const names = new Set(units.map(({ name }) => name));
+  const needing = new Set(
+    setups.flatMap(({ unit }) => deployedUsers(unit.packageName, dependencies, units, names)),
+  );
+  const held = shipping.filter(({ unit }) => needing.has(unit.name));
   const { output } = context;
   for (const { unit, tag, status, provider } of setups) {
     const command = `shiplane ship ${unit.name} --channel ${destinationOf(provider, environment)} --via local`;

@@ -1,4 +1,4 @@
-import type { Requirement } from "shiplane/plugin";
+import type { Requirement, Shell } from "shiplane/plugin";
 
 const NPMJS = "https://registry.npmjs.org";
 const DOCS =
@@ -120,20 +120,12 @@ export const trustCommand = (
 export const githubRepository = (url: string) =>
   /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(url.trim())?.[1] ?? null;
 
-interface Capture {
-  capture: (
-    command: string,
-    args: readonly string[],
-    options?: { cwd?: string },
-  ) => Promise<{ status: number }>;
-}
-
 /**
  * On GitHub Actions, whether npm lets this workflow publish `name`: asked as `npm publish` asks,
  * before anything is written. True off GitHub Actions, and when npm cannot say.
  */
 export const npmTrusts = async (
-  shell: Capture,
+  shell: Pick<Shell, "capture">,
   { name, cwd }: { name: string; cwd: string },
   registry = NPMJS,
 ) => {
