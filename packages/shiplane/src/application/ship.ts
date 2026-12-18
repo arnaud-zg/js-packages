@@ -812,12 +812,13 @@ export const shipTo = async (
   }));
   if (held && started.length > 0) await holdRuns(context, started, held);
   const watched = held !== undefined || started.length === 0 || (await watchRuns(context, started));
-  // An upload this machine made for a person to approve: its approval is waited for the same way.
-  // Several steps shipped in turn follow their runs together afterwards, and wait for no approval.
+  // An upload made for a person to approve, here or by a run that went fine: its approval is waited
+  // for the same way. Several steps shipped in turn follow their runs together afterwards, and wait
+  // for no approval.
   if (held === undefined) {
     await watchApproval(
       context,
-      here.flatMap((entry) => {
+      (watched ? going : here).flatMap((entry) => {
         const approval = approvalOf(entry);
         return approval ? [{ unit: entry.unit, tag: entry.input.tag, approval }] : [];
       }),

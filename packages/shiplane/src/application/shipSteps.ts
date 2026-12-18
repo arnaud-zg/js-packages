@@ -131,16 +131,44 @@ ${table(head, rows)}
     );
 };
 
-/** On a runner's run page: each unit about to ship, in release order. */
+/** Rows as plain-text columns, for where Markdown does not render, such as a notice. */
+const columns = (rows: string[][]) => {
+  const widths =
+    rows[0]?.map((_, at) => Math.max(...rows.map((row) => row[at]?.length ?? 0))) ?? [];
+  return rows
+    .map((row) =>
+      row
+        .map((text, at) => text.padEnd(widths[at] ?? 0))
+        .join("  ")
+        .trimEnd(),
+    )
+    .join("\n");
+};
+
+/** Text kept whole in a workflow command: its `%`, line breaks and, in a property, `:` and `,`. */
+const escapeCommand = (text: string, property = false) => {
+  const escaped = text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+  return property ? escaped.replaceAll(":", "%3A").replaceAll(",", "%2C") : escaped;
+};
+
+/**
+ * On a runner's run page: each unit about to ship, in release order. A notice shows it from the
+ * start; the table on the summary shows only once the step ends.
+ */
 export const writePlan = (
   context: ReleaseContext,
   environment: Environment,
   units: ReadonlySet<string>,
 ) => {
   if (!summaryFile(context)) return;
+  const head = ["Unit", "Target", "Version"];
   const rows = context.release.units
     .filter(({ name }) => units.has(name))
     .map((unit) => [unit.name, moduleOf(context, unit)?.provider ?? "", unit.version]);
+  const title = `Ships to ${environment} (${rows.length})`;
+  context.output.line(
+    `::notice title=${escapeCommand(title, true)}::${escapeCommand(columns([head, ...rows]))}`,
+  );
   writeSection(context, `Ship to ${environment}`, ["Unit", "Target", "Version"], rows);
 };
 
