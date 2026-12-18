@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtemp } from "node:fs/promises";
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -14,6 +14,12 @@ const sh = (args: string[], env: Record<string, string> = {}) =>
   exec("git", args, { cwd: repo, env: { ...process.env, ...env } });
 const read = (options?: Parameters<typeof git>[0]) =>
   nodeContext(repo, undefined, git(options)).versionControl;
+/** The adapter itself, with every method `maturity-score pr` needs. */
+const pushing = () =>
+  git()({
+    cwd: repo,
+    run: async (command, args) => (await exec(command, [...args], { cwd: repo })).stdout,
+  });
 
 /** A release tag made at `date`. */
 const tagAt = (name: string, date: string) =>
@@ -58,5 +64,42 @@ describe("reading a git repository", () => {
 
     expect(read().commitMessage(board)).toBe("chore(maturity): play a round");
     expect(read({ commitMessage: () => "score" }).commitMessage(board)).toBe("score");
+  });
+
+  it("tells uncommitted work apart from a clean tree, and names the branch checked out", async () => {
+    await sh(["switch", "-q", "-c", "main"]);
+    expect(await pushing().changes()).toBe("");
+    expect(await pushing().currentBranch()).toBe("main");
+
+    await writeFile(path.join(repo, "notes.md"), "draft");
+
+    expect(await pushing().changes()).toContain("notes.md");
+  });
+});
+
+describe("pushing a round on its own branch", () => {
+  it("commits the paths alone, pushes the branch, and comes back to a clean tree", async () => {
+    const remote = await mkdtemp(path.join(tmpdir(), "maturity-remote-"));
+    await exec("git", ["init", "-q", "--bare", remote]);
+    await sh(["switch", "-q", "-c", "main"]);
+    await sh(["remote", "add", "origin", remote]);
+    await mkdir(path.join(repo, ".maturity-score"));
+    await writeFile(path.join(repo, ".maturity-score/save.json"), "{}");
+
+    await pushing().pushBranch({
+      branch: "chore/maturity-score-1",
+      message: "chore(maturity): play a round",
+      paths: [".maturity-score"],
+    });
+
+    const shown = await exec(
+      "git",
+      ["log", "-1", "--format=%s", "--name-only", "chore/maturity-score-1"],
+      { cwd: remote },
+    );
+    expect(shown.stdout).toContain("chore(maturity): play a round");
+    expect(shown.stdout).toContain(".maturity-score/save.json");
+    expect(await pushing().currentBranch()).toBe("main");
+    expect(await pushing().changes()).toBe("");
   });
 });
