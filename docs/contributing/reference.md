@@ -81,20 +81,21 @@ makes it. Why a game: see [Explanation](./explanation.md#why-the-maturity-score-
 
 ### Quests
 
-The quests and their thresholds are set in `maturity-score.config.ts`, at the repository root. The
-four quests only this repository plays live beside it, in
-[`maturity-score.quests.ts`](../../maturity-score.quests.ts): maturity-score itself stays generic.
+The quests and their thresholds are set in `maturity-score.config.ts`, at the repository root. Works
+from the README and Says where it runs follow this repository's own conventions, so they live beside
+it, in [`maturity-score.quests.ts`](../../maturity-score.quests.ts); the others come from the
+plugins.
 
-| Level             | Quest                 | The user's question              | Met when                                                                          | Read from                                              |
-| ----------------- | --------------------- | -------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| 🟢 Ready to adopt | No surprise breaks    | Will an upgrade break me?        | Out for 3 months, a release in the last 3, none of them breaking                  | release tags and `CHANGELOG.md`                        |
-| 🟢 Ready to adopt | No open serious bug   | Is something known to be broken? | No serious bug open, and none opened in the last month                            | issues labelled `bug`, `priority: high`, `pkg: <name>` |
-| 🟢 Ready to adopt | Works from the README | Will the README example work?    | An `examples/` folder, and a test in `src/` that names it                         | the package's folder                                   |
-| 🟢 Ready to adopt | Says where it runs    | Will it run on my setup?         | `engines.node` or `peerDependencies` declared                                     | `package.json`                                         |
-| 🛡️ Battle-tested  | 1.0 released          | Has it promised semver?          | Released `1.0.0` or later                                                         | `package.json`                                         |
-| 🛡️ Battle-tested  | Kept its promise      | Did it keep that promise?        | Out for 6 months, a release in the last 6, none of them breaking                  | release tags and `CHANGELOG.md`                        |
-| 🛡️ Battle-tested  | Used every day        | Is it used, or only downloaded?  | 20 npm downloads or more on a typical day: the middle one of the last 30          | the npm downloads API                                  |
-| 🛡️ Battle-tested  | Used by other repos   | Does anyone else depend on it?   | 2 public repos list it as a dependency, outside `arnaud-zg` and `airmelon-studio` | GitHub code search, with `GITHUB_TOKEN`                |
+| Level             | Quest                 | The user's question              | Met when                                                                                     | Read from                                              |
+| ----------------- | --------------------- | -------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| 🟢 Ready to adopt | No surprise breaks    | Will an upgrade break me?        | Out for 3 months, a release in the last 3, none of them breaking                             | release tags and `CHANGELOG.md`                        |
+| 🟢 Ready to adopt | No open serious bug   | Is something known to be broken? | No serious bug open, and none opened in the last month                                       | issues labelled `bug`, `priority: high`, `pkg: <name>` |
+| 🟢 Ready to adopt | Works from the README | Will the README example work?    | An `examples/` folder, and a test in `src/` that names it                                    | the package's folder                                   |
+| 🟢 Ready to adopt | Says where it runs    | Will it run on my setup?         | `engines.node` or `peerDependencies` declared                                                | `package.json`                                         |
+| 🛡️ Battle-tested  | 1.0 released          | Has it promised semver?          | Released `1.0.0` or later                                                                    | `package.json`                                         |
+| 🛡️ Battle-tested  | Kept its promise      | Did it keep that promise?        | Out for 6 months, a release in the last 6, none of them breaking                             | release tags and `CHANGELOG.md`                        |
+| 🛡️ Battle-tested  | Used every day        | Is it used, or only downloaded?  | 20 npm downloads or more on a typical day: the middle one of the last 30                     | the npm downloads API                                  |
+| 🛡️ Battle-tested  | Used by other repos   | Does anyone else depend on it?   | 2 public repos list it as a dependency, outside the repository's owner and `airmelon-studio` | GitHub code search, with `GITHUB_TOKEN`                |
 
 - **A serious bug** loses data, blocks a release or has no workaround: label it `bug` and
   `priority: high`.

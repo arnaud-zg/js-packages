@@ -42,15 +42,17 @@ is `{ id, names, version?, dirs? }`.
 Each goes in a level's `quests`, under the name the badge shows: `"Grown up": version()`. An option
 left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the `origin` remote's.
 
-| Quest           | Import from                  | Options, with their defaults                                                                | Met when                                                                          |
-| --------------- | ---------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `listed`        | `maturity-score`             | a list of names, `[]`                                                                       | the subject's id or a member is listed                                            |
-| `version`       | `maturity-score`             | `atLeast: "1.0.0"`                                                                          | the lead's version is at least `atLeast`                                          |
-| `changelog`     | `@maturity-score/changesets` | `outFor: 3`, `months: 3`, `minReleases: 3`                                                  | out `outFor` months, `minReleases` releases in `months`, none breaking            |
-| `npmDownloads`  | `@maturity-score/npm`        | `perMonth: 5000`, `months: 3`                                                               | `perMonth` downloads in each of the last `months` full months                     |
-| `githubIssues`  | `@maturity-score/github`     | `labels: ["bug", "priority: high"]`, `months: 3`, `packageLabel: "pkg: "`, `repo: <origin>` | no issue with `labels` open, none opened in `months`                              |
-| `outsidePeople` | `@maturity-score/github`     | `min: 5`, `maintainers: []`, `packageLabel: "pkg: "`, `repo: <origin>`                      | `min` issue or commit authors other than the owner, maintainers, bots             |
-| your own        | your file                    | its zod schema                                                                              | its `check` says so: see [Write your own quest](./how-to.md#write-your-own-quest) |
+| Quest               | Import from                  | Options, with their defaults                                                                | Met when                                                                          |
+| ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `listed`            | `maturity-score`             | a list of names, `[]`                                                                       | the subject's id or a member is listed                                            |
+| `version`           | `maturity-score`             | `atLeast: "1.0.0"`                                                                          | the lead's version is at least `atLeast`                                          |
+| `changelog`         | `@maturity-score/changesets` | `outFor: 3`, `months: 3`, `minReleases: 3`                                                  | out `outFor` months, `minReleases` releases in `months`, none breaking            |
+| `npmDownloads`      | `@maturity-score/npm`        | `perMonth: 5000`, `months: 3`                                                               | `perMonth` downloads in each of the last `months` full months                     |
+| `npmDailyDownloads` | `@maturity-score/npm`        | `perDay: 20`, `days: 30`                                                                    | a typical day (the middle one) of the last `days` has `perDay` downloads          |
+| `githubIssues`      | `@maturity-score/github`     | `labels: ["bug", "priority: high"]`, `months: 3`, `packageLabel: "pkg: "`, `repo: <origin>` | no issue with `labels` open, none opened in `months`                              |
+| `outsidePeople`     | `@maturity-score/github`     | `min: 5`, `maintainers: []`, `packageLabel: "pkg: "`, `repo: <origin>`                      | `min` issue or commit authors other than the owner, maintainers, bots             |
+| `publicDependents`  | `@maturity-score/github`     | `min: 2`, `owners: []`, `repo: <origin>`                                                    | `min` public repos list it as a dependency, outside the owner and `owners`        |
+| your own            | your file                    | its zod schema                                                                              | its `check` says so: see [Write your own quest](./how-to.md#write-your-own-quest) |
 
 ## The `maturity-score` command
 

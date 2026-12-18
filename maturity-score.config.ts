@@ -2,15 +2,11 @@
 // Each level is a promise to someone about to install the package; the levels and quests are
 // explained in docs/contributing/reference.md#the-maturity-game.
 import { changelog } from "@maturity-score/changesets";
-import { githubIssues } from "@maturity-score/github";
+import { githubIssues, publicDependents } from "@maturity-score/github";
+import { npmDailyDownloads } from "@maturity-score/npm";
 import { badgeSvg, defineGame, leaderboard, version, workspacePackages } from "maturity-score";
 
-import {
-  saysWhereItRuns,
-  usedByOtherRepos,
-  usedEveryDay,
-  worksFromReadme,
-} from "./maturity-score.quests.ts";
+import { saysWhereItRuns, worksFromReadme } from "./maturity-score.quests.ts";
 
 export default defineGame({
   // Every workspace package, private ones too; a family is one subject, led by its first name.
@@ -50,12 +46,9 @@ export default defineGame({
         // Out for 6 months, a release in the last 6, none breaking: after 1.0.0, a major is breaking.
         "Kept its promise": changelog({ outFor: 6, months: 6, minReleases: 1 }),
         // The middle day of the last 30: release-day spikes from mirrors and crawlers do not count.
-        "Used every day": usedEveryDay({ perDay: 20, days: 30 }),
-        // Public repos only, never the maintainer's own accounts.
-        "Used by other repos": usedByOtherRepos({
-          min: 2,
-          owners: ["arnaud-zg", "airmelon-studio"],
-        }),
+        "Used every day": npmDailyDownloads({ perDay: 20, days: 30 }),
+        // Public repos only, never this repository's owner nor the maintainer's organization.
+        "Used by other repos": publicDependents({ min: 2, owners: ["airmelon-studio"] }),
       },
     },
   ],

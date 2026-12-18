@@ -1,11 +1,12 @@
 {
   "name": "@maturity-score/npm",
   "version": "0.3.2",
-  "description": "Popular quest for maturity-score: npm downloads a month, several months in a row.",
+  "description": "npm download quests for maturity-score: downloads on a typical day, so release spikes count once, and downloads a month.",
   "keywords": [
     "maturity-score",
     "npm",
-    "downloads"
+    "downloads",
+    "npm-stats"
   ],
   "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/maturity-score-npm#readme",
   "bugs": {

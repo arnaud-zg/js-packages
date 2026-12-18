@@ -55,19 +55,19 @@ nothing about which promises or which proofs: they are your config, so each proj
 
 ### An example: a library's three promises
 
-| Level             | The promise to the user                           | The user's question              | Quest                                                 |
-| ----------------- | ------------------------------------------------- | -------------------------------- | ----------------------------------------------------- |
-| 🧪 Experimental   | Try it, but the API may change in any release     | —                                | —                                                     |
-| 🟢 Ready to adopt | Install it today, follow the README, and it works | Will an upgrade break me?        | `changelog()`: out a while, none breaking             |
-|                   |                                                   | Is something known to be broken? | `githubIssues()`: no serious bug open                 |
-|                   |                                                   | Will the README example work?    | `listed([...])`: you checked it by hand               |
-| 🛡️ Battle-tested  | Safe to rely on for years                         | Has it promised semver?          | `version()`: `1.0.0` or later                         |
-|                   |                                                   | Did it keep that promise?        | `changelog()` over a longer window                    |
-|                   |                                                   | Does anyone else run it?         | your own quest, reading where your users can be found |
+| Level             | The promise to the user                           | The user's question              | Quest                                           |
+| ----------------- | ------------------------------------------------- | -------------------------------- | ----------------------------------------------- |
+| 🧪 Experimental   | Try it, but the API may change in any release     | —                                | —                                               |
+| 🟢 Ready to adopt | Install it today, follow the README, and it works | Will an upgrade break me?        | `changelog()`: out a while, none breaking       |
+|                   |                                                   | Is something known to be broken? | `githubIssues()`: no serious bug open           |
+|                   |                                                   | Will the README example work?    | `listed([...])`: you checked it by hand         |
+| 🛡️ Battle-tested  | Safe to rely on for years                         | Has it promised semver?          | `version()`: `1.0.0` or later                   |
+|                   |                                                   | Did it keep that promise?        | `changelog()` over a longer window              |
+|                   |                                                   | Does anyone else run it?         | `publicDependents()`: public repos depend on it |
 
 ```ts
 import { changelog } from "@maturity-score/changesets";
-import { githubIssues } from "@maturity-score/github";
+import { githubIssues, publicDependents } from "@maturity-score/github";
 import {
   badgeSvg,
   defineGame,
@@ -76,8 +76,6 @@ import {
   version,
   workspacePackages,
 } from "maturity-score";
-
-import { usedForReal } from "./used-for-real.quest";
 
 export default defineGame({
   subjects: workspacePackages(),
@@ -99,7 +97,7 @@ export default defineGame({
       quests: {
         "1.0 released": version({ atLeast: "1.0.0" }),
         "Kept its promise": changelog({ outFor: 6, months: 6, minReleases: 1 }),
-        "Used for real": usedForReal(),
+        "Used by other repos": publicDependents({ min: 2 }),
       },
     },
   ],
@@ -120,13 +118,13 @@ quests, and the numbers that made it drop some.
 
 ### Measure what a user feels, not what is easy to count
 
-| Easy to count, but often misleading                                                              | Ask instead                                                               |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| **A total that follows your own activity**, such as downloads a month: releases and bots move it | A measure a spike cannot move, such as a typical day instead of a total   |
-| **How often you ship.** A settled subject that ships rarely fails, a busy one passes             | Whether a change broke users, with one sign that the subject is kept up   |
-| **What strangers must do**, such as outside people opening issues                                | Where users already leave a trace you can read, such as who depends on it |
-| **An absence**, such as no bug reported. True of anything nobody uses                            | Keep it as a guard only, next to quests that prove use                    |
-| **A list kept by hand** for something a script can read                                          | The file, the changelog or the API that answers it                        |
+| Easy to count, but often misleading                                                              | Ask instead                                                                 |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| **A total that follows your own activity**, such as downloads a month: releases and bots move it | A measure a spike cannot move, such as a typical day: `npmDailyDownloads()` |
+| **How often you ship.** A settled subject that ships rarely fails, a busy one passes             | Whether a change broke users, with one sign that the subject is kept up     |
+| **What strangers must do**, such as outside people opening issues                                | Where users already leave a trace you can read: `publicDependents()`        |
+| **An absence**, such as no bug reported. True of anything nobody uses                            | Keep it as a guard only, next to quests that prove use                      |
+| **A list kept by hand** for something a script can read                                          | The file, the changelog or the API that answers it                          |
 
 ### Cut a quest when
 

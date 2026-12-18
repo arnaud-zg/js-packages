@@ -15,26 +15,33 @@
 
 </div>
 
-**Two [maturity-score](../maturity-score/README.md) quests read from GitHub: Bug free, and Has
-friends.** A package is found by its `pkg: <name>` label and its folders.
+**Three [maturity-score](../maturity-score/README.md) quests read from GitHub: no serious bug open,
+outside people who took part, and public repos that depend on the package.** A package is found by
+its `pkg: <name>` label, its folders and its name in other repos' `package.json`.
 
 ```ts
-import { githubIssues, outsidePeople } from "@maturity-score/github";
+import { githubIssues, outsidePeople, publicDependents } from "@maturity-score/github";
 
 quests: {
-  "Bug free": githubIssues({ labels: ["bug", "priority: high"], months: 3 }),
+  "No open serious bug": githubIssues({ labels: ["bug", "priority: high"], months: 1 }),
   "Has friends": outsidePeople({ min: 5 }),
+  "Used by other repos": publicDependents({ min: 2, owners: ["my-org"] }),
 }
 ```
 
-| Quest           | Met when                                                                                                   | Options                              |
-| --------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `githubIssues`  | no issue carrying every one of `labels` is open, and none was opened in the last `months`                  | `labels`, `months`, `packageLabel`   |
-| `outsidePeople` | `min` people opened a `pkg:` issue or wrote a commit in its folders, not the owner, `maintainers` or a bot | `min`, `maintainers`, `packageLabel` |
+| Quest              | Met when                                                                                                    | Options                              |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `githubIssues`     | no issue carrying every one of `labels` is open, and none was opened in the last `months`                   | `labels`, `months`, `packageLabel`   |
+| `outsidePeople`    | `min` people opened a `pkg:` issue or wrote a commit in its folders, not the owner, `maintainers` or a bot  | `min`, `maintainers`, `packageLabel` |
+| `publicDependents` | `min` public repos list the lead package as a dependency in a `package.json`, not the owner's nor `owners`' | `min`, `owners`                      |
 
-Both take `repo` (`owner/name`; default `GITHUB_REPOSITORY`, else the `origin` remote). Set
-`GITHUB_TOKEN` or `GH_TOKEN`: without one GitHub allows 60 requests an hour. Locally:
-`GH_TOKEN=$(gh auth token) pnpm maturity-score`.
+All take `repo` (`owner/name`; default `GITHUB_REPOSITORY`, else the `origin` remote). Set
+`GITHUB_TOKEN` or `GH_TOKEN`: without one GitHub allows 60 requests an hour, and `publicDependents`
+throws, since code search needs a token. Locally: `GH_TOKEN=$(gh auth token) pnpm maturity-score`.
+
+`publicDependents` counts a repo only when the package is under `dependencies`, `devDependencies`,
+`peerDependencies` or `optionalDependencies`: a repo that only shares the name never counts, nor a
+private repo the token can see. Evidence reads `1 of 2 public repos use it: alice/app`.
 
 ## 📚 Documentation
 
