@@ -69,11 +69,15 @@ export interface CodeHostPort {
   }) => Promise<string>;
   /** Links an open record to the run that took it over, such as the CI run it was dispatched to. */
   resumeDeployment: (deploy: { id: string; logUrl?: string }) => Promise<void>;
-  /** Closes a deploy record `startDeployment` opened, as it went. */
+  /**
+   * Closes a deploy record `startDeployment` opened, as it went. `description` says why, where the
+   * host shows it, such as "Refused on npm".
+   */
   finishDeployment: (deploy: {
     id: string;
     outcome: DeployOutcome;
     logUrl?: string;
+    description?: string;
   }) => Promise<void>;
   /** Each pull request's body and the issues it closes, in the order asked, read in one go. */
   pullRequests: (numbers: readonly number[]) => Promise<LinkedPr[]>;

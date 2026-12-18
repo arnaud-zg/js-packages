@@ -78,6 +78,11 @@ describe("Feature: a unit that would reach users untested", () => {
 
 describe("Feature: a release its registry holds for approval", () => {
   const AWAITS = "approve sdk@1.3.0 on the registry";
+  /** Why each closed record failed, as the code host shows it. */
+  const refusals = (world: Awaited<ReturnType<typeof uploaded>>) =>
+    world.host.received.flatMap((event) =>
+      event.type === "record-failure" ? [event.description] : [],
+    );
   const uploaded = async (staged: string[], at = "2026-10-12T08:50:00Z") => {
     const world = pathWorld(["production"], [{ name: "sdk", package: true }]);
     world.prompter.answer({ sdk: "production" }, "production");
@@ -118,6 +123,7 @@ describe("Feature: a release its registry holds for approval", () => {
 
     // then
     expect(world.asked).not.toContain("Was sdk@1.3.0 refused? Ship it again");
+    expect(refusals(world)).toEqual(["Refused on fake"]);
     expect(world.output.lines).toContain(
       "  ✗ sdk@1.3.0 is gone from fake: refused, or never uploaded. The same version is offered again.",
     );
@@ -137,6 +143,7 @@ describe("Feature: a release its registry holds for approval", () => {
 
     // then
     expect(world.asked[0]).toBe("Was sdk@1.3.0 refused? Ship it again");
+    expect(refusals(world)).toEqual(["Refused on fake"]);
     expect(world.shipped()).toEqual([
       "sdk@1.3.0 fake/production failed",
       "sdk@1.3.0 fake/production success",
