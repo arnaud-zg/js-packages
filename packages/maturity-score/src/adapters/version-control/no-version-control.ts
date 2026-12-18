@@ -10,4 +10,7 @@ export const noVersionControl: VersionControl = {
   commitMessage: () => {
     throw new Error(HINT);
   },
+  changes: () => Promise.reject(new Error(HINT)),
+  currentBranch: () => Promise.reject(new Error(HINT)),
+  pushBranch: () => Promise.reject(new Error(HINT)),
 };

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Subject } from "../domain/subject";
 import type { Quest, QuestContext } from "../ports/quest.port";
-import type { Tag, VersionControl } from "../ports/version-control.port";
+import type { RoundBranch, Tag, VersionControl } from "../ports/version-control.port";
 import { noVersionControl } from "../adapters/version-control/no-version-control";
 
 export const sampleSubject = (overrides: Partial<Subject> = {}): Subject => ({
@@ -24,7 +24,19 @@ export const fakeVersionControl = ({
   tags,
   remoteUrl,
   commitMessage = noVersionControl.commitMessage,
-}: { tags?: Tag[]; remoteUrl?: string; commitMessage?: VersionControl["commitMessage"] } = {}) =>
+  changes,
+  currentBranch,
+  pushBranch,
+}: {
+  tags?: Tag[];
+  remoteUrl?: string;
+  commitMessage?: VersionControl["commitMessage"];
+  /** The uncommitted work it answers, asked each time. */
+  changes?: () => string;
+  currentBranch?: string;
+  /** Told each branch pushed. */
+  pushBranch?: (change: RoundBranch) => void;
+} = {}) =>
   ({
     tags: (prefix: string) =>
       tags
@@ -37,6 +49,12 @@ export const fakeVersionControl = ({
     remoteUrl: () =>
       remoteUrl === undefined ? noVersionControl.remoteUrl() : Promise.resolve(remoteUrl),
     commitMessage,
+    // Left out, a method is missing, as in a version control that only reads.
+    ...(changes && { changes: () => Promise.resolve(changes()) }),
+    ...(currentBranch !== undefined && { currentBranch: () => Promise.resolve(currentBranch) }),
+    ...(pushBranch && {
+      pushBranch: (change: RoundBranch) => Promise.resolve(pushBranch(change)),
+    }),
   }) satisfies VersionControl;
 
 /**

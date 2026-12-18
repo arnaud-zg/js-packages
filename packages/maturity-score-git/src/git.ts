@@ -1,4 +1,4 @@
-import type { Tag, VersionControl, VersionControlAdapter } from "maturity-score/plugin";
+import type { Repository, Tag, VersionControl } from "maturity-score/plugin";
 
 import { conventionalCommit } from "./conventional-commit";
 
@@ -17,26 +17,42 @@ const parseTags = (out: string): Tag[] =>
     .flatMap(([date, name]) => (date && name ? [{ name, date: new Date(date) }] : []))
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 
-/** The repository's tags, remote and commit message, read with the `git` command. */
+/** The repository's tags, remote and commit message, read with the `git` command; and how a round is pushed. */
 export const git =
-  ({
-    remote = "origin",
-    commitMessage = conventionalCommit(),
-  }: GitOptions = {}): VersionControlAdapter =>
-  ({ run }) => ({
-    tags: async (prefix) =>
-      parseTags(
-        await run("git", [
-          "tag",
-          "--list",
-          `${prefix}*`,
-          "--format=%(creatordate:iso-strict) %(refname:short)",
-        ]),
-      ),
-    remoteUrl: () =>
-      run("git", ["remote", "get-url", remote]).then(
-        (url) => url.trim(),
-        () => undefined,
-      ),
-    commitMessage,
-  });
+  ({ remote = "origin", commitMessage = conventionalCommit() }: GitOptions = {}): ((
+    repository: Repository,
+  ) => Required<VersionControl>) =>
+  ({ run }) => {
+    const currentBranch = async () => (await run("git", ["branch", "--show-current"])).trim();
+    return {
+      tags: async (prefix) =>
+        parseTags(
+          await run("git", [
+            "tag",
+            "--list",
+            `${prefix}*`,
+            "--format=%(creatordate:iso-strict) %(refname:short)",
+          ]),
+        ),
+      remoteUrl: () =>
+        run("git", ["remote", "get-url", remote]).then(
+          (url) => url.trim(),
+          () => undefined,
+        ),
+      commitMessage,
+      changes: async () => (await run("git", ["status", "--porcelain"])).trimEnd(),
+      currentBranch,
+      pushBranch: async ({ branch, message, paths }) => {
+        const base = await currentBranch();
+        await run("git", ["switch", "-c", branch]);
+        try {
+          await run("git", ["add", "--", ...paths]);
+          await run("git", ["commit", "-m", message, "--", ...paths]);
+          await run("git", ["push", "-u", remote, branch]);
+        } finally {
+          // Back where it started: the round's files now live on the branch alone.
+          await run("git", ["switch", base]);
+        }
+      },
+    };
+  };

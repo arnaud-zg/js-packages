@@ -57,19 +57,20 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the remote `vers
 
 ## The `maturity-score` command
 
-| Command                    | Does                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------ |
-| `maturity-score`           | plays a round from `maturity-score.config.ts`, prints the board, writes `.maturity-score/`       |
-| `maturity-score --message` | the same, but prints only the commit message for the round                                       |
-| `maturity-score setup`     | writes a starter config when there is none, plays a round, prints a table of badges for a README |
+| Command                    | Does                                                                                                      |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `maturity-score`           | plays a round from `maturity-score.config.ts`, prints the board, writes `.maturity-score/`                |
+| `maturity-score --message` | the same, but prints only the commit message for the round                                                |
+| `maturity-score setup`     | writes a starter config when there is none, plays a round, prints a table of badges for a README          |
+| `maturity-score pr`        | plays a round and opens a pull request of `.maturity-score/` alone; nothing when the board did not change |
 
 A quest that throws keeps its last answer from `.maturity-score/save.json`, marked ⚠️.
 
 ## Version control
 
 `versionControl` in the config reads the repository: release tags for `changelog`, the remote for
-the GitHub quests, and the message `--message` prints. Left out, each of those throws and says to
-set one.
+the GitHub quests, and the message `--message` prints. `maturity-score pr` also pushes its round
+with it. Left out, each of those throws and says to set one.
 
 ```ts
 import { conventionalCommit, git } from "@maturity-score/git";
@@ -98,7 +99,30 @@ export default defineGame({
 | too many          | `chore(maturity): 3 subjects levelled up`, then one `- …` line each in body |
 
 Another version control implements `VersionControl` from `maturity-score/plugin`:
-`{ tags(prefix), remoteUrl(), commitMessage(board) }`, built from `{ cwd, run }`.
+`{ tags(prefix), remoteUrl(), commitMessage(board), changes(), currentBranch(), pushBranch({ branch, message, paths }) }`,
+built from `{ cwd, run }`.
+
+## Pull requests
+
+`pullRequests` in the config is where `maturity-score pr` opens its pull request. Left out,
+`maturity-score pr` throws and says to set one.
+
+```ts
+import { githubPullRequests } from "@maturity-score/github";
+
+export default defineGame({
+  // subjects, levels, outputs, versionControl…
+  pullRequests: githubPullRequests(),
+});
+```
+
+`githubPullRequests()` opens it with the `gh` command, signed in. The pull request goes from
+`chore/maturity-score-<date>-<time>` into the branch checked out. Its title is the round's commit
+message header, and its body lists each subject's level and XP.
+
+Another forge implements `PullRequests` from `maturity-score/plugin`:
+`{ open({ base, head, title, body }) }`, answering the pull request's URL, built from
+`{ cwd, run }`.
 
 ## `maturity-score/decide`
 

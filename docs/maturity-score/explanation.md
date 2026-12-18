@@ -60,9 +60,9 @@ so a test hands it fakes.
 A rate limit or a network error says nothing about a package. Letting it drop a level would make the
 badge flicker on every outage, so the round keeps the last answer and marks it ⚠️.
 
-## Why the release PR carries the round
+## Why a round is its own pull request
 
-A round changes the badges and the save file, so it needs a commit. Playing it while the release is
-versioned puts that commit in the release PR: it is reviewed with the versions, it runs only for a
-real release, and nothing else ever pushes to the default branch. The round reads the tags the
-releases before it cut, so it shows where each package stood when this release was prepared.
+A round changes the badges and the save file, so it needs a commit. Its own pull request keeps it
+apart from releases: a release never waits for the GitHub quests, and a round never waits for a
+release. The pull request holds `.maturity-score/` alone, so its review is the board alone, and
+nothing pushes to the default branch.

@@ -7,7 +7,7 @@
 - [Show the maturity in your README](#show-the-maturity-in-your-readme)
 - [Choose quests your users care about](#choose-quests-your-users-care-about)
 - [Name the levels after your project](#name-the-levels-after-your-project)
-- [Play a round after each release](#play-a-round-after-each-release)
+- [Refresh the badges with a pull request](#refresh-the-badges-with-a-pull-request)
 - [Play a round locally](#play-a-round-locally)
 - [Read the scores from another project](#read-the-scores-from-another-project)
 - [Score a family as one subject](#score-a-family-as-one-subject)
@@ -23,8 +23,8 @@ click says why.
 2. Paste the table it prints in your main README.
 3. Commit the README, `maturity-score.config.ts` and `.maturity-score/`.
 
-[A round on each release](#play-a-round-after-each-release) keeps the badges fresh. Added a package?
-Run `setup` again for the new table: it never changes a config you have.
+[A round as a pull request](#refresh-the-badges-with-a-pull-request) keeps the badges fresh. Added a
+package? Run `setup` again for the new table: it never changes a config you have.
 
 See it live: [the table](https://github.com/arnaud-zg/js-packages#readme) and
 [the leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md) of
@@ -34,7 +34,7 @@ this repository.
 | ------------------------------- | ------------------------------------------------------------------------------------------------- |
 | npm shows that README too       | use full addresses, as in the [tutorial](./tutorial.md#4-show-a-badge): npm needs them for images |
 | Prettier checks your repository | add `.maturity-score` to `.prettierignore`                                                        |
-| release PRs get noisy           | add `.maturity-score/** linguist-generated=true` to `.gitattributes`: GitHub folds it             |
+| round PRs get noisy             | add `.maturity-score/** linguist-generated=true` to `.gitattributes`: GitHub folds it             |
 
 ## Choose quests your users care about
 
@@ -150,24 +150,44 @@ Keep them in an order anyone can guess, name each after what it promises the use
 do at each level in `hint`. Rename a quest with more care: `maturity-score/save` finds quests by
 name.
 
-## Play a round after each release
+## Refresh the badges with a pull request
 
-Play it in the command that versions the release, so the release PR commits `.maturity-score/` with
-the versions. Only a release PR runs that command: a test version never does, and nothing pushes to
-the default branch. With shiplane and Changesets, in `package.json`:
+Recommended: a round goes in its own pull request, apart from any release. A reviewer sees the board
+alone, and a release never waits on a round.
 
-```json
-"scripts": { "changeset:version": "pnpm maturity-score && changeset version" }
-```
+1. Add the adapters: `pnpm add -D @maturity-score/git @maturity-score/github`.
+2. Name them in `maturity-score.config.ts`:
 
-and in `shiplane.config.ts`:
+   ```ts
+   import { git } from "@maturity-score/git";
+   import { githubPullRequests } from "@maturity-score/github";
 
-```ts
-versioning: changesetsVersioning({ version: ["pnpm", "-s", "changeset:version"] }),
-```
+   export default defineGame({
+     // subjects, levels, outputs…
+     versionControl: git(),
+     pullRequests: githubPullRequests(),
+   });
+   ```
 
-shiplane gives the command a GitHub token, which the GitHub quests read. Without shiplane, run
-`pnpm maturity-score` wherever your release tool bumps versions.
+3. Add the script to `package.json`. The token lifts GitHub's limit of 60 requests an hour for the
+   GitHub quests:
+
+   ```json
+   "scripts": { "maturity-score:pr": "GH_TOKEN=${GH_TOKEN:-$(gh auth token)} maturity-score pr" }
+   ```
+
+4. Run `pnpm maturity-score:pr` on your default branch, up to date, with nothing uncommitted.
+
+It plays a round, commits `.maturity-score/` alone on its own branch, pushes it, and opens a pull
+request against the branch you were on. Then it switches back. When the board did not change, it
+opens nothing.
+
+| If                                              | Then                                                                    |
+| ----------------------------------------------- | ----------------------------------------------------------------------- |
+| it says your working tree has changes           | `git stash --include-untracked`, run it again, then `git stash pop`     |
+| `gh` is not signed in                           | `gh auth login`                                                         |
+| your config imports packages built in this repo | build them first: `"pnpm build && GH_TOKEN=… maturity-score pr"`        |
+| you use another forge than GitHub               | write a `pullRequests` adapter: `{ open({ base, head, title, body }) }` |
 
 ## Play a round locally
 

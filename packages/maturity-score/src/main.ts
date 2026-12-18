@@ -10,6 +10,7 @@ import type { QuestContext } from "./ports/quest.port";
 import { nodeContext } from "./adapters/context/node.context";
 import { saveFile } from "./adapters/save/save-file.store";
 import { play } from "./application/play";
+import { openRoundPullRequest } from "./application/pull-request";
 
 const CONFIG_FILES = [
   "maturity-score.config.ts",
@@ -56,5 +57,28 @@ export const playGame = async (cwd: string, game: Game, context: QuestContext): 
       await mkdir(folder, { recursive: true });
       await writeFile(path.join(folder, file), content);
     },
+  });
+};
+
+const NO_PULL_REQUESTS =
+  "no pull requests: set `pullRequests` in maturity-score.config.ts, such as githubPullRequests() from @maturity-score/github";
+
+/**
+ * `maturity-score pr`: plays a round in `cwd` and opens a pull request of its folder alone. Answers
+ * the pull request's URL, or `undefined` when the board did not change.
+ */
+export const pullRequestIn = async (
+  cwd: string,
+  options: { now?: Date } = {},
+): Promise<string | undefined> => {
+  const game = await loadGame(cwd);
+  if (!game.pullRequests) throw new Error(NO_PULL_REQUESTS);
+  const context = contextFor(cwd, game, options.now);
+  return openRoundPullRequest({
+    folder: folderOf(game),
+    now: context.now,
+    play: () => playGame(cwd, game, context),
+    versionControl: context.versionControl,
+    pullRequests: game.pullRequests({ cwd, run: context.run }),
   });
 };

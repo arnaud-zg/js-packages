@@ -6,7 +6,14 @@ export interface Tag {
   date: Date;
 }
 
-/** The repository's history, as quests and `maturity-score --message` read it. */
+/** A round's commit on its own branch, for `maturity-score pr`. */
+export interface RoundBranch {
+  branch: string;
+  message: string;
+  paths: string[];
+}
+
+/** The repository's history, as quests and `maturity-score --message` read it, and how `maturity-score pr` shares a round. */
 export interface VersionControl {
   /** The tags whose name starts with `prefix`, oldest first. */
   tags: (prefix: string) => Promise<Tag[]>;
@@ -14,6 +21,13 @@ export interface VersionControl {
   remoteUrl: () => Promise<string | undefined>;
   /** The commit message for a round. */
   commitMessage: (board: Board) => string;
+  // Only `maturity-score pr` needs these three: a version control that only reads may leave them out.
+  /** The work not committed yet, one line each; empty when the tree is clean. */
+  changes?: () => Promise<string>;
+  /** The branch checked out. */
+  currentBranch?: () => Promise<string>;
+  /** Commits `paths` alone on a new `branch` from here, pushes it, and comes back to a clean tree. */
+  pushBranch?: (change: RoundBranch) => Promise<void>;
 }
 
 /** What an adapter is lent: the repository root, and a way to run a command in it. */
