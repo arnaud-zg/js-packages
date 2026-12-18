@@ -112,21 +112,27 @@ either: what runs where would be a guess.
 **A ship starts, and the next run checks it.** You never have to wait: run shiplane again, and it
 looks at each ship still in progress.
 
-| It finds                 | It does                                                                                                                                            |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The ship went out        | Marks it succeeded and goes on                                                                                                                     |
-| Its run is still going   | Says so, and starts no second ship                                                                                                                 |
-| Its run failed           | Marks it failed and offers the same version again                                                                                                  |
-| It waits for an approval | Says what to approve and since when, such as a staged version on npm, and ships nothing over it. A wait of more than a week gets a yellow `!`      |
-| The approval was refused | When the platform is sure it no longer holds the upload, marks it failed and offers the same version again. When the platform cannot say, asks you |
-| Nothing can tell         | Asks you. With nobody to ask, it stops                                                                                                             |
+| It finds                 | It does                                                                                                                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The ship went out        | Marks it succeeded and goes on                                                                                                                                                             |
+| Its run is still going   | Says so, and starts no second ship                                                                                                                                                         |
+| Its run failed           | Marks it failed and offers the same version again                                                                                                                                          |
+| It waits for an approval | Says what to approve and since when, such as a staged version on npm, and ships nothing over it. A wait of more than a week gets a yellow `!`                                              |
+| The approval was refused | When the platform is sure it no longer holds the upload, marks it failed with the reason `Refused on <platform>` and offers the same version again. When the platform cannot say, asks you |
+| Nothing can tell         | Asks you. With nobody to ask, it stops                                                                                                                                                     |
 
-`shiplane status` and `shiplane doctor` do the same without a question: they close what is sure, a
-success or a failure, and leave the rest as it is. `doctor` lists every record left in progress on
-every destination of the path under Records, each with how long it has waited and what to run about
-it. With `watch: true`, a ship at a terminal waits for the approval it asked for, up to ten minutes,
-and closes the record itself. Nothing runs on a schedule: whichever command runs next settles the
-records. Why: [ADR-004](./decisions/ADR-004-records-settled-by-every-command.md).
+**`status` reads, `doctor` writes.**
+
+- `shiplane status` shows each ship as it turned out, and changes nothing. When GitHub still shows a
+  ship in progress that ended, it says so and names `shiplane doctor`.
+- `shiplane doctor` records each ship that ended, as a success or a failure. It also checks your
+  config, tools, sign-ins and `ship.yml`.
+- `shiplane` and `promote` record them too, before they ship.
+
+With `watch: true`, a ship at a terminal waits up to ten minutes for the approval it asked for, from
+this machine or from the CI run it started, and records it itself. Nothing runs on a schedule. Why:
+[ADR-004](./decisions/ADR-004-records-settled-by-every-command.md) and
+[ADR-005](./decisions/ADR-005-status-reads-doctor-writes.md).
 
 ## A mobile app takes an update unless its native layer changed
 

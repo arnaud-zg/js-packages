@@ -63,11 +63,12 @@ From `pnpm -s shiplane status --json`, trimmed to one unit:
 }
 ```
 
-| Key                   | Holds                                                           |
-| --------------------- | --------------------------------------------------------------- |
-| `next`                | The version your users get next, or `null` when nothing is new  |
-| `steps.<step>.status` | `success`, `in-progress` or `failed`                            |
-| `steps.<step>.commit` | The commit it shipped, or `null` when it shipped before records |
+| Key                   | Holds                                                                                                                           |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `next`                | The version your users get next, or `null` when nothing is new                                                                  |
+| `steps.<step>.status` | `success`, `in-progress` or `failed`                                                                                            |
+| `steps.<step>.commit` | The commit it shipped, or `null` when it shipped before records                                                                 |
+| `behind`              | How many deployments GitHub still shows in progress though they ended; only when there are some. `shiplane doctor` records them |
 
 Source: `src/cli/pathStatusCommand.ts`.
 

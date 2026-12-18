@@ -151,7 +151,7 @@ describe("Feature: a release its registry holds for approval", () => {
   });
 });
 
-describe("Feature: status closes what went out since the last release", () => {
+describe("Feature: status shows what went out since the last release, and writes nothing", () => {
   const AWAITS = "approve sdk@1.2.0 on the registry";
   const waiting = (published: string[], staged: string[] = []) => {
     const world = pathWorld(["production"], [{ name: "sdk", package: true, bump: null }]);
@@ -174,15 +174,17 @@ describe("Feature: status closes what went out since the last release", () => {
     return { ...world, record };
   };
   const read = (world: ReturnType<typeof waiting>) =>
-    readUnits(world.context, { settle: "quiet", offline: true });
+    readUnits(world.context, { settle: "read", offline: true });
 
-  it("given a staged version approved since, when status reads it, then its record closes as a success and nothing is asked", async () => {
+  it("given a staged version approved since, when status reads it, then it shows as out, its record is left for doctor and nothing is asked", async () => {
     const world = waiting(["@acme/sdk@1.2.0"]);
 
     const view = await read(world);
 
-    expect(world.record.status).toBe("success");
     expect(view?.units[0]?.latest.get("production")?.status).toBe("success");
+    expect(view?.behind).toBe(1);
+    expect(world.record.status).toBe("in-progress");
+    expect(world.host.received).toEqual([]);
     expect(world.asked).toEqual([]);
     expect(world.output.lines).toEqual([]);
   });
@@ -196,33 +198,25 @@ describe("Feature: status closes what went out since the last release", () => {
       const world = waiting([], staged);
       Object.assign(world.record.details ?? {}, { awaits });
 
-      await read(world);
+      const view = await read(world);
 
       expect(world.record.status).toBe("in-progress");
+      expect(view?.behind).toBeUndefined();
       expect(world.asked).toEqual([]);
     },
   );
 
-  it("given a staged version its registry no longer holds, when status reads it later, then its record closes as failed and nothing is asked", async () => {
+  it("given a staged version its registry no longer holds, when status reads it later, then it shows as failed and its record is left for doctor", async () => {
     const world = waiting([]);
     world.record.at = "2026-10-12T08:00:00Z";
 
     const view = await read(world);
 
-    expect(world.record.status).toBe("failed");
     expect(view?.units[0]?.latest.get("production")?.status).toBe("failed");
-    expect(world.asked).toEqual([]);
-    expect(world.output.lines).toEqual([]);
-  });
-
-  it("given a token that only reads deployments, when status reads an approved version, then it still shows", async () => {
-    const world = waiting(["@acme/sdk@1.2.0"]);
-    world.host.finishDeployment = () => Promise.reject(new Error("HTTP 403"));
-
-    const view = await read(world);
-
-    expect(view?.units).toHaveLength(1);
+    expect(view?.behind).toBe(1);
     expect(world.record.status).toBe("in-progress");
+    expect(world.host.received).toEqual([]);
+    expect(world.asked).toEqual([]);
   });
 });
 

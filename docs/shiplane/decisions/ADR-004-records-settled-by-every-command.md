@@ -3,7 +3,8 @@
 [🏠 Home](../../../README.md) · [📚 Docs](../../README.md) · [🧭 Decisions](./README.md) ·
 **ADR-004**
 
-- **Status:** Accepted
+- **Status:** Accepted; `status` no longer settles records, see
+  [ADR-005](./ADR-005-status-reads-doctor-writes.md)
 - **Date:** 2026-12-16
 
 ## Context

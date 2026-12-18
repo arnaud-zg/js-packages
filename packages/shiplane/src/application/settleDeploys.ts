@@ -35,6 +35,8 @@ export interface Settled {
   environment: Environment;
   finding: Finding;
   outcome?: DeployOutcome;
+  /** Read only: how the record would close, left for a command that writes. */
+  behind?: DeployOutcome;
 }
 
 /** How a settled record is said; the default says it under the step, as a ship does. */
@@ -44,6 +46,8 @@ export interface SettleOptions {
   /** Ask the person about a record nobody can tell; without it, such a record is only said. */
   ask?: boolean;
   say?: SaySettled;
+  /** False to read only: the deploys come back as they turned out, and nothing is closed. */
+  write?: boolean;
 }
 
 /** The records could not be read: what each step runs is unknown, so nothing may ship. */
@@ -296,6 +300,11 @@ export const close = async (
     outcome,
     ...(description ? { description } : {}),
   });
+  return closedAs(deploy, saved, outcome);
+};
+
+/** A deploy as it reads once closed with `outcome`. */
+const closedAs = (deploy: Deploy, saved: SavedDeploy, outcome: DeployOutcome): Deploy => {
   const done = outcome === "success";
   return {
     title: deploy.title,
@@ -334,7 +343,7 @@ export const settleDeploys = async (
   context: ReleaseContext,
   deploys: readonly Deploy[],
   { environment, units }: { environment: Environment; units: readonly ReleaseUnit[] },
-  { ask = false, say = sayLine }: SettleOptions = {},
+  { ask = false, say = sayLine, write = true }: SettleOptions = {},
 ): Promise<{ deploys: Deploy[]; settled: Settled[] } | null> => {
   const settled: Settled[] = [];
   const closed = new Map<Deploy, Deploy>();
@@ -354,7 +363,10 @@ export const settleDeploys = async (
     say(context, entry);
     const refused = (ask && (await confirmRefused(context, entry))) || entry.finding === "refused";
     const outcome = refused ? "failure" : OUTCOMES[entry.finding];
-    if (outcome) {
+    if (outcome && !write) {
+      closed.set(latest, closedAs(latest, saved, outcome));
+      entry.behind = outcome;
+    } else if (outcome) {
       const why = refused ? refusedOn(context, unit) : undefined;
       // A token that only reads deployments leaves the record as it is; a ship needs it closed.
       const now = await close(context, latest, saved, outcome, why).catch((error: unknown) => {
