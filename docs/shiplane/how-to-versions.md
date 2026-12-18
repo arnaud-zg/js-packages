@@ -30,6 +30,20 @@ Recommended: `npmPackageRegistry({ staged: true })` holds each release on npm un
 approves it with 2FA. See
 [Staged publishing](../../packages/shiplane-npm/README.md#%EF%B8%8F-staged-publishing-recommended).
 
+### Turn the deployment green after you approve
+
+A staged version's GitHub deployment stays in progress until shiplane sees the version on npm.
+
+1. Approve each staged version on npmjs.com (Staged Packages), or with
+   `npm stage approve <stage-id>`.
+2. Run `pnpm shiplane status`. Each approved version shows as on its step, and its deployment turns
+   green.
+
+With `watch: true`, the terminal that started the ship waits up to ten minutes for your approval and
+does step 2 itself. A refused version turns red with `Refused on npm`, and the next ship offers it
+again. `status` or `doctor`:
+[what each one shows](./explanation.md#what-runs-where-is-read-from-the-platform).
+
 ## Release Claude Code plugins
 
 ```ts
