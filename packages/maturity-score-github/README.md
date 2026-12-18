@@ -25,15 +25,15 @@ import { githubIssues, outsidePeople, publicDependents } from "@maturity-score/g
 quests: {
   "No open serious bug": githubIssues({ labels: ["bug", "priority: high"], months: 1 }),
   "Has friends": outsidePeople({ min: 5 }),
-  "Used by other repos": publicDependents({ min: 2, owners: ["my-org"] }),
+  "Used by other repos": publicDependents({ min: 2, owners: ["me", "my-org"] }),
 }
 ```
 
-| Quest              | Met when                                                                                                    | Options                              |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `githubIssues`     | no issue carrying every one of `labels` is open, and none was opened in the last `months`                   | `labels`, `months`, `packageLabel`   |
-| `outsidePeople`    | `min` people opened a `pkg:` issue or wrote a commit in its folders, not the owner, `maintainers` or a bot  | `min`, `maintainers`, `packageLabel` |
-| `publicDependents` | `min` public repos list the lead package as a dependency in a `package.json`, not the owner's nor `owners`' | `min`, `owners`                      |
+| Quest              | Met when                                                                                                                  | Options                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `githubIssues`     | no issue carrying every one of `labels` is open, and none was opened in the last `months`                                 | `labels`, `months`, `packageLabel`   |
+| `outsidePeople`    | `min` people opened a `pkg:` issue or wrote a commit in its folders, not the owner, `maintainers` or a bot                | `min`, `maintainers`, `packageLabel` |
+| `publicDependents` | `min` public repos list the lead package as a dependency in a `package.json`, none owned by `owners` (default: the owner) | `min`, `owners`                      |
 
 All take `repo` (`owner/name`; default `GITHUB_REPOSITORY`, else the remote the game's
 `versionControl` reads, such as `git()` from `@maturity-score/git`). They take the token from
