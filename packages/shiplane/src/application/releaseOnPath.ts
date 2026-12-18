@@ -803,8 +803,29 @@ const goWhole = async (
     sayNameStep(context, choices, command);
     return false;
   }
-  const destinations = [{ step: choice.step, units: chosenOf(view, choice.units) }];
-  return go(context, view, { ...options, destinations, command });
+  const destination = { step: choice.step, units: chosenOf(view, choice.units) };
+  // Where users are, --yes is refused further on: nothing to say before it.
+  const picked = !options.dryRun && context.options.yes && choice.step !== lastOf(view);
+  if (picked && !(await sayChosen(context, destination))) return nothing(context);
+  return go(context, view, { ...options, destinations: [destination], command });
+};
+
+const WAIT_MS = 5_000;
+
+/**
+ * --yes picked the step: it says where it goes, and in a terminal waits for Esc a moment, so a
+ * person who sees it is wrong stops it. False when they did.
+ */
+const sayChosen = async (context: ReleaseContext, { step, units }: Destination) => {
+  const { output, prompter, options } = context;
+  output.line(
+    `  ${paint("bold", "→")} Going to ${step}: ${whatOf(context, units)}, the only step possible`,
+  );
+  if (!prompter.interactive || options.ci) return true;
+  const key = await prompter.waitForKey(`Starts at ${WAIT_MS / 1000}s, Esc to stop`, WAIT_MS, [
+    "escape",
+  ]);
+  return key !== "escape";
 };
 
 const sayNothingToMove = (context: ReleaseContext, view: PathView, command: Command) => {
