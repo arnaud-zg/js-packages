@@ -1,5 +1,12 @@
 # expo-pnpm-catalog
 
+## 0.3.4
+
+### Fixes
+
+- Updated dependencies [[`c653c11`](https://github.com/arnaud-zg/js-packages/commit/c653c112f1391d2084aeaa321aebb083d1a2375b), [`870e07a`](https://github.com/arnaud-zg/js-packages/commit/870e07af4e9e809fe4f1d91aab2febd736b5448b), [`f358a84`](https://github.com/arnaud-zg/js-packages/commit/f358a84ea3017b43eb3ead06d19bd8baa037ce94)]:
+  - maturity-score@0.5.0
+
 ## 0.3.3
 
 ### Fixes

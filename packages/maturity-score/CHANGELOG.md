@@ -1,5 +1,17 @@
 # maturity-score
 
+## 0.5.0
+
+### Features
+
+- `maturity-score pr` plays a round and opens a pull request of `.maturity-score/` alone, apart from any release. Set `pullRequests: githubPullRequests()` from `@maturity-score/github` in the config; `git()` from `@maturity-score/git` pushes the round on its own branch. A version control that only reads still works: `changes`, `currentBranch` and `pushBranch` are optional. (https://github.com/arnaud-zg/js-packages/pull/390)
+
+### Fixes
+
+- Every badge has the same width, set by the widest level. The name sits on the left, and the XP steps sit in a column after the widest name, all filled at the top level. The steps are drawn boxes, so no font can stretch or crop them. The icon sits in its own box. `badgeSvg({ colors, width })` takes a palette by name, such as `"accessible"`, or your own colours; `width: "own"` sizes a badge shown alone. (https://github.com/arnaud-zg/js-packages/pull/389)
+
+- `maturity-score pr` checks `gh auth status` before the round plays: with `gh` missing or signed out, it stops at once and says how to fix it, instead of after the round and its push. A `PullRequests` adapter may add `ready()` for such a check. (https://github.com/arnaud-zg/js-packages/pull/392)
+
 ## 0.4.0
 
 ### Features
