@@ -38,40 +38,46 @@ this repository.
 
 ## Choose quests your users care about
 
-A badge is read by someone deciding whether to install your package. Design the game from their
-side: each level is a promise to them, and each quest is the proof of one promise.
+A badge is read by someone deciding whether to rely on what you score. Design the game from their
+side: each level is a promise to them, and each quest proves one part of it. maturity-score decides
+nothing about which promises or which proofs: they are your config, so each project writes its own.
 
 1. **Write each level as a promise, in the user's words.** "Try it, the API may change" is a
    promise. "On the road" is not: nobody knows what it lets them do.
-2. **List the questions a user asks before trusting that promise.** "Will the README example work?",
-   "Will an upgrade break me?", "Does anyone else run it?"
-3. **Answer each question with one yes or no that a script can read**: a file, a changelog, an API.
-   When nothing can read it, list the subject by hand with `listed([...])`, and only if you stand
-   behind it.
-4. **Play a round on your real subjects, then cut what does not hold** (see the table below).
-5. **Check the board reads as a promise**: each next quest is one thing you can do, or a date to
-   wait for.
+2. **List the questions a user asks before trusting that promise.** "Will an upgrade break me?", "Is
+   something known to be broken?", "Does anyone else run it?"
+3. **Answer each question with one yes or no.** Take a quest from a plugin when one fits. Otherwise
+   [write your own](#write-your-own-quest), reading a file, a changelog or an API. When no script
+   can tell, list the subject by hand with `listed([...])`, and only if you stand behind it.
+4. **Play a round on your real subjects, then cut what does not hold** (see the tables below).
+5. **Check the board reads as a promise**: each next quest is one thing to do, or a date to wait
+   for.
 
 ### An example: a library's three promises
 
-| Level             | The promise to the user                           | The user's question              | Quest, met when                                                        |
-| ----------------- | ------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------- |
-| 🧪 Experimental   | Try it, but the API may change in any release     | —                                | —                                                                      |
-| 🟢 Ready to adopt | Install it today, follow the README, and it works | Will the README example work?    | **Works from the README**: an `examples/` folder, run by a test        |
-|                   |                                                   | Will it run on my setup?         | **Says where it runs**: `engines.node` or `peerDependencies` declared  |
-|                   |                                                   | Will an upgrade break me?        | **No surprise breaks**: out 3 months, a release in them, none breaking |
-|                   |                                                   | Is something known to be broken? | **No open serious bug**: no `bug` + `priority: high` issue open        |
-| 🛡️ Battle-tested  | Other projects run it every day, it kept its 1.0  | Has it promised semver?          | **1.0 released**: version `1.0.0` or later                             |
-|                   |                                                   | Did it keep that promise?        | **Kept its promise**: out 6 months, nothing breaking in them           |
-|                   |                                                   | Is it used, or only downloaded?  | **Used every day**: 20 downloads or more on a typical day              |
-|                   |                                                   | Does anyone else depend on it?   | **Used by other repos**: 2 public repos outside yours list it          |
+| Level             | The promise to the user                           | The user's question              | Quest                                                 |
+| ----------------- | ------------------------------------------------- | -------------------------------- | ----------------------------------------------------- |
+| 🧪 Experimental   | Try it, but the API may change in any release     | —                                | —                                                     |
+| 🟢 Ready to adopt | Install it today, follow the README, and it works | Will an upgrade break me?        | `changelog()`: out a while, none breaking             |
+|                   |                                                   | Is something known to be broken? | `githubIssues()`: no serious bug open                 |
+|                   |                                                   | Will the README example work?    | `listed([...])`: you checked it by hand               |
+| 🛡️ Battle-tested  | Safe to rely on for years                         | Has it promised semver?          | `version()`: `1.0.0` or later                         |
+|                   |                                                   | Did it keep that promise?        | `changelog()` over a longer window                    |
+|                   |                                                   | Does anyone else run it?         | your own quest, reading where your users can be found |
 
 ```ts
 import { changelog } from "@maturity-score/changesets";
 import { githubIssues } from "@maturity-score/github";
-import { badgeSvg, defineGame, leaderboard, version, workspacePackages } from "maturity-score";
+import {
+  badgeSvg,
+  defineGame,
+  leaderboard,
+  listed,
+  version,
+  workspacePackages,
+} from "maturity-score";
 
-import { saysWhereItRuns, usedByOtherRepos, usedEveryDay, worksFromReadme } from "./quests";
+import { usedForReal } from "./used-for-real.quest";
 
 export default defineGame({
   subjects: workspacePackages(),
@@ -82,10 +88,9 @@ export default defineGame({
       icon: "🟢",
       hint: "then: release 1.0.0",
       quests: {
-        "Works from the README": worksFromReadme(),
-        "Says where it runs": saysWhereItRuns(),
         "No surprise breaks": changelog({ outFor: 3, months: 3, minReleases: 1 }),
         "No open serious bug": githubIssues({ months: 1 }),
+        "Works from the README": listed(["ui-icons"]),
       },
     },
     {
@@ -94,8 +99,7 @@ export default defineGame({
       quests: {
         "1.0 released": version({ atLeast: "1.0.0" }),
         "Kept its promise": changelog({ outFor: 6, months: 6, minReleases: 1 }),
-        "Used every day": usedEveryDay({ perDay: 20, days: 30 }),
-        "Used by other repos": usedByOtherRepos({ min: 2, owners: ["your-login"] }),
+        "Used for real": usedForReal(),
       },
     },
   ],
@@ -103,21 +107,26 @@ export default defineGame({
 });
 ```
 
-The four quests from `./quests` are each one function: [write your own](#write-your-own-quest), or
-start from
-[this repository's](https://github.com/arnaud-zg/js-packages/tree/main/packages/maturity-quests/src).
+Another project asks other questions, so it plays other quests:
+
+| Project             | A promise                  | A question, and the quest that answers it                              |
+| ------------------- | -------------------------- | ---------------------------------------------------------------------- |
+| an internal service | "Other teams can call it"  | "Is someone paged when it breaks?": your own quest, read from the rota |
+| a design system     | "Safe to use in a product" | "Does it pass accessibility checks?": your own quest, read from CI     |
+| a set of docs       | "Up to date with the code" | "Was it reviewed since the last release?": `listed([...])`             |
+
+[How this repository plays it](../contributing/reference.md#the-maturity-game): its promises, its
+quests, and the numbers that made it drop some.
 
 ### Measure what a user feels, not what is easy to count
 
-Real numbers from this repository's packages, December 2026:
-
-| Easy to count, but misleading                                                                                       | Measure instead                                                                                     |
-| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| **Downloads a month.** Each release brings about 300 from mirrors and crawlers: a package with 4 a day showed 1,874 | **Downloads on a typical day**: the middle of the last 30 days, so a spike moves it one day at most |
-| **Releases a month.** A settled package that ships rarely fails, a busy one passes                                  | **No breaking change** in 3 months, with at least one release to show it is kept up                 |
-| **Outside people opening issues.** All 11 issues ever opened were the maintainer's: it would never be met           | **Public repos that list it as a dependency**, outside your own accounts and organizations          |
-| **No bug reported.** True of every package nobody uses                                                              | Keep it as a guard only, next to quests that prove use                                              |
-| **A list you fill in by hand** for something a script can read                                                      | A file check: `examples/` run by a test, `engines` in `package.json`                                |
+| Easy to count, but often misleading                                                              | Ask instead                                                               |
+| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| **A total that follows your own activity**, such as downloads a month: releases and bots move it | A measure a spike cannot move, such as a typical day instead of a total   |
+| **How often you ship.** A settled subject that ships rarely fails, a busy one passes             | Whether a change broke users, with one sign that the subject is kept up   |
+| **What strangers must do**, such as outside people opening issues                                | Where users already leave a trace you can read, such as who depends on it |
+| **An absence**, such as no bug reported. True of anything nobody uses                            | Keep it as a guard only, next to quests that prove use                    |
+| **A list kept by hand** for something a script can read                                          | The file, the changelog or the API that answers it                        |
 
 ### Cut a quest when
 
