@@ -6,12 +6,28 @@ const COLORS = { start: "#e8590c", middle: "#2f9e44", top: "#d4a017" };
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** Roughly how wide Verdana 11px draws a text: enough for a badge, no font needed. */
-const width = (text: string) =>
-  [...text].reduce(
-    (sum, char) => sum + (/\p{Extended_Pictographic}/u.test(char) ? 14 : /[▰▱]/.test(char) ? 8 : 7),
-    0,
-  ) + 12;
+/** How wide Verdana 11px draws one character, close enough that `textLength` barely has to squeeze. */
+const charWidth = (char: string) =>
+  /\p{Extended_Pictographic}/u.test(char)
+    ? 15
+    : /[▰▱]/.test(char)
+      ? 10
+      : /[ijlI.,:;'|!]/.test(char)
+        ? 3.5
+        : /[frt ]/.test(char)
+          ? 4.3
+          : /[mwMW]/.test(char)
+            ? 10.5
+            : /[A-Z]/.test(char)
+              ? 7.8
+              : 6.9;
+
+/** The text's own width; the renderer is held to it with `textLength`, so a wider font never crops. */
+const textWidth = (text: string) =>
+  Math.ceil([...text].reduce((sum, char) => sum + charWidth(char), 0));
+
+/** The text plus 6px padding on each side. */
+const width = (text: string) => textWidth(text) + 12;
 
 export const badgeFileName = (id: string) => `${id.replace(/^@/, "").replace(/\//g, "-")}.svg`;
 
@@ -23,18 +39,11 @@ export const badgeText = (row: BoardRow): [string, string] => {
   return [`${level.icon} ${level.name}`, progress];
 };
 
-/** A badge is never wider than this, whatever the level names: it sits in a README table. */
-export const MAX_WIDTH = 150;
-
-/** The visible halves, `🥚` and `Egg ▰▰▱`, the level name cut with `…` to fit `MAX_WIDTH`. */
+/** The visible halves, `🥚` and `Egg ▰▰▱`, in full: the badge grows with the name and the XP steps. */
 export const badgeFace = (row: BoardRow): [string, string] => {
   const { reached: level, xp, of } = row.standing;
   const bar = of === 0 ? "" : ` ${xpBar(xp, of)}`;
-  let name = level.name;
-  while (width(level.icon) + width(`${name}${bar}`) > MAX_WIDTH && name.length > 1) {
-    name = `${name.slice(0, name.endsWith("…") ? -2 : -1).trimEnd()}…`;
-  }
-  return [level.icon, `${name}${bar}`];
+  return [level.icon, `${level.name}${bar}`];
 };
 
 const svg = (row: BoardRow, color: string) => {
@@ -47,8 +56,8 @@ const svg = (row: BoardRow, color: string) => {
 <rect x="${a}" width="${b}" height="20" rx="3" fill="${color}"/>
 <rect x="${a}" width="4" height="20" fill="${color}"/>
 <g fill="#fff" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
-<text x="6" y="14">${escape(left)}</text>
-<text x="${a + 6}" y="14">${escape(right)}</text>
+<text x="6" y="14" textLength="${textWidth(left)}" lengthAdjust="spacingAndGlyphs">${escape(left)}</text>
+<text x="${a + 6}" y="14" textLength="${textWidth(right)}" lengthAdjust="spacingAndGlyphs">${escape(right)}</text>
 </g>
 </svg>
 `;
