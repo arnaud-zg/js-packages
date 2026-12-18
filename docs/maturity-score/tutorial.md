@@ -108,7 +108,7 @@ npx maturity-score --message
 ```
 
 ```
-chore: maturity (date-utils reached Ready to fly 🦅)
+chore(maturity-score): date-utils reached Ready to fly 🦅
 ```
 
 `npx maturity-score` now shows it at the top:

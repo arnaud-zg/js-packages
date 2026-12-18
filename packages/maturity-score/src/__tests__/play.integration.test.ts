@@ -100,13 +100,36 @@ describe("playing the maturity game on a workspace", () => {
     await pkg("packages/messy", "messy", "1.0.0");
 
     expect(commitMessage(await round(grownUp))).toBe(
-      "chore: maturity (messy reached Hatchling 🐣)",
+      "chore(maturity-score): messy reached Hatchling 🐣",
+    );
+  });
+
+  it("given level-ups too long for one header, then the header counts them and the body lists them", async () => {
+    const grownUp = defineGame({
+      subjects: workspacePackages(),
+      levels: [
+        { name: "Egg", icon: "🥚" },
+        { name: "A level with a rather long name", icon: "🐣", quests: { "Grown up": version() } },
+      ],
+    });
+    await pkg("packages/tidy", "tidy", "0.1.0");
+    await round(grownUp);
+    await pkg("packages/messy", "messy", "1.0.0");
+    await pkg("packages/tidy", "tidy", "1.0.0");
+
+    expect(commitMessage(await round(grownUp))).toBe(
+      [
+        "chore(maturity-score): 2 subjects levelled up",
+        "",
+        "- messy reached A level with a rather long name 🐣",
+        "- tidy reached A level with a rather long name 🐣",
+      ].join("\n"),
     );
   });
 
   it("given nobody levelled up, then the commit message is plain", async () => {
     await round(game());
 
-    expect(commitMessage(await round(game()))).toBe("chore: maturity");
+    expect(commitMessage(await round(game()))).toBe("chore(maturity-score): play a round");
   });
 });
