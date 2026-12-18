@@ -16,6 +16,7 @@
     "lint:fix": "eslint . --fix --cache --cache-location .cache/.eslintcache",
     "lint:md": "remark . --frail --quiet",
     "maturity-score": "maturity-score",
+    "maturity-score:pr": "node scripts/maturity-score-pr.mjs",
     "prepare": "lefthook install",
     "release": "pnpm build && shiplane",
     "shiplane": "shiplane",

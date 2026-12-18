@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// Refreshes the maturity board without a release: `pnpm maturity-score:pr` plays a round on the
+// latest main, commits `.maturity-score/` alone on its own branch, and opens a pull request that a
+// person merges. A release PR still plays its own round, as before.
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+const root = path.resolve(import.meta.dirname, "..");
+const read = (command, args, env = process.env) =>
+  execFileSync(command, args, {
+    cwd: root,
+    encoding: "utf8",
+    env,
+    stdio: ["ignore", "pipe", "inherit"],
+  }).trim();
+const run = (command, args) => execFileSync(command, args, { cwd: root, stdio: "inherit" });
+
+if (read("git", ["status", "--porcelain"]) !== "") {
+  console.error("maturity-score:pr: commit or stash your changes first, it switches branch.");
+  process.exit(1);
+}
+
+const branch = `chore/maturity-score-${new Date().toISOString().slice(0, 10)}`;
+// The GitHub quests need a token: GitHub allows 60 requests an hour without one, and no code search.
+const env = { ...process.env, GH_TOKEN: process.env.GH_TOKEN ?? read("gh", ["auth", "token"]) };
+
+run("git", ["fetch", "origin", "main", "--tags"]);
+run("git", ["switch", "-c", branch, "origin/main"]);
+let opened = false;
+try {
+  run("pnpm", ["install", "--frozen-lockfile"]);
+  run("pnpm", ["build"]);
+  const message = read("pnpm", ["-s", "maturity-score", "--message"], env);
+  if (read("git", ["status", "--porcelain", "--", ".maturity-score"]) === "") {
+    console.info("The board did not change: no pull request.");
+  } else {
+    run("git", ["add", "--", ".maturity-score"]);
+    run("git", ["commit", "-m", message, "--", ".maturity-score"]);
+    run("git", ["push", "-u", "origin", branch]);
+    const board = fs.readFileSync(path.join(root, ".maturity-score/README.md"), "utf8");
+    const table = board
+      .split("\n")
+      .filter((line) => line.startsWith("|"))
+      .join("\n");
+    const body = `The maturity board, played on the latest main without a release. Only \`.maturity-score/\` changes: merge it by hand.\n\n${table}\n`;
+    run("gh", [
+      "pr",
+      "create",
+      "--base",
+      "main",
+      "--head",
+      branch,
+      "--title",
+      message,
+      "--body",
+      body,
+    ]);
+    opened = true;
+  }
+} finally {
+  // A round that failed half way leaves files behind: drop them, or the switch carries them along.
+  if (!opened) run("git", ["restore", "--staged", "--worktree", "--", ".maturity-score"]);
+  if (!opened) run("git", ["clean", "-fdq", "--", ".maturity-score"]);
+  run("git", ["switch", "-"]);
+  if (!opened) run("git", ["branch", "-D", branch]);
+}

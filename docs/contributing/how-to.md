@@ -172,6 +172,16 @@ GH_TOKEN=$(gh auth token) pnpm maturity-score   # the token lifts GitHub's rate 
 It prints each package's level and next quest, and writes `.maturity-score/`; leave it out of a
 feature PR. Used by other repos needs the token: without it, the quest keeps its last answer.
 
+To refresh the board between releases, with a clean working tree:
+
+```sh
+pnpm maturity-score:pr
+```
+
+It plays a round on the latest `main`, commits `.maturity-score/` alone on
+`chore/maturity-score-<date>`, opens a PR, and switches back to your branch. Merge the PR by hand.
+When nothing changed, it opens none. It takes the token from `gh auth token`.
+
 ## Keep a package findable
 
 When you add a package or change what one does, check it against the
