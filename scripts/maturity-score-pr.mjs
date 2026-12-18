@@ -13,11 +13,19 @@ const read = (command, args, env = process.env) =>
     encoding: "utf8",
     env,
     stdio: ["ignore", "pipe", "inherit"],
-  }).trim();
+  }).trimEnd();
 const run = (command, args) => execFileSync(command, args, { cwd: root, stdio: "inherit" });
 
-if (read("git", ["status", "--porcelain"]) !== "") {
-  console.error("maturity-score:pr: commit or stash your changes first, it switches branch.");
+// It switches branch: staged, unstaged or untracked changes would ride along, or block the switch.
+const changes = read("git", ["status", "--porcelain"]);
+if (changes !== "") {
+  console.error(`maturity-score:pr: your working tree has changes, so nothing was done:
+
+${changes}
+
+Put them aside, then run it again:
+  git stash --include-untracked   # keep them, and get them back with: git stash pop
+  git restore --staged --worktree . && git clean -fd   # or drop them for good`);
   process.exit(1);
 }
 
