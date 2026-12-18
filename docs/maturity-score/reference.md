@@ -32,11 +32,11 @@ is `{ id, names, version?, dirs? }`.
 
 ## Subjects and outputs
 
-| Adapter                                   | Does                                                                   |
-| ----------------------------------------- | ---------------------------------------------------------------------- |
-| `workspacePackages({ families, ignore })` | every workspace package; a family of packages is one subject           |
-| `badgeSvg()`                              | writes `<id>.svg`, at most 150px wide; its tooltip holds the full text |
-| `leaderboard()`                           | writes `README.md`: every subject, its level, XP and next quest        |
+| Adapter                                   | Does                                                                                       |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `workspacePackages({ families, ignore })` | every workspace package; a family of packages is one subject                               |
+| `badgeSvg()`                              | writes `<id>.svg`, as wide as its level name and XP steps; its tooltip adds the next quest |
+| `leaderboard()`                           | writes `README.md`: every subject, its level, XP and next quest                            |
 
 ## Quests
 

@@ -52,32 +52,41 @@ describe("showing the board", () => {
     expect(files.get("tidy.svg")).toContain("<title>🐣 Hatchling: top level</title>");
   });
 
-  it("keeps every badge within 150px, a long level name cut short", async () => {
-    const long: Board = {
-      ...board,
-      levels: [
-        { name: "An extraordinarily long starting level", icon: "🥚", quests: [] },
-        ...levels.slice(1),
-      ],
-      rows: board.rows.map((r) => ({
-        ...r,
-        standing: {
-          ...r.standing,
-          reached: { name: "An extraordinarily long starting level", icon: "🥚", quests: [] },
+  it("sizes each badge to its text: the full level name and every XP step", async () => {
+    const badgeWidth = async (name: string, steps: number) => {
+      const quests = Array.from({ length: steps }, (_, i) => `Quest ${i}`);
+      const rules: LevelRule[] = [
+        { name, icon: "🥚", quests: [] },
+        { name: "Top", icon: "🐣", quests },
+      ];
+      const files = new Map<string, string>();
+      await badgeSvg()(
+        {
+          playedAt: at,
+          levels: rules,
+          rows: [
+            {
+              id: "x",
+              subject: { id: "x", names: ["x"] },
+              standing: standing(rules, {}),
+              results: {},
+            },
+          ],
         },
-      })),
+        { cwd: "/repo", write: (file, content) => Promise.resolve(void files.set(file, content)) },
+      );
+      const svg = files.get("x.svg") ?? "";
+      return { svg, width: Number(/width="(\d+)"/.exec(svg)?.[1]) };
     };
-    const files = new Map<string, string>();
-    await badgeSvg()(long, {
-      cwd: "/repo",
-      write: (file, content) => Promise.resolve(void files.set(file, content)),
-    });
 
-    const widths = [...files.values(), ...(await shown(badgeSvg())).values()].map((svg) =>
-      Number(/width="(\d+)"/.exec(svg)?.[1]),
-    );
-    expect(Math.max(...widths)).toBeLessThanOrEqual(150);
-    expect(files.get("messy.svg")).toContain("…");
+    const long = await badgeWidth("An extraordinarily long starting level", 2);
+    const short = await badgeWidth("Egg", 2);
+    const manySteps = await badgeWidth("Egg", 6);
+
+    expect(long.svg).toContain(">An extraordinarily long starting level ▱▱</text>");
+    expect(long.width).toBeGreaterThan(short.width);
+    expect(manySteps.svg).toContain(">Egg ▱▱▱▱▱▱</text>");
+    expect(manySteps.width).toBeGreaterThan(short.width);
   });
 
   it("writes a leaderboard with the levels, each row, and every quest's evidence", async () => {
