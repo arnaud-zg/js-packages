@@ -138,22 +138,7 @@ const toggle = (tree: Tree, choices: readonly Choice[]): Tree => {
   return { ...tree, selected };
 };
 
-/** Ticks one choice and asks where it goes. */
-const toggleOne = (tree: Tree, choice: Choice): Tree => {
-  const next = toggle(tree, [choice]);
-  return next.selected.has(choice.value) ? ask(next, linked(next, [choice])) : next;
-};
-
-/** Ticks many at once, then asks each where it goes: a step picked for one is never given to all. */
-const toggleMany = (tree: Tree, choices: readonly Choice[]): Tree => {
-  const next = toggle(tree, choices);
-  return next.selected.size > tree.selected.size ? (askNext(next) ?? next) : next;
-};
-
-/**
- * The step under the cursor picked, then back to the tree: the next question waits for Enter, so it
- * never looks as if this answer ticked it.
- */
+/** The step under the cursor picked, then back to the tree: Enter asks the next one. */
 const pickStep = (tree: Tree, { values, steps, cursor }: Asking): Tree => {
   const step = steps[cursor];
   if (!step || step.disabled) return tree;
@@ -229,12 +214,11 @@ export const press = (tree: Tree, key: string): Tree => {
     case "left":
     case "h":
       return close(tree, row.group);
+    // Space and `a` only tick: Enter asks each one its step, so nothing is asked unasked for.
     case "space":
-      return row.type === "group"
-        ? toggleMany(tree, row.group.choices)
-        : toggleOne(tree, row.choice);
+      return toggle(tree, row.type === "group" ? row.group.choices : [row.choice]);
     case "a":
-      return toggleMany(
+      return toggle(
         tree,
         tree.groups.flatMap(({ choices }) => choices),
       );
@@ -354,15 +338,17 @@ const stepLines = (
 ];
 
 const BETWEEN = " • ";
-const HINTS = [
-  "↑/↓ move",
-  "→/← open or close a folder",
-  "space select",
-  "a all or none",
-  "enter confirm",
-  "esc cancel",
-].join(BETWEEN);
-const CHANGE_STEP = "→ on a selected one changes its step";
+/** The keys of the tree; with steps, Enter asks each one where before it confirms. */
+const hintsOf = (withSteps: boolean) =>
+  [
+    "↑/↓ move",
+    "→/← open or close a folder",
+    "space select",
+    "a all or none",
+    withSteps ? "enter ask where, then confirm" : "enter confirm",
+    "esc cancel",
+    ...(withSteps ? ["→ on a selected one changes its step"] : []),
+  ].join(BETWEEN);
 const STEP_HINTS = ["↑/↓ move", "enter choose where", "esc back"].join(BETWEEN);
 
 export interface View {
@@ -396,7 +382,7 @@ export const drawTree = (tree: Tree, { message, columns, rows, glyphs }: View): 
     { text: why },
   ];
   const { asking } = tree;
-  const keys = all.some(({ steps }) => steps) ? `${HINTS}${BETWEEN}${CHANGE_STEP}` : HINTS;
+  const keys = hintsOf(all.some(({ steps }) => steps));
   const hints = wrap(asking ? STEP_HINTS : keys, width - 3, BETWEEN).map((text): Line => [
     bar,
     { text, style: "dim" },
