@@ -7,8 +7,8 @@ settings:
 catalogs:
   default:
     '@arnaud-zg/configs':
-      specifier: 0.4.0
-      version: 0.4.0
+      specifier: 0.5.0
+      version: 0.5.0
     '@commitlint/cli':
       specifier: ^21.2.4
       version: 21.2.4
@@ -114,7 +114,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@maturity-score/changesets@packages+maturity-score-changesets)(@maturity-score/github@packages+maturity-score-github)(@maturity-score/npm@packages+maturity-score-npm)(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(maturity-score@packages+maturity-score)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
       '@changesets/changelog-github':
         specifier: ^1.0.1
         version: 1.0.1
@@ -220,7 +220,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -241,7 +241,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@expo/dom-webview':
         specifier: catalog:expo
         version: 58.0.2(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.7)(@types/react@19.3.0)(react@19.3.1))(react@19.3.1)
@@ -314,7 +314,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@maturity-score/changesets@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/github@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/npm@0.6.0(maturity-score@packages+maturity-score))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(maturity-score@packages+maturity-score)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -345,7 +345,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -366,7 +366,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@maturity-score/changesets@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/github@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/npm@0.6.0(maturity-score@packages+maturity-score))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(maturity-score@packages+maturity-score)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -390,7 +390,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@maturity-score/changesets@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/github@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/npm@0.6.0(maturity-score@packages+maturity-score))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(maturity-score@packages+maturity-score)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -414,7 +414,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@maturity-score/changesets@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/github@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/npm@0.6.0(maturity-score@packages+maturity-score))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(maturity-score@packages+maturity-score)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -438,7 +438,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@maturity-score/changesets@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/github@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/npm@0.6.0(maturity-score@packages+maturity-score))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(maturity-score@packages+maturity-score)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -484,7 +484,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@maturity-score/changesets@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/github@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/npm@0.6.0(maturity-score@packages+maturity-score))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(maturity-score@packages+maturity-score)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -509,7 +509,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -533,7 +533,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -561,7 +561,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@maturity-score/changesets@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/github@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/npm@0.6.0(maturity-score@packages+maturity-score))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(maturity-score@packages+maturity-score)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
       '@shiplane/fly':
         specifier: workspace:*
         version: link:../shiplane-fly
@@ -591,7 +591,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -615,7 +615,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -639,7 +639,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -663,7 +663,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -690,7 +690,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@shiplane/changesets':
         specifier: workspace:*
         version: link:../shiplane-changesets
@@ -741,7 +741,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -765,7 +765,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -786,7 +786,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@astrojs/starlight':
         specifier: 0.43.1
         version: 0.43.1(astro@7.4.13(@types/node@22.20.5)(@typescript-eslint/types@8.72.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))(typescript@6.0.3)
@@ -823,7 +823,7 @@ importers:
     devDependencies:
       '@arnaud-zg/configs':
         specifier: 'catalog:'
-        version: 0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)
+        version: 0.5.0(d6769e242af3ccbb6a184d410a972be6)
       '@types/node':
         specifier: catalog:node
         version: 22.20.5
@@ -854,20 +854,24 @@ packages:
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
-  '@arnaud-zg/configs@0.4.0':
-    resolution: {integrity: sha512-ikyCJV+1DGExQZXpxFrw7AsGqH129W7wx+Xks6mnVQwndkA+zwFEqGT1ViY9HAQEOEW5GRy4faBLtftFzanKWQ==}
+  '@arnaud-zg/configs@0.5.0':
+    resolution: {integrity: sha512-5BZKEV+0SSoI3Fo0LxInIjGisWWI0PFEvWVpP5I+ZYo6Cer7xntvgtDq+5EJoVOAND1QXVF5jhLchEd93CItyA==}
     engines: {node: '>=22', pnpm: '>=10.10.0'}
     peerDependencies:
       '@commitlint/cli': ^21.2.1
       '@commitlint/config-conventional': ^21.2.0
       '@eslint/js': ^9.39.4
       '@ianvs/prettier-plugin-sort-imports': ^4.3.1
+      '@maturity-score/changesets': ^0.6.0
+      '@maturity-score/github': ^0.6.0
+      '@maturity-score/npm': ^0.6.0
       eslint: ^9.39.4
       eslint-config-prettier: ^10.1.8
       eslint-plugin-jsx-a11y: ^6.10.2
       eslint-plugin-react: ^7.37.5
       eslint-plugin-react-hooks: ^5.2.0
       lefthook: ^2.1.6
+      maturity-score: ^0.6.0
       prettier: ^3.8.3
       prettier-plugin-packagejson: ^3.0.2
       remark-cli: ^12.0.1
@@ -886,6 +890,12 @@ packages:
         optional: true
       '@ianvs/prettier-plugin-sort-imports':
         optional: true
+      '@maturity-score/changesets':
+        optional: true
+      '@maturity-score/github':
+        optional: true
+      '@maturity-score/npm':
+        optional: true
       eslint:
         optional: true
       eslint-config-prettier:
@@ -897,6 +907,8 @@ packages:
       eslint-plugin-react-hooks:
         optional: true
       lefthook:
+        optional: true
+      maturity-score:
         optional: true
       prettier:
         optional: true
@@ -2596,6 +2608,21 @@ packages:
   '@manypkg/tools@2.1.2':
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
+
+  '@maturity-score/changesets@0.6.0':
+    resolution: {integrity: sha512-WQkjLXaPUnzTMJLSreIKbunxTWXaOEMF+fvwiHbOTmnK6cCKSo4e9YhaQy3zF3lqLHl2jJBgztwfQPOAsg7Wdg==}
+    peerDependencies:
+      maturity-score: 0.6.0
+
+  '@maturity-score/github@0.6.0':
+    resolution: {integrity: sha512-IcIFHJgVIzD028ziAoov2/1Chvb+tv7n4Q9wbZUDKylK3YENaoFaeyuj++OWSvMURb39YX8tCC5BOBbuCahE3g==}
+    peerDependencies:
+      maturity-score: 0.6.0
+
+  '@maturity-score/npm@0.6.0':
+    resolution: {integrity: sha512-zqSeZIc/LEZMcAe+vHN0crrhTK5KAOzd9rO+5jI0op5j9r/O1PcfjhUp1EkJUy2TkiXdAYyyl+toyYqja2CVcw==}
+    peerDependencies:
+      maturity-score: 0.6.0
 
   '@napi-rs/wasm-runtime@1.2.3':
     resolution: {integrity: sha512-UMduMbqO5s5zF2NkNacMT/yK5Y5QiKvWr2+50bzIIxFDwVJ2h49b+oyjaCGPhJxd2/gC2x39EHv/gHVuu36x2Q==}
@@ -5206,6 +5233,15 @@ packages:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
 
+  maturity-score@0.6.0:
+    resolution: {integrity: sha512-K08UodZR04F8j0RqqrgVmz5pdg6UU0qHfgIrGarqg4ygsBD3QGP2KgzOSg1W7yJ2/dC3cQgFTvycT3QvGhOuhQ==}
+    hasBin: true
+    peerDependencies:
+      vitest: '*'
+    peerDependenciesMeta:
+      vitest:
+        optional: true
+
   mdast-comment-marker@3.0.0:
     resolution: {integrity: sha512-bt08sLmTNg00/UtVDiqZKocxqvQqqyQZAg1uaRuO/4ysXV5motg7RolF5o5yy/sY1rG0v2XgZEqFWho1+2UquA==}
 
@@ -7160,15 +7196,61 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@arnaud-zg/configs@0.4.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)':
+  '@arnaud-zg/configs@0.5.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@maturity-score/changesets@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/github@0.6.0(maturity-score@packages+maturity-score))(@maturity-score/npm@0.6.0(maturity-score@packages+maturity-score))(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(maturity-score@packages+maturity-score)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)':
     optionalDependencies:
       '@commitlint/cli': 21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3)
       '@commitlint/config-conventional': 21.2.4
       '@eslint/js': 9.39.5
       '@ianvs/prettier-plugin-sort-imports': 4.7.1(prettier@3.10.1)
+      '@maturity-score/changesets': 0.6.0(maturity-score@packages+maturity-score)
+      '@maturity-score/github': 0.6.0(maturity-score@packages+maturity-score)
+      '@maturity-score/npm': 0.6.0(maturity-score@packages+maturity-score)
       eslint: 9.39.5(jiti@2.7.0)
       eslint-config-prettier: 10.1.8(eslint@9.39.5(jiti@2.7.0))
       lefthook: 2.2.2
+      maturity-score: link:packages/maturity-score
+      prettier: 3.10.1
+      prettier-plugin-packagejson: 3.1.0(prettier@3.10.1)
+      remark-cli: 12.0.1
+      remark-preset-lint-recommended: 7.0.1
+      tsdown: 0.21.10(typescript@6.0.3)
+      typescript: 6.0.3
+      typescript-eslint: 8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3)
+
+  '@arnaud-zg/configs@0.5.0(@commitlint/cli@21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3))(@commitlint/config-conventional@21.2.4)(@eslint/js@9.39.5)(@ianvs/prettier-plugin-sort-imports@4.7.1(prettier@3.10.1))(@maturity-score/changesets@packages+maturity-score-changesets)(@maturity-score/github@packages+maturity-score-github)(@maturity-score/npm@packages+maturity-score-npm)(eslint-config-prettier@10.1.8(eslint@9.39.5(jiti@2.7.0)))(eslint@9.39.5(jiti@2.7.0))(lefthook@2.2.2)(maturity-score@packages+maturity-score)(prettier-plugin-packagejson@3.1.0(prettier@3.10.1))(prettier@3.10.1)(remark-cli@12.0.1)(remark-preset-lint-recommended@7.0.1)(tsdown@0.21.10(typescript@6.0.3))(typescript-eslint@8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)':
+    optionalDependencies:
+      '@commitlint/cli': 21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3)
+      '@commitlint/config-conventional': 21.2.4
+      '@eslint/js': 9.39.5
+      '@ianvs/prettier-plugin-sort-imports': 4.7.1(prettier@3.10.1)
+      '@maturity-score/changesets': link:packages/maturity-score-changesets
+      '@maturity-score/github': link:packages/maturity-score-github
+      '@maturity-score/npm': link:packages/maturity-score-npm
+      eslint: 9.39.5(jiti@2.7.0)
+      eslint-config-prettier: 10.1.8(eslint@9.39.5(jiti@2.7.0))
+      lefthook: 2.2.2
+      maturity-score: link:packages/maturity-score
+      prettier: 3.10.1
+      prettier-plugin-packagejson: 3.1.0(prettier@3.10.1)
+      remark-cli: 12.0.1
+      remark-preset-lint-recommended: 7.0.1
+      tsdown: 0.21.10(typescript@6.0.3)
+      typescript: 6.0.3
+      typescript-eslint: 8.72.2(eslint@9.39.5(jiti@2.7.0))(typescript@6.0.3)
+
+  '@arnaud-zg/configs@0.5.0(d6769e242af3ccbb6a184d410a972be6)':
+    optionalDependencies:
+      '@commitlint/cli': 21.2.4(conventional-commits-parser@7.1.2)(typescript@6.0.3)
+      '@commitlint/config-conventional': 21.2.4
+      '@eslint/js': 9.39.5
+      '@ianvs/prettier-plugin-sort-imports': 4.7.1(prettier@3.10.1)
+      '@maturity-score/changesets': 0.6.0(maturity-score@0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))))
+      '@maturity-score/github': 0.6.0(maturity-score@0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))))
+      '@maturity-score/npm': 0.6.0(maturity-score@0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))))
+      eslint: 9.39.5(jiti@2.7.0)
+      eslint-config-prettier: 10.1.8(eslint@9.39.5(jiti@2.7.0))
+      lefthook: 2.2.2
+      maturity-score: 0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
       prettier: 3.10.1
       prettier-plugin-packagejson: 3.1.0(prettier@3.10.1)
       remark-cli: 12.0.1
@@ -9258,6 +9340,36 @@ snapshots:
       jju: 1.4.0
       tinyglobby: 0.2.17
       yaml: 2.9.1
+
+  '@maturity-score/changesets@0.6.0(maturity-score@0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))))':
+    dependencies:
+      maturity-score: 0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
+    optional: true
+
+  '@maturity-score/changesets@0.6.0(maturity-score@packages+maturity-score)':
+    dependencies:
+      maturity-score: link:packages/maturity-score
+    optional: true
+
+  '@maturity-score/github@0.6.0(maturity-score@0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))))':
+    dependencies:
+      maturity-score: 0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
+    optional: true
+
+  '@maturity-score/github@0.6.0(maturity-score@packages+maturity-score)':
+    dependencies:
+      maturity-score: link:packages/maturity-score
+    optional: true
+
+  '@maturity-score/npm@0.6.0(maturity-score@0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))))':
+    dependencies:
+      maturity-score: 0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1)))
+    optional: true
+
+  '@maturity-score/npm@0.6.0(maturity-score@packages+maturity-score)':
+    dependencies:
+      maturity-score: link:packages/maturity-score
+    optional: true
 
   '@napi-rs/wasm-runtime@1.2.3(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)':
     dependencies:
@@ -11869,6 +11981,14 @@ snapshots:
   markdown-extensions@2.0.0: {}
 
   math-intrinsics@1.1.0: {}
+
+  maturity-score@0.6.0(vitest@5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))):
+    dependencies:
+      yaml: 2.9.1
+      zod: 4.6.7
+    optionalDependencies:
+      vitest: 5.1.0(@types/node@22.20.5)(jsdom@31.0.1)(vite@8.4.2(@types/node@22.20.5)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.1))
+    optional: true
 
   mdast-comment-marker@3.0.0:
     dependencies:
