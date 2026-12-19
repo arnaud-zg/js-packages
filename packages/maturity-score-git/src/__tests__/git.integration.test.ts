@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -7,6 +7,13 @@ import { nodeContext } from "maturity-score/decide";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { git } from "../git";
+
+// Run from a git hook, GIT_DIR names the repository being pushed, and git would write there instead
+// of in the one each test makes.
+execFileSync("git", ["rev-parse", "--local-env-vars"], { encoding: "utf8" })
+  .split("\n")
+  .filter(Boolean)
+  .forEach((name) => delete process.env[name]);
 
 const exec = promisify(execFile);
 let repo: string;
