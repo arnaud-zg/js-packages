@@ -2,7 +2,9 @@ extends:
   - node_modules/@arnaud-zg/configs/lefthook/lefthook.yml
 
 # Unit tests only. Mutation testing (`pnpm test:mutate`) is slow: run it by hand, never from a hook.
+# Git tells a hook which repository it runs in through variables such as GIT_DIR, always set in a
+# linked worktree. Left in, the tests that make their own repository would write to this one.
 pre-push:
   commands:
     test:
-      run: pnpm test
+      run: unset $(git rev-parse --local-env-vars) && pnpm test

@@ -144,4 +144,4 @@ the leaderboard:
 
 Next: [add a quest from npm, GitHub or Changesets](./how-to.md#add-a-quest-from-a-plugin),
 [write your own](./how-to.md#write-your-own-quest), and
-[refresh the badges on every release](./how-to.md#play-a-round-after-each-release).
+[refresh the badges with a pull request](./how-to.md#refresh-the-badges-with-a-pull-request).
