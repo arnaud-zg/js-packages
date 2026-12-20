@@ -289,8 +289,10 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
     deployments: async (destinations) => {
       if (destinations.length === 0) return [];
       const { data } = DeploymentsSchema.parse(await repoQuery(deploymentsQuery(destinations)));
+      // GitHub sorts each destination on its own: a step's old name would come before its new one.
       return Object.values(data.repository)
         .flatMap(({ nodes }) => nodes)
+        .sort((left, right) => Date.parse(right.createdAt) - Date.parse(left.createdAt))
         .flatMap(savedDeploy);
     },
     startDeployment: async ({ ref, destination, logUrl, details }) => {

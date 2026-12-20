@@ -461,6 +461,41 @@ describe("knowing what GitHub Deployments already shipped", () => {
     expect(query).toContain('d1: deployments(environments: ["fly/production"]');
   });
 
+  it("given a step recorded under its plain name then under its provider's, when both are read, then the newest record comes first", async () => {
+    const node = (databaseId: number, createdAt: string, environment: string, tag: string) => ({
+      databaseId,
+      createdAt,
+      environment,
+      state: "ACTIVE",
+      commitOid: "ae08284",
+      ref: { name: tag },
+    });
+    const gh = fakeGh().seed(
+      "api graphql",
+      JSON.stringify({
+        data: {
+          repository: {
+            d0: { nodes: [node(1, "2026-12-06T18:59:04Z", "preview", "web@0.13.1")] },
+            d1: {
+              nodes: [
+                node(3, "2026-12-20T17:16:36Z", "github-pages/preview", "web@0.17.0-preview.2"),
+                node(2, "2026-12-18T08:33:32Z", "github-pages/preview", "web@0.17.0-preview.1"),
+              ],
+            },
+          },
+        },
+      }),
+    );
+
+    const read = await hostOn(gh).deployments(["preview", "github-pages/preview"]);
+
+    expect(read.map(({ saved }) => saved?.ref)).toEqual([
+      "web@0.17.0-preview.2",
+      "web@0.17.0-preview.1",
+      "web@0.13.1",
+    ]);
+  });
+
   const statusArgs = (state: string, extra: string[] = []) => [
     "api",
     "repos/{owner}/{repo}/deployments/77/statuses",

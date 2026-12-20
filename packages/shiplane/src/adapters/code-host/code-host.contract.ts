@@ -139,6 +139,18 @@ export const codeHostContract = (name: string, subject: () => Promise<CodeHostSu
       expect(saved).toMatchObject({ ref: name, status: "in-progress", details });
     });
 
+    it("given an older deploy at another destination, when both destinations are read, then the newest deploy comes first", async () => {
+      const { port, tag } = await subject();
+      const name = await tag();
+      const older = await port.startDeployment({ ref: name, destination: "preview" });
+      const newer = await port.startDeployment({ ref: name, destination: "fake/preview" });
+
+      const read = await port.deployments(["preview", "fake/preview"]);
+
+      const ids = read.flatMap(({ saved }) => saved?.id ?? []);
+      expect(ids.filter((id) => id === older || id === newer)).toEqual([newer, older]);
+    });
+
     it("given a comment posted, when the comments are read, then it is among them", async () => {
       const { port, issue } = await subject();
       const body = `Posted by the contract suite at ${new Date().toISOString()}.`;
