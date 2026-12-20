@@ -45,3 +45,15 @@ export const manifestVersion = (text: string | null): string | null => {
     return null;
   }
 };
+
+/** Whether two texts of a package.json differ by their version only: a release moved it, not code. */
+export const onlyVersionMoved = (before: string | null, after: string | null): boolean => {
+  if (before === null || after === null) return false;
+  const withoutVersion = (text: string) =>
+    JSON.stringify({ ...PackageJsonSchema.parse(JSON.parse(text)), version: undefined });
+  try {
+    return withoutVersion(before) === withoutVersion(after);
+  } catch {
+    return false;
+  }
+};

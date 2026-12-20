@@ -513,6 +513,30 @@ describe("Feature: shipping an app only when its code changed", () => {
     expect(decide.open).toBe(context.open);
   });
 
+  it.each([
+    ["only its version moved", { version: "1.1.0" }, []],
+    [
+      "a dependency moved with its version",
+      { version: "1.1.0", dependencies: { zod: "4.0.0" } },
+      ["packages/lib/package.json"],
+    ],
+  ])(
+    "given a library the API uses was released, when %s, then that alone decides whether the API has new code",
+    async (_what, moved, expected) => {
+      const { context, source } = seeded();
+      const lib = { name: "@acme/lib", version: "1.0.0" };
+      source.seed({
+        diffs: { "a..b": ["packages/lib/package.json", "packages/lib/CHANGELOG.md"] },
+        files: {
+          "a:packages/lib/package.json": JSON.stringify(lib),
+          "b:packages/lib/package.json": JSON.stringify({ ...lib, ...moved }),
+        },
+      });
+
+      expect(await decideContext(context).changedCode(API, "a", "b")).toEqual(expected);
+    },
+  );
+
   it("given commits after the last ship, when the release writes what reached the API, then only the subjects touching it are listed", async () => {
     const { context, source } = seeded();
     source.seed({
