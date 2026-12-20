@@ -57,7 +57,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "starlight-importer": "workspace:*"
+    "starlight-importer": "workspace:^"
   },
   "engines": {
     "node": ">=22.12.0"

@@ -64,10 +64,10 @@ catalogs:
       specifier: ^5.1.0
       version: 5.1.0
     yaml:
-      specifier: 2.9.1
+      specifier: ^2.9.1
       version: 2.9.1
     zod:
-      specifier: 4.6.7
+      specifier: ^4.6.7
       version: 4.6.7
   expo:
     '@expo/dom-webview':
@@ -303,7 +303,7 @@ importers:
         specifier: ^5.5.0
         version: 5.5.0
       maturity-score:
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../maturity-score
       ora:
         specifier: ^10.0.0
@@ -479,7 +479,7 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
       zod:
-        specifier: 'catalog:'
+        specifier: 4.6.7
         version: 4.6.7
     devDependencies:
       '@arnaud-zg/configs':
@@ -556,7 +556,7 @@ importers:
   packages/shiplane-eas:
     dependencies:
       maturity-score:
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../maturity-score
     devDependencies:
       '@arnaud-zg/configs':
