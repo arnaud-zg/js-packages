@@ -18,6 +18,7 @@ import { tagName } from "../domain/tags";
 import { CommandFailed } from "../ports/shell.port";
 import { CodeAsked } from "./codeAsked";
 import { optionsFor } from "./config/optionsFor";
+import { onlyVersionMoved } from "./manifest";
 import { paint, reasonOf } from "./say";
 
 /** The module that ships an app: the one its unit file names. */
@@ -510,7 +511,20 @@ export const decideContext = (context: ReleaseContext): DecideContext => ({
       context.services.sourceControl.diffNames(from, to),
       reaching(context, unit),
     ]);
-    return filter(files);
+    const { fileAt } = context.services.sourceControl;
+    const counted = await Promise.all(
+      filter(files).map(async (file) => {
+        // Releasing a package it uses moves that package's version, not the code it was tested with.
+        const isOther =
+          path.posix.basename(file) === "package.json" &&
+          file !== "package.json" &&
+          file !== path.posix.join(unit.dir, "package.json");
+        if (!isOther) return [file];
+        const [before, after] = await Promise.all([fileAt(from, file), fileAt(to, file)]);
+        return onlyVersionMoved(before, after) ? [] : [file];
+      }),
+    );
+    return counted.flat();
   },
 });
 
