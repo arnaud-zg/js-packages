@@ -1,5 +1,15 @@
 # maturity-score
 
+## 0.7.0
+
+### Features
+
+- Levels can live in a JSON file that several repositories share: `levelsFrom(data, { ...github })` turns it into the levels of `defineGame`. Two new quests, `worksFromReadme()` and `saysWhereItRuns()`, read the package itself. (https://github.com/arnaud-zg/js-packages/pull/404)
+
+### Fixes
+
+- The README links to how to refresh the badges again. (https://github.com/arnaud-zg/js-packages/pull/403)
+
 ## 0.6.0
 
 No changes in this release.
