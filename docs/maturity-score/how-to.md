@@ -60,7 +60,7 @@ nothing about which promises or which proofs: they are your config, so each proj
 | 🧪 Experimental   | Try it, but the API may change in any release     | —                                | —                                               |
 | 🟢 Ready to adopt | Install it today, follow the README, and it works | Will an upgrade break me?        | `changelog()`: out a while, none breaking       |
 |                   |                                                   | Is something known to be broken? | `githubIssues()`: no serious bug open           |
-|                   |                                                   | Will the README example work?    | `listed([...])`: you checked it by hand         |
+|                   |                                                   | Will the README example work?    | `worksFromReadme()`: a test runs the example    |
 | 🛡️ Battle-tested  | Safe to rely on for years                         | Has it promised semver?          | `version()`: `1.0.0` or later                   |
 |                   |                                                   | Did it keep that promise?        | `changelog()` over a longer window              |
 |                   |                                                   | Does anyone else run it?         | `publicDependents()`: public repos depend on it |
@@ -72,8 +72,8 @@ import {
   badgeSvg,
   defineGame,
   leaderboard,
-  listed,
   version,
+  worksFromReadme,
   workspacePackages,
 } from "maturity-score";
 
@@ -88,7 +88,7 @@ export default defineGame({
       quests: {
         "No surprise breaks": changelog({ outFor: 3, months: 3, minReleases: 1 }),
         "No open serious bug": githubIssues({ months: 1 }),
-        "Works from the README": listed(["ui-icons"]),
+        "Works from the README": worksFromReadme(),
       },
     },
     {
@@ -134,6 +134,41 @@ quests, and the numbers that made it drop some.
 | Every subject meets it, whatever its state             | It tells the user nothing                             |
 | More releases, more noise or more clicks would meet it | It rewards the wrong work                             |
 | Its next step is "get strangers to do something"       | Nobody can act on it                                  |
+
+## Share your levels between repositories
+
+Keep the levels and their thresholds in one JSON file, in a package each repository installs:
+
+```json
+[
+  { "name": "Experimental", "icon": "🧪" },
+  {
+    "name": "Ready to adopt",
+    "icon": "🟢",
+    "quests": {
+      "Works from the README": "worksFromReadme",
+      "No open serious bug": { "use": "githubIssues", "with": { "months": 1 } }
+    }
+  }
+]
+```
+
+Each repository builds its game from it, and hands over the quest packages the file names:
+
+```ts
+import * as github from "@maturity-score/github";
+import { badgeSvg, defineGame, leaderboard, levelsFrom, workspacePackages } from "maturity-score";
+import levels from "my-configs/levels.json" with { type: "json" };
+
+export default defineGame({
+  subjects: workspacePackages(),
+  levels: levelsFrom(levels, { ...github }),
+  outputs: [badgeSvg(), leaderboard()],
+});
+```
+
+A misspelled quest or a wrong option fails when the config loads. What the data can hold:
+[reference](./reference.md#levelsfromdata-quests).
 
 ## Name the levels after your project
 
