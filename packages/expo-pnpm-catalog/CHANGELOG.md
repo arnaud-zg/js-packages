@@ -1,5 +1,13 @@
 # expo-pnpm-catalog
 
+## 0.3.7
+
+### Fixes
+
+- Installs can pick up patches of the dependencies, `zod` included, without waiting for a release here. (https://github.com/arnaud-zg/js-packages/pull/408)
+- Updated dependencies [[`89380fc`](https://github.com/arnaud-zg/js-packages/commit/89380fcfe94751ac5dee9c17910aeb8b25918166)]:
+  - maturity-score@0.7.1
+
 ## 0.3.6
 
 ### Fixes
