@@ -68,7 +68,7 @@
     "maturity-score": "workspace:*",
     "ora": "10.0.0",
     "yaml": "2.9.1",
-    "zod": "catalog:"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@arnaud-zg/configs": "catalog:",

@@ -52,6 +52,6 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "maturity-score": "workspace:*"
+    "maturity-score": "workspace:^"
   }
 }
