@@ -81,9 +81,9 @@ makes it. Why a game: see [Explanation](./explanation.md#why-the-maturity-score-
 
 ### Quests
 
-The levels, quests and thresholds come from `@arnaud-zg/configs`, so every repository scores by the
-same rules; `maturity-score.config.ts`, at the repository root, imports them and says what to score.
-When each quest is met:
+The levels and thresholds come from `@arnaud-zg/configs`, as JSON, so every repository scores by the
+same rules; the quests are code in the maturity-score packages. `maturity-score.config.ts`, at the
+repository root, puts them together and says what to score. When each quest is met:
 [its reference](https://github.com/arnaud-zg/configs/blob/main/docs/reference.md#maturity-game-for-libraries).
 To change one, edit
 [`library.json`](https://github.com/arnaud-zg/configs/blob/main/maturity-score/library.json) there,

@@ -6,13 +6,13 @@
 
 ## Exports
 
-| Subpath     | For                    | Holds                                                                                                       |
-| ----------- | ---------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `.`         | a config               | `defineGame`, `workspacePackages`, `version`, `listed`, `badgeSvg`, `leaderboard`, `playIn`                 |
-| `./plugin`  | a quest plugin         | `defineQuest`, `z`, the port types, `compareVersions`, `monthStart`, `monthsBefore`                         |
-| `./decide`  | a tool that decides    | `decide`, `nodeContext`, `noVersionControl`, the types `Decided`, `DecisionLevels`, `Quest`, `QuestContext` |
-| `./save`    | a reader of the scores | `parseSave`, `subjectsMeeting`, the types `Save`, `SavedSubject`, `QuestResult`                             |
-| `./testing` | a plugin's test        | `sampleSubject`, `fakeContext`, `fakeVersionControl`, `questContract`                                       |
+| Subpath     | For                    | Holds                                                                                                                                           |
+| ----------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.`         | a config               | `defineGame`, `levelsFrom`, `workspacePackages`, `version`, `listed`, `worksFromReadme`, `saysWhereItRuns`, `badgeSvg`, `leaderboard`, `playIn` |
+| `./plugin`  | a quest plugin         | `defineQuest`, `z`, the port types, `compareVersions`, `monthStart`, `monthsBefore`                                                             |
+| `./decide`  | a tool that decides    | `decide`, `nodeContext`, `noVersionControl`, the types `Decided`, `DecisionLevels`, `Quest`, `QuestContext`                                     |
+| `./save`    | a reader of the scores | `parseSave`, `subjectsMeeting`, the types `Save`, `SavedSubject`, `QuestResult`                                                                 |
+| `./testing` | a plugin's test        | `sampleSubject`, `fakeContext`, `fakeVersionControl`, `questContract`                                                                           |
 
 ## `defineGame({ subjects, levels, outputs, versionControl })`
 
@@ -29,6 +29,20 @@ A full config, played by a test:
 
 A subject stands on the highest level whose quests, and every quest below, are all met. A `Subject`
 is `{ id, names, version?, dirs? }`.
+
+## `levelsFrom(data, quests)`
+
+Gives the `levels` of `defineGame` from plain data, such as a JSON file several repositories share:
+[how](./how-to.md#share-your-levels-between-repositories).
+
+| Argument | Holds                                                                                                          |
+| -------- | -------------------------------------------------------------------------------------------------------------- |
+| `data`   | the levels, lowest first: `{ name, icon, hint? }`, then `{ name, icon, hint?, quests }`                        |
+| `quests` | the quests the data can name, by their export name: `{ ...github, ...npm }`; maturity-score's own are built in |
+
+In `data`, a quest is its name, `"worksFromReadme"`, or its name with options,
+`{ "use": "version", "with": { "atLeast": "1.0.0" } }`. An unknown field, an unknown quest or a
+wrong option throws when the config loads.
 
 ## Subjects and outputs
 
@@ -66,6 +80,8 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the remote `vers
 | ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `listed`            | `maturity-score`             | a list of names, `[]`                                                                       | the subject's id or a member is listed                                            |
 | `version`           | `maturity-score`             | `atLeast: "1.0.0"`                                                                          | the lead's version is at least `atLeast`                                          |
+| `worksFromReadme`   | `maturity-score`             | none                                                                                        | the lead package has an `examples/` folder, and a test in its `src/` names it     |
+| `saysWhereItRuns`   | `maturity-score`             | none                                                                                        | the lead's `package.json` sets `engines.node` or `peerDependencies`               |
 | `changelog`         | `@maturity-score/changesets` | `outFor: 3`, `months: 3`, `minReleases: 3`                                                  | out `outFor` months, `minReleases` releases in `months`, none breaking            |
 | `npmDownloads`      | `@maturity-score/npm`        | `perMonth: 5000`, `months: 3`                                                               | `perMonth` downloads in each of the last `months` full months                     |
 | `npmDailyDownloads` | `@maturity-score/npm`        | `perDay: 20`, `days: 30`                                                                    | a typical day (the middle one) of the last `days` has `perDay` downloads          |

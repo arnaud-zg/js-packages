@@ -4,11 +4,16 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { Game } from "./application/define-game";
+import type { Game, Level, StartLevel } from "./application/define-game";
 import type { Board } from "./ports/output.port";
 import type { QuestContext } from "./ports/quest.port";
 import { nodeContext } from "./adapters/context/node.context";
+import { listed } from "./adapters/quests/listed.quest";
+import { saysWhereItRuns } from "./adapters/quests/says-where-it-runs.quest";
+import { version } from "./adapters/quests/version.quest";
+import { worksFromReadme } from "./adapters/quests/works-from-readme.quest";
 import { saveFile } from "./adapters/save/save-file.store";
+import { levelsFrom as levelsFromQuests } from "./application/levels-from";
 import { play } from "./application/play";
 import { openRoundPullRequest } from "./application/pull-request";
 
@@ -36,6 +41,16 @@ export const loadGame = async (cwd: string): Promise<Game> => {
     throw new Error(`${found} has no default export: export default defineGame({ ... }).`);
   return module.default;
 };
+
+/**
+ * The levels of a game written as data, such as a JSON file. Hand it the quest packages the data
+ * names: `levelsFrom(data, { ...github, ...npm })`. maturity-score's own quests are always there.
+ */
+export const levelsFrom = (
+  data: unknown,
+  quests: Readonly<Record<string, unknown>> = {},
+): [StartLevel, ...Level[]] =>
+  levelsFromQuests(data, { version, listed, worksFromReadme, saysWhereItRuns, ...quests });
 
 /** The real world for a game in `cwd`, with the version control its config names. */
 export const contextFor = (cwd: string, game: Game, now?: Date): QuestContext =>
