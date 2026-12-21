@@ -44,5 +44,8 @@ catalogs:
     "@vitejs/plugin-react": ^6.3.0
     jsdom: ^31.0.1
 
-onlyBuiltDependencies:
-  - lefthook
+allowBuilds:
+  lefthook: true
+
+# A hijacked release is usually caught within hours: wait a day (in minutes) before installing one.
+minimumReleaseAge: 1440

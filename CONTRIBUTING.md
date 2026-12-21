@@ -11,7 +11,7 @@ One sentence is enough to start; a reproduction helps but is optional.
 
 ## Create a pull request
 
-You need Node 22 or later, pnpm 10.10 or later, and the [GitHub CLI](https://cli.github.com) (or
+You need Node 22 or later, pnpm 12.30 or later, and the [GitHub CLI](https://cli.github.com) (or
 fork and open the pull request on github.com). For a new package or a large change, open an issue
 first.
 
