@@ -52,6 +52,6 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "shiplane": "workspace:*"
+    "shiplane": "workspace:^"
   }
 }

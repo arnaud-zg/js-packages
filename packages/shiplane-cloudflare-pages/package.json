@@ -51,7 +51,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "shiplane": "workspace:*"
+    "shiplane": "workspace:^"
   },
   "shiplane": {
     "adapters": [

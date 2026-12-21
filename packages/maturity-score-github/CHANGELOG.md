@@ -1,5 +1,13 @@
 # @maturity-score/github
 
+## 0.7.1
+
+### Fixes
+
+- The plugin accepts later patches of the package it plugs into, not only the exact version it shipped with. (https://github.com/arnaud-zg/js-packages/pull/408)
+- Updated dependencies [[`89380fc`](https://github.com/arnaud-zg/js-packages/commit/89380fcfe94751ac5dee9c17910aeb8b25918166)]:
+  - maturity-score@0.7.1
+
 ## 0.7.0
 
 ### Fixes

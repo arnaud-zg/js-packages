@@ -1,5 +1,11 @@
 # maturity-score
 
+## 0.7.1
+
+### Fixes
+
+- Installs can pick up patches of the dependencies, `zod` included, without waiting for a release here. (https://github.com/arnaud-zg/js-packages/pull/408)
+
 ## 0.7.0
 
 ### Features

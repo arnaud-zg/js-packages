@@ -1,5 +1,13 @@
 # @starlight-importer/github
 
+## 0.1.2
+
+### Fixes
+
+- The plugin accepts later patches of the package it plugs into, not only the exact version it shipped with. (https://github.com/arnaud-zg/js-packages/pull/408)
+- Updated dependencies []:
+  - starlight-importer@0.1.2
+
 ## 0.1.1
 
 ### Fixes

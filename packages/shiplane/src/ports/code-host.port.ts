@@ -55,7 +55,10 @@ export interface CodeHostPort {
   releasedTags: () => Promise<Set<string>>;
   /** Publishes a tag's notes; with the tag before it, they end on a link comparing the two. */
   createRelease: (tag: string, notes: string, latest: boolean, previous?: string) => Promise<void>;
-  /** The latest deploys recorded at each destination, newest first. Throws when it cannot read them. */
+  /**
+   * The latest deploys recorded at each destination, newest first across all of them. Throws when it
+   * cannot read them.
+   */
   deployments: (destinations: readonly Environment[]) => Promise<Deploy[]>;
   /**
    * Opens a deploy record of `ref` at a destination, in progress, and returns its id. `logUrl` links
