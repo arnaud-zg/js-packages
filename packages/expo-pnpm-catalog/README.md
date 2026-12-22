@@ -8,8 +8,8 @@
 <img src="https://img.shields.io/badge/node-%3E%3D22.12.0-339933?logo=node.js&logoColor=white" alt="Node >=22.12.0">
 
 <table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/expo-pnpm-catalog/README.md"><code>expo-pnpm-catalog</code></a></td><td><a href="https://www.npmjs.com/package/expo-pnpm-catalog"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=npm" alt="expo-pnpm-catalog npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog"><img src="https://img.shields.io/npm/dm/expo-pnpm-catalog.svg?label=downloads" alt="expo-pnpm-catalog npm downloads"></a></td></tr>
+<tr><th>Library</th><th>Version</th><th>Downloads</th><th>Maturity</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/expo-pnpm-catalog/README.md"><code>expo-pnpm-catalog</code></a></td><td><a href="https://www.npmjs.com/package/expo-pnpm-catalog"><img src="https://img.shields.io/npm/v/expo-pnpm-catalog.svg?label=npm" alt="expo-pnpm-catalog npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=expo-pnpm-catalog"><img src="https://img.shields.io/npm/dm/expo-pnpm-catalog.svg?label=downloads" alt="expo-pnpm-catalog npm downloads"></a></td><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/expo-pnpm-catalog.svg" alt="expo-pnpm-catalog maturity"></a></td></tr>
 </table>
 
 </div>
