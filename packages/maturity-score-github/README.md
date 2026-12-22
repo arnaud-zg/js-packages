@@ -48,7 +48,8 @@ private repo the token can see. Evidence reads `1 of 2 public repos use it: alic
 ## Open the round's pull request
 
 `githubPullRequests()` is where `maturity-score pr` opens its pull request, with the `gh` command
-signed in. The pull request holds `.maturity-score/` alone.
+and GitHub's REST API. It takes `repo` too; without it, `gh` reads `GH_REPO`, else the remote. The
+pull request holds `.maturity-score/` alone.
 
 ```ts
 import { git } from "@maturity-score/git";
