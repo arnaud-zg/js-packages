@@ -8,8 +8,8 @@
 <img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
 
 <table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td></tr>
+<tr><th>Library</th><th>Version</th><th>Downloads</th><th>Maturity</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md"><code>shiplane</code></a></td><td><a href="https://www.npmjs.com/package/shiplane"><img src="https://img.shields.io/npm/v/shiplane.svg?label=npm" alt="shiplane npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=shiplane"><img src="https://img.shields.io/npm/dm/shiplane.svg?label=downloads" alt="shiplane npm downloads"></a></td><td rowspan="2"><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/shiplane.svg" alt="shiplane maturity"></a></td></tr>
 <tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane-github/README.md"><code>@shiplane/github</code></a></td><td><a href="https://www.npmjs.com/package/@shiplane/github"><img src="https://img.shields.io/npm/v/@shiplane/github.svg?label=npm" alt="@shiplane/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@shiplane/github"><img src="https://img.shields.io/npm/dm/@shiplane/github.svg?label=downloads" alt="@shiplane/github npm downloads"></a></td></tr>
 </table>
 

@@ -8,8 +8,8 @@
 <img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
 
 <table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/vite-workspace-resolver/README.md"><code>vite-workspace-resolver</code></a></td><td><a href="https://www.npmjs.com/package/vite-workspace-resolver"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=npm" alt="vite-workspace-resolver npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=downloads" alt="vite-workspace-resolver npm downloads"></a></td></tr>
+<tr><th>Library</th><th>Version</th><th>Downloads</th><th>Maturity</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/vite-workspace-resolver/README.md"><code>vite-workspace-resolver</code></a></td><td><a href="https://www.npmjs.com/package/vite-workspace-resolver"><img src="https://img.shields.io/npm/v/vite-workspace-resolver.svg?label=npm" alt="vite-workspace-resolver npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=vite-workspace-resolver"><img src="https://img.shields.io/npm/dm/vite-workspace-resolver.svg?label=downloads" alt="vite-workspace-resolver npm downloads"></a></td><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/vite-workspace-resolver.svg" alt="vite-workspace-resolver maturity"></a></td></tr>
 </table>
 
 </div>

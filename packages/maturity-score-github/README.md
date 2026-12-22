@@ -8,8 +8,8 @@
 <img src="https://img.shields.io/badge/node-%3E%3D22-339933?logo=node.js&logoColor=white" alt="Node >=22">
 
 <table>
-<tr><th>Library</th><th>Version</th><th>Downloads</th></tr>
-<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score/README.md"><code>maturity-score</code></a></td><td><a href="https://www.npmjs.com/package/maturity-score"><img src="https://img.shields.io/npm/v/maturity-score.svg?label=npm" alt="maturity-score npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=maturity-score"><img src="https://img.shields.io/npm/dm/maturity-score.svg?label=downloads" alt="maturity-score npm downloads"></a></td></tr>
+<tr><th>Library</th><th>Version</th><th>Downloads</th><th>Maturity</th></tr>
+<tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score/README.md"><code>maturity-score</code></a></td><td><a href="https://www.npmjs.com/package/maturity-score"><img src="https://img.shields.io/npm/v/maturity-score.svg?label=npm" alt="maturity-score npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=maturity-score"><img src="https://img.shields.io/npm/dm/maturity-score.svg?label=downloads" alt="maturity-score npm downloads"></a></td><td rowspan="2"><a href="https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md"><img src="https://raw.githubusercontent.com/arnaud-zg/js-packages/main/.maturity-score/maturity-score.svg" alt="maturity-score maturity"></a></td></tr>
 <tr><td><a href="https://github.com/arnaud-zg/js-packages/blob/main/packages/maturity-score-github/README.md"><code>@maturity-score/github</code></a></td><td><a href="https://www.npmjs.com/package/@maturity-score/github"><img src="https://img.shields.io/npm/v/@maturity-score/github.svg?label=npm" alt="@maturity-score/github npm version"></a></td><td><a href="https://npm-stat.com/charts.html?package=@maturity-score/github"><img src="https://img.shields.io/npm/dm/@maturity-score/github.svg?label=downloads" alt="@maturity-score/github npm downloads"></a></td></tr>
 </table>
 
