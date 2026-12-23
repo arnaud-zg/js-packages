@@ -1,5 +1,12 @@
 # @maturity-score/changesets
 
+## 0.8.1
+
+### Fixes
+
+- Updated dependencies []:
+  - maturity-score@0.8.1
+
 ## 0.8.0
 
 ### Fixes

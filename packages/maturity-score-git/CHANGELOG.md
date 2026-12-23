@@ -1,5 +1,13 @@
 # @maturity-score/git
 
+## 0.8.1
+
+### Fixes
+
+- The workflow `maturity-score setup` writes is named `Refresh maturity scores`, and a round with no level-up is titled `refresh the maturity scores`. (https://github.com/arnaud-zg/js-packages/pull/424)
+- Updated dependencies []:
+  - maturity-score@0.8.1
+
 ## 0.8.0
 
 ### Features
