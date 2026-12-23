@@ -40,7 +40,7 @@ const world = (before: string, after: string) => {
         return Promise.resolve(board);
       },
       versionControl: fakeVersionControl({
-        commitMessage: () => "chore(maturity): play a round",
+        commitMessage: () => "chore(maturity): refresh the maturity badges",
         changes: () => (played ? after : before),
         currentBranch: "main",
         pushBranch: (change) => void pushed.push(change),
@@ -63,14 +63,14 @@ describe("opening a pull request for a round", () => {
     expect(pushed).toEqual([
       {
         branch: "chore/maturity-score-2026-12-18-140509",
-        message: "chore(maturity): play a round",
+        message: "chore(maturity): refresh the maturity badges",
         paths: [".maturity-score"],
       },
     ]);
     expect(opened[0]).toMatchObject({
       base: "main",
       head: "chore/maturity-score-2026-12-18-140509",
-      title: "chore(maturity): play a round",
+      title: "chore(maturity): refresh the maturity badges",
     });
     expect(opened[0]?.body).toContain("| tidy | 🥚 Egg |");
   });
@@ -104,7 +104,7 @@ describe("opening a pull request for a round", () => {
 
     expect(url).toBe("https://github.com/me/repo/pull/5");
     expect(pushed).toMatchObject([{ branch: left, replace: true }]);
-    expect(updated).toMatchObject([{ title: "chore(maturity): play a round" }]);
+    expect(updated).toMatchObject([{ title: "chore(maturity): refresh the maturity badges" }]);
     expect(opened).toEqual([]);
   });
 

@@ -13,18 +13,36 @@ export interface ScheduleOffer {
 const onEnter = ({ current = "weekly" }: RoundSchedule): Choice =>
   current === "custom" ? "no" : current;
 
-/** Asks how often to refresh the badges, and sets it. Answers what was done, `undefined` for nothing. */
+/** Asks until the answer is one of `choices`; Enter takes `byDefault`, shown first. */
+const pick = async <T extends string>(
+  ask: ScheduleOffer["ask"],
+  question: string,
+  choices: readonly T[],
+  byDefault: T,
+): Promise<T> => {
+  const others = choices.filter((choice) => choice !== byDefault);
+  for (;;) {
+    const typed = (await ask(`${question}  [${byDefault}] / ${others.join(" / ")}\n> `))
+      .trim()
+      .toLowerCase();
+    const choice = typed === "" ? byDefault : choices.find((known) => known === typed);
+    if (choice !== undefined) return choice;
+  }
+};
+
+/** Asks how often to refresh the badges, and whether to merge without a review, then sets it. Answers what was done, `undefined` for nothing. */
 export const offerSchedule = async ({
   schedule,
   ask,
 }: ScheduleOffer): Promise<string | undefined> => {
-  const byDefault = onEnter(schedule);
-  const others = CHOICES.filter((choice) => choice !== byDefault);
-  const question = `Refresh the badges automatically?  [${byDefault}] / ${others.join(" / ")}\n> `;
-  let choice: Choice | undefined;
-  while (choice === undefined) {
-    const typed = (await ask(question)).trim().toLowerCase();
-    choice = typed === "" ? byDefault : CHOICES.find((known) => known === typed);
-  }
-  return choice === "no" ? undefined : schedule.set(choice);
+  const every = await pick(ask, "Refresh the badges automatically?", CHOICES, onEnter(schedule));
+  if (every === "no") return undefined;
+  if (schedule.merges === undefined) return schedule.set(every);
+  const merge = await pick(
+    ask,
+    "Merge each pull request without a review?",
+    ["yes", "no"],
+    schedule.merges ? "yes" : "no",
+  );
+  return schedule.set(every, merge === "yes");
 };

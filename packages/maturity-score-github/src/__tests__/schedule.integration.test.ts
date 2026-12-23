@@ -69,4 +69,25 @@ describe("refreshing the badges with a GitHub Actions workflow", () => {
   it("given a repo named in the config, then it counts as GitHub whatever the remote", async () => {
     expect(await scheduleOf("http://proxy.local/git/me/packages", "me/packages")).toBeDefined();
   });
+
+  it("leaves the merge to a person unless told otherwise, and changes that line alone later", async () => {
+    await (await scheduleOf())?.set("weekly");
+    const manual = await readFile(file(), "utf8");
+    expect(manual).toContain("AUTO_MERGE: false #");
+    expect((await scheduleOf())?.merges).toBe(false);
+
+    await (await scheduleOf())?.set("weekly", true);
+
+    expect(await readFile(file(), "utf8")).toBe(
+      manual.replace("AUTO_MERGE: false", "AUTO_MERGE: true"),
+    );
+    expect((await scheduleOf())?.merges).toBe(true);
+  });
+
+  it("given a workflow without that line, then there is no such choice to offer", async () => {
+    await (await scheduleOf())?.set("weekly");
+    await writeFile(file(), (await readFile(file(), "utf8")).replace(/ *AUTO_MERGE:.*\n/, ""));
+
+    expect((await scheduleOf())?.merges).toBeUndefined();
+  });
 });

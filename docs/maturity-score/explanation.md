@@ -67,6 +67,7 @@ apart from releases: a release never waits for the GitHub quests, and a round ne
 release. The pull request holds `.maturity-score/` alone, so its review is the board alone, and
 nothing pushes to the default branch.
 
-[Refreshed by themselves](./how-to.md#refresh-the-badges-by-themselves), rounds keep their pull
-request even though a workflow merges it at once: it shows what changed, reverts in one click, and
-waits for a person where the branch is protected, when a direct push would be refused.
+[Refreshed by themselves](./how-to.md#refresh-the-badges-by-themselves), rounds still go through a
+pull request, merged by a person unless you choose otherwise. Merged by the workflow, it still shows
+what changed, reverts in one click, and waits for a person where the branch is protected, when a
+direct push would be refused.

@@ -60,4 +60,42 @@ describe("offering to refresh the badges on a schedule", () => {
     expect(questions[0]).toContain("[no] / daily / weekly / monthly");
     expect(set).toEqual([]);
   });
+
+  describe("then whether to merge without a review", () => {
+    const choose = async (answers: string[], merges?: boolean) => {
+      const questions: string[] = [];
+      const set: unknown[][] = [];
+      await offerSchedule({
+        schedule: {
+          ...(merges === undefined ? {} : { merges }),
+          set: (...choice) => {
+            set.push(choice);
+            return Promise.resolve("");
+          },
+        },
+        ask: (question) => {
+          questions.push(question);
+          return Promise.resolve(answers.shift() ?? "");
+        },
+      });
+      return { questions, set };
+    };
+
+    it("given Enter twice, then a person merges", async () => {
+      const { questions, set } = await choose(["", ""], false);
+
+      expect(questions[1]).toContain("Merge each pull request without a review?  [no] / yes");
+      expect(set).toEqual([["weekly", false]]);
+    });
+
+    it("given yes, then it merges by itself, and Enter keeps that next time", async () => {
+      expect((await choose(["", "yes"], false)).set).toEqual([["weekly", true]]);
+      expect((await choose(["", ""], true)).set).toEqual([["weekly", true]]);
+    });
+
+    it("given no schedule wanted, or no such choice, then it is not asked", async () => {
+      expect((await choose(["no"], false)).questions).toHaveLength(1);
+      expect(await choose([""])).toMatchObject({ set: [["weekly"]] });
+    });
+  });
 });

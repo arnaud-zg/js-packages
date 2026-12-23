@@ -62,7 +62,7 @@ describe("reading a git repository", () => {
   it("writes the round's commit message, conventionalCommit() unless told another", () => {
     const board = { playedAt: "2026-12-08T12:00:00Z", levels: [], rows: [] };
 
-    expect(read().commitMessage(board)).toBe("chore(maturity): play a round");
+    expect(read().commitMessage(board)).toBe("chore(maturity): refresh the maturity badges");
     expect(read({ commitMessage: () => "score" }).commitMessage(board)).toBe("score");
   });
 
@@ -88,7 +88,7 @@ describe("pushing a round on its own branch", () => {
 
     await pushing().pushBranch({
       branch: "chore/maturity-score-1",
-      message: "chore(maturity): play a round",
+      message: "chore(maturity): refresh the maturity badges",
       paths: [".maturity-score"],
     });
 
@@ -97,7 +97,7 @@ describe("pushing a round on its own branch", () => {
       ["log", "-1", "--format=%s", "--name-only", "chore/maturity-score-1"],
       { cwd: remote },
     );
-    expect(shown.stdout).toContain("chore(maturity): play a round");
+    expect(shown.stdout).toContain("chore(maturity): refresh the maturity badges");
     expect(shown.stdout).toContain(".maturity-score/save.json");
     expect(await pushing().currentBranch()).toBe("main");
     expect(await pushing().changes()).toBe("");
