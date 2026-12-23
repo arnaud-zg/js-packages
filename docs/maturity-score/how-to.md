@@ -216,12 +216,13 @@ It plays a round, commits `.maturity-score/` alone on its own branch, pushes it,
 request against the branch you were on. Then it switches back. When the board did not change, it
 opens nothing.
 
-| If                                              | Then                                                                    |
-| ----------------------------------------------- | ----------------------------------------------------------------------- |
-| it says your working tree has changes           | `git stash --include-untracked`, run it again, then `git stash pop`     |
-| `gh` is not signed in                           | `gh auth login`                                                         |
-| your config imports packages built in this repo | build them first: `"pnpm build && maturity-score pr"`                   |
-| you use another forge than GitHub               | write a `pullRequests` adapter: `{ open({ base, head, title, body }) }` |
+| If                                                | Then                                                                    |
+| ------------------------------------------------- | ----------------------------------------------------------------------- |
+| it says your working tree has changes             | `git stash --include-untracked`, run it again, then `git stash pop`     |
+| `gh` is not signed in                             | `gh auth login`                                                         |
+| your remote is not on github.com, such as a proxy | `githubPullRequests({ repo: "owner/name" })`                            |
+| your config imports packages built in this repo   | build them first: `"pnpm build && maturity-score pr"`                   |
+| you use another forge than GitHub                 | write a `pullRequests` adapter: `{ open({ base, head, title, body }) }` |
 
 ## Play a round locally
 
