@@ -1,5 +1,11 @@
 # vite-workspace-resolver
 
+## 0.1.5
+
+### Fixes
+
+- The README shows how mature the package is, next to its version and downloads. (https://github.com/arnaud-zg/js-packages/pull/415)
+
 ## 0.1.4
 
 ### Fixes

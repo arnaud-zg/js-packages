@@ -1,6 +1,6 @@
 {
   "name": "@maturity-score/git",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Git adapter for maturity-score: reads release tags and the origin remote, and writes a Conventional Commits message for each round.",
   "keywords": [
     "maturity-score",

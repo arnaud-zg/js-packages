@@ -1,5 +1,11 @@
 # expo-native-guard
 
+## 0.2.4
+
+### Fixes
+
+- The README shows how mature the package is, next to its version and downloads. (https://github.com/arnaud-zg/js-packages/pull/415)
+
 ## 0.2.3
 
 ### Fixes
