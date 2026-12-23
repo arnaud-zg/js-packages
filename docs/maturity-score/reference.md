@@ -134,7 +134,7 @@ export default defineGame({
 
 | Level-ups         | Message                                                                     |
 | ----------------- | --------------------------------------------------------------------------- |
-| none              | `chore(maturity): refresh the maturity badges`                              |
+| none              | `chore(maturity): refresh the maturity scores`                              |
 | fit in the header | `chore(maturity): shiplane reached Hatchling 🐣`                            |
 | too many          | `chore(maturity): 3 subjects levelled up`, then one `- …` line each in body |
 

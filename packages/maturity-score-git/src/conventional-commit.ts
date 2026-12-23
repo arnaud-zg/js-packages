@@ -11,7 +11,7 @@ export interface ConventionalCommitOptions {
 
 /**
  * A Conventional Commits message for a round: `chore(maturity): shiplane reached Hatchling 🐣`, or
- * `chore(maturity): refresh the maturity badges` when nobody levelled up. When the level-ups do not fit in
+ * `chore(maturity): refresh the maturity scores` when nobody levelled up. When the level-ups do not fit in
  * `headerMax`, the header counts them and the body lists them, one a line.
  */
 export const conventionalCommit =
@@ -26,7 +26,7 @@ export const conventionalCommit =
       .filter((row) => row.standing.levelledUp)
       .map(({ id, standing: { reached } }) => `${id} reached ${reached.name} ${reached.icon}`);
 
-    if (ups.length === 0) return header("refresh the maturity badges");
+    if (ups.length === 0) return header("refresh the maturity scores");
     const oneLine = header(ups.join(", "));
     if (oneLine.length <= headerMax) return oneLine;
     const count = `${ups.length} subject${ups.length === 1 ? "" : "s"} levelled up`;

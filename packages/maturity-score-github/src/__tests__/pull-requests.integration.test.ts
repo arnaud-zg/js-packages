@@ -7,7 +7,7 @@ type Run = (command: string, args: readonly string[]) => Promise<string>;
 const round = {
   base: "main",
   head: "chore/maturity-score-1",
-  title: "chore(maturity): refresh the maturity badges",
+  title: "chore(maturity): refresh the maturity scores",
   body: "The board",
 };
 
@@ -39,7 +39,7 @@ describe("opening a pull request on GitHub", () => {
         "--raw-field",
         "head=chore/maturity-score-1",
         "--raw-field",
-        "title=chore(maturity): refresh the maturity badges",
+        "title=chore(maturity): refresh the maturity scores",
         "--raw-field",
         "body=The board",
         "--jq",

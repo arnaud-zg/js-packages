@@ -248,7 +248,7 @@ left open is updated by the next round, so they never pile up.
 | To                              | Do                                                                                   |
 | ------------------------------- | ------------------------------------------------------------------------------------ |
 | change how often, or who merges | run `pnpm maturity-score setup` again: only the `cron` and `AUTO_MERGE` lines change |
-| refresh now                     | **Actions** → **Keep the maturity badges up to date** → **Run workflow**             |
+| refresh now                     | **Actions** → **Refresh maturity scores** → **Run workflow**                         |
 | stop it                         | delete the workflow file                                                             |
 
 | If                                                               | Then                                                                                          |
