@@ -58,6 +58,7 @@ export const testContext = ({
   root = "/repo",
   tagFormat = DEFAULT_TAG_FORMAT,
   approval,
+  autoMerge,
   appFlow = TEST_FLOW,
   files = new MemoryFiles(),
   toolReleases = toolReleasesFake(),
@@ -74,6 +75,8 @@ export const testContext = ({
   tagFormat?: string;
   /** Whether someone else approves the release PR; the config default when absent. */
   approval?: Approval;
+  /** Whether shiplane merges its own pull requests; the config default when absent. */
+  autoMerge?: boolean;
   appFlow?: DeployFlow;
   /** The repository's files; empty when absent. */
   files?: Files;
@@ -89,7 +92,7 @@ export const testContext = ({
   const progress = new RecordingProgress(output);
   const shell = new RecordingShell();
   const fakes = { sourceControl, codeHost, ciPipeline, versioning };
-  const flow = releaseFlow({ ...fakes, approval });
+  const flow = releaseFlow({ ...fakes, approval, autoMerge });
   const release: Release = {
     root,
     flow,

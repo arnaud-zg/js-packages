@@ -136,6 +136,11 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
               '"required" when someone else approves the release PR; "none", the default, merges it here.',
             enum: ["none", "required"],
           },
+          autoMerge: {
+            description:
+              "true merges each pull request shiplane opens without a review, once the code host allows it; false, the default, waits for a person.",
+            type: "boolean",
+          },
         },
       },
       modules: {

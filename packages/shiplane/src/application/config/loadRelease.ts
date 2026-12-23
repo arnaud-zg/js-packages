@@ -215,6 +215,7 @@ const checkConfig = (loaded: unknown): Composed => {
   if (!isFlow(loaded.flow)) {
     throw new Error("flow is not a release flow, such as flow: releaseFlow({ ... })");
   }
+  checkAutoMerge(loaded.flow);
   const modules = listOf(loaded.modules, "modules", isModule, "webApp({ ... })");
   const features = listOf(loaded.features, "features", isFeature, "releaseComments({ ... })");
   checkModules(modules, features);
@@ -269,6 +270,18 @@ const checkOwnPaths = (modules: readonly ReleaseModule[], release: DeployFlow | 
 const deploys = (modules: readonly ReleaseModule[], unit: ReleaseUnit) => {
   const module = modules.find(({ name }) => name === unit.module);
   return module !== undefined && deploysApps(module);
+};
+
+/** `autoMerge` is a choice, and never one that skips the approval the same config requires. */
+const checkAutoMerge = ({ approval, autoMerge }: ReleaseFlow) => {
+  if (typeof autoMerge !== "boolean") {
+    throw new Error("autoMerge is true (merge without a review) or false (a person merges)");
+  }
+  if (autoMerge && approval === "required") {
+    throw new Error(
+      'autoMerge merges without a review, and approval: "required" asks for one: keep one',
+    );
+  }
 };
 
 /** The config's `prLabels`: label names, kept in order. */

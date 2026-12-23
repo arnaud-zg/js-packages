@@ -126,6 +126,7 @@ export const yamlFromDeclaration = (
     FLOW_SLOTS.map((port) => [port, slotOf(flow[port], port, `flow.${port}`)]),
   );
   if (flow.approval === "required") yamlFlow.approval = "required";
+  if (flow.autoMerge === true) yamlFlow.autoMerge = true;
 
   const listOf = (key: "modules" | "features") => {
     const items = Array.isArray(declared[key]) ? declared[key] : [];

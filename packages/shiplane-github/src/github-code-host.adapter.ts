@@ -258,6 +258,17 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
     merge: async (pr, method) => {
       await shell.attach("gh", ["pr", "merge", String(pr.number), method], { cwd: root });
     },
+    mergeUnattended: async (pr, method) => {
+      const { status, stderr } = await shell.capture(
+        "gh",
+        ["pr", "merge", String(pr.number), method],
+        { cwd: root },
+      );
+      if (status === 0) return null;
+      // gh says why on its first line, then how to go around the branch rules, which nobody wants here.
+      const [why = ""] = stderr.trim().split("\n");
+      return why.replace(/^X\s+/, "") || `gh pr merge exited with ${status}`;
+    },
     showDiff: async (pr) => {
       await shell.attach("gh", ["pr", "diff", String(pr.number)], { cwd: root });
     },

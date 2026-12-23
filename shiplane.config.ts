@@ -26,6 +26,8 @@ export default defineRelease({
       thanks: presets.none,
       headings: headings.impact,
     }),
+    // A person merges each release PR. true: shiplane merges it without a review, once GitHub allows it.
+    autoMerge: false,
   }),
   modules: [publishedPackage({ packageRegistry: npmPackageRegistry({ staged: true }) })],
   // Test versions first, as many steps as a change needs, then npm's latest for everybody.

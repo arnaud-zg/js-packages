@@ -274,6 +274,28 @@ describe("merging a pull request the way GitHub's button would", () => {
     ]);
   });
 
+  it("given a PR and nobody watching, when GitHub takes the merge, then gh ran without a terminal", async () => {
+    const gh = fakeGh().seed("pr merge 42", "");
+
+    await expect(hostOn(gh).mergeUnattended(PR, "--squash")).resolves.toBeNull();
+    expect(gh.calls).toMatchObject([
+      { how: "capture", command: "gh", args: ["pr", "merge", "42", "--squash"], cwd: ROOT },
+    ]);
+  });
+
+  it("given a branch rule not met yet, when the merge is refused, then the reason is gh's first line", async () => {
+    const gh = fakeGh().seed("pr merge 42", {
+      status: 1,
+      stdout: "",
+      stderr:
+        "X Pull request acme/repo#42 is not mergeable: the base branch policy prohibits the merge.\nTo use administrator privileges, add the `--admin` flag.\n",
+    });
+
+    await expect(hostOn(gh).mergeUnattended(PR, "--squash")).resolves.toBe(
+      "Pull request acme/repo#42 is not mergeable: the base branch policy prohibits the merge.",
+    );
+  });
+
   it("given a PR, when its diff is shown, then gh prints it in the person's terminal", async () => {
     const gh = fakeGh();
 

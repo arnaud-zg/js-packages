@@ -49,6 +49,8 @@ export interface CodeHostPort {
   closePr: (pr: OpenPr, comment: string) => Promise<void>;
   mergeMethods: () => Promise<MergeMethods>;
   merge: (pr: OpenPr, method: MergeMethod) => Promise<void>;
+  /** Merges with nobody watching: null once the host takes it, or its reason to refuse for now. */
+  mergeUnattended: (pr: OpenPr, method: MergeMethod) => Promise<string | null>;
   showDiff: (pr: OpenPr) => Promise<void>;
   openInBrowser: (pr: OpenPr) => Promise<void>;
   /** Tags that already have release notes. */
