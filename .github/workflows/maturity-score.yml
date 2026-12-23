@@ -1,0 +1,44 @@
+# Refreshes the maturity badges: plays a round, then merges its pull request.
+# Written by `maturity-score setup`; yours to edit. Delete this file to stop it.
+name: Maturity score
+
+on:
+  schedule:
+    - cron: "23 6 * * 0" # weekly; to change it: maturity-score setup
+  workflow_dispatch:
+
+permissions:
+  contents: write # pushes the round's branch, and merges it
+  pull-requests: write
+  issues: read # the GitHub quests
+
+concurrency:
+  group: maturity-score
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh the badges
+    runs-on: ubuntu-26.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download the repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # quests read the release tags
+      - name: Install the project
+        id: project
+        uses: ./.github/actions/setup-node-project
+        with:
+          # maturity-score scores itself: its dist is built first, then the install links its command.
+          install-command: pnpm install --frozen-lockfile && pnpm build && pnpm install --frozen-lockfile --offline
+      - name: Play a round, then merge its pull request
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.hooksPath /dev/null # your git hooks are for people
+          result=$(${{ steps.project.outputs.exec }} maturity-score pr | tail -n 1)
+          echo "$result"
+          if [[ "$result" == https://* ]]; then gh pr merge "$result" --squash; fi
