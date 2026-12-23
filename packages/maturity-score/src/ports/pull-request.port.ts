@@ -19,12 +19,17 @@ export interface OpenPullRequest {
 /** How often the badges refresh by themselves. */
 export type Every = "daily" | "weekly" | "monthly";
 
-/** `maturity-score pr` run on a schedule, its pull request merged. */
+/** `maturity-score pr` run on a schedule. */
 export interface RoundSchedule {
   /** What is set today: `custom` for one written by hand, left out when there is none. */
   current?: Every | "custom";
-  /** Sets it, and answers what a person reads: what was written, and what is left to do. */
-  set: (every: Every) => Promise<string>;
+  /** Whether each pull request is merged without a review. Left out: there is no such choice. */
+  merges?: boolean;
+  /**
+   * Sets it, and answers what a person reads: what was written, and what is left to do. `merge` is
+   * left out when it was not asked.
+   */
+  set: (every: Every, merge?: boolean) => Promise<string>;
 }
 
 /** Where `maturity-score pr` opens its pull request, such as GitHub. */

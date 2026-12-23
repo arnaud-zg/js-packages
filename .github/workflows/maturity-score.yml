@@ -1,6 +1,6 @@
-# Refreshes the maturity badges: plays a round, then merges its pull request.
+# Scores every package, and opens a pull request with the badges that changed.
 # Written by `maturity-score setup`; yours to edit. Delete this file to stop it.
-name: Maturity score
+name: Keep the maturity badges up to date
 
 on:
   schedule:
@@ -18,22 +18,24 @@ concurrency:
 
 jobs:
   refresh:
-    name: Refresh the badges
+    name: Show how far each package can be trusted today
     runs-on: ubuntu-26.04
     env:
+      AUTO_MERGE: false # true merges each pull request without a review; to change it: maturity-score setup
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Download the repository
+      - name: Get the code and its release history
         uses: actions/checkout@v5
         with:
           fetch-depth: 0 # quests read the release tags
-      - name: Install the project
+      - name: Get the scoring ready
         id: project
         uses: ./.github/actions/setup-node-project
         with:
           # maturity-score scores itself: its dist is built first, then the install links its command.
           install-command: pnpm install --frozen-lockfile && pnpm build && pnpm install --frozen-lockfile --offline
-      - name: Play a round, then merge its pull request
+      - name: Score every package, and propose the badges that changed
+        id: round
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
@@ -41,4 +43,12 @@ jobs:
           git config core.hooksPath /dev/null # your git hooks are for people
           result=$(${{ steps.project.outputs.exec }} maturity-score pr | tail -n 1)
           echo "$result"
-          if [[ "$result" == https://* ]]; then gh pr merge "$result" --squash; fi
+          if [[ "$result" == https://* ]]; then
+            echo "pull-request=$result" >> "$GITHUB_OUTPUT"
+            echo "New badges: $result" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Publish the new badges without a review
+        if: ${{ env.AUTO_MERGE == 'true' && steps.round.outputs.pull-request != '' }}
+        env:
+          PULL_REQUEST: ${{ steps.round.outputs.pull-request }}
+        run: gh pr merge "$PULL_REQUEST" --squash

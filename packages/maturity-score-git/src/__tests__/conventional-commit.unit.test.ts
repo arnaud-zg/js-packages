@@ -24,7 +24,9 @@ const board = (...rows: BoardRow[]): Board => ({
 
 describe("a Conventional Commits message for a round", () => {
   it("given nobody levelled up, then it says a round was played", () => {
-    expect(conventionalCommit()(board(row("tidy", false)))).toBe("chore(maturity): play a round");
+    expect(conventionalCommit()(board(row("tidy", false)))).toBe(
+      "chore(maturity): refresh the maturity badges",
+    );
   });
 
   it("given level-ups that fit, then the header names each", () => {

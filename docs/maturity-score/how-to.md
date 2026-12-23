@@ -227,36 +227,36 @@ nothing. When an earlier round's pull request is still open, it updates that one
 
 ## Refresh the badges by themselves
 
-On GitHub, a scheduled workflow plays the round and merges its pull request, so nobody has to
-remember it.
+On GitHub, a scheduled workflow plays the round and opens its pull request, so nobody has to
+remember it. You merge it, or let the workflow do it.
 
 1. Set up [the pull request](#refresh-the-badges-with-a-pull-request) first: steps 1 and 2.
-2. Run `pnpm maturity-score setup`, and press Enter for weekly:
+2. Run `pnpm maturity-score setup`. Press Enter twice for weekly, merged by you:
 
    ```text
    Refresh the badges automatically?  [weekly] / daily / monthly / no
+   Merge each pull request without a review?  [no] / yes
    ```
 
 3. Open the link it prints, and tick **Allow GitHub Actions to create and approve pull requests**.
 4. Commit `.github/workflows/maturity-score.yml` to your default branch.
 
-Weekly suits most projects: quests count in months, so a daily round mostly moves download counts.
-Nobody reviews the board before it is merged.
+Weekly suits most projects: quests count in months, so a daily round mostly moves download counts. A
+pull request left open is updated by the next round, so they never pile up.
 
-| To                | Do                                                                               |
-| ----------------- | -------------------------------------------------------------------------------- |
-| change how often  | run `pnpm maturity-score setup` again: only the `cron` line changes              |
-| refresh now       | **Actions** → **Maturity score** → **Run workflow**                              |
-| review each round | delete the `gh pr merge` line: the pull request waits, and each round updates it |
-| stop it           | delete the workflow file                                                         |
+| To                              | Do                                                                                   |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| change how often, or who merges | run `pnpm maturity-score setup` again: only the `cron` and `AUTO_MERGE` lines change |
+| refresh now                     | **Actions** → **Keep the maturity badges up to date** → **Run workflow**             |
+| stop it                         | delete the workflow file                                                             |
 
-| If                                              | Then                                                                                          |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `setup` does not ask                            | it needs a github.com remote (or `repo`), `githubPullRequests()` in the config and a terminal |
-| your branch rules ask for a review or a check   | the merge step fails and the pull request stays open: merge it yourself                       |
-| your repository forbids squash merges           | change `--squash` to `--merge` or `--rebase` in the workflow                                  |
-| your config imports packages built in this repo | give the install step an `install-command` that builds them                                   |
-| it stopped after 60 days without activity       | GitHub disables schedules in quiet public repositories: enable it again in **Actions**        |
+| If                                                               | Then                                                                                          |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `setup` does not ask                                             | it needs a github.com remote (or `repo`), `githubPullRequests()` in the config and a terminal |
+| you chose yes, and your branch rules ask for a review or a check | **Publish the new badges** fails and the pull request stays open: merge it yourself           |
+| you chose yes, and your repository forbids squash merges         | change `--squash` to `--merge` or `--rebase` in the workflow                                  |
+| your config imports packages built in this repo                  | give the install step an `install-command` that builds them                                   |
+| it stopped after 60 days without activity                        | GitHub disables schedules in quiet public repositories: enable it again in **Actions**        |
 
 Standard GitHub runners are
 [free in public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions);
