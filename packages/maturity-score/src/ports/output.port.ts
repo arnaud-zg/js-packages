@@ -10,6 +10,7 @@ export interface BoardRow {
 
 /** Everything one play found, ranked. */
 export interface Board {
+  /** When an answer last changed: a round that finds nothing new keeps the date of the one before. */
   playedAt: string;
   levels: LevelRule[];
   rows: BoardRow[];
@@ -17,7 +18,7 @@ export interface Board {
 
 export interface OutputContext {
   cwd: string;
-  /** Writes a file under the game's folder. */
+  /** Writes a file under the game's folder, unless it holds that content already. */
   write: (file: string, content: string) => Promise<void>;
 }
 

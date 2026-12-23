@@ -97,7 +97,12 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the remote `vers
 | `maturity-score`           | plays a round from `maturity-score.config.ts`, prints the board, writes `.maturity-score/`                                                                                                        |
 | `maturity-score --message` | the same, but prints only the commit message for the round                                                                                                                                        |
 | `maturity-score setup`     | writes a starter config when there is none, plays a round, prints a table of badges for a README; on GitHub, offers to [refresh them by themselves](./how-to.md#refresh-the-badges-by-themselves) |
-| `maturity-score pr`        | plays a round and opens a pull request of `.maturity-score/` alone, or updates the one still open; nothing when no answer changed                                                                 |
+| `maturity-score pr`        | plays a round and opens a pull request of `.maturity-score/` alone, or updates the one still open; nothing when no quest was met or lost                                                          |
+
+When only the date is new, nothing is written: the board and `save.json` keep the date an answer
+last changed, and the command prints `nothing new since 2026-12-18`. `maturity-score pr` asks for
+more, since a person reviews it: a quest met or lost, a new quest or a new subject. Numbers that
+moved, or a check that failed, wait for the next one.
 
 A quest that throws keeps its last answer from `.maturity-score/save.json`, marked ⚠️.
 

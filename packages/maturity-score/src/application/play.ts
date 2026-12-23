@@ -1,37 +1,42 @@
-import type { QuestResult } from "../domain/game";
+import type { News, QuestResult } from "../domain/game";
 import type { Board, BoardRow, OutputContext } from "../ports/output.port";
 import type { QuestContext } from "../ports/quest.port";
 import type { Save, SaveStore } from "../ports/save.port";
 import type { Game } from "./define-game";
-import { byRank, keepLast, sameAnswers, standing } from "../domain/game";
+import { byRank, keepLast, nothingNew, standing } from "../domain/game";
 import { levelRules, questsOf } from "./define-game";
 
 export interface PlayPorts {
   context: QuestContext;
   save: SaveStore;
   write: OutputContext["write"];
-  /** When every answer is the last round's, keep that round's dates, so its files do not change. */
-  keepDates?: boolean;
+  /** What makes this round differ from the last. Default `answers`. */
+  news?: News;
 }
 
 /** The last round, when this one found nothing new. */
-const unchanged = (rows: readonly BoardRow[], last: Save | undefined): Save | undefined =>
+const unchanged = (
+  rows: readonly BoardRow[],
+  last: Save | undefined,
+  news: News,
+): Save | undefined =>
   last &&
   rows.length === Object.keys(last.subjects).length &&
   rows.every((row) => {
     const before = last.subjects[row.id];
-    return before?.level === row.standing.level && sameAnswers(row.results, before.results);
+    return before?.level === row.standing.level && nothingNew(row.results, before.results, news);
   })
     ? last
     : undefined;
 
 /**
  * Plays one round: every quest of every subject, all at once. A quest that throws keeps its last
- * value. Then the board is ranked, saved and shown.
+ * value. Then the board is ranked, saved and shown. When nothing is new, the board is the last
+ * round's, dates included, so no file changes.
  */
 export const play = async (
   game: Game,
-  { context, save, write, keepDates = false }: PlayPorts,
+  { context, save, write, news = "answers" }: PlayPorts,
 ): Promise<Board> => {
   const playedAt = context.now.toISOString();
   const [subjects, last] = await Promise.all([game.subjects({ cwd: context.cwd }), save.read()]);
@@ -61,18 +66,26 @@ export const play = async (
     }),
   );
 
-  const same = keepDates ? unchanged(rows, last) : undefined;
+  const same = unchanged(rows, last, news);
   const board: Board = {
     playedAt: same?.playedAt ?? playedAt,
     levels,
     rows: rows
-      .map((row) => ({ ...row, results: same?.subjects[row.id]?.results ?? row.results }))
+      .map((row) => {
+        const before = same?.subjects[row.id];
+        if (before === undefined) return row;
+        const { results, level, levelledUp = false } = before;
+        return { ...row, results, standing: { ...standing(levels, results, level), levelledUp } };
+      })
       .sort(byRank),
   };
   const saved: Save = {
     playedAt: board.playedAt,
     subjects: Object.fromEntries(
-      board.rows.map((row) => [row.id, { level: row.standing.level, results: row.results }]),
+      board.rows.map(({ id, standing: { level, levelledUp }, results }) => [
+        id,
+        { level, ...(levelledUp && { levelledUp }), results },
+      ]),
     ),
   };
   await save.write(saved);

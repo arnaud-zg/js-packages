@@ -1,6 +1,7 @@
 ---
-"maturity-score": patch
+"maturity-score": minor
 ---
 
-`maturity-score pr` opens nothing when no answer changed: a new date alone no longer counts as a
-change. A quest that fails again keeps its answer word for word.
+A new date alone no longer counts as a change: `maturity-score` writes nothing and says since when.
+`maturity-score pr` opens a pull request only when a quest is met or lost, or a quest or subject is
+new, not when a number moved or a check failed.

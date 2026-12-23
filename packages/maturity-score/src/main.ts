@@ -1,13 +1,14 @@
 // The composition root: loads the config, builds the real adapters, plays one round.
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { Game, Level, StartLevel } from "./application/define-game";
+import type { News } from "./domain/game";
 import type { Board } from "./ports/output.port";
 import type { QuestContext } from "./ports/quest.port";
 import { nodeContext } from "./adapters/context/node.context";
+import { writeIfChanged } from "./adapters/files/write-if-changed";
 import { listed } from "./adapters/quests/listed.quest";
 import { saysWhereItRuns } from "./adapters/quests/says-where-it-runs.quest";
 import { version } from "./adapters/quests/version.quest";
@@ -68,17 +69,14 @@ export const playGame = async (
   cwd: string,
   game: Game,
   context: QuestContext,
-  options: { keepDates?: boolean } = {},
+  news?: News,
 ): Promise<Board> => {
   const folder = path.join(cwd, folderOf(game));
   return play(game, {
-    ...options,
+    ...(news && { news }),
     context,
     save: saveFile(folder),
-    write: async (file, content) => {
-      await mkdir(folder, { recursive: true });
-      await writeFile(path.join(folder, file), content);
-    },
+    write: (file, content) => writeIfChanged(path.join(folder, file), content),
   });
 };
 
@@ -87,7 +85,7 @@ const NO_PULL_REQUESTS =
 
 /**
  * `maturity-score pr`: plays a round in `cwd` and opens a pull request of its folder alone. Answers
- * the pull request's URL, or `undefined` when the board did not change.
+ * the pull request's URL, or `undefined` when no quest was met or lost.
  */
 export const pullRequestIn = async (
   cwd: string,
@@ -99,7 +97,8 @@ export const pullRequestIn = async (
   return openRoundPullRequest({
     folder: folderOf(game),
     now: context.now,
-    play: () => playGame(cwd, game, context, { keepDates: true }),
+    // Someone reviews it: a download count that moved is not worth their time.
+    play: () => playGame(cwd, game, context, "quests"),
     versionControl: context.versionControl,
     pullRequests: game.pullRequests({ cwd, run: context.run }),
   });

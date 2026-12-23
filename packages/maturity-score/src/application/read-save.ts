@@ -9,6 +9,7 @@ const saveSchema = z.object({
     z.string(),
     z.object({
       level: z.number(),
+      levelledUp: z.boolean().optional(),
       results: z.record(
         z.string(),
         z.object({

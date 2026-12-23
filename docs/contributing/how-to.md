@@ -162,8 +162,8 @@ needs its own issues, roadmap and maintainers:
 The [leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md)
 changes only through its own pull request, never with a release. The
 [Keep the maturity badges up to date workflow](../../.github/workflows/maturity-score.yml) opens one
-every Sunday morning, or updates the one still open. Merge it by hand. To refresh it now, run that
-workflow by hand:
+on Sunday morning when a quest was met or lost, or updates the one still open. Merge it by hand. To
+refresh it now, run that workflow by hand:
 
 ```sh
 gh workflow run maturity-score.yml
@@ -177,7 +177,7 @@ pnpm maturity-score:pr
 
 It builds the packages, plays a round, commits `.maturity-score/` alone on
 `chore/maturity-score-<date>-<time>`, opens a PR into `main`, and switches back. Merge that PR by
-hand. When nothing changed, it opens none; when a round's PR is still open, it updates it.
+hand. When no quest was met or lost, it opens none; when a round's PR is still open, it updates it.
 
 To play a round with what you changed, without a PR:
 

@@ -214,8 +214,9 @@ alone, and a release never waits on a round.
 4. Run `pnpm maturity-score:pr` on your default branch, up to date, with nothing uncommitted.
 
 It plays a round, commits `.maturity-score/` alone on its own branch, pushes it, and opens a pull
-request against the branch you were on. Then it switches back. When no answer changed, it opens
-nothing. When an earlier round's pull request is still open, it updates that one.
+request against the branch you were on. Then it switches back. When no quest was met or lost, it
+opens nothing: a download count that moved is not worth a review. When an earlier round's pull
+request is still open, it updates that one.
 
 | If                                                | Then                                                                    |
 | ------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -241,8 +242,8 @@ remember it. You merge it, or let the workflow do it.
 3. Open the link it prints, and tick **Allow GitHub Actions to create and approve pull requests**.
 4. Commit `.github/workflows/maturity-score.yml` to your default branch.
 
-Weekly suits most projects: quests count in months, so a daily round mostly moves download counts. A
-pull request left open is updated by the next round, so they never pile up.
+Weekly suits most projects: quests count in months, so few are met or lost in a day. A pull request
+left open is updated by the next round, so they never pile up.
 
 | To                              | Do                                                                                   |
 | ------------------------------- | ------------------------------------------------------------------------------------ |
