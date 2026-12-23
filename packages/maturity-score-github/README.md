@@ -49,7 +49,9 @@ private repo the token can see. Evidence reads `1 of 2 public repos use it: alic
 
 `githubPullRequests()` is where `maturity-score pr` opens its pull request, with the `gh` command
 and GitHub's REST API. It takes `repo` too; without it, `gh` reads `GH_REPO`, else the remote. The
-pull request holds `.maturity-score/` alone.
+pull request holds `.maturity-score/` alone. With it, `maturity-score setup` also offers a workflow
+that
+[refreshes the badges by themselves](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md#refresh-the-badges-by-themselves).
 
 ```ts
 import { git } from "@maturity-score/git";

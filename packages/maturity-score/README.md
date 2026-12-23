@@ -91,8 +91,8 @@ npx maturity-score setup
 
 1. **Paste the table it prints** in your main README: every package, with its badge.
 2. **Commit** `maturity-score.config.ts`, `.maturity-score/` and the README.
-3. **Run it again** on each release, so the badges stay fresh:
-   [how](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md#refresh-the-badges-with-a-pull-request).
+3. **Keep the badges fresh**: on GitHub, a workflow can
+   [refresh them by themselves](https://github.com/arnaud-zg/js-packages/blob/main/docs/maturity-score/how-to.md#refresh-the-badges-by-themselves).
 
 Quests from npm, GitHub and Changesets come as plugins (`@maturity-score/npm`, `/github`,
 `/changesets`); the repository's tags, remote and commit message come from `@maturity-score/git`. A

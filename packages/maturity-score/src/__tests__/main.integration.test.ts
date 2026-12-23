@@ -1,9 +1,11 @@
+import { execFile } from "node:child_process";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 
-import { contextFor, loadGame, playIn, pullRequestIn } from "../main";
+import { contextFor, loadGame, offerScheduleIn, playIn, pullRequestIn } from "../main";
 import { fakeVersionControl } from "../testing/public";
 
 const config = `export default {
@@ -68,5 +70,104 @@ describe("running the game from a repository's config", () => {
     await expect(pullRequestIn(repo)).rejects.toThrow(
       "set `pullRequests` in maturity-score.config.ts, such as githubPullRequests() from @maturity-score/github",
     );
+  });
+});
+
+describe("maturity-score pr on a repository already up to date", () => {
+  const exec = promisify(execFile);
+  /** A git repository whose quest answers what `answer.txt` holds, and whose pull requests are only told. */
+  const repository = async () => {
+    const repo = await mkdtemp(path.join(tmpdir(), "maturity-pr-"));
+    const git = (...args: string[]) =>
+      exec("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repo });
+    await writeFile(path.join(repo, "answer.txt"), "7 releases");
+    await writeFile(
+      path.join(repo, "maturity-score.config.mjs"),
+      `import { readFileSync } from "node:fs";
+import { leaderboard } from ${JSON.stringify(path.resolve(import.meta.dirname, "../adapters/outputs/leaderboard.output.ts"))};
+export default {
+  subjects: async () => [{ id: "tidy", names: ["tidy"] }],
+  levels: [
+    { name: "Egg", icon: "🥚" },
+    { name: "Hatchling", icon: "🐣", quests: { Calm: { check: async () => ({
+      met: false,
+      evidence: readFileSync(${JSON.stringify(path.join(repo, "answer.txt"))}, "utf8"),
+    }) } } },
+  ],
+  outputs: [leaderboard()],
+  versionControl: ({ run }) => ({
+    commitMessage: () => "play a round",
+    changes: () => run("git", ["status", "--porcelain"]),
+    currentBranch: async () => "main",
+    pushBranch: async () => {},
+  }),
+  pullRequests: () => ({ open: async () => "https://example.com/pull/1" }),
+};
+`,
+    );
+    const commit = async () => {
+      await git("add", "-A");
+      await git("commit", "--no-verify", "-m", "a round");
+    };
+    await git("init", "-b", "main");
+    await commit();
+    await pullRequestIn(repo, { now: new Date("2026-12-06T06:23:00Z") });
+    await commit();
+    return { repo, commit };
+  };
+
+  it("given every answer is the same a week later, then it opens nothing", async () => {
+    const { repo } = await repository();
+
+    expect(await pullRequestIn(repo, { now: new Date("2026-12-13T06:23:00Z") })).toBeUndefined();
+  });
+
+  it("given one answer moved, then it opens a pull request dated of the new round", async () => {
+    const { repo, commit } = await repository();
+    await writeFile(path.join(repo, "answer.txt"), "8 releases");
+    await commit();
+
+    expect(await pullRequestIn(repo, { now: new Date("2026-12-13T06:23:00Z") })).toBe(
+      "https://example.com/pull/1",
+    );
+    expect(await readFile(path.join(repo, ".maturity-score/README.md"), "utf8")).toContain(
+      "Played on 2026-12-13",
+    );
+  });
+});
+
+describe("offering a schedule from a repository's config", () => {
+  const withPullRequests = (schedule: string) =>
+    config.replace(
+      "export default {",
+      `export default {
+  versionControl: () => ({ remoteUrl: async () => "https://example.com/repo.git" }),
+  pullRequests: () => ({ open: async () => "", ${schedule} }),`,
+    );
+  const offer = async (content: string) => {
+    const repo = await mkdtemp(path.join(tmpdir(), "maturity-offer-"));
+    await writeFile(path.join(repo, "maturity-score.config.mjs"), content);
+    let asked = 0;
+    const said = await offerScheduleIn(repo, () => {
+      asked += 1;
+      return Promise.resolve("");
+    });
+    return { asked, said };
+  };
+
+  it("given pull requests that can run on a schedule, then it asks, and sets it for the remote", async () => {
+    expect(
+      await offer(
+        withPullRequests("schedule: async (url) => ({ set: async (every) => `${every} ${url}` })"),
+      ),
+    ).toEqual({ asked: 1, said: "weekly https://example.com/repo.git" });
+  });
+
+  it.each([
+    ["no pull requests", config],
+    ["pull requests with no schedule", withPullRequests("")],
+    ["a repository that cannot", withPullRequests("schedule: async () => undefined")],
+  ])("given %s, then it asks nothing", async (_, content) => {
+    expect(await offer(content)).toEqual({ asked: 0, said: undefined });
   });
 });

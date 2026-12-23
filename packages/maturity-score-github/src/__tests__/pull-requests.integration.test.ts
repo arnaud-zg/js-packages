@@ -57,6 +57,46 @@ describe("opening a pull request on GitHub", () => {
   });
 });
 
+describe("finding a round's pull request still open", () => {
+  const isRound = (head: string) => head.startsWith("chore/maturity-score-");
+
+  it("takes the round's among those open, and updates its title and body", async () => {
+    const { calls, run } = recording("9 feat/other\n5 chore/maturity-score-1\n");
+    const found = await githubPullRequests()({ cwd: "/repo", run }).findOpen?.({
+      base: "main",
+      isRound,
+    });
+
+    expect(found?.head).toBe("chore/maturity-score-1");
+    await found?.update({ title: "a round", body: "The board" });
+    expect(calls[1]).toEqual([
+      "gh",
+      "api",
+      "--method",
+      "PATCH",
+      "repos/{owner}/{repo}/pulls/5",
+      "--raw-field",
+      "title=a round",
+      "--raw-field",
+      "body=The board",
+      "--jq",
+      ".html_url",
+    ]);
+  });
+
+  it("asks only for pull requests of the repository itself, never a fork's with the same branch name", async () => {
+    const { calls, run } = recording("");
+    const found = await githubPullRequests()({ cwd: "/repo", run }).findOpen?.({
+      base: "main",
+      isRound,
+    });
+
+    expect(found).toBeUndefined();
+    expect(calls[0]?.join(" ")).toContain("base=main");
+    expect(calls[0]?.at(-1)).toContain(".head.repo.full_name == .base.repo.full_name");
+  });
+});
+
 describe("checking gh before a round", () => {
   const readyWith = (run: Run, repo?: string) =>
     githubPullRequests({ repo })({ cwd: "/repo", run }).ready?.();

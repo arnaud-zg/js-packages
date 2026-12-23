@@ -75,6 +75,39 @@ describe("opening a pull request for a round", () => {
     expect(opened[0]?.body).toContain("| tidy | 🥚 Egg |");
   });
 
+  it("given a round's pull request still open, then it updates that one and opens no other", async () => {
+    const { round, pushed, opened } = world("", " M .maturity-score/save.json");
+    const updated: unknown[] = [];
+    const left = "chore/maturity-score-2026-12-11-140509";
+    const heads = ["chore/maturity-score-docs", left];
+
+    const url = await openRoundPullRequest({
+      ...round,
+      pullRequests: {
+        ...round.pullRequests,
+        findOpen: ({ base, isRound }) => {
+          const head = base === "main" ? heads.find(isRound) : undefined;
+          return Promise.resolve(
+            head === undefined
+              ? undefined
+              : {
+                  head,
+                  update: (request) => {
+                    updated.push(request);
+                    return Promise.resolve("https://github.com/me/repo/pull/5");
+                  },
+                },
+          );
+        },
+      },
+    });
+
+    expect(url).toBe("https://github.com/me/repo/pull/5");
+    expect(pushed).toMatchObject([{ branch: left, replace: true }]);
+    expect(updated).toMatchObject([{ title: "chore(maturity): play a round" }]);
+    expect(opened).toEqual([]);
+  });
+
   it("given the board did not change, then it opens nothing", async () => {
     const { round, pushed, opened } = world("", "");
 

@@ -17,6 +17,9 @@ export interface RoundPullRequest {
 const branchName = (now: Date) =>
   `chore/maturity-score-${now.toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "")}`;
 
+/** A branch `branchName` made, never one a person named alike. */
+const isRound = (head: string) => /^chore\/maturity-score-\d{4}-\d{2}-\d{2}-\d{6}$/.test(head);
+
 /** What the pull request says: what changes, then each subject's level and XP. */
 const bodyOf = (board: Board, folder: string) => {
   const rows = board.rows.map((row) => `| ${row.id} | ${badgeText(row).join(" | ")} |`);
@@ -29,7 +32,8 @@ ${rows.join("\n")}
 };
 
 /**
- * Plays a round and opens a pull request of its folder alone, against the branch checked out.
+ * Plays a round and opens a pull request of its folder alone, against the branch checked out. One
+ * left open by an earlier round is updated instead.
  * Answers the pull request's URL, or `undefined` when the board did not change.
  */
 export const openRoundPullRequest = async ({
@@ -61,13 +65,14 @@ Put them aside, then run it again:
 
   const message = versionControl.commitMessage(board);
   const base = await currentBranch();
+  // The message may carry a body listing the level-ups: the title is its header alone.
+  const says = { title: message.split("\n")[0] ?? message, body: bodyOf(board, folder) };
+  const left = await pullRequests.findOpen?.({ base, isRound });
+  if (left) {
+    await pushBranch({ branch: left.head, message, paths: [folder], replace: true });
+    return left.update(says);
+  }
   const head = branchName(now);
   await pushBranch({ branch: head, message, paths: [folder] });
-  return pullRequests.open({
-    base,
-    head,
-    // The message may carry a body listing the level-ups: the title is its header alone.
-    title: message.split("\n")[0] ?? message,
-    body: bodyOf(board, folder),
-  });
+  return pullRequests.open({ base, head, ...says });
 };
