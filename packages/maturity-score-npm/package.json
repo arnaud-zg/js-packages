@@ -1,6 +1,6 @@
 {
   "name": "@maturity-score/npm",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "npm download quests for maturity-score: downloads on a typical day, so release spikes count once, and downloads a month.",
   "keywords": [
     "maturity-score",
