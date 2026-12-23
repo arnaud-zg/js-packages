@@ -40,6 +40,9 @@ your own adapters for your editor. How to write one: [How-to: YAML config](./how
 
 `flow.approval`: `none` (the default) or `required`.
 
+`flow.autoMerge`: `true` merges each pull request shiplane opens without a review, once the code
+host allows it; `false` is the default.
+
 ## Modules
 
 | Name                | What it does                                                                   | `with`                                                                                                                                                                                |

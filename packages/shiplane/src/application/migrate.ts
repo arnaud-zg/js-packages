@@ -28,6 +28,7 @@ const composed = (release: Release) =>
       release.flow.ciPipeline.name,
       release.flow.versioning.name,
       release.flow.approval,
+      release.flow.autoMerge,
     ],
     modules: release.modules.map(({ name, kind, provider }) => [name, kind, provider]),
     features: release.features.map(({ name }) => name),

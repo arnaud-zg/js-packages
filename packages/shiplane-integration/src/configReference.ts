@@ -87,6 +87,8 @@ export const configReference = (schema: unknown): string => {
     ]),
     "`flow.approval`: `none` (the default) or `required`.",
     "",
+    "`flow.autoMerge`: `true` merges each pull request shiplane opens without a review, once the code host allows it; `false` is the default.",
+    "",
     "## Modules",
     "",
     ...table(entriesOf(at(properties, "modules", "items"))),

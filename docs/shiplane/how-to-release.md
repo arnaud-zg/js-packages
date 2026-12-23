@@ -27,6 +27,7 @@ Not sure where you are? `pnpm shiplane status` says what each step runs and what
 
 **Less often:** [force another version](#force-another-version) ·
 [pick from a long list](#pick-from-a-long-list) ·
+[merge without a review](#merge-release-prs-without-a-review) ·
 [reach more users of a mobile update](#reach-more-users-of-a-mobile-update)
 
 The examples use the path `staging → production`. [Choose yours](./how-to-release-path.md).
@@ -114,8 +115,9 @@ $ pnpm shiplane promote
 
 A unit that still has a required step to run is not in the list, and never holds back the others.
 
-Then it opens the release PR and waits for your merge. After it, `1.3.0` is tagged and shipped, with
-its release notes. Only now are the changesets used.
+Then it opens the release PR and waits for your merge, or
+[merges it by itself](#merge-release-prs-without-a-review). After it, `1.3.0` is tagged and shipped,
+with its release notes. Only now are the changesets used.
 
 ## Skip a step
 
@@ -286,6 +288,31 @@ main one: `kit 1.1.0` stands for `kit-cli` and `@kit/vue` too. Its commit body h
 `name old -> new` line per unit. The PR body tables what deploys or builds, lists the release-only
 packages in one collapsed list and shows each app's notes collapsed. A package's notes stay in its
 CHANGELOG.md and the release published with its tag.
+
+## Merge release PRs without a review
+
+Off by default: a person merges each release PR. To let shiplane do it, in `shiplane.config.ts`:
+
+```ts
+flow: releaseFlow({
+  // your adapters
+  autoMerge: true,
+}),
+```
+
+In `shiplane.yml`, write `autoMerge: true` under `flow`.
+
+shiplane then merges each pull request it opens, or finds left open, with the method the repository
+preselects:
+
+| When                                                     | It                                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------------- |
+| The host allows the merge                                | Merges at once, then tags and ships                                  |
+| A required check still runs, or a rule asks for a review | Says why once, and tries again every 15 seconds                      |
+| The PR conflicts with `main`                             | Never merges it: [it is out of date](#a-release-pr-goes-out-of-date) |
+
+Only **required** checks are waited for: with no branch rule on `main`, the merge does not wait for
+CI. It cannot go with `approval: "required"`, which asks for a review: the config fails to load.
 
 ## A mobile build failed and main moved on
 

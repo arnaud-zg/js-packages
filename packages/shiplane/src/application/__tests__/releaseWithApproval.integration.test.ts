@@ -18,12 +18,14 @@ const OPEN_12 = { branch: "shiplane/release-2026-10-11-0900", pr: PR_12 };
 /** One app, api 0.0.1, with a changeset pending and a person who picks it. */
 const setUp = ({
   approval,
+  autoMerge,
   interactive = true,
   yes = false,
-}: { approval?: Approval; interactive?: boolean; yes?: boolean } = {}) => {
+}: { approval?: Approval; autoMerge?: boolean; interactive?: boolean; yes?: boolean } = {}) => {
   const world = testContext({
     units: [testUnit("api", { version: "0.0.1" })],
     approval,
+    autoMerge,
     interactive,
     yes,
   });
@@ -96,6 +98,74 @@ describe("Feature: waiting for a release PR", () => {
       );
       expect(world.host.received).toContainEqual({ type: "merge", pr: PR_12, method: "--squash" });
     });
+  });
+});
+
+describe("Feature: a release PR merged without a review", () => {
+  const merges = (world: ReturnType<typeof setUp>) =>
+    world.host.received.filter(({ type }) => type === "merge");
+
+  it("given autoMerge and no terminal, when shiplane waits on #12, then it merges it as the host preselects and goes on", async () => {
+    const world = setUp({ autoMerge: true, interactive: false, yes: true });
+    world.host.seed({
+      openPrs: [OPEN_12],
+      merges: { allowed: ["--squash", "--rebase"], preselected: "--rebase" },
+    });
+
+    await releaseToEntry(world.context);
+
+    expect(merges(world)).toEqual([{ type: "merge", pr: PR_12, method: "--rebase" }]);
+    expect(world.output.text).toContain(
+      "Merges by itself, without a review, once Fake Host allows it.",
+    );
+    expect(world.output.text).toContain("Release PR #12 merged");
+  });
+
+  it("given required checks still running, when the host refuses twice, then the reason is said once and it merges on the third try", async () => {
+    const world = setUp({ autoMerge: true, interactive: false, yes: true });
+    world.host.seed({ openPrs: [OPEN_12] }).refuseMerge("checks are running", "checks are running");
+
+    await releaseToEntry(world.context);
+
+    expect(world.output.text.split("Not yet: checks are running")).toHaveLength(2);
+    expect(merges(world)).toHaveLength(1);
+    expect(world.output.text).toContain("Release PR #12 merged");
+  });
+
+  it("given a merge queue that keeps #12 open once taken, when shiplane waits, then it asks for the merge only once", async () => {
+    const world = setUp({ autoMerge: true, interactive: false, yes: true });
+    world.host.seed({ openPrs: [OPEN_12] });
+    let asked = 0;
+    world.host.mergeUnattended = () => {
+      asked += 1;
+      world.host.seed({ prStates: { 12: ["OPEN", "OPEN", "MERGED"] } });
+      return Promise.resolve(null);
+    };
+
+    await releaseToEntry(world.context);
+
+    expect(asked).toBe(1);
+    expect(world.output.text).toContain("Release PR #12 merged");
+  });
+
+  it("given a terminal, when shiplane merges by itself, then no merge key is offered", async () => {
+    const world = setUp({ autoMerge: true });
+    world.host.seed({ openPrs: [OPEN_12] });
+
+    await releaseToEntry(world.context);
+
+    expect(world.output.lines).toContain(
+      "    d see the diff   o open it on Fake Host   Ctrl-C leave, continue later",
+    );
+  });
+
+  it("given no autoMerge, when shiplane waits on #12, then it never merges it by itself", async () => {
+    const world = setUp({ interactive: false, yes: true });
+    world.host.seed({ openPrs: [OPEN_12], prStates: { 12: ["OPEN", "OPEN", "MERGED"] } });
+
+    await releaseToEntry(world.context);
+
+    expect(merges(world)).toEqual([]);
   });
 });
 

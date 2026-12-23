@@ -660,3 +660,40 @@ describe("a config from before releasePath", () => {
     );
   });
 });
+
+describe("merging the release pull request without a review", () => {
+  const withFlow = (keys: string) =>
+    setUp({
+      "shiplane.config.ts": MODULE_CONFIG.replace(
+        "const flow = releaseFlow({",
+        `const flow = releaseFlow({ ${keys},`,
+      ),
+    });
+
+  it("given no autoMerge, when the release loads, then a person merges", async () => {
+    const release = await load(setUp({}).root);
+
+    expect(release.flow.autoMerge).toBe(false);
+  });
+
+  it("given autoMerge: true, when the release loads, then shiplane merges", async () => {
+    const release = await load(withFlow("autoMerge: true").root);
+
+    expect(release.problems).toEqual([]);
+    expect(release.flow.autoMerge).toBe(true);
+  });
+
+  it.each([
+    ['autoMerge: "yes"', "autoMerge is true (merge without a review) or false (a person merges)"],
+    [
+      'autoMerge: true, approval: "required"',
+      'autoMerge merges without a review, and approval: "required" asks for one: keep one',
+    ],
+  ])("given %s, when the release loads, then it fails saying why", async (keys, why) => {
+    const release = await load(withFlow(keys).root);
+
+    expect(release.problems).toEqual([
+      expect.objectContaining({ message: `it did not load: ${why}` }),
+    ]);
+  });
+});

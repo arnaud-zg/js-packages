@@ -169,4 +169,6 @@ export interface ReleaseFlow {
   readonly versioning: ServiceAdapter<VersioningPort>;
   /** "required": someone else approves the release PR, so shiplane never merges it itself. */
   readonly approval: Approval;
+  /** Whether shiplane merges its pull requests itself, without a review, once the host allows it. */
+  readonly autoMerge: boolean;
 }

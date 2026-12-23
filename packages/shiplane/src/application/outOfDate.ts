@@ -92,12 +92,13 @@ const explain = async (
 };
 
 /** What to do by hand, and what the next run does. */
-const byHand = ({ output, services }: ReleaseContext, pr: OpenPr) => {
+const byHand = ({ output, release, services }: ReleaseContext, pr: OpenPr) => {
+  const next = release.flow.autoMerge ? "merges it" : "offers to merge it";
   const checkout = services.codeHost.checkoutLine?.(pr) ?? `check out #${pr.number}'s branch`;
   output.line(`  ${paint("dim", "○")} Left #${pr.number}. It has to be fixed by hand:`);
   output.line(`      ${checkout} && git merge origin/main`);
   output.line("      fix the conflicts, commit, git push");
-  output.line(`    Then run shiplane: it sees #${pr.number} fixed and offers to merge it.`);
+  output.line(`    Then run shiplane: it sees #${pr.number} fixed and ${next}.`);
 };
 
 /** Versions it again, asked in a terminal; with --yes without asking; else left. */

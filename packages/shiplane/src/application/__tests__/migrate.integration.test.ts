@@ -44,6 +44,23 @@ const run = async (files: Record<string, string>) => {
 };
 
 describe("Feature: shiplane migrate", () => {
+  it("given a TS config that merges by itself, when it migrates, then shiplane.yml says so too", async () => {
+    const { done, workspace: repo } = await run({
+      "shiplane.config.ts": MIGRATABLE_CONFIG.replace(
+        "flow: releaseFlow({",
+        "flow: releaseFlow({ autoMerge: true,",
+      ),
+      "shiplane/adapters/fakes.ts": FAKES_CATALOG,
+      "apps/api/shiplane.unit.yml": SERVER_UNIT.replace(
+        "module: backend-service",
+        "module: api-eu",
+      ),
+    });
+
+    expect(done).toBe(true);
+    expect(repo.read("shiplane.yml")).toContain("  autoMerge: true\n");
+  });
+
   it("given a TS config whose adapters a catalog names, when it migrates, then shiplane.yml releases the same and the TS config is gone", async () => {
     // migrate removes the TS config only once shiplane.yml composes the same release, units included.
     const {

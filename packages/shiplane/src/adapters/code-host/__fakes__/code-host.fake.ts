@@ -168,6 +168,21 @@ export class CodeHostFake implements CodeHostPort {
     return Promise.resolve();
   };
 
+  private refusals: string[] = [];
+
+  /** Refuses the next unattended merges, one for each reason, then takes them. */
+  refuseMerge(...reasons: string[]) {
+    this.refusals = reasons;
+    return this;
+  }
+
+  mergeUnattended = async (pr: OpenPr, method: MergeMethod) => {
+    const refusal = this.refusals.shift();
+    if (refusal !== undefined) return refusal;
+    await this.merge(pr, method);
+    return null;
+  };
+
   showDiff = () => Promise.resolve();
   openInBrowser = () => Promise.resolve();
   releasedTags = () => Promise.resolve(new Set(this.state.releasedTags));

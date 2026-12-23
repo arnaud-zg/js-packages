@@ -97,6 +97,14 @@ describe("a shiplane.yml made into a release declaration", () => {
     });
   });
 
+  it("given autoMerge in the flow, when it is declared, then the flow holds it; false when left out", () => {
+    const autoMergeOf = (flow: Record<string, unknown>) =>
+      yamlDeclaration({ flow, modules: [] }, CATALOG).flow;
+
+    expect(autoMergeOf({ ...FLOW, autoMerge: true })).toMatchObject({ autoMerge: true });
+    expect(autoMergeOf(FLOW)).toMatchObject({ autoMerge: false });
+  });
+
   it("given a feature that leaves its code host out, when it is declared, then it takes the flow's", () => {
     const declared = yamlDeclaration({ flow: FLOW, modules: [], features: ["notes"] }, CATALOG);
 

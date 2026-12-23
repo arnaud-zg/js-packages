@@ -13,7 +13,7 @@ import {
 } from "../domain/releasePr";
 import { plural } from "../domain/words";
 import { chooseVersion } from "./chooseVersion";
-import { fail, listed, paint } from "./say";
+import { fail, hostLabel, listed, paint } from "./say";
 import { openPrSteps } from "./steps";
 import { destination, entry, environmentLabel, moduleOf } from "./targets";
 
@@ -171,7 +171,9 @@ export const openReleasePr = async (
   const defaultBranch = await services.sourceControl.defaultBranch();
   if (!(await mayVersion(context))) return null;
   const planned = [
-    "Open the release PR, then wait for you to squash merge it",
+    context.release.flow.autoMerge
+      ? `Open the release PR, then merge it once ${hostLabel(context)} allows it`
+      : "Open the release PR, then wait for you to squash merge it",
     "Tag each version and publish its release notes",
     ...Object.values(prepared.contributions).flatMap(({ step }) => (step ? [step] : [])),
   ];
@@ -233,6 +235,7 @@ const openOne = async (
         shipsOnMerge(context, prepared),
         whereTo(context, prepared),
         releaseOnly,
+        context.release.flow.autoMerge,
       ),
     work: [
       {

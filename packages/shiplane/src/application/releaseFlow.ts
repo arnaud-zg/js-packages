@@ -14,4 +14,14 @@ export const releaseFlow = (ports: {
   versioning: ServiceAdapter<VersioningPort>;
   /** "required" when someone else approves the release PR; "none", the default, merges it here. */
   approval?: Approval;
-}): ReleaseFlow => ({ type: "flow", ...ports, approval: ports.approval ?? "none" });
+  /**
+   * `true` merges each pull request shiplane opens without a review, once the code host allows it:
+   * required checks are waited for. `false`, the default, waits for a person to merge it.
+   */
+  autoMerge?: boolean;
+}): ReleaseFlow => ({
+  type: "flow",
+  ...ports,
+  approval: ports.approval ?? "none",
+  autoMerge: ports.autoMerge ?? false,
+});
