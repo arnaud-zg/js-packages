@@ -160,16 +160,23 @@ needs its own issues, roadmap and maintainers:
 ## See where each package stands
 
 The [leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md)
-changes only through its own pull request, never with a release. To refresh it, on an up-to-date
-`main` with a clean working tree:
+changes only through its own pull request, never with a release. The
+[Maturity score workflow](../../.github/workflows/maturity-score.yml) opens and merges one every
+Sunday morning. To refresh it now, run that workflow by hand:
+
+```sh
+gh workflow run maturity-score.yml
+```
+
+Or from your machine, on an up-to-date `main` with a clean working tree:
 
 ```sh
 pnpm maturity-score:pr
 ```
 
 It builds the packages, plays a round, commits `.maturity-score/` alone on
-`chore/maturity-score-<date>-<time>`, opens a PR into `main`, and switches back. Merge the PR by
-hand. When nothing changed, it opens none.
+`chore/maturity-score-<date>-<time>`, opens a PR into `main`, and switches back. Merge that PR by
+hand. When nothing changed, it opens none; when a round's PR is still open, it updates it.
 
 To play a round with what you changed, without a PR:
 

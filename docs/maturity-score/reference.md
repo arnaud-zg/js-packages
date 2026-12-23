@@ -92,12 +92,12 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the remote `vers
 
 ## The `maturity-score` command
 
-| Command                    | Does                                                                                                      |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `maturity-score`           | plays a round from `maturity-score.config.ts`, prints the board, writes `.maturity-score/`                |
-| `maturity-score --message` | the same, but prints only the commit message for the round                                                |
-| `maturity-score setup`     | writes a starter config when there is none, plays a round, prints a table of badges for a README          |
-| `maturity-score pr`        | plays a round and opens a pull request of `.maturity-score/` alone; nothing when the board did not change |
+| Command                    | Does                                                                                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maturity-score`           | plays a round from `maturity-score.config.ts`, prints the board, writes `.maturity-score/`                                                                                                        |
+| `maturity-score --message` | the same, but prints only the commit message for the round                                                                                                                                        |
+| `maturity-score setup`     | writes a starter config when there is none, plays a round, prints a table of badges for a README; on GitHub, offers to [refresh them by themselves](./how-to.md#refresh-the-badges-by-themselves) |
+| `maturity-score pr`        | plays a round and opens a pull request of `.maturity-score/` alone, or updates the one still open; nothing when no answer changed                                                                 |
 
 A quest that throws keeps its last answer from `.maturity-score/save.json`, marked ⚠️.
 
@@ -134,7 +134,7 @@ export default defineGame({
 | too many          | `chore(maturity): 3 subjects levelled up`, then one `- …` line each in body |
 
 Another version control implements `VersionControl` from `maturity-score/plugin`:
-`{ tags(prefix), remoteUrl(), commitMessage(board), changes(), currentBranch(), pushBranch({ branch, message, paths }) }`,
+`{ tags(prefix), remoteUrl(), commitMessage(board), changes(), currentBranch(), pushBranch({ branch, message, paths, replace }) }`,
 built from `{ cwd, run }`.
 
 ## Pull requests
@@ -155,12 +155,15 @@ export default defineGame({
 that `gh` can read the repository before the round plays. `repo` (`owner/name`) names the
 repository; without it, `gh` takes `GH_REPO`, else the remote. The pull request goes from
 `chore/maturity-score-<date>-<time>` into the branch checked out. Its title is the round's commit
-message header, and its body lists each subject's level and XP.
+message header, and its body lists each subject's level and XP. While a round's pull request is
+open, the next round replaces its commit with a forced push, so do not commit on that branch.
 
 Another forge implements `PullRequests` from `maturity-score/plugin`:
 `{ open({ base, head, title, body }) }`, answering the pull request's URL, built from
 `{ cwd, run }`. It may add `ready()`, run before the round: it throws, saying how to fix it, when no
-pull request could be opened.
+pull request could be opened. It may add `findOpen({ base, isRound })`, to update a round's pull
+request still open, and `schedule(remoteUrl)`, what `maturity-score setup` offers to refresh the
+badges by themselves.
 
 ## `maturity-score/decide`
 

@@ -8,6 +8,7 @@
 - [Choose quests your users care about](#choose-quests-your-users-care-about)
 - [Name the levels after your project](#name-the-levels-after-your-project)
 - [Refresh the badges with a pull request](#refresh-the-badges-with-a-pull-request)
+- [Refresh the badges by themselves](#refresh-the-badges-by-themselves)
 - [Play a round locally](#play-a-round-locally)
 - [Read the scores from another project](#read-the-scores-from-another-project)
 - [Score a family as one subject](#score-a-family-as-one-subject)
@@ -213,8 +214,8 @@ alone, and a release never waits on a round.
 4. Run `pnpm maturity-score:pr` on your default branch, up to date, with nothing uncommitted.
 
 It plays a round, commits `.maturity-score/` alone on its own branch, pushes it, and opens a pull
-request against the branch you were on. Then it switches back. When the board did not change, it
-opens nothing.
+request against the branch you were on. Then it switches back. When no answer changed, it opens
+nothing. When an earlier round's pull request is still open, it updates that one.
 
 | If                                                | Then                                                                    |
 | ------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -223,6 +224,43 @@ opens nothing.
 | your remote is not on github.com, such as a proxy | `githubPullRequests({ repo: "owner/name" })`                            |
 | your config imports packages built in this repo   | build them first: `"pnpm build && maturity-score pr"`                   |
 | you use another forge than GitHub                 | write a `pullRequests` adapter: `{ open({ base, head, title, body }) }` |
+
+## Refresh the badges by themselves
+
+On GitHub, a scheduled workflow plays the round and merges its pull request, so nobody has to
+remember it.
+
+1. Set up [the pull request](#refresh-the-badges-with-a-pull-request) first: steps 1 and 2.
+2. Run `pnpm maturity-score setup`, and press Enter for weekly:
+
+   ```text
+   Refresh the badges automatically?  [weekly] / daily / monthly / no
+   ```
+
+3. Open the link it prints, and tick **Allow GitHub Actions to create and approve pull requests**.
+4. Commit `.github/workflows/maturity-score.yml` to your default branch.
+
+Weekly suits most projects: quests count in months, so a daily round mostly moves download counts.
+Nobody reviews the board before it is merged.
+
+| To                | Do                                                                               |
+| ----------------- | -------------------------------------------------------------------------------- |
+| change how often  | run `pnpm maturity-score setup` again: only the `cron` line changes              |
+| refresh now       | **Actions** → **Maturity score** → **Run workflow**                              |
+| review each round | delete the `gh pr merge` line: the pull request waits, and each round updates it |
+| stop it           | delete the workflow file                                                         |
+
+| If                                              | Then                                                                                          |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `setup` does not ask                            | it needs a github.com remote (or `repo`), `githubPullRequests()` in the config and a terminal |
+| your branch rules ask for a review or a check   | the merge step fails and the pull request stays open: merge it yourself                       |
+| your repository forbids squash merges           | change `--squash` to `--merge` or `--rebase` in the workflow                                  |
+| your config imports packages built in this repo | give the install step an `install-command` that builds them                                   |
+| it stopped after 60 days without activity       | GitHub disables schedules in quiet public repositories: enable it again in **Actions**        |
+
+Standard GitHub runners are
+[free in public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions);
+a private one spends its included minutes.
 
 ## Play a round locally
 
