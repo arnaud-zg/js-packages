@@ -1,5 +1,15 @@
 # maturity-score
 
+## 0.8.0
+
+### Features
+
+- `maturity-score pr` updates a round's pull request that is still open, instead of opening another. (https://github.com/arnaud-zg/js-packages/pull/419)
+
+- A new date alone no longer counts as a change: `maturity-score` writes nothing and says since when. `maturity-score pr` opens a pull request only when a quest is met or lost, or a quest or subject is new, not when a number moved or a check failed. (https://github.com/arnaud-zg/js-packages/pull/419)
+
+- `maturity-score setup` offers to refresh the badges by themselves on GitHub: daily, weekly or monthly. It writes a workflow that runs `maturity-score pr`; you merge its pull request, or choose to let the workflow do it. Run `setup` again to change how often. Elsewhere, it asks nothing. (https://github.com/arnaud-zg/js-packages/pull/419)
+
 ## 0.7.2
 
 ### Fixes
