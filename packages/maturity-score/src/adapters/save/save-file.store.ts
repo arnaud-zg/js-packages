@@ -1,7 +1,8 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import type { Save, SaveStore } from "../../ports/save.port";
+import { writeIfChanged } from "../files/write-if-changed";
 
 /** The save file, `<folder>/save.json`: one file for every subject, kept in git. */
 export const saveFile = (folder: string): SaveStore => {
@@ -14,9 +15,6 @@ export const saveFile = (folder: string): SaveStore => {
         return undefined;
       }
     },
-    write: async (save) => {
-      await mkdir(folder, { recursive: true });
-      await writeFile(file, `${JSON.stringify(save, null, 2)}\n`);
-    },
+    write: (save) => writeIfChanged(file, `${JSON.stringify(save, null, 2)}\n`),
   };
 };

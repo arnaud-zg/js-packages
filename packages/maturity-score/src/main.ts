@@ -1,6 +1,5 @@
 // The composition root: loads the config, builds the real adapters, plays one round.
 import { existsSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -8,6 +7,7 @@ import type { Game, Level, StartLevel } from "./application/define-game";
 import type { Board } from "./ports/output.port";
 import type { QuestContext } from "./ports/quest.port";
 import { nodeContext } from "./adapters/context/node.context";
+import { writeIfChanged } from "./adapters/files/write-if-changed";
 import { listed } from "./adapters/quests/listed.quest";
 import { saysWhereItRuns } from "./adapters/quests/says-where-it-runs.quest";
 import { version } from "./adapters/quests/version.quest";
@@ -64,21 +64,12 @@ export const playIn = async (cwd: string, options: { now?: Date } = {}): Promise
 };
 
 /** Plays a loaded game in `cwd` with `context`, and writes the save file and outputs. */
-export const playGame = async (
-  cwd: string,
-  game: Game,
-  context: QuestContext,
-  options: { keepDates?: boolean } = {},
-): Promise<Board> => {
+export const playGame = async (cwd: string, game: Game, context: QuestContext): Promise<Board> => {
   const folder = path.join(cwd, folderOf(game));
   return play(game, {
-    ...options,
     context,
     save: saveFile(folder),
-    write: async (file, content) => {
-      await mkdir(folder, { recursive: true });
-      await writeFile(path.join(folder, file), content);
-    },
+    write: (file, content) => writeIfChanged(path.join(folder, file), content),
   });
 };
 
@@ -99,7 +90,7 @@ export const pullRequestIn = async (
   return openRoundPullRequest({
     folder: folderOf(game),
     now: context.now,
-    play: () => playGame(cwd, game, context, { keepDates: true }),
+    play: () => playGame(cwd, game, context),
     versionControl: context.versionControl,
     pullRequests: game.pullRequests({ cwd, run: context.run }),
   });

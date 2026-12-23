@@ -99,6 +99,9 @@ left out takes its default; `repo` is `GITHUB_REPOSITORY`, else the remote `vers
 | `maturity-score setup`     | writes a starter config when there is none, plays a round, prints a table of badges for a README; on GitHub, offers to [refresh them by themselves](./how-to.md#refresh-the-badges-by-themselves) |
 | `maturity-score pr`        | plays a round and opens a pull request of `.maturity-score/` alone, or updates the one still open; nothing when no answer changed                                                                 |
 
+When only the date is new, nothing is written: the board and `save.json` keep the date an answer
+last changed, and the command prints `nothing new since 2026-12-18`.
+
 A quest that throws keeps its last answer from `.maturity-score/save.json`, marked ⚠️.
 
 ## Version control

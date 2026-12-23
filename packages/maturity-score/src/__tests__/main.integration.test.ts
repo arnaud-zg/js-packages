@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -30,6 +30,27 @@ describe("running the game from a repository's config", () => {
     ).toMatchObject({
       subjects: { tidy: { level: 1 } },
     });
+  });
+
+  it("given only the date is new, then it writes nothing and keeps the date of the last change", async () => {
+    const repo = await mkdtemp(path.join(tmpdir(), "maturity-same-"));
+    const folder = path.join(repo, ".maturity-score");
+    await writeFile(path.join(repo, "maturity-score.config.mjs"), config);
+    const written = async () =>
+      Promise.all(
+        (await readdir(folder)).map(async (file) => [
+          file,
+          (await stat(path.join(folder, file))).mtimeMs,
+          await readFile(path.join(folder, file), "utf8"),
+        ]),
+      );
+    await playIn(repo, { now: new Date("2026-12-08T12:00:00Z") });
+    const before = await written();
+
+    const board = await playIn(repo, { now: new Date("2026-12-15T12:00:00Z") });
+
+    expect(await written()).toEqual(before);
+    expect(board.playedAt).toBe("2026-12-08T12:00:00.000Z");
   });
 
   it("given no config, then it says where it looked", async () => {

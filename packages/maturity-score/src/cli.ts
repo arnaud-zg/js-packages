@@ -10,7 +10,8 @@ import { askInTerminal, canAsk } from "./adapters/terminal/ask";
 import { contextFor, loadGame, offerScheduleIn, playGame, pullRequestIn } from "./main";
 import { setUp } from "./setup";
 
-const show = (board: Board) => {
+const show = (board: Board, now: Date) => {
+  const changed = board.playedAt === now.toISOString() ? "" : "nothing new since ";
   const pad = Math.max(...board.rows.map((row) => row.id.length));
   const lines = board.rows.map((row) => {
     const [level, progress] = badgeText(row);
@@ -18,28 +19,29 @@ const show = (board: Board) => {
     const why = row.standing.next ? `\n${" ".repeat(pad + 2)}└ ${row.standing.next.evidence}` : "";
     return `${row.id.padEnd(pad)}  ${level}${up}  ${progress}${why}`;
   });
-  return `🏆 Maturity, ${board.playedAt.slice(0, 10)}\n${legend(board)}\n\n${lines.join("\n")}`;
+  return `🏆 Maturity, ${changed}${board.playedAt.slice(0, 10)}\n${legend(board)}\n\n${lines.join("\n")}`;
 };
 
 try {
+  const now = new Date();
   if (process.argv[2] === "setup") {
-    const { created, board, table } = await setUp(process.cwd());
+    const { created, board, table } = await setUp(process.cwd(), { now });
     const wrote = created ? "Wrote maturity-score.config.ts: your levels and quests.\n\n" : "";
-    process.stdout.write(`${wrote}${show(board)}\n\nPaste this in your README:\n\n${table}\n`);
+    process.stdout.write(`${wrote}${show(board, now)}\n\nPaste this in your README:\n\n${table}\n`);
     const scheduled = canAsk()
       ? await offerScheduleIn(process.cwd(), (question) => askInTerminal(`\n${question}`))
       : undefined;
     if (scheduled !== undefined) process.stdout.write(`${scheduled}\n`);
   } else if (process.argv[2] === "pr") {
-    const url = await pullRequestIn(process.cwd());
+    const url = await pullRequestIn(process.cwd(), { now });
     process.stdout.write(`${url ?? "The board did not change: no pull request."}\n`);
   } else {
     const cwd = process.cwd();
     const game = await loadGame(cwd);
-    const context = contextFor(cwd, game);
+    const context = contextFor(cwd, game, now);
     const board = await playGame(cwd, game, context);
     process.stdout.write(
-      `${process.argv.includes("--message") ? context.versionControl.commitMessage(board) : show(board)}\n`,
+      `${process.argv.includes("--message") ? context.versionControl.commitMessage(board) : show(board, now)}\n`,
     );
   }
 } catch (error) {

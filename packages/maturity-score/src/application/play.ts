@@ -10,8 +10,6 @@ export interface PlayPorts {
   context: QuestContext;
   save: SaveStore;
   write: OutputContext["write"];
-  /** When every answer is the last round's, keep that round's dates, so its files do not change. */
-  keepDates?: boolean;
 }
 
 /** The last round, when this one found nothing new. */
@@ -27,12 +25,10 @@ const unchanged = (rows: readonly BoardRow[], last: Save | undefined): Save | un
 
 /**
  * Plays one round: every quest of every subject, all at once. A quest that throws keeps its last
- * value. Then the board is ranked, saved and shown.
+ * value. Then the board is ranked, saved and shown. When every answer is the last round's, the board
+ * keeps that round's dates: a new date alone is no change.
  */
-export const play = async (
-  game: Game,
-  { context, save, write, keepDates = false }: PlayPorts,
-): Promise<Board> => {
+export const play = async (game: Game, { context, save, write }: PlayPorts): Promise<Board> => {
   const playedAt = context.now.toISOString();
   const [subjects, last] = await Promise.all([game.subjects({ cwd: context.cwd }), save.read()]);
   const levels = levelRules(game);
@@ -61,7 +57,7 @@ export const play = async (
     }),
   );
 
-  const same = keepDates ? unchanged(rows, last) : undefined;
+  const same = unchanged(rows, last);
   const board: Board = {
     playedAt: same?.playedAt ?? playedAt,
     levels,
