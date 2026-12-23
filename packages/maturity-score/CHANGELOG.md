@@ -1,5 +1,11 @@
 # maturity-score
 
+## 0.7.2
+
+### Fixes
+
+- The README shows how mature the package is, next to its version and downloads. (https://github.com/arnaud-zg/js-packages/pull/415)
+
 ## 0.7.1
 
 ### Fixes

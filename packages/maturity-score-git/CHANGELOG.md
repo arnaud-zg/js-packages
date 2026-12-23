@@ -1,5 +1,13 @@
 # @maturity-score/git
 
+## 0.7.2
+
+### Fixes
+
+- The README shows how mature the package is, next to its version and downloads. (https://github.com/arnaud-zg/js-packages/pull/415)
+- Updated dependencies [[`93dd0c7`](https://github.com/arnaud-zg/js-packages/commit/93dd0c72aba08e4ddcaad0d7d89465024959a727)]:
+  - maturity-score@0.7.2
+
 ## 0.7.1
 
 ### Fixes

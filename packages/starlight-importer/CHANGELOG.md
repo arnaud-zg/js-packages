@@ -1,5 +1,11 @@
 # starlight-importer
 
+## 0.1.3
+
+### Fixes
+
+- The README shows how mature the package is, next to its version and downloads. (https://github.com/arnaud-zg/js-packages/pull/415)
+
 ## 0.1.2
 
 No changes in this release.

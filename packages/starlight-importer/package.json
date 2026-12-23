@@ -1,6 +1,6 @@
 {
   "name": "starlight-importer",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Imports Markdown docs written for GitHub into Astro Starlight: titles, summaries, site links, sidebar and edit links, from a source adapter.",
   "keywords": [
     "starlight",
