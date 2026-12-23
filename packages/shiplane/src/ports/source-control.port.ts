@@ -48,6 +48,8 @@ export interface SourceControlPort {
   pull: () => Promise<void>;
   tag: (name: string, sha: string, message: string) => Promise<void>;
   pushTags: (names: string[]) => Promise<void>;
+  /** Whether origin lets this checkout push a tag, pushing none; unchecked when unset. */
+  mayPushTags?: () => Promise<boolean>;
   /** Puts tracked files back as committed and removes `files` this release created. */
   discard: (files: string[]) => Promise<void>;
   deleteBranch: (name: string) => Promise<void>;

@@ -110,6 +110,27 @@ A person can still go on: the suggested answer is no. `--yes` and CI stop there.
 [one of your own](../maturity-score/how-to.md#write-your-own-quest). Quests need
 `shiplane.config.ts`: YAML holds none.
 
+## Release to a step from GitHub Actions alone
+
+Give the step `autoRelease`, for when nobody has a laptop at hand, or an agent releases a preview:
+
+```ts
+releasePath: [{ name: "preview", autoRelease: true }, "production"],
+modules: [webApp({ staticHosting: cloudflarePagesStaticHosting() })],
+```
+
+1. Run `pnpm shiplane doctor`: it offers to give `ship.yml` the right to push tags. Merge the
+   change.
+2. Start the **Ship** workflow on `main`, naming the apps:
+
+```sh
+gh workflow run ship.yml --ref main -f units="site admin" -f destination=cloudflare-pages/preview
+```
+
+Each app gets its next test version, its tag and its deployment. Production stays manual: the last
+step refuses `autoRelease`. Every rule:
+[a step with `autoRelease`](./reference-ci.md#a-step-with-autorelease).
+
 ## Publish early versions of packages
 
 Use only the steps a release needs: a patch may go straight to users, a big change may start at
@@ -175,7 +196,7 @@ the packages ship with the promote to `production`.
 ```yaml
 releasePath:
   - { name: testing, optional: true }
-  - staging
+  - { name: staging, autoRelease: true }
   - production
 modules:
   - use: mobile-app

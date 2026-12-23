@@ -4,10 +4,12 @@ import { isStepQuests } from "./stepQuests";
 
 /**
  * One step of a release path: its name when the step is required, or `{ name, optional: true }` when
- * a release may skip it. Its `quests` are asked before a version goes there.
+ * a release may skip it. Its `quests` are asked before a version goes there. With `autoRelease`, a
+ * run of the ship workflow naming units makes their test version itself, with nobody to ask.
  */
 export type ReleaseStep =
-  Environment | { name: Environment; optional?: boolean; quests?: StepQuests };
+  | Environment
+  | { name: Environment; optional?: boolean; autoRelease?: boolean; quests?: StepQuests };
 
 /** The steps a release goes through, in order: the last one is where users are. */
 export type ReleasePath = readonly ReleaseStep[];
@@ -34,12 +36,14 @@ const isStep = (step: unknown): step is ReleaseStep =>
     step !== null &&
     "name" in step &&
     typeof step.name === "string" &&
-    Object.keys(step).every((key) => ["name", "optional", "quests"].includes(key)) &&
-    (!("optional" in step) || typeof step.optional === "boolean"));
+    Object.keys(step).every((key) => ["name", "optional", "autoRelease", "quests"].includes(key)) &&
+    (!("optional" in step) || typeof step.optional === "boolean") &&
+    (!("autoRelease" in step) || typeof step.autoRelease === "boolean"));
 
 const nameOf = (step: ReleaseStep) => (typeof step === "string" ? step : step.name);
 const questsOf = (step: ReleaseStep) => (typeof step === "string" ? undefined : step.quests);
 const isOptional = (step: ReleaseStep) => typeof step !== "string" && step.optional === true;
+const isAutoRelease = (step: ReleaseStep) => typeof step !== "string" && step.autoRelease === true;
 
 /** The names of a path's steps, in order. */
 export const stepNames = (path: ReleasePath): Environment[] => path.map(nameOf);
@@ -70,6 +74,9 @@ export const flowOfPath = (value: unknown): DeployFlow | string => {
   const twice = names.find((name, index) => names.indexOf(name) !== index);
   if (twice) return `${twice} is named twice`;
   if (isOptional(last)) return `${nameOf(last)} is the last step, where users are: never optional`;
+  if (isAutoRelease(last)) {
+    return `${nameOf(last)} is the last step, where users are: a person releases there, never autoRelease`;
+  }
   const asking = steps.filter((step) => questsOf(step) !== undefined);
   const wrong = asking.find((step) => !isStepQuests(questsOf(step)));
   if (wrong) {
@@ -77,10 +84,12 @@ export const flowOfPath = (value: unknown): DeployFlow | string => {
   }
   const quests = Object.fromEntries(asking.map((step) => [nameOf(step), questsOf(step) ?? {}]));
   const optional = steps.filter(isOptional).map(nameOf);
+  const autoRelease = steps.filter(isAutoRelease).map(nameOf);
   return {
     path: [first, ...rest],
     users: nameOf(last),
     ...(optional.length > 0 ? { optional } : {}),
+    ...(autoRelease.length > 0 ? { autoRelease } : {}),
     ...(asking.length > 0 ? { quests } : {}),
   };
 };
@@ -88,6 +97,7 @@ export const flowOfPath = (value: unknown): DeployFlow | string => {
 /** Why a module's own path does not fit the release's, or null when it does. */
 export const ownPathProblem = (own: DeployFlow, release: DeployFlow): string | null => {
   if (own.quests) return "quests go on the steps of the release's own releasePath";
+  if (own.autoRelease) return "autoRelease goes on the steps of the release's own releasePath";
   const unknown = own.path.find((name) => !release.path.includes(name));
   if (unknown) return `${unknown} is not a step of the release's: ${release.path.join(", ")}`;
   const order = own.path.map((name) => release.path.indexOf(name));

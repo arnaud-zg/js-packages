@@ -29,7 +29,11 @@ const optionsOf = (entry: CatalogEntry) => {
   };
 };
 
-const releasePathSchema = (description: string): JsonSchema => ({
+/** `beside`: the keys a step takes besides its name and `optional`. */
+const releasePathSchema = (
+  description: string,
+  beside: Record<string, JsonSchema> = {},
+): JsonSchema => ({
   description,
   type: "array",
   minItems: 1,
@@ -40,7 +44,7 @@ const releasePathSchema = (description: string): JsonSchema => ({
         type: "object",
         additionalProperties: false,
         required: ["name"],
-        properties: { name: { type: "string" }, optional: { type: "boolean" } },
+        properties: { name: { type: "string" }, optional: { type: "boolean" }, ...beside },
       },
     ],
   },
@@ -160,6 +164,13 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
       },
       releasePath: releasePathSchema(
         "The steps a release goes through, in order: it ships to the first, each promote takes it to the next, the last one is where users are. A step is required unless optional: true.",
+        {
+          autoRelease: {
+            description:
+              "true lets a run of the ship workflow that names units make their test version and tag, then ship it; false, the default, ships what is tagged. Never on the last step.",
+            type: "boolean",
+          },
+        },
       ),
       units: {
         ...strings,

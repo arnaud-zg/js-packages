@@ -6,6 +6,7 @@ import type { StartedRun } from "./watchRuns";
 import { reachesUsers } from "../domain/environment";
 import { TRY } from "../domain/releasePath";
 import { atStep } from "./atStep";
+import { autoReleases, planAutoRelease, tagAutoRelease } from "./autoRelease";
 import { planShips } from "./planShips";
 import { fail, listed } from "./say";
 import { shipTo } from "./ship";
@@ -59,29 +60,77 @@ const taggedHere = async (
   return null;
 };
 
+/** The units a run names, and whether the person named them or its destination stands for them. */
+interface Named {
+  names: readonly string[];
+  /** Named by the person: only then may a run release on its own. */
+  asked?: boolean;
+}
+
+/** The names no tag holds on the commit checked out, when the run may make their versions. */
+const toRelease = async (
+  context: ReleaseContext,
+  step: Environment,
+  { names, asked = false }: Named,
+) => {
+  if (!autoReleases(context, step, asked)) return [];
+  const tagged = await versionsHere(context, step, names);
+  return names.filter((name) => !tagged.has(name));
+};
+
 /**
  * `shiplane ship --channel <provider>/<step>`, as a runner runs it: what the commit checked out is
- * tagged for. The last step ships the released versions, any other its test versions.
+ * tagged for. The last step ships the released versions, any other its test versions. On a step
+ * with `autoRelease`, a unit the run names and no tag does gets its test version first.
  */
 export const shipTagged = async (
   context: ReleaseContext,
   step: Environment,
-  { names, via }: { names: readonly string[]; via?: DeployPath },
+  { names, asked, via }: Named & { via?: DeployPath },
 ): Promise<boolean> => {
   if (step === TRY) return tryBranch(context, { units: names });
-  const tagged = await taggedHere(context, step, names);
+  const missing = await toRelease(context, step, { names, asked });
+  let going = names;
+  let done: Awaited<ReturnType<typeof tagAutoRelease>> = null;
+  if (missing.length > 0) {
+    const plan = await planAutoRelease(context, step, missing);
+    if (plan === null) return false;
+    going = names.filter((name) => !plan.left.has(name));
+    if (going.length === 0) return true;
+    if (plan.versions.length > 0) {
+      done = await tagAutoRelease(context, step, plan.versions);
+      if (done === null) return false;
+    }
+  }
+  const tagged = await taggedHere(context, step, going);
   if (!tagged) return false;
   const { at, scope } = tagged;
-  return shipTo(at, step, { via, ...(scope ? { scope } : {}) });
+  return shipTo(at, step, { via, ...(scope ? { scope } : {}), ...(done ?? {}) });
 };
 
 /** The same with `--dry-run`: every command it would run, none run. */
 export const planTagged = async (
   context: ReleaseContext,
   step: Environment,
-  { names }: { names: readonly string[] },
+  { names, asked }: Named,
 ): Promise<boolean> => {
   if (step === TRY) return tryBranch(context, { units: names, dryRun: true });
+  const missing = await toRelease(context, step, { names, asked });
+  if (missing.length > 0) {
+    const plan = await planAutoRelease(context, step, missing);
+    if (plan === null) return false;
+    const versions = new Map([
+      ...(await versionsHere(context, step, names)),
+      ...plan.versions.map(({ unit, version }) => [unit.name, version] as const),
+    ]);
+    if (versions.size === 0) return true;
+    plan.versions.forEach(({ tag }) => context.output.line(`  ${tag} would ship to ${step}`));
+    await planShips(atStep(context, step, versions), step, {
+      units: new Set(versions.keys()),
+      planned: true,
+    });
+    return true;
+  }
   const tagged = await taggedHere(context, step, names);
   if (!tagged) return false;
   await planShips(tagged.at, step, tagged.scope ? { units: tagged.scope } : {});

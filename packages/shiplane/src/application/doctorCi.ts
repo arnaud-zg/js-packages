@@ -8,6 +8,7 @@ import { atDestination, destinations, tryDestinations } from "./destinations";
 import { checkStatus, requirementsOf, signInsOf } from "./requirements";
 import { paint } from "./say";
 import { commandLine, flowOf } from "./targets";
+import { versionsHere } from "./testVersions";
 
 /** Where every check a runner makes is listed, with what it supports. */
 export const WORKFLOW_DOCS =
@@ -29,6 +30,32 @@ const destinationSchema = (known: readonly string[]) =>
   z.string().refine((name) => known.includes(name), {
     error: ({ input }) => `unknown destination "${String(input)}": ${known.join(", ")}`,
   });
+
+/**
+ * What a run that releases on its own needs before it tags anything: units the destination ships,
+ * and the right to push a tag. The problem, or null; a run that only ships tags needs neither.
+ */
+const autoReleaseProblem = async (
+  context: SetupContext,
+  release: Release,
+  { units, channel }: { units: readonly string[]; channel: string },
+) => {
+  const platform = atDestination(release, channel);
+  const step = platform?.environment ?? "";
+  if (!platform || units.length === 0 || !release.appFlow.autoRelease?.includes(step)) return null;
+  const elsewhere = units.filter((name) => !platform.units.includes(name));
+  if (elsewhere.length > 0) {
+    return `${elsewhere.join(", ")} never ${elsewhere.length === 1 ? "goes" : "go"} to ${channel}: known [${platform.units.join(", ")}]`;
+  }
+  const composed = context.compose?.(release);
+  if (!composed) return null;
+  const tagged = await versionsHere(composed, step, units);
+  if (units.every((name) => tagged.has(name))) return null;
+  const allowed = (await composed.services.sourceControl.mayPushTags?.()) ?? true;
+  return allowed
+    ? null
+    : `this run may not push tags, and autoRelease on ${step} makes them: run shiplane doctor on your machine, it gives the workflow contents: write`;
+};
 
 const isPackage = (release: Release, module: string) =>
   release.modules.find(({ name }) => name === module)?.capability === "package-registry";
@@ -122,6 +149,8 @@ export const doctorCi = async (
   ]).safeParse(channel);
   if (!destination.success) return stop(problemOf(destination.error));
   passed("destination", channel);
+  const unready = await autoReleaseProblem(context, release, { units, channel });
+  if (unready) return stop(unready);
   const picked = new Set(named.data);
   const tools = requirementsOf(release, picked).filter(({ help }) => help === undefined);
   for (const requirement of tools) {
