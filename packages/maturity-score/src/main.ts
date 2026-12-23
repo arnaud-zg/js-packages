@@ -63,9 +63,15 @@ export const playIn = async (cwd: string, options: { now?: Date } = {}): Promise
 };
 
 /** Plays a loaded game in `cwd` with `context`, and writes the save file and outputs. */
-export const playGame = async (cwd: string, game: Game, context: QuestContext): Promise<Board> => {
+export const playGame = async (
+  cwd: string,
+  game: Game,
+  context: QuestContext,
+  options: { keepDates?: boolean } = {},
+): Promise<Board> => {
   const folder = path.join(cwd, folderOf(game));
   return play(game, {
+    ...options,
     context,
     save: saveFile(folder),
     write: async (file, content) => {
@@ -92,7 +98,7 @@ export const pullRequestIn = async (
   return openRoundPullRequest({
     folder: folderOf(game),
     now: context.now,
-    play: () => playGame(cwd, game, context),
+    play: () => playGame(cwd, game, context, { keepDates: true }),
     versionControl: context.versionControl,
     pullRequests: game.pullRequests({ cwd, run: context.run }),
   });

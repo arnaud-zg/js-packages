@@ -68,6 +68,13 @@ describe("a quest that could not be checked", () => {
     });
   });
 
+  it("given it could not be checked last time either, then the answer stays word for word", () => {
+    const last = { met: true, evidence: "4 releases", checkedAt: "2026-11-01T00:00:00.000Z" };
+    const kept = keepLast(new Error("rate limited"), last, at);
+
+    expect(keepLast(new Error("rate limited"), kept, at)).toEqual(kept);
+  });
+
   it("given no earlier answer, then it is not met and says it could not check", () => {
     expect(keepLast(new Error("offline"), undefined, at)).toMatchObject({
       met: false,

@@ -70,13 +70,14 @@ export const standing = (
 
 /**
  * A quest that could not be checked keeps its last value, and says so: a failed check never takes
- * a level away, nor gives one.
+ * a level away, nor gives one. Failing again changes nothing more.
  */
 export const keepLast = (
   error: unknown,
   last: QuestResult | undefined,
   checkedAt: string,
 ): QuestResult => {
+  if (last?.stale) return last;
   const reason = error instanceof Error ? error.message : String(error);
   return last === undefined
     ? { met: false, evidence: `could not check: ${reason}`, checkedAt, stale: true }
@@ -86,6 +87,17 @@ export const keepLast = (
         evidence: `${last.evidence} (kept from ${last.checkedAt.slice(0, 10)}: ${reason})`,
       };
 };
+
+/** The same answers, whenever they were found. */
+export const sameAnswers = (
+  now: Readonly<Record<string, QuestResult>>,
+  last: Readonly<Record<string, QuestResult>>,
+): boolean =>
+  Object.keys(now).length === Object.keys(last).length &&
+  Object.entries(now).every(([quest, { met, evidence, stale }]) => {
+    const before = last[quest];
+    return before?.met === met && before.evidence === evidence && before.stale === stale;
+  });
 
 /** `▰▰▱` for 2 of 3. */
 export const xpBar = (xp: number, of: number): string => "▰".repeat(xp) + "▱".repeat(of - xp);
