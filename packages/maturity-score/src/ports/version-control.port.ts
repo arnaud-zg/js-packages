@@ -11,6 +11,8 @@ export interface RoundBranch {
   branch: string;
   message: string;
   paths: string[];
+  /** The branch is there already, from a round not merged yet: this round takes its place. */
+  replace?: boolean;
 }
 
 /** The repository's history, as quests and `maturity-score --message` read it, and how `maturity-score pr` shares a round. */

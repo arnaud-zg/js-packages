@@ -10,6 +10,41 @@ import type { GitHubOptions } from "./github";
 export const githubPullRequests =
   ({ repo = "{owner}/{repo}" }: GitHubOptions = {}): PullRequestsAdapter =>
   ({ run }) => ({
+    findOpen: async ({ base, isRound }) => {
+      const query = `state=open&per_page=100&base=${encodeURIComponent(base)}`;
+      const open = await run("gh", [
+        "api",
+        "--paginate",
+        `repos/${repo}/pulls?${query}`,
+        "--jq",
+        // Anyone can name a fork's branch like a round's: only this repository's own count.
+        '.[] | select(.head.repo.full_name == .base.repo.full_name) | "\\(.number) \\(.head.ref)"',
+      ]);
+      const [number, head] =
+        open
+          .split("\n")
+          .map((line) => line.trim().split(" "))
+          .find(([, ref]) => ref !== undefined && isRound(ref)) ?? [];
+      if (number === undefined || head === undefined) return undefined;
+      return {
+        head,
+        update: async ({ title, body }) => {
+          const url = await run("gh", [
+            "api",
+            "--method",
+            "PATCH",
+            `repos/${repo}/pulls/${number}`,
+            "--raw-field",
+            `title=${title}`,
+            "--raw-field",
+            `body=${body}`,
+            "--jq",
+            ".html_url",
+          ]);
+          return url.trim();
+        },
+      };
+    },
     ready: async () => {
       await run("gh", ["api", `repos/${repo}`, "--jq", ".full_name"]).catch(() => {
         throw new Error(

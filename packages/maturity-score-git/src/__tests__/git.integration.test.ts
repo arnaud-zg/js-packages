@@ -102,4 +102,32 @@ describe("pushing a round on its own branch", () => {
     expect(await pushing().currentBranch()).toBe("main");
     expect(await pushing().changes()).toBe("");
   });
+
+  it("given a branch to replace, then the remote one holds the new round alone, on top of main", async () => {
+    const remote = await mkdtemp(path.join(tmpdir(), "maturity-remote-"));
+    await exec("git", ["init", "-q", "--bare", remote]);
+    await sh(["switch", "-q", "-c", "main"]);
+    await sh(["remote", "add", "origin", remote]);
+    const save = path.join(repo, ".maturity-score/save.json");
+    await mkdir(path.dirname(save));
+    const push = async (content: string, message: string, replace: boolean) => {
+      await writeFile(save, content);
+      await pushing().pushBranch({
+        branch: "chore/maturity-score-1",
+        message,
+        paths: [".maturity-score"],
+        replace,
+      });
+    };
+    await push("1", "last week", false);
+    await sh(["commit", "-q", "--allow-empty", "-m", "main moved"]);
+    await mkdir(path.dirname(save), { recursive: true });
+
+    await push("2", "this week", true);
+
+    const log = await exec("git", ["log", "--format=%s", "chore/maturity-score-1"], {
+      cwd: remote,
+    });
+    expect(log.stdout.trim().split("\n")).toEqual(["this week", "main moved", "first"]);
+  });
 });

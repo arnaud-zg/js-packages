@@ -12,7 +12,12 @@ export type {
   VersionControlAdapter,
 } from "./ports/version-control.port";
 export type { Board, BoardRow, Output, OutputContext } from "./ports/output.port";
-export type { PullRequest, PullRequests, PullRequestsAdapter } from "./ports/pull-request.port";
+export type {
+  OpenPullRequest,
+  PullRequest,
+  PullRequests,
+  PullRequestsAdapter,
+} from "./ports/pull-request.port";
 export type { Subject } from "./domain/subject";
 export type { LevelRule, QuestResult, Standing } from "./domain/game";
 export { compareVersions } from "./adapters/quests/version.quest";

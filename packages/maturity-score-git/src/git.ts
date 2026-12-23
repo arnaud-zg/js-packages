@@ -42,13 +42,13 @@ export const git =
       commitMessage,
       changes: async () => (await run("git", ["status", "--porcelain"])).trimEnd(),
       currentBranch,
-      pushBranch: async ({ branch, message, paths }) => {
+      pushBranch: async ({ branch, message, paths, replace = false }) => {
         const base = await currentBranch();
-        await run("git", ["switch", "-c", branch]);
+        await run("git", ["switch", replace ? "-C" : "-c", branch]);
         try {
           await run("git", ["add", "--", ...paths]);
           await run("git", ["commit", "-m", message, "--", ...paths]);
-          await run("git", ["push", "-u", remote, branch]);
+          await run("git", ["push", ...(replace ? ["--force"] : []), "-u", remote, branch]);
         } finally {
           // Back where it started: the round's files now live on the branch alone.
           await run("git", ["switch", base]);
