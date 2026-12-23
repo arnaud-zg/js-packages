@@ -5,7 +5,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 
-import { contextFor, loadGame, playIn, pullRequestIn } from "../main";
+import { contextFor, loadGame, offerScheduleIn, playIn, pullRequestIn } from "../main";
 import { fakeVersionControl } from "../testing/public";
 
 const config = `export default {
@@ -133,5 +133,41 @@ export default {
     expect(await readFile(path.join(repo, ".maturity-score/README.md"), "utf8")).toContain(
       "Played on 2026-12-13",
     );
+  });
+});
+
+describe("offering a schedule from a repository's config", () => {
+  const withPullRequests = (schedule: string) =>
+    config.replace(
+      "export default {",
+      `export default {
+  versionControl: () => ({ remoteUrl: async () => "https://example.com/repo.git" }),
+  pullRequests: () => ({ open: async () => "", ${schedule} }),`,
+    );
+  const offer = async (content: string) => {
+    const repo = await mkdtemp(path.join(tmpdir(), "maturity-offer-"));
+    await writeFile(path.join(repo, "maturity-score.config.mjs"), content);
+    let asked = 0;
+    const said = await offerScheduleIn(repo, () => {
+      asked += 1;
+      return Promise.resolve("");
+    });
+    return { asked, said };
+  };
+
+  it("given pull requests that can run on a schedule, then it asks, and sets it for the remote", async () => {
+    expect(
+      await offer(
+        withPullRequests("schedule: async (url) => ({ set: async (every) => `${every} ${url}` })"),
+      ),
+    ).toEqual({ asked: 1, said: "weekly https://example.com/repo.git" });
+  });
+
+  it.each([
+    ["no pull requests", config],
+    ["pull requests with no schedule", withPullRequests("")],
+    ["a repository that cannot", withPullRequests("schedule: async () => undefined")],
+  ])("given %s, then it asks nothing", async (_, content) => {
+    expect(await offer(content)).toEqual({ asked: 0, said: undefined });
   });
 });

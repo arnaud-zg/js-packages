@@ -13,10 +13,12 @@ export type {
 } from "./ports/version-control.port";
 export type { Board, BoardRow, Output, OutputContext } from "./ports/output.port";
 export type {
+  Every,
   OpenPullRequest,
   PullRequest,
   PullRequests,
   PullRequestsAdapter,
+  RoundSchedule,
 } from "./ports/pull-request.port";
 export type { Subject } from "./domain/subject";
 export type { LevelRule, QuestResult, Standing } from "./domain/game";

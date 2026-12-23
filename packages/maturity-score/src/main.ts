@@ -14,6 +14,7 @@ import { version } from "./adapters/quests/version.quest";
 import { worksFromReadme } from "./adapters/quests/works-from-readme.quest";
 import { saveFile } from "./adapters/save/save-file.store";
 import { levelsFrom as levelsFromQuests } from "./application/levels-from";
+import { offerSchedule } from "./application/offer-schedule";
 import { play } from "./application/play";
 import { openRoundPullRequest } from "./application/pull-request";
 
@@ -102,4 +103,19 @@ export const pullRequestIn = async (
     versionControl: context.versionControl,
     pullRequests: game.pullRequests({ cwd, run: context.run }),
   });
+};
+
+/**
+ * Asks how often to refresh the badges of `cwd`, when its pull requests can be opened on a schedule.
+ * Answers what was done, `undefined` when nothing was.
+ */
+export const offerScheduleIn = async (
+  cwd: string,
+  ask: (question: string) => Promise<string>,
+): Promise<string | undefined> => {
+  const game = await loadGame(cwd);
+  const { run, versionControl } = contextFor(cwd, game);
+  const remoteUrl = await versionControl.remoteUrl().catch(() => undefined);
+  const schedule = await game.pullRequests?.({ cwd, run }).schedule?.(remoteUrl);
+  return schedule && offerSchedule({ schedule, ask });
 };
