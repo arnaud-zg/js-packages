@@ -20,7 +20,7 @@ inputs:
     description: "Where this run ships, and the GitHub Environment holding its secrets: <provider>/<step of releasePath> such as npm/<step>, or <provider>/try for a branch; before releasePath, <provider>/<environment>, or a channel for npm packages, latest or a test channel such as nightly"
     required: true
   units:
-    description: "Units to ship, space separated (empty: every unit not there yet; a destination ships only its platform's apps)"
+    description: "Units to ship, space separated (empty: every unit not there yet; a destination ships only its platform's apps). On a step with autoRelease, each one named gets its test version and tag first"
     default: ""
   dry-run:
     description: "Show what would ship, ship nothing"

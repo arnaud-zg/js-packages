@@ -173,3 +173,20 @@ describe("fetching from origin", () => {
     expect(fetches(shell)).toHaveLength(2);
   });
 });
+
+describe("asking whether a tag may be pushed", () => {
+  const asked = async (shell: RecordingShell) =>
+    gitSourceControl().create({ root: "/repo", shell }).mayPushTags?.();
+
+  it.each([
+    "remote: Permission to acme/mono.git denied to github-actions[bot].",
+    "remote: Write access to repository not granted.",
+    "fatal: unable to access 'https://github.com/acme/mono/': The requested URL returned error: 403",
+  ])("given origin says %s, then it may not", async (stderr) => {
+    expect(await asked(new RecordingShell().seed(PUSH, { status: 128, stderr }))).toBe(false);
+  });
+
+  it("given the network fails, then it does not say no: the push itself tries again", async () => {
+    expect(await asked(new RecordingShell().seed(PUSH, DROPPED))).toBe(true);
+  });
+});

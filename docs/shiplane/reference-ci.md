@@ -56,6 +56,26 @@ each package: skip it when npm has it, else publish. With
 [staged publishing](../../packages/shiplane-npm/README.md#%EF%B8%8F-staged-publishing-recommended),
 it is public once a person approves it on npm. The git tag and the notes do not wait for that.
 
+### A step with `autoRelease`
+
+With `autoRelease: true` on a [step](./reference.md#release-path), a run started on the default
+branch that names units makes the test version of each one no tag names on that commit, pushes its
+tag, then ships it. With no unit named, it ships what is tagged, as on any other step.
+
+| Case                                                                 | What the run does                                                |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| The unit has a tag for this step on this commit                      | Ships that tag: a second run makes no second version             |
+| Nothing is new, or the step runs this code already                   | Says so in one line, and ships the others                        |
+| An optional step before it never ran this code                       | Goes past it, and says so: naming the destination is the consent |
+| A required step before it never ran this code, or a quest is not met | Stops before any tag                                             |
+| An env variable is missing, or a build fails                         | Stops before any tag                                             |
+| The run is not on the default branch, or that branch moved since     | Stops before any tag: start a new run                            |
+| The run may not push tags (`contents: write`)                        | `doctor --ci` stops: run `shiplane doctor` on your machine       |
+| A named unit does not ship to this destination                       | `doctor --ci` stops, and lists those that do                     |
+
+A dry run says the version it would make, and tags nothing. Source:
+`src/application/autoRelease.ts`.
+
 **On npm**, trusted publishing can be limited to one GitHub Environment. If yours is, add each
 destination there first.
 
@@ -97,8 +117,8 @@ It passes, by name, only the secrets the configured adapters and apps read (thei
 `secrets`, sorted, but `GH_TOKEN`, which the action sets itself). Its `permissions:` are
 `contents: read`, `deployments: write`, `actions: read`, plus `issues: write` and
 `pull-requests: write` when `features` holds `releaseComments`. An adapter can ask for more, such as
-`contents: write` and `pages: write` for GitHub Pages. The variables a unit's build reads are in the
-job's `env:`, by name.
+`contents: write` and `pages: write` for GitHub Pages. A step with `autoRelease` makes `contents` a
+`write`, to push the tags. The variables a unit's build reads are in the job's `env:`, by name.
 
 The action declares the secrets it accepts, and gives them, with `GH_TOKEN`, only to its
 `Check everything is ready to ship` and `Ship (a dry run only shows what would ship)` steps' `env:`;

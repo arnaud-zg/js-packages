@@ -179,8 +179,8 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
       const names = units.length > 0 ? units : (at?.units ?? []);
       const step = at?.environment ?? named;
       return dryRun
-        ? planTagged(context, step, { names })
-        : shipTagged(context, step, { names, via });
+        ? planTagged(context, step, { names, asked: units.length > 0 })
+        : shipTagged(context, step, { names, asked: units.length > 0, via });
     },
     plugins: (context) => Promise.resolve(pluginsCommand(context.release, { json: values.json })),
   };

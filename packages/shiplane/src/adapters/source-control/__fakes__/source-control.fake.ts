@@ -22,6 +22,8 @@ interface SourceState {
   changed: string[];
   /** Untracked files git ignores, relative to the root. */
   ignored: string[];
+  /** Whether origin takes a pushed tag. */
+  tagsAllowed: boolean;
 }
 
 export type SourceEvent =
@@ -53,6 +55,7 @@ export class SourceControlFake implements SourceControlPort {
     commits: {},
     changed: [],
     ignored: [],
+    tagsAllowed: true,
   };
 
   readonly received: SourceEvent[] = [];
@@ -137,6 +140,8 @@ export class SourceControlFake implements SourceControlPort {
   };
 
   pushTags = (names: string[]) => this.record({ type: "push-tags", names });
+
+  mayPushTags = () => Promise.resolve(this.state.tagsAllowed);
 
   discard = async (files: string[]) => {
     await this.record({ type: "discard", files });

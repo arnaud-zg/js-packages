@@ -6,6 +6,7 @@ import type { SetupContext } from "../setupContext";
 import { CiPipelineFake } from "../../adapters/ci-pipeline/__fakes__/ci-pipeline.fake";
 import { packageRegistryFake } from "../../adapters/package-registry/__fakes__/package-registry.fake";
 import { serverHostingFake } from "../../adapters/server-hosting/__fakes__/server-hosting.fake";
+import { SourceControlFake } from "../../adapters/source-control/__fakes__/source-control.fake";
 import { backendService } from "../../modules/backend-service/backend-service.module";
 import { publishedPackage } from "../../modules/published-package/published-package.module";
 import { memoryRepository } from "../../testing/memoryRepository";
@@ -65,9 +66,14 @@ const shipYml = (options: string, first: string, ref: string) =>
     "",
   ].join("\n");
 
-const doctored = (ship: string, service?: Record<string, string>) => {
+const doctored = (
+  ship: string,
+  service?: Record<string, string>,
+  autoRelease?: readonly string[],
+) => {
   const repo = memoryRepository({ [SHIP_YML]: ship }, []);
   const release = onPath(service);
+  if (autoRelease) release.release.appFlow = { ...release.release.appFlow, autoRelease };
   const ciPipeline: ServiceAdapter<CiPipelinePort> = {
     name: "calling",
     create: () =>
@@ -92,7 +98,7 @@ const doctored = (ship: string, service?: Record<string, string>) => {
       }),
     compose: (loaded) => ({ ...release, release: loaded }),
   };
-  return { ...repo, context };
+  return { ...repo, context, services: release.services };
 };
 
 describe("Feature: the workflow of a release path", () => {
@@ -182,4 +188,59 @@ describe("Feature: a runner on a release path", () => {
       expect(output.text).toContain(`unknown destination "${channel}": ${ALL.join(", ")}`);
     },
   );
+});
+
+describe("Feature: a runner checks what autoRelease needs before anything is tagged", () => {
+  const run = async (
+    units: readonly string[],
+    {
+      channel = "cloud/staging",
+      autoRelease = ["staging"],
+      tags = {},
+    }: {
+      channel?: string;
+      autoRelease?: readonly string[];
+      tags?: Record<string, string>;
+    } = {},
+  ) => {
+    const { context, output, services } = doctored("", OWN_TRY, autoRelease);
+    services.sourceControl = new SourceControlFake().seed({ tagsAllowed: false, tags });
+    return { ok: await doctorCi(context, { units, channel }), text: output.text };
+  };
+
+  it("given a run that may not push tags, when it names an app, then it stops and says how to allow it", async () => {
+    const { ok, text } = await run(["api"]);
+
+    expect(ok).toBe(false);
+    expect(text).toContain("this run may not push tags, and autoRelease on staging makes them");
+    expect(text).toContain("contents: write");
+  });
+
+  it("given an app the destination does not ship, when it is named, then it stops and lists those it does", async () => {
+    const { ok, text } = await run(["sdk"]);
+
+    expect(ok).toBe(false);
+    expect(text).toContain("sdk never goes to cloud/staging: known [api]");
+  });
+
+  it.each([
+    ["no unit is named", [], {}],
+    ["its tag is there already", ["api"], { tags: { "api@0.2.0-staging.0": "head" } }],
+    ["the step has no autoRelease", ["api"], { autoRelease: ["other"] }],
+    ["it goes to the last step", ["api"], { channel: "cloud/live" }],
+  ])("given %s, when it may not push tags, then it passes", async (_case, units, options) => {
+    expect((await run(units, options)).ok).toBe(true);
+  });
+});
+
+describe("Feature: the workflow may push tags only when a step has autoRelease", () => {
+  it.each([
+    [["staging"], { contents: "write" }],
+    [undefined, undefined],
+  ])("given autoRelease on %j, when the workflow is made, then it asks for %j", (steps, asked) => {
+    const { release } = onPath();
+    const flow = { ...release.appFlow, ...(steps ? { autoRelease: steps } : {}) };
+
+    expect(callerNeedsOf({ ...release, appFlow: flow }).permissions).toEqual(asked);
+  });
 });

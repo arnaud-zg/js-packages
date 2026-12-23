@@ -271,6 +271,14 @@ describe("publishing a release", () => {
     expect(onOrigin("api@2.0.0^{commit}")).toBe(sha);
   });
 
+  it("given an origin that takes pushes, when asked whether a tag may be pushed, then it may, and origin has no new tag", async () => {
+    const { origin, port } = repository();
+
+    expect(await port.mayPushTags?.()).toBe(true);
+
+    expect(git(["tag", "--list"], origin)).toBe("");
+  });
+
   it("given a teammate pushed to main, when main is pulled, then the checkout is on their commit", async () => {
     const { root, port, teammate, write, commitAll } = repository();
     const other = teammate();

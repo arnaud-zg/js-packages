@@ -20,6 +20,9 @@ export interface GitOptions {
 const DROPPED =
   /closed by remote host|connection (reset|refused|timed out)|could not resolve host|operation timed out|early eof|rpc failed|remote end hung up|unexpected disconnect|broken pipe|kex_exchange_identification/i;
 
+// Origin answered, and refused: what a token with no right to write gets.
+const DENIED = /denied|not granted|returned error: 40[13]|could not read username/i;
+
 // What a release pushes is versions, changelogs and tags of code main already checked. The
 // pre-push checks would redo minutes of work with the connection open, until GitHub drops it.
 const PUSH = ["push", "--no-verify", "--quiet"];
@@ -191,6 +194,17 @@ const gitSource = ({
     },
     pushTags: async (names) => {
       await network([...PUSH, "origin", ...names.map((name) => `refs/tags/${name}`)]);
+    },
+    mayPushTags: async () => {
+      // Origin checks the right to write before it takes anything: nothing is pushed.
+      const { status, stderr } = await run([
+        ...PUSH,
+        "--dry-run",
+        "origin",
+        "HEAD:refs/tags/shiplane-may-push",
+      ]);
+      // Any other failure, such as the network's, is the push's own to retry and to say.
+      return status === 0 || !DENIED.test(stderr);
     },
     discard: async (files) => {
       await must(["reset", "--quiet", "--hard", "HEAD"]);

@@ -50,6 +50,8 @@ export const callerNeedsOf = (release: Release): CallerNeeds => {
   for (const [name, level] of requirements.flatMap((r) => Object.entries(r.permissions ?? {}))) {
     if (permissions[name] !== "write") permissions[name] = level;
   }
+  // A run that releases on its own pushes the tag of each version it makes.
+  if (release.appFlow.autoRelease) permissions.contents = "write";
   const variables = [...new Set(requirements.flatMap((r) => r.variables ?? []))].sort();
   return {
     destinations: [...destinations(release), ...tryDestinations(release)],

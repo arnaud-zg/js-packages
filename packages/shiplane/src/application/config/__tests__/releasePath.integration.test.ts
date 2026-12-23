@@ -97,6 +97,11 @@ describe("the steps a release goes through", () => {
     ['[{ name: "production", when: "later" }]', "it is a list of steps"],
     ['["preview", "preview"]', "preview is named twice"],
     ['["preview", { name: "production", optional: true }]', "production is the last step"],
+    [
+      '["preview", { name: "production", autoRelease: true }]',
+      "production is the last step, where users are: a person releases there, never autoRelease",
+    ],
+    ['[{ name: "preview", autoRelease: "yes" }, "production"]', "it is a list of steps"],
     ['["try", "production"]', '"try" is where a branch is tried'],
     ['["preview", "latest"]', "give the step another name"],
     ['["v1", "production"]', '"v1" cannot name a step'],
@@ -106,6 +111,36 @@ describe("the steps a release goes through", () => {
 
     expect(problems).toContain("releasePath: ");
     expect(problems).toContain(said);
+  });
+});
+
+describe("a step a run releases to on its own", () => {
+  const AUTO = { path: ["preview", "production"], users: "production", autoRelease: ["preview"] };
+
+  it("given autoRelease in TypeScript and in YAML, when each loads, then both say it of that step", async () => {
+    const fromTs = await loadWith({
+      "shiplane.config.ts": configWith('[{ name: "preview", autoRelease: true }, "production"]'),
+    });
+    workspace?.remove();
+    const fromYaml = await loadWith({
+      "shiplane/adapters/fakes.ts": FAKES_CATALOG,
+      "shiplane.yml": YAML_MODULE_CONFIG.replace(
+        "releasePath: [preview, production]",
+        "releasePath:\n  - { name: preview, autoRelease: true }\n  - production",
+      ),
+    });
+
+    expect([fromTs.problems, fromYaml.problems]).toEqual([[], []]);
+    expect(fromTs.appFlow).toEqual(AUTO);
+    expect(fromYaml.appFlow).toEqual(AUTO);
+  });
+
+  it("given autoRelease: false, when the release loads, then it is as if it was not written", async () => {
+    const release = await loadWith({
+      "shiplane.config.ts": configWith('[{ name: "preview", autoRelease: false }, "production"]'),
+    });
+
+    expect(release.appFlow).toEqual({ path: ["preview", "production"], users: "production" });
   });
 });
 
@@ -129,6 +164,10 @@ describe("a module with fewer steps than the release", () => {
     ['["qa", "production"]', "qa is not a step of the release's"],
     ['["testing", "preview"]', "it ends at production, where users are"],
     ["[]", "it names at least one step"],
+    [
+      '[{ name: "preview", autoRelease: true }, "production"]',
+      "autoRelease goes on the steps of the release's own releasePath",
+    ],
   ])("given its path is %s, when the release loads, then it says %s", async (own, said) => {
     const problems = await messages({ "shiplane.config.ts": configWith(THREE, own) });
 
