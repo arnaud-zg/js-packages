@@ -34,7 +34,7 @@ ${rows.join("\n")}
 /**
  * Plays a round and opens a pull request of its folder alone, against the branch checked out. One
  * left open by an earlier round is updated instead.
- * Answers the pull request's URL, or `undefined` when the board did not change.
+ * Answers the pull request's URL, or `undefined` when the round changed no file.
  */
 export const openRoundPullRequest = async ({
   folder,

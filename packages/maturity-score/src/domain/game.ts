@@ -88,15 +88,20 @@ export const keepLast = (
       };
 };
 
-/** The same answers, whenever they were found. */
-export const sameAnswers = (
+/** What counts as news between two rounds: `answers`, any word of one; `quests`, one met or lost. */
+export type News = "answers" | "quests";
+
+/** Whether nothing is new since `last`. When the answers were found never counts. */
+export const nothingNew = (
   now: Readonly<Record<string, QuestResult>>,
   last: Readonly<Record<string, QuestResult>>,
+  news: News,
 ): boolean =>
   Object.keys(now).length === Object.keys(last).length &&
   Object.entries(now).every(([quest, { met, evidence, stale }]) => {
     const before = last[quest];
-    return before?.met === met && before.evidence === evidence && before.stale === stale;
+    if (before?.met !== met) return false;
+    return news === "quests" || (before.evidence === evidence && before.stale === stale);
   });
 
 /** `▰▰▱` for 2 of 3. */

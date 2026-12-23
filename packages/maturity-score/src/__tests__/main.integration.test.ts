@@ -102,6 +102,7 @@ describe("maturity-score pr on a repository already up to date", () => {
     const git = (...args: string[]) =>
       exec("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repo });
     await writeFile(path.join(repo, "answer.txt"), "7 releases");
+    await writeFile(path.join(repo, "met.txt"), "no");
     await writeFile(
       path.join(repo, "maturity-score.config.mjs"),
       `import { readFileSync } from "node:fs";
@@ -111,7 +112,7 @@ export default {
   levels: [
     { name: "Egg", icon: "🥚" },
     { name: "Hatchling", icon: "🐣", quests: { Calm: { check: async () => ({
-      met: false,
+      met: readFileSync(${JSON.stringify(path.join(repo, "met.txt"))}, "utf8") === "yes",
       evidence: readFileSync(${JSON.stringify(path.join(repo, "answer.txt"))}, "utf8"),
     }) } } },
   ],
@@ -143,9 +144,41 @@ export default {
     expect(await pullRequestIn(repo, { now: new Date("2026-12-13T06:23:00Z") })).toBeUndefined();
   });
 
-  it("given one answer moved, then it opens a pull request dated of the new round", async () => {
+  it("given only the numbers of an answer moved, then it opens nothing and leaves a clean tree", async () => {
     const { repo, commit } = await repository();
     await writeFile(path.join(repo, "answer.txt"), "8 releases");
+    await commit();
+
+    expect(await pullRequestIn(repo, { now: new Date("2026-12-13T06:23:00Z") })).toBeUndefined();
+    const { stdout } = await exec("git", ["status", "--porcelain"], { cwd: repo });
+    expect(stdout).toBe("");
+  });
+
+  it("given the numbers moved, when played without a pull request, then they are written", async () => {
+    const { repo } = await repository();
+    await writeFile(path.join(repo, "answer.txt"), "8 releases");
+
+    await playIn(repo, { now: new Date("2026-12-13T06:23:00Z") });
+
+    const board = await readFile(path.join(repo, ".maturity-score/README.md"), "utf8");
+    expect(board).toContain("8 releases");
+    expect(board).toContain("Played on 2026-12-13");
+  });
+
+  it("given a level reached last round, then its 🎉 going away is no change", async () => {
+    const { repo, commit } = await repository();
+    await writeFile(path.join(repo, "met.txt"), "yes");
+    await commit();
+    await pullRequestIn(repo, { now: new Date("2026-12-13T06:23:00Z") });
+    await commit();
+    expect(await readFile(path.join(repo, ".maturity-score/README.md"), "utf8")).toContain("🎉");
+
+    expect(await pullRequestIn(repo, { now: new Date("2026-12-20T06:23:00Z") })).toBeUndefined();
+  });
+
+  it("given a quest now met, then it opens a pull request dated of the new round", async () => {
+    const { repo, commit } = await repository();
+    await writeFile(path.join(repo, "met.txt"), "yes");
     await commit();
 
     expect(await pullRequestIn(repo, { now: new Date("2026-12-13T06:23:00Z") })).toBe(

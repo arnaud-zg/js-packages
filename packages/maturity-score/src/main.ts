@@ -4,6 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import type { Game, Level, StartLevel } from "./application/define-game";
+import type { News } from "./domain/game";
 import type { Board } from "./ports/output.port";
 import type { QuestContext } from "./ports/quest.port";
 import { nodeContext } from "./adapters/context/node.context";
@@ -64,9 +65,15 @@ export const playIn = async (cwd: string, options: { now?: Date } = {}): Promise
 };
 
 /** Plays a loaded game in `cwd` with `context`, and writes the save file and outputs. */
-export const playGame = async (cwd: string, game: Game, context: QuestContext): Promise<Board> => {
+export const playGame = async (
+  cwd: string,
+  game: Game,
+  context: QuestContext,
+  news?: News,
+): Promise<Board> => {
   const folder = path.join(cwd, folderOf(game));
   return play(game, {
+    ...(news && { news }),
     context,
     save: saveFile(folder),
     write: (file, content) => writeIfChanged(path.join(folder, file), content),
@@ -78,7 +85,7 @@ const NO_PULL_REQUESTS =
 
 /**
  * `maturity-score pr`: plays a round in `cwd` and opens a pull request of its folder alone. Answers
- * the pull request's URL, or `undefined` when the board did not change.
+ * the pull request's URL, or `undefined` when no quest was met or lost.
  */
 export const pullRequestIn = async (
   cwd: string,
@@ -90,7 +97,8 @@ export const pullRequestIn = async (
   return openRoundPullRequest({
     folder: folderOf(game),
     now: context.now,
-    play: () => playGame(cwd, game, context),
+    // Someone reviews it: a download count that moved is not worth their time.
+    play: () => playGame(cwd, game, context, "quests"),
     versionControl: context.versionControl,
     pullRequests: game.pullRequests({ cwd, run: context.run }),
   });

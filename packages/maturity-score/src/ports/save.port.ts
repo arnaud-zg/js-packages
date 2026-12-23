@@ -2,6 +2,8 @@ import type { QuestResult } from "../domain/game";
 
 export interface SavedSubject {
   level: number;
+  /** The level was reached in this round. */
+  levelledUp?: boolean;
   results: Record<string, QuestResult>;
 }
 

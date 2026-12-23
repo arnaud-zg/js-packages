@@ -34,7 +34,7 @@ try {
     if (scheduled !== undefined) process.stdout.write(`${scheduled}\n`);
   } else if (process.argv[2] === "pr") {
     const url = await pullRequestIn(process.cwd(), { now });
-    process.stdout.write(`${url ?? "The board did not change: no pull request."}\n`);
+    process.stdout.write(`${url ?? "No quest was met or lost: no pull request."}\n`);
   } else {
     const cwd = process.cwd();
     const game = await loadGame(cwd);
