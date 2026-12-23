@@ -31,7 +31,7 @@ const workflow = (
   merge: boolean,
 ) => `# Scores every package, and opens a pull request with the badges that changed.
 # Written by \`maturity-score setup\`; yours to edit. Delete this file to stop it.
-name: Keep the maturity badges up to date
+name: Refresh maturity scores
 
 on:
   schedule:

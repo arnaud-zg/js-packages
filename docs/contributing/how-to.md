@@ -161,9 +161,9 @@ needs its own issues, roadmap and maintainers:
 
 The [leaderboard](https://github.com/arnaud-zg/js-packages/blob/main/.maturity-score/README.md)
 changes only through its own pull request, never with a release. The
-[Keep the maturity badges up to date workflow](../../.github/workflows/maturity-score.yml) opens one
-on Sunday morning when a quest was met or lost, or updates the one still open. Merge it by hand. To
-refresh it now, run that workflow by hand:
+[Refresh maturity scores workflow](../../.github/workflows/maturity-score.yml) opens one on Sunday
+morning when a quest was met or lost, or updates the one still open. Merge it by hand. To refresh it
+now, run that workflow by hand:
 
 ```sh
 gh workflow run maturity-score.yml
