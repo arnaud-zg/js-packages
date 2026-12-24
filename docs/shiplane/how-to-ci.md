@@ -281,7 +281,7 @@ and outputs: [Setup Node project action](./reference-ci.md#setup-node-project-ac
 Run the **Ship** workflow from the Actions tab, with the units and the destination, on the tag of a
 test version, or on `main` for your last step. It ships as soon as you start it.
 
-To make the test version there too, give its step
+To make the version's tag there too, give its step
 [`autoRelease`](./how-to-release-path.md#release-to-a-step-from-github-actions-alone).
 
 ## Use it from a script

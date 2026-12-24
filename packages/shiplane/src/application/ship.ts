@@ -30,7 +30,7 @@ import { signIn, signInsOf } from "./requirements";
 import { confirm, fail, paint } from "./say";
 import { isShipping, readDeploys, settleDeploys } from "./settleDeploys";
 import { setUpFirst } from "./setUpFirst";
-import { runShipSteps, writePlan, writeResult } from "./shipSteps";
+import { runShipSteps, writePlan, writeResult, writeWarning } from "./shipSteps";
 import {
   checkout,
   decideContext,
@@ -659,6 +659,9 @@ export const shipTo = async (
       "resting",
       paint("dim", `Nothing to ship ${destination(context, scope ?? [], environment)}.`),
     );
+    writeWarning(context, "Nothing shipped", [
+      `No unit has a tag that ${environment} does not run yet.`,
+    ]);
     return true;
   }
   const toCheck = ready.map(({ unit }) => unit).filter(({ name }) => !envChecked.has(name));

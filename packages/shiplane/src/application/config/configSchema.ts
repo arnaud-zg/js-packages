@@ -168,7 +168,7 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
         {
           autoRelease: {
             description:
-              "true lets a run of the ship workflow that names units make their test version and tag, then ship it; false, the default, ships what is tagged. Never on the last step.",
+              "true lets a run of the ship workflow that names units make their version's tag, then ship it: a test version, or on the last step the version a merged release PR brought. false, the default, ships what is tagged.",
             type: "boolean",
           },
         },

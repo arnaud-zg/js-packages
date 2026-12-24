@@ -19,12 +19,12 @@ export interface AutoRelease {
   left: ReadonlySet<string>;
 }
 
-/** Whether a run makes the test versions it ships: on a runner, for units it names, where the path says so. */
+/** Whether a run makes the versions it ships: on a runner, for units it names, where the path says so. */
 export const autoReleases = (context: ReleaseContext, step: Environment, asked: boolean) =>
   context.options.ci && asked && (flowOf(context).autoRelease?.includes(step) ?? false);
 
 /** Versions are made from what main holds now: an older run started again would bring old code back. */
-const onMain = async (context: ReleaseContext): Promise<boolean> => {
+export const onMain = async (context: ReleaseContext): Promise<boolean> => {
   const { sourceControl } = context.services;
   const [{ branch, head, originMain }, main] = await Promise.all([
     sourceControl.position(),

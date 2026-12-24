@@ -4,7 +4,9 @@ import { z } from "zod";
 import type { Requirement } from "../ports/delivery.port";
 import type { Release } from "./config/loadRelease";
 import type { SetupContext } from "./setupContext";
+import { reachesUsers } from "../domain/environment";
 import { atDestination, destinations, tryDestinations } from "./destinations";
+import { releasedHere } from "./releaseToUsers";
 import { checkStatus, requirementsOf, signInsOf } from "./requirements";
 import { paint } from "./say";
 import { commandLine, flowOf } from "./targets";
@@ -49,7 +51,9 @@ const autoReleaseProblem = async (
   }
   const composed = context.compose?.(release);
   if (!composed) return null;
-  const tagged = await versionsHere(composed, step, units);
+  const tagged = reachesUsers(release.appFlow, step)
+    ? await releasedHere(composed, units)
+    : await versionsHere(composed, step, units);
   if (units.every((name) => tagged.has(name))) return null;
   const allowed = (await composed.services.sourceControl.mayPushTags?.()) ?? true;
   return allowed

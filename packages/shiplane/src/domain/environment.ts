@@ -11,7 +11,7 @@ export interface DeployFlow {
   users: Environment | null;
   /** The ones a release may skip, when its person agrees; every other one is required. */
   optional?: readonly Environment[];
-  /** The ones a run on the CI pipeline releases to on its own, making the test version it ships. */
+  /** The ones a run on the CI pipeline releases to on its own, making the version or tag it ships. */
   autoRelease?: readonly Environment[];
   /** What a version must meet before it goes to a step, for the steps that ask something. */
   quests?: Readonly<Record<Environment, StepQuests>>;

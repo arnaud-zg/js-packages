@@ -127,8 +127,20 @@ modules: [webApp({ staticHosting: cloudflarePagesStaticHosting() })],
 gh workflow run ship.yml --ref main -f units="site admin" -f destination=cloudflare-pages/preview
 ```
 
-Each app gets its next test version, its tag and its deployment. Production stays manual: the last
-step refuses `autoRelease`. Every rule:
+Each app gets its next test version, its tag and its deployment.
+
+To release to users the same way, give the last step `autoRelease` too:
+
+```ts
+releasePath: [
+  { name: "preview", autoRelease: true },
+  { name: "production", autoRelease: true },
+],
+```
+
+Merge the release PR, then start the workflow with `cloudflare-pages/production`. It tags the merged
+version of each app named, publishes its release notes and ships it. It stops when a required step
+never ran that code. Without this line, production stays manual. Every rule:
 [a step with `autoRelease`](./reference-ci.md#a-step-with-autorelease).
 
 ## Publish early versions of packages

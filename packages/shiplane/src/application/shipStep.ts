@@ -8,8 +8,10 @@ import { TRY } from "../domain/releasePath";
 import { atStep } from "./atStep";
 import { autoReleases, planAutoRelease, tagAutoRelease } from "./autoRelease";
 import { planShips } from "./planShips";
+import { planUsersRelease, releasedHere, tagUsersRelease } from "./releaseToUsers";
 import { fail, listed } from "./say";
 import { shipTo } from "./ship";
+import { writeWarning } from "./shipSteps";
 import { flowOf } from "./targets";
 import { planTestVersions, tagTestVersions, versionsHere } from "./testVersions";
 import { tryBranch } from "./tryBranch";
@@ -74,14 +76,44 @@ const toRelease = async (
   { names, asked = false }: Named,
 ) => {
   if (!autoReleases(context, step, asked)) return [];
-  const tagged = await versionsHere(context, step, names);
+  const tagged = reachesUsers(flowOf(context), step)
+    ? await releasedHere(context, names)
+    : await versionsHere(context, step, names);
   return names.filter((name) => !tagged.has(name));
+};
+
+/** What a run made before it ships: the units left with nothing to ship, and what is done already. */
+interface Made {
+  left: ReadonlySet<string>;
+  done: Awaited<ReturnType<typeof tagAutoRelease>>;
+}
+
+/** Makes the versions `missing` a tag at `step`: null, said, when it stops. */
+const makeVersions = async (
+  context: ReleaseContext,
+  step: Environment,
+  missing: readonly string[],
+): Promise<Made | null> => {
+  if (reachesUsers(flowOf(context), step)) {
+    const plan = await planUsersRelease(context, step, missing);
+    if (plan === null) return null;
+    const left = new Set(missing.filter((name) => !plan.going.includes(name)));
+    if (plan.going.length === 0) return { left, done: null };
+    const done = await tagUsersRelease(context, step, plan);
+    return done && { left, done };
+  }
+  const plan = await planAutoRelease(context, step, missing);
+  if (plan === null) return null;
+  const { left, versions } = plan;
+  if (versions.length === 0) return { left, done: null };
+  const done = await tagAutoRelease(context, step, versions);
+  return done && { left, done };
 };
 
 /**
  * `shiplane ship --channel <provider>/<step>`, as a runner runs it: what the commit checked out is
  * tagged for. The last step ships the released versions, any other its test versions. On a step
- * with `autoRelease`, a unit the run names and no tag does gets its test version first.
+ * with `autoRelease`, a unit the run names and no tag does gets its version and tag first.
  */
 export const shipTagged = async (
   context: ReleaseContext,
@@ -93,13 +125,15 @@ export const shipTagged = async (
   let going = names;
   let done: Awaited<ReturnType<typeof tagAutoRelease>> = null;
   if (missing.length > 0) {
-    const plan = await planAutoRelease(context, step, missing);
-    if (plan === null) return false;
-    going = names.filter((name) => !plan.left.has(name));
-    if (going.length === 0) return true;
-    if (plan.versions.length > 0) {
-      done = await tagAutoRelease(context, step, plan.versions);
-      if (done === null) return false;
+    const made = await makeVersions(context, step, missing);
+    if (made === null) return false;
+    ({ done } = made);
+    going = names.filter((name) => !made.left.has(name));
+    if (going.length === 0) {
+      writeWarning(context, "Nothing shipped", [
+        `${listed(names)} had nothing ready for ${step}: the log says why.`,
+      ]);
+      return true;
     }
   }
   const tagged = await taggedHere(context, step, going);
@@ -116,6 +150,19 @@ export const planTagged = async (
 ): Promise<boolean> => {
   if (step === TRY) return tryBranch(context, { units: names, dryRun: true });
   const missing = await toRelease(context, step, { names, asked });
+  if (missing.length > 0 && reachesUsers(flowOf(context), step)) {
+    const plan = await planUsersRelease(context, step, missing);
+    if (plan === null) return false;
+    const units = new Set(
+      names.filter((name) => !missing.includes(name) || plan.going.includes(name)),
+    );
+    if (units.size === 0) return true;
+    plan.tags
+      .filter(({ needsTag }) => needsTag)
+      .forEach(({ tag }) => context.output.line(`  ${tag} would be tagged, then ship to ${step}`));
+    await planShips(atStep(context, step), step, { units, planned: true });
+    return true;
+  }
   if (missing.length > 0) {
     const plan = await planAutoRelease(context, step, missing);
     if (plan === null) return false;
