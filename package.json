@@ -4,7 +4,7 @@
   "repository": "github:arnaud-zg/js-packages",
   "type": "module",
   "scripts": {
-    "build": "turbo run build",
+    "build": "pnpm turbo run build",
     "changeset": "changeset",
     "changeset:version": "changeset version",
     "clean": "pnpm -r run clean",
@@ -23,6 +23,7 @@
     "sync-issues": "node scripts/sync-issues.mjs",
     "test": "pnpm -r run test",
     "test:mutate": "pnpm -r --workspace-concurrency=1 run test:mutate",
+    "turbo": "TURBO_TELEMETRY_DISABLED=1 turbo",
     "typecheck": "pnpm -r run typecheck",
     "verify": "pnpm typecheck && pnpm lint && pnpm lint:md && pnpm format:check && pnpm test && pnpm build && pnpm docs:check"
   },
