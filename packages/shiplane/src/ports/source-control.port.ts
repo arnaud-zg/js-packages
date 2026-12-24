@@ -33,6 +33,8 @@ export interface SourceControlPort {
    */
   checkoutAt?: (ref: string) => Promise<{ root: string; remove: () => Promise<void> }>;
   tags: () => Promise<Set<string>>;
+  /** The tags on the commit checked out; unset, a checkout of a tag has no name. */
+  tagsHere?: () => Promise<string[]>;
   /** Untracked files git ignores that match a pattern (`*` stays in its folder), relative to the root. */
   ignoredFiles: (patterns: readonly string[]) => Promise<string[]>;
   createBranch: (name: string) => Promise<void>;

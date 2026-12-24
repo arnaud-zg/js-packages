@@ -50,6 +50,7 @@ import {
   versionFiles,
 } from "./targets";
 import { writeVersions } from "./testVersions";
+import { removeFinishedTries } from "./tries";
 import { watchApproval } from "./watchApproval";
 import { holdRuns, watchRuns } from "./watchRuns";
 
@@ -802,6 +803,10 @@ export const shipTo = async (
   await runFollowUps(
     context,
     here.map((entry) => shippedOf(context, entry, entry.input.tag, environment)),
+  );
+  await removeFinishedTries(
+    context,
+    here.map(({ unit, input }) => ({ unit: unit.name, tag: input.tag })),
   );
   sayRunnerFollowsUp(context, going.length - here.length);
   // One label per run dispatched, in dispatch order: the tags each ships, short.

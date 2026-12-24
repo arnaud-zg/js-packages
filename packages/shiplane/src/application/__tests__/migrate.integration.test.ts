@@ -111,7 +111,7 @@ prepare: pnpm --filter {unit}... build
     } = await run({
       "shiplane.config.ts": MODULE_CONFIG.replace(
         "  flow,\n  modules",
-        '  flow,\n  display: { mascot: () => "🦔" },\n  modules',
+        '  flow,\n  display: { mascot: () => "🦔" },\n  tryName: () => "x",\n  modules',
       ),
       "apps/api/shiplane.unit.yml": SERVER_UNIT,
     });
@@ -126,6 +126,7 @@ prepare: pnpm --filter {unit}... build
       'modules[0].with.serverHosting  the serverHosting adapter "server" is in no catalog',
     );
     expect(output.text).toContain("display.mascot  is a function: YAML holds values only");
+    expect(output.text).toContain("tryName  is a function: YAML holds values only");
     expect(output.text).toContain("Nothing written");
   });
 

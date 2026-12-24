@@ -3,10 +3,13 @@ import type { Tried } from "../domain/tryComment";
 import type { Job } from "../ports/delivery.port";
 import type { ReleaseContext } from "./context";
 import type { Step } from "./steps";
+import type { Planned } from "./testVersions";
 import type { Place } from "./tries";
 import { branchVersion } from "../domain/branchName";
 import { destinationOf } from "../domain/deploys";
 import { TRY } from "../domain/releasePath";
+import { versionIn } from "../domain/tags";
+import { tryName } from "../domain/tries";
 import { repositoryOfPr, TRY_COMMENT_MARKER, tryComment } from "../domain/tryComment";
 import { ago } from "../domain/words";
 import { atTry } from "./atStep";
@@ -42,17 +45,80 @@ export interface TryOptions {
 }
 
 interface Here {
+  /** The branch checked out, or the tag when a tag is. */
   branch: string;
+  /** What the tag checked out releases; unset on a branch. */
+  tagged?: { unit: string; version: string };
   head: string;
   defaultBranch: string;
 }
 
-const whereHere = async ({ services }: ReleaseContext): Promise<Here> => {
+/** What git calls the branch when a tag or a commit is checked out. */
+const DETACHED = "HEAD";
+
+/** The tag checked out and what it releases: of a unit named, else of any. */
+const tagHere = async ({ release, services }: ReleaseContext, names: readonly string[]) => {
+  const tags = (await services.sourceControl.tagsHere?.()) ?? [];
+  const units = release.units.map(({ name }) => name);
+  const [found] = (names.length > 0 ? names : units).flatMap((unit) =>
+    tags.flatMap((tag) => {
+      const version = versionIn(tag, unit, release.tagFormat);
+      return version === null ? [] : [{ branch: tag, tagged: { unit, version } }];
+    }),
+  );
+  return found;
+};
+
+const whereHere = async (context: ReleaseContext, names: readonly string[]): Promise<Here> => {
+  const { services } = context;
   const [{ branch, head }, defaultBranch] = await Promise.all([
     services.sourceControl.position(),
     services.sourceControl.defaultBranch(),
   ]);
-  return { branch, head, defaultBranch };
+  const tag = branch === DETACHED ? await tagHere(context, names) : undefined;
+  return { branch, head, defaultBranch, ...tag };
+};
+
+/** A tag is tried as its version, `v1-3-0`: its unit's name is in the address already. */
+const nameOf = (context: ReleaseContext, { branch, tagged, defaultBranch }: Here) =>
+  tagged
+    ? tryName(`v${tagged.version}`, [], "full-branch")
+    : nameOfTry(context, branch, defaultBranch);
+
+/** The units of the branch with something new; a tag's own unit too, new or not. */
+const triable = async (context: ReleaseContext, { tagged }: Here): Promise<Planned[]> => {
+  const pending = await plannedUnits(context);
+  if (!tagged || pending.some(({ unit }) => unit.name === tagged.unit)) return pending;
+  return [
+    ...pending,
+    ...context.release.units
+      .filter(({ name }) => name === tagged.unit)
+      .map((unit) => ({ unit, next: unit.version })),
+  ];
+};
+
+/**
+ * On a runner nobody is there to agree: an address another branch holds stays its own while that
+ * branch is not over. The record this run was started with already names its branch.
+ */
+const freeOnRunner = async (context: ReleaseContext, places: readonly Place[]) => {
+  const free: Place[] = [];
+  for (const place of places) {
+    const { module, replaces, target, unit } = place;
+    const taken =
+      module.tries === "own" &&
+      replaces !== undefined &&
+      !(await context.services.codeHost.endedPr?.(replaces.branch).catch(() => null));
+    if (!taken) free.push(place);
+    else {
+      fail(
+        context,
+        `${unit.name} not tried`,
+        `${target.url ?? target.name} holds ${replaces.branch}: rename this branch, or run ${AGAIN} on your machine to replace it.`,
+      );
+    }
+  }
+  return free;
 };
 
 const nothing = ({ output }: ReleaseContext) => {
@@ -312,10 +378,10 @@ export const tryBranch = async (
     fail(context, "Uncommitted changes", "commit them first: a try ships the commit you are on.");
     return false;
   }
-  const here = await whereHere(context);
+  const here = await whereHere(context, names);
   const read = await readTries(context);
   const live = dryRun || options.ci ? read : await offerCleaning(context, read, here.branch);
-  const planned = (await plannedUnits(context)).filter(
+  const planned = (await triable(context, here)).filter(
     ({ unit }) => names.length === 0 || names.includes(unit.name),
   );
   if (planned.length === 0) {
@@ -325,7 +391,13 @@ export const tryBranch = async (
     );
     return true;
   }
-  const name = nameOfTry(context, here.branch, here.defaultBranch);
+  let name: string;
+  try {
+    name = nameOf(context, here);
+  } catch (error) {
+    fail(context, `${here.branch} not tried`, `tryName failed: ${reasonOf(error)}`);
+    return false;
+  }
   const versions = new Map(
     planned.map(({ unit, next }) => [
       unit.name,
@@ -337,6 +409,7 @@ export const tryBranch = async (
     trying,
     units: [...versions.keys()],
     branch: here.branch,
+    under: name,
     live,
   });
   leftOut.forEach((entry) => output.line(paint("dim", `  ${entry.name} left out: ${entry.why}`)));
@@ -346,7 +419,9 @@ export const tryBranch = async (
   }
   if (dryRun) return rehearse(trying, places);
   // On a runner, the machine that started it asked already.
-  const picked = options.ci ? places : await choose(context, trying, places);
+  const picked = options.ci
+    ? await freeOnRunner(context, places)
+    : await choose(context, trying, places);
   if (picked === null) return nothing(context);
   if (picked.length === 0) return false;
   if (options.ci) return shipHere(context, trying, { here, places: picked });

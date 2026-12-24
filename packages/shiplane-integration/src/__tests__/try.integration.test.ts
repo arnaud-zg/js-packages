@@ -49,7 +49,7 @@ const ORIGIN_MAIN = "c0ffee1";
 
 const KIT_MANIFEST = '{\n  "name": "@acme/kit",\n  "version": "0.5.2"\n}\n';
 const PR = { number: 42, url: "https://host.test/acme/repo/pull/42" };
-const PUBLISH = ["publish", "./.shiplane-stage.tgz", "--access", "public", "--tag", "feat-x"];
+const PUBLISH = ["publish", "./.shiplane-stage.tgz", "--access", "public", "--tag", "login"];
 const MARKER = "<!-- shiplane:branch-release -->";
 
 const setUp = () => {
@@ -66,9 +66,9 @@ const setUp = () => {
     plan: planFrom([CHANGESET], { "@acme/kit": "0.5.2", "@acme/api": "0.0.3" }),
   });
   world.source.seed({
-    position: { branch: "feat/x", head: HEAD, originMain: ORIGIN_MAIN },
+    position: { branch: "feat/login", head: HEAD, originMain: ORIGIN_MAIN },
   });
-  world.host.seed({ openPrs: [{ branch: "feat/x", pr: { ...PR } }] });
+  world.host.seed({ openPrs: [{ branch: "feat/login", pr: { ...PR } }] });
   // npm has no version of this branch yet.
   world.shell.seed("npm view", { status: 1, stderr: "npm error code E404" });
   // What package.json holds at the moment npm publishes it.
@@ -97,14 +97,14 @@ describe("Feature: trying a branch, on npm and Fly", () => {
       expect.objectContaining({ command: "npm", args: PUBLISH, cwd: "/repo/packages/kit" }),
     ]);
     expect(world.shell.calls.filter(({ args }) => args[0] === "dist-tag")).toEqual([]);
-    expect(world.published).toEqual([expect.stringContaining('"version": "0.6.0-feat-x.ae08284"')]);
+    expect(world.published).toEqual([expect.stringContaining('"version": "0.6.0-login.ae08284"')]);
     expect(world.files.all).toEqual(before);
     expect(world.versioning.applied).toEqual([]);
     expect(world.source.received).toEqual([]);
     expect(world.output.text).toContain("api left out: no test place, add `try` to its");
     expect(await tries(world)).toEqual([
       expect.stringContaining(
-        "| kit | `0.6.0-feat-x.ae08284` | `npm i @acme/kit@0.6.0-feat-x.ae08284` |",
+        "| kit | `0.6.0-login.ae08284` | `npm i @acme/kit@0.6.0-login.ae08284` |",
       ),
     ]);
   });
@@ -134,15 +134,15 @@ describe("Feature: trying a branch, on npm and Fly", () => {
 
     await tryBranch(world.context);
 
-    expect(world.output.text).toContain("npm i @acme/kit-next@feat-x");
-    expect((await tries(world))[0]).toContain("`npm i @acme/kit-next@0.6.0-feat-x.ae08284`");
+    expect(world.output.text).toContain("npm i @acme/kit-next@login");
+    expect((await tries(world))[0]).toContain("`npm i @acme/kit-next@0.6.0-login.ae08284`");
   });
 
   it("given a branch tried once, when a new commit is tried, then the same comment is edited and folds the earlier try", async () => {
     const world = setUp();
     await tryBranch(world.context);
     world.source.seed({
-      position: { branch: "feat/x", head: "b1b2b3b4b5", originMain: ORIGIN_MAIN },
+      position: { branch: "feat/login", head: "b1b2b3b4b5", originMain: ORIGIN_MAIN },
     });
 
     await tryBranch(world.context);
@@ -150,7 +150,7 @@ describe("Feature: trying a branch, on npm and Fly", () => {
     const comments = await tries(world);
     expect(comments).toHaveLength(1);
     expect(comments[0]).toContain(
-      "Built from [`b1b2b3b`](https://host.test/acme/repo/commit/b1b2b3b4b5) on `feat/x`.",
+      "Built from [`b1b2b3b`](https://host.test/acme/repo/commit/b1b2b3b4b5) on `feat/login`.",
     );
     expect(comments[0]).toContain("Earlier tries (1)");
   });

@@ -374,3 +374,17 @@ describe("Feature: a checkout of a tag, apart from this one", () => {
     expect(fs.readFileSync(path.join(folder, "api.txt"), "utf8")).toBe("1.0.0\n");
   });
 });
+
+describe("the tags of the commit checked out", () => {
+  it("given a tag checked out, when they are read, then only those of its commit are there", async () => {
+    const { root, port, write, commitAll } = repository();
+    git(["tag", "app@1.0.0"], root);
+    write("next.md", "next\n");
+    commitAll("feat: next");
+    git(["tag", "app@1.1.0-preview.0"], root);
+
+    await expect(port.tagsHere?.()).resolves.toEqual(["app@1.1.0-preview.0"]);
+    git(["checkout", "--quiet", "app@1.0.0"], root);
+    await expect(port.tagsHere?.()).resolves.toEqual(["app@1.0.0"]);
+  });
+});

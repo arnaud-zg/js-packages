@@ -53,7 +53,26 @@ export const workspacePatterns = (from: string | WorkspaceReader): string[] => {
   return ["."];
 };
 
-/** Folders matching `dir/*` or an exact path, sorted. Negations and deeper globs are skipped. */
+/** The folders one pattern names, a `*` standing for any one folder; none for any other glob. */
+const foldersOf = (reader: WorkspaceReader, pattern: string): string[] => {
+  const parts = pattern.split("/");
+  if (parts.some((part) => part !== "*" && part.includes("*"))) return [];
+  const found = parts.reduce<string[]>(
+    (dirs, part) =>
+      dirs.flatMap((dir) =>
+        part === "*"
+          ? reader
+              .folders(dir)
+              .filter((name) => !name.startsWith(".") && name !== "node_modules")
+              .map((name) => path.posix.join(dir, name))
+          : [path.posix.join(dir, part)],
+      ),
+    ["."],
+  );
+  return parts.at(-1) === "*" ? found : found.filter((dir) => reader.exists(dir));
+};
+
+/** Folders matching a path where `*` is any one folder, sorted. Negations and `**` are skipped. */
 export const expandPatterns = (
   from: string | WorkspaceReader,
   patterns: readonly string[],
@@ -62,16 +81,6 @@ export const expandPatterns = (
   const folders = patterns
     .filter((pattern) => !pattern.startsWith("!"))
     .map((pattern) => pattern.replace(/\/+$/, ""))
-    .flatMap((pattern) => {
-      if (pattern.endsWith("/*")) {
-        const parent = pattern.slice(0, -2);
-        return reader
-          .folders(parent)
-          .filter((name) => !name.startsWith(".") && name !== "node_modules")
-          .map((name) => path.posix.join(parent, name));
-      }
-      if (pattern.includes("*")) return [];
-      return reader.exists(pattern) ? [path.posix.normalize(pattern)] : [];
-    });
+    .flatMap((pattern) => foldersOf(reader, pattern));
   return [...new Set(folders)].sort();
 };

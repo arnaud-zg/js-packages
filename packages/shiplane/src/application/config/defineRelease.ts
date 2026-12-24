@@ -1,6 +1,7 @@
 import type { DisplayChoice } from "../../domain/display";
 import type { ReleasePath } from "../../domain/releasePath";
 import type { TagFormatName } from "../../domain/tags";
+import type { TryName } from "../../domain/tries";
 import type { Feature, ReleaseFlow, ReleaseModule } from "../../modules/module";
 import type { Runtime } from "../../ports/runtime.port";
 
@@ -55,6 +56,17 @@ export interface ReleaseConfig {
   prepare?: string;
   /** The labels a release PR carries, such as `["type: chore"]`, each made when missing; none when unset. */
   prLabels?: readonly string[];
+  /**
+   * The part of a branch its try is named after. `"end-of-branch"`, the default, keeps what follows
+   * the last `/`: `feat/login` is tried as `login`. `"full-branch"` keeps all of it: `feat-login`.
+   * A function returns the part to keep, or nothing for the default.
+   */
+  tryName?: TryName;
+  /**
+   * Whether each release takes down the finished tries of its sites: merged and released, closed, or
+   * with no pull request for a week. True when unset.
+   */
+  cleanTries?: boolean;
 }
 
 export const defineRelease = (config: ReleaseConfig): ReleaseConfig => config;

@@ -149,6 +149,7 @@ const gitSource = ({
       await fetchOnce(["--tags", "origin"]);
       return new Set(lines(await maybe(["tag", "--list"])));
     },
+    tagsHere: async () => lines(await maybe(["tag", "--points-at", "HEAD"])),
     ignoredFiles: async (patterns) =>
       lines(
         await maybe([

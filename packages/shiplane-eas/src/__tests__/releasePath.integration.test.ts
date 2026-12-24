@@ -383,12 +383,12 @@ describe("Feature: trying a mobile branch", () => {
     expect(ok).toBe(true);
     expect(ran).toEqual([
       {
-        line: "exec eas update --branch feat-login --message mobile@3.1.0-feat-login.c1c1c1c --environment preview --non-interactive",
+        line: "exec eas update --branch login --message mobile@3.1.0-login.c1c1c1c --environment preview --non-interactive",
         version: "3.0.0",
         packageVersion: "3.1.0",
       },
     ]);
-    expect(output.text).toContain("EAS branch feat-login");
+    expect(output.text).toContain("EAS branch login");
     expect(statuses()).toEqual([`${HEAD} eas/try success`]);
   });
 

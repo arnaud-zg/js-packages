@@ -20,6 +20,10 @@ export interface EndedPr {
   how: "merged" | "closed";
   /** When, as an ISO date. */
   at: string;
+  /** The branch it was merged into, where the host says. */
+  into?: string;
+  /** The commit its merge made there, where the host says. */
+  commit?: string;
 }
 
 /** A comment's text, or what writes it from the one it replaces (null when there is none). */

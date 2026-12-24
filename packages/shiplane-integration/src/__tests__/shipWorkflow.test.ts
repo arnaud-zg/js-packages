@@ -130,6 +130,7 @@ describe("the workflow every repository ships from", () => {
       contents: "read",
       deployments: "write",
       actions: "read",
+      "pull-requests": "write",
     });
   });
 
@@ -182,6 +183,7 @@ describe("the workflow every repository ships from", () => {
       deployments: "write",
       actions: "read",
       pages: "write",
+      "pull-requests": "write",
     });
     expect(caller.jobs.ship.env).toEqual({
       SITE_KEY: "${{ vars.SITE_KEY }}",

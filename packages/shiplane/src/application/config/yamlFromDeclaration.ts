@@ -168,6 +168,13 @@ export const yamlFromDeclaration = (
       "use true, false, frames per mood, or keep shiplane.config.ts",
     );
   }
+  if (typeof declared.tryName === "function") {
+    cannot(
+      "tryName",
+      "is a function: YAML holds values only",
+      "use end-of-branch or full-branch, or keep shiplane.config.ts",
+    );
+  }
   if (declared.runtime !== undefined) {
     cannot("runtime", "is a runtime adapter: YAML has no runtime yet", "keep shiplane.config.ts");
   }
@@ -190,6 +197,8 @@ export const yamlFromDeclaration = (
     ...(display === undefined ? {} : { display }),
     ...(declared.prepare === undefined ? {} : { prepare: declared.prepare }),
     ...(declared.prLabels === undefined ? {} : { prLabels: declared.prLabels }),
+    ...(declared.cleanTries === undefined ? {} : { cleanTries: declared.cleanTries }),
+    ...(declared.tryName === undefined ? {} : { tryName: declared.tryName }),
   };
   // What YAML cannot hold stops the migration: no text is made of it.
   if (unconverted.length > 0) return { text: "", unconverted, check };
