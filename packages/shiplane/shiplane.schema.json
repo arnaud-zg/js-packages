@@ -1550,6 +1550,24 @@
         "type": "string",
         "minLength": 1
       }
+    },
+    "tries": {
+      "description": "How the tries of a branch are named, and when finished ones are taken down.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "branch, the default, names a try after the whole branch; last-part after what follows its last /, such as sprint-05.",
+          "enum": [
+            "branch",
+            "last-part"
+          ]
+        },
+        "removeOn": {
+          "description": "The step whose release takes down the tries it holds the merged code of, those of closed pull requests, and those with none after a week. Unset, shiplane try offers it.",
+          "type": "string"
+        }
+      }
     }
   }
 }

@@ -409,6 +409,33 @@ describe("labelling the release pull request", () => {
   });
 });
 
+describe("the tries of a branch", () => {
+  const withTries = (tries: string) =>
+    MODULE_CONFIG.replace("modules: [", `tries: ${tries},\n  modules: [`);
+
+  it("given a way to name them, when the release loads, then it keeps it", async () => {
+    const { root } = setUp({ "shiplane.config.ts": withTries('{ name: "last-part" }') });
+
+    const release = await load(root);
+
+    expect(release.problems).toEqual([]);
+    expect(release.tries).toEqual({ name: "last-part" });
+  });
+
+  it.each([
+    ['{ name: "sprint" }', 'the name of tries is "branch" or "last-part"'],
+    ['{ removeOn: "nowhere" }', "the removeOn of tries is a step of releasePath"],
+    ['{ removedOn: "production" }', "tries takes name and removeOn, such as"],
+    ['"last-part"', "tries takes name and removeOn, such as"],
+  ])("given tries: %s, when the release loads, then it says %s", async (tries, said) => {
+    const { root } = setUp({ "shiplane.config.ts": withTries(tries) });
+
+    const release = await load(root);
+
+    expect(release.problems[0]?.message).toContain(said);
+  });
+});
+
 describe("what the builds run on", () => {
   const withRuntime = (runtime: string) =>
     MODULE_CONFIG.replace("  defineRelease,", "  defineRelease,\n  nodeRuntime,").replace(

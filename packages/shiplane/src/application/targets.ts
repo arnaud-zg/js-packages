@@ -361,6 +361,7 @@ export const detailsOf = (
     url: target.url,
     via,
     ...(awaits ? { awaits } : {}),
+    ...(input.trying ? { under: input.trying } : {}),
   };
 };
 

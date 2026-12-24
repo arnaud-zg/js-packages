@@ -47,6 +47,9 @@ const PagesOptions = z.object({
 /** What `wrangler pages deployment list --json` prints of each upload. */
 const Uploads = z.array(z.object({ Id: z.string(), Branch: z.string() }));
 
+/** How many uploads wrangler lists at most: the newest ones, and it says nothing of the others. */
+const LISTED = 25;
+
 const SECRET_LINE = /^\s*-\s+([A-Za-z_][A-Za-z0-9_]*):/;
 
 /** Where Cloudflare keeps the environment's secrets, as the unit file says; its names are not ours. */
@@ -142,22 +145,26 @@ export const cloudflarePagesStaticHosting = (): CloudflarePagesStaticHostingAdap
       }
       const uploads = parseJson({ text: listed.stdout, schema: Uploads });
       if (!uploads.success) throw new Error("wrangler listed no uploads");
-      return uploads.data
-        .filter(({ Branch }) => Branch === trying)
-        .map(({ Id }) => ({
-          command: "npx",
-          args: [
-            "--yes",
-            wrangler,
-            "pages",
-            "deployment",
-            "delete",
-            Id,
-            `--project-name=${project}`,
-            // The newest one holds the branch's address.
-            "--force",
-          ],
-        }));
+      const ofBranch = uploads.data.filter(({ Branch }) => Branch === trying);
+      if (ofBranch.length === 0 && uploads.data.length >= LISTED) {
+        throw new Error(
+          `wrangler lists the ${uploads.data.length} newest uploads, none of ${trying}: remove it in the Cloudflare dashboard`,
+        );
+      }
+      return ofBranch.map(({ Id }) => ({
+        command: "npx",
+        args: [
+          "--yes",
+          wrangler,
+          "pages",
+          "deployment",
+          "delete",
+          Id,
+          `--project-name=${project}`,
+          // The newest one holds the branch's address.
+          "--force",
+        ],
+      }));
     },
     detect: (folder) => {
       const wrangler = folder.files.find((file) => /^wrangler\.(toml|jsonc?)$/.test(file));

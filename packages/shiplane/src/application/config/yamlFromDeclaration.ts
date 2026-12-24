@@ -190,6 +190,7 @@ export const yamlFromDeclaration = (
     ...(display === undefined ? {} : { display }),
     ...(declared.prepare === undefined ? {} : { prepare: declared.prepare }),
     ...(declared.prLabels === undefined ? {} : { prLabels: declared.prLabels }),
+    ...(declared.tries === undefined ? {} : { tries: declared.tries }),
   };
   // What YAML cannot hold stops the migration: no text is made of it.
   if (unconverted.length > 0) return { text: "", unconverted, check };

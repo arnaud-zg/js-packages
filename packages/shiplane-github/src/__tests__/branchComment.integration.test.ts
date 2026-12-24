@@ -53,6 +53,24 @@ describe("how a branch's last pull request ended", () => {
     await expect(githubHost("/repo", shell).endedPr?.("feat/x")).resolves.toEqual({ how, at });
   });
 
+  it("given one merged, when it is read, then it says into which branch, and by which commit", async () => {
+    const at = "2026-10-09T09:00:00Z";
+    const { shell } = replying(
+      ok(
+        JSON.stringify([
+          { state: "MERGED", closedAt: at, baseRefName: "main", mergeCommit: { oid: "abc" } },
+        ]),
+      ),
+    );
+
+    await expect(githubHost("/repo", shell).endedPr?.("feat/x")).resolves.toEqual({
+      how: "merged",
+      at,
+      into: "main",
+      commit: "abc",
+    });
+  });
+
   it.each([["[]"], ['[{"state":"OPEN","closedAt":null}]']])(
     "given %s, when it is read, then none ended",
     async (answer) => {

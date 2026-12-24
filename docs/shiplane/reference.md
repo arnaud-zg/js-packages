@@ -107,7 +107,7 @@ export default defineRelease({
 | `flow`        | **Required.** One adapter per port: source control, code host, CI, versioning. `autoMerge: true` [merges release PRs without a review](./how-to-release.md#merge-release-prs-without-a-review), `false` by default                                                                                                                                                                                                 |
 | `modules`     | What ships, in release order. The first app is the GitHub Latest release                                                                                                                                                                                                                                                                                                                                           |
 | `features`    | What runs after a ship, in order, such as `releaseComments()`                                                                                                                                                                                                                                                                                                                                                      |
-| `units`       | Folders to look in. Default: the pnpm workspace, then `package.json` workspaces                                                                                                                                                                                                                                                                                                                                    |
+| `units`       | Folders to look in, `*` standing for any one folder, such as `labs/*/apps/*`. Default: the pnpm workspace, then `package.json` workspaces                                                                                                                                                                                                                                                                          |
 | `tag`         | Tag format: `"package"` (`{name}@{version}`, default), `"plugin"` (`{name}--v{version}`, for Claude Code, Gemini CLI and Codex), `"single"` (`v{version}`), `"module"` (`{name}/v{version}`, Go modules), or your own. A format without `{name}` takes one unit                                                                                                                                                    |
 | `display`     | `{ verbose, mascot }` defaults for the flags; `mascot` may be your own ([Mascot](./reference-output.md#mascot))                                                                                                                                                                                                                                                                                                    |
 | `via`         | `"ci"` (the flow's CI pipeline) or `"local"` (this machine): how an app ships when both ways can, so a ship stops asking. `--via` wins for one run; a way that cannot ship takes the other                                                                                                                                                                                                                         |
@@ -115,7 +115,30 @@ export default defineRelease({
 | `releasePath` | The steps a release goes through, in order; users are at the last one. Required when an app deploys; packages only: `["production"]`. [Rules](#release-path)                                                                                                                                                                                                                                                       |
 | `prepare`     | A shell command run from the root before each unit ships from this machine or a runner, never before a CI dispatch, and [before a release](#build-before-a-release): `{unit}` its name, `{dir}` its folder, such as `"pnpm --filter {unit}... build"`. A failure fails that unit. Any other `{…}` fails loading: `unknown placeholder {app} in prepare`                                                            |
 | `prLabels`    | The labels a release PR carries, such as `["type: chore"]`; each one the repository lacks is made first. None when unset                                                                                                                                                                                                                                                                                           |
+| `tries`       | `{ name, removeOn }`: how the tries of a branch are named, and the step whose release takes down the finished ones. [Rules](#tries)                                                                                                                                                                                                                                                                                |
 | `runtime`     | The runtime the builds run on: `nodeRuntime()` (default). `nodeRuntime({ versions: ["~/tools/node/*"] })` looks in folders of your own first, one version per `*`. [Build before a release](#build-before-a-release)                                                                                                                                                                                               |
+
+### Tries
+
+| Key        | Default    | Means                                                                                                                                 |
+| ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`     | `"branch"` | `"branch"` names a try after the whole branch. `"last-part"` keeps what follows its last `/`: `team/game/sprint-05` gives `sprint-05` |
+| `removeOn` | none       | A step of `releasePath`. Each release that ships an app there takes down the finished tries of that app                               |
+
+- A name is lowercase, cut at 28 characters, and never the one of a step or of the default branch.
+- A tag is tried under its version: `site@1.2.0-preview.3` gives `v1-2-0-preview-3`.
+- On a runner, an address another branch holds stays its own until that branch's pull request ends.
+
+| The try's branch                                | What the release does                           |
+| ----------------------------------------------- | ----------------------------------------------- |
+| Merged, and its merge commit is in what shipped | Removes the try                                 |
+| Merged into another branch, such as a sprint    | Asks the same of that branch                    |
+| Its pull request was closed                     | Removes the try                                 |
+| No pull request, or tried again after it ended  | Removes the try once it is more than 7 days old |
+| Its pull request is open, or cannot be read     | Keeps the try                                   |
+
+A removal that fails is said, and never fails the release. Without `removeOn`, the next
+`pnpm shiplane try` offers it. Source: `src/domain/tries.ts`, `src/application/tries.ts`.
 
 ### Release path
 

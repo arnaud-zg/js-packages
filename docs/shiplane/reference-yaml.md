@@ -101,6 +101,7 @@ host allows it; `false` is the default.
 | `display`     | How much the release says while it runs; --verbose and --mascot override.                                                                                                                          |
 | `prepare`     | A shell command run from the root before each unit ships from this machine; {unit} and {dir} are filled.                                                                                           |
 | `prLabels`    | The labels a release PR carries, each made when missing; none when unset.                                                                                                                          |
+| `tries`       | How the tries of a branch are named, and when finished ones are taken down.                                                                                                                        |
 
 ## Example
 

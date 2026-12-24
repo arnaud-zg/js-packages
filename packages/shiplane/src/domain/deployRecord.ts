@@ -28,6 +28,8 @@ export interface RecordDetails {
   via: DeployPath;
   /** What a person still has to do before it is out, such as approving it on npm. */
   awaits?: string;
+  /** The name a try went under, so it is taken down there whatever the config says since. */
+  under?: string;
   /** A try taken down: its place holds nothing from here. */
   removed?: true;
 }
@@ -64,7 +66,7 @@ const text = (value: unknown): value is string => typeof value === "string" && v
 export const readDetails = (value: unknown): RecordDetails | null => {
   if (typeof value !== "object" || value === null) return null;
   const read: Record<string, unknown> = { ...value };
-  const { unit, version, branch, environment, provider, target, url, via, awaits } = read;
+  const { unit, version, branch, environment, provider, target, url, via, awaits, under } = read;
   if (read.format !== 1 || (via !== "ci" && via !== "local")) return null;
   if (!text(unit) || !text(version) || !text(branch) || !text(environment)) return null;
   if (!text(provider) || !text(target)) return null;
@@ -79,6 +81,7 @@ export const readDetails = (value: unknown): RecordDetails | null => {
     url: text(url) ? url : null,
     via,
     ...(text(awaits) ? { awaits } : {}),
+    ...(text(under) ? { under } : {}),
     ...(read.removed === true ? { removed: true as const } : {}),
   };
 };

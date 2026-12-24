@@ -100,6 +100,12 @@ export class SourceControlFake implements SourceControlPort {
   fileAt = (ref: string, file: string) =>
     Promise.resolve(this.state.files[`${ref}:${file}`] ?? null);
   tags = () => Promise.resolve(new Set(Object.keys(this.state.tags)));
+  tagsHere = () =>
+    Promise.resolve(
+      Object.entries(this.state.tags).flatMap(([tag, commit]) =>
+        commit === this.state.position.head ? [tag] : [],
+      ),
+    );
   ignoredFiles = (patterns: readonly string[]) => {
     const matchers = patterns.map(
       (pattern) =>

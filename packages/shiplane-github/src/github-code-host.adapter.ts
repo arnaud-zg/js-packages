@@ -39,6 +39,8 @@ const RepoSchema = z.object({ url: z.string() });
 const EndedPrSchema = z.object({
   state: z.enum(["OPEN", "MERGED", "CLOSED"]),
   closedAt: z.string().nullish(),
+  baseRefName: z.string().nullish(),
+  mergeCommit: z.object({ oid: z.string() }).nullish(),
 });
 const DeploymentSchema = z.object({
   databaseId: z.number(),
@@ -395,11 +397,16 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
             "--limit",
             "1",
             "--json",
-            "state,closedAt",
+            "state,closedAt,baseRefName,mergeCommit",
           ]),
         );
       if (!pr?.closedAt || pr.state === "OPEN") return null;
-      return { how: pr.state === "MERGED" ? "merged" : "closed", at: pr.closedAt };
+      return {
+        how: pr.state === "MERGED" ? "merged" : "closed",
+        at: pr.closedAt,
+        ...(pr.baseRefName ? { into: pr.baseRefName } : {}),
+        ...(pr.mergeCommit ? { commit: pr.mergeCommit.oid } : {}),
+      };
     },
     upsertComment: async ({ on, marker, body }) => {
       // One JSON object per line: --paginate joins pages, --jq keeps each comment parseable.

@@ -1,6 +1,7 @@
 import type { DisplayChoice } from "../../domain/display";
 import type { ReleasePath } from "../../domain/releasePath";
 import type { TagFormatName } from "../../domain/tags";
+import type { TryRules } from "../../domain/tries";
 import type { Feature, ReleaseFlow, ReleaseModule } from "../../modules/module";
 import type { Runtime } from "../../ports/runtime.port";
 
@@ -55,6 +56,11 @@ export interface ReleaseConfig {
   prepare?: string;
   /** The labels a release PR carries, such as `["type: chore"]`, each made when missing; none when unset. */
   prLabels?: readonly string[];
+  /**
+   * The tries of a branch: `name: "last-part"` names `team/app/sprint-05` as `sprint-05`, and
+   * `removeOn: "<step>"` has each release to that step take down the finished ones.
+   */
+  tries?: TryRules;
 }
 
 export const defineRelease = (config: ReleaseConfig): ReleaseConfig => config;

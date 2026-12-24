@@ -243,4 +243,12 @@ describe("Feature: the workflow may push tags only when a step has autoRelease",
 
     expect(callerNeedsOf({ ...release, appFlow: flow }).permissions).toEqual(asked);
   });
+
+  it("given tries in the config, when the workflow is made, then it may read and comment on pull requests", () => {
+    const { release } = onPath();
+
+    expect(callerNeedsOf({ ...release, tries: { name: "last-part" } }).permissions).toEqual({
+      "pull-requests": "write",
+    });
+  });
 });

@@ -32,6 +32,30 @@ describe("Feature: where the apps are", () => {
     expect(expandPatterns(files, ["apps/*"])).toEqual(["apps/api", "apps/web"]);
   });
 
+  it("given a * in the middle, when it is expanded, then it stands for each folder there", () => {
+    const files = new MemoryFiles({
+      "labs/game/apps/web/package.json": "{}",
+      "labs/game/packages/rules/package.json": "{}",
+      "labs/planner/apps/admin/package.json": "{}",
+      "labs/README.md": "",
+    });
+
+    expect(expandPatterns(files, ["labs/*/apps/*"])).toEqual([
+      "labs/game/apps/web",
+      "labs/planner/apps/admin",
+    ]);
+    expect(expandPatterns(files, ["labs/*/packages"])).toEqual(["labs/game/packages"]);
+  });
+
+  it.each([["apps/**"], ["apps/web-*"], ["!apps/*"]])(
+    "given %s, when it is expanded, then it is skipped",
+    (pattern) => {
+      const files = new MemoryFiles({ "apps/web-a/package.json": "{}" });
+
+      expect(expandPatterns(files, [pattern])).toEqual([]);
+    },
+  );
+
   it("given a pattern that matches nothing, when it is expanded, then nothing is listed", () => {
     expect(expandPatterns(new MemoryFiles(), ["nowhere/*", "web"])).toEqual([]);
   });

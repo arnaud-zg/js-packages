@@ -4,6 +4,7 @@ import path from "node:path";
 import type { DeployPath } from "../../domain/deploys";
 import type { DisplayChoice } from "../../domain/display";
 import type { DeployFlow, Environment } from "../../domain/environment";
+import type { TryRules } from "../../domain/tries";
 import type { ReleaseUnit } from "../../domain/unit";
 import type { Feature, ReleaseFlow, ReleaseModule } from "../../modules/module";
 import type { ServiceAdapter } from "../../ports/adapter.port";
@@ -16,6 +17,7 @@ import type { UnitFile } from "./readUnitFile";
 import { PrepareSchema } from "../../domain/prepare";
 import { flowOfPath, ownPathProblem, stepNames, STRAIGHT_TO_USERS } from "../../domain/releasePath";
 import { DEFAULT_TAG_FORMAT, TAG_FORMATS, tagFormatNamed } from "../../domain/tags";
+import { TRY_NAMES } from "../../domain/tries";
 import { ConfigError } from "../../ports/config.port";
 import { deploysApps } from "../chooseEnvironments";
 import { releaseFlow } from "../releaseFlow";
@@ -80,6 +82,8 @@ export interface Release {
   prepare?: string;
   /** The labels a release PR carries (`prLabels`); none when unset. */
   prLabels?: readonly string[];
+  /** How tries are named, and when finished ones are taken down (`tries`). */
+  tries?: TryRules;
 }
 
 type Composed = Pick<
@@ -94,6 +98,7 @@ type Composed = Pick<
   | "runtime"
   | "prepare"
   | "prLabels"
+  | "tries"
 > & {
   units?: string[];
   /** Unset while the config names no path. */
@@ -240,6 +245,7 @@ const checkConfig = (loaded: unknown): Composed => {
     ...(releasePath ? { appFlow: releasePath } : {}),
     ...prepareOf(loaded.prepare),
     ...prLabelsOf(loaded.prLabels),
+    ...triesOf(loaded.tries, (releasePath ?? STRAIGHT_TO_USERS).path),
   };
 };
 
@@ -294,6 +300,27 @@ const prLabelsOf = (value: unknown) => {
     throw new Error('prLabels is a list of label names, such as ["type: chore"]');
   }
   return { prLabels: value };
+};
+
+const isTryName = (value: unknown): value is TryRules["name"] =>
+  value === undefined || TRY_NAMES.some((name) => name === value);
+
+/** The config's `tries`: a known way to name them, and a step of the release path. */
+const triesOf = (value: unknown, steps: readonly Environment[]): { tries?: TryRules } => {
+  if (value === undefined) return {};
+  const example = `such as { name: "last-part", removeOn: "${steps[0] ?? ""}" }`;
+  if (!isRecord(value) || Object.keys(value).some((key) => key !== "name" && key !== "removeOn")) {
+    throw new Error(`tries takes name and removeOn, ${example}`);
+  }
+  const { name, removeOn } = value;
+  if (!isTryName(name)) {
+    throw new Error(`the name of tries is ${TRY_NAMES.map((one) => `"${one}"`).join(" or ")}`);
+  }
+  const step = steps.find((one) => one === removeOn);
+  if (removeOn !== undefined && step === undefined) {
+    throw new Error(`the removeOn of tries is a step of releasePath: ${steps.join(", ")}`);
+  }
+  return { tries: { ...(name ? { name } : {}), ...(step ? { removeOn: step } : {}) } };
 };
 
 /** The config's `prepare`, its placeholders known; the first problem is thrown. */
@@ -587,5 +614,6 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
     tagFormat: config.tagFormat,
     ...(config.prepare === undefined ? {} : { prepare: config.prepare }),
     ...(config.prLabels === undefined ? {} : { prLabels: config.prLabels }),
+    ...(config.tries === undefined ? {} : { tries: config.tries }),
   };
 };

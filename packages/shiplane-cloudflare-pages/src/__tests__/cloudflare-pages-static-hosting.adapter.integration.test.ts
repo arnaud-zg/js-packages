@@ -281,4 +281,26 @@ describe("trying a branch on Cloudflare Pages", () => {
       ["delete", "three", "--project-name=acme-site", "--force"],
     ]);
   });
+
+  it.each([
+    ["a full list without the branch", 25, /none of feat-login/],
+    ["a short list without the branch", 24, null],
+  ])(
+    "given %s, when a try is removed, then it passes for gone only when all was listed",
+    async (_case, count, said) => {
+      const shell = new RecordingShell();
+      shell.seed("npx --yes wrangler@4.141.0 pages deployment list", {
+        stdout: JSON.stringify(
+          Array.from({ length: count }, (_, id) => ({ Id: String(id), Branch: "feat-other" })),
+        ),
+      });
+      const port = pages.create({ root: "/repo", shell });
+      const removal = port.removeTry?.(
+        { shell } as unknown as Parameters<NonNullable<typeof port.removeTry>>[0],
+        input,
+      );
+
+      await (said ? expect(removal).rejects.toThrow(said) : expect(removal).resolves.toEqual([]));
+    },
+  );
 });

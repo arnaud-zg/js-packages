@@ -32,6 +32,7 @@ export const TOP_KEYS = [
   "display",
   "prepare",
   "prLabels",
+  "tries",
 ] as const;
 
 /** A local adapter, module or feature: `use: ./shiplane/adapters/my-host.ts`. */

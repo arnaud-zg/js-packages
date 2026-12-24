@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import type { CatalogEntry, SlotPort } from "../../ports/catalog.port";
 import { TAG_FORMATS } from "../../domain/tags";
+import { TRY_NAMES } from "../../domain/tries";
 import { FLOW_SLOTS, isFlowPort } from "./yamlDeclaration";
 
 type JsonSchema = Record<string, unknown>;
@@ -215,6 +216,23 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
         description: "The labels a release PR carries, each made when missing; none when unset.",
         type: "array",
         items: { type: "string", minLength: 1 },
+      },
+      tries: {
+        description: "How the tries of a branch are named, and when finished ones are taken down.",
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          name: {
+            description:
+              "branch, the default, names a try after the whole branch; last-part after what follows its last /, such as sprint-05.",
+            enum: [...TRY_NAMES],
+          },
+          removeOn: {
+            description:
+              "The step whose release takes down the tries it holds the merged code of, those of closed pull requests, and those with none after a week. Unset, shiplane try offers it.",
+            type: "string",
+          },
+        },
       },
     },
   };
