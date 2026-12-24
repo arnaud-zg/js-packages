@@ -19,7 +19,7 @@ import { pickUnits } from "./pickUnits";
 import { publishRoute } from "./publishRoute";
 import { signIn, signInsOf } from "./requirements";
 import { confirm, fail, listed, paint, reasonOf } from "./say";
-import { sayRerun } from "./shipSteps";
+import { sayRerun, writeWarning } from "./shipSteps";
 import { runSteps } from "./steps";
 import {
   commandLine,
@@ -385,10 +385,9 @@ export const tryBranch = async (
     ({ unit }) => names.length === 0 || names.includes(unit.name),
   );
   if (planned.length === 0) {
-    context.progress.say(
-      "resting",
-      `Nothing to try: ${names.length > 0 ? `${listed(names)} has` : "there is"} no pending changeset. Add one with ${services.versioning.nextChange}`,
-    );
+    const why = `${names.length > 0 ? `${listed(names)} has` : "there is"} no pending changeset. Add one with ${services.versioning.nextChange}`;
+    context.progress.say("resting", `Nothing to try: ${why}`);
+    writeWarning(context, "Nothing shipped", [`Nothing to try: ${why}`]);
     return true;
   }
   let name: string;

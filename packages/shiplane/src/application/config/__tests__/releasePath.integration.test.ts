@@ -97,10 +97,6 @@ describe("the steps a release goes through", () => {
     ['[{ name: "production", when: "later" }]', "it is a list of steps"],
     ['["preview", "preview"]', "preview is named twice"],
     ['["preview", { name: "production", optional: true }]', "production is the last step"],
-    [
-      '["preview", { name: "production", autoRelease: true }]',
-      "production is the last step, where users are: a person releases there, never autoRelease",
-    ],
     ['[{ name: "preview", autoRelease: "yes" }, "production"]', "it is a list of steps"],
     ['["try", "production"]', '"try" is where a branch is tried'],
     ['["preview", "latest"]', "give the step another name"],
@@ -133,6 +129,17 @@ describe("a step a run releases to on its own", () => {
     expect([fromTs.problems, fromYaml.problems]).toEqual([[], []]);
     expect(fromTs.appFlow).toEqual(AUTO);
     expect(fromYaml.appFlow).toEqual(AUTO);
+  });
+
+  it("given autoRelease on the last step, when the release loads, then a run may release to users", async () => {
+    const release = await loadWith({
+      "shiplane.config.ts": configWith(
+        '[{ name: "preview", autoRelease: true }, { name: "production", autoRelease: true }]',
+      ),
+    });
+
+    expect(release.problems).toEqual([]);
+    expect(release.appFlow).toEqual({ ...AUTO, autoRelease: ["preview", "production"] });
   });
 
   it("given autoRelease: false, when the release loads, then it is as if it was not written", async () => {

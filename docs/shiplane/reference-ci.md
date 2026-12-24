@@ -76,6 +76,22 @@ tag, then ships it. With no unit named, it ships what is tagged, as on any other
 A dry run says the version it would make, and tags nothing. Source:
 `src/application/autoRelease.ts`.
 
+**On the last step**, where users are, the run makes no version: it tags the one a merged release PR
+brought, publishes its release notes, then ships it. Merging that PR is a person's yes. The table
+above holds, with these differences:
+
+| Case                                               | What the run does                                        |
+| -------------------------------------------------- | -------------------------------------------------------- |
+| The release PR is merged, and no tag names it      | Tags the units named, and no other, then ships them      |
+| The first version of a unit, which has no such PR  | The same, once the steps before ran it                   |
+| The version is tagged, but its deploy failed       | Ships that tag                                           |
+| The release PR is not merged yet                   | Says so in one line, and ships the others                |
+| A required step before it never ran this code      | Stops before any tag, even when the release PR is merged |
+| The unit changed on main since its version was set | Stops before any tag: a person runs `shiplane promote`   |
+
+When a run ships nothing, its page shows a **Nothing shipped** warning: it still ends green. Source:
+`src/application/releaseToUsers.ts`.
+
 **On npm**, trusted publishing can be limited to one GitHub Environment. If yours is, add each
 destination there first.
 

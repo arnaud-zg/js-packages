@@ -5,7 +5,8 @@ import { isStepQuests } from "./stepQuests";
 /**
  * One step of a release path: its name when the step is required, or `{ name, optional: true }` when
  * a release may skip it. Its `quests` are asked before a version goes there. With `autoRelease`, a
- * run of the ship workflow naming units makes their test version itself, with nobody to ask.
+ * run of the ship workflow naming units makes their tag itself, with nobody to ask: a test version,
+ * or on the last step the version a merged release PR brought.
  */
 export type ReleaseStep =
   | Environment
@@ -74,9 +75,6 @@ export const flowOfPath = (value: unknown): DeployFlow | string => {
   const twice = names.find((name, index) => names.indexOf(name) !== index);
   if (twice) return `${twice} is named twice`;
   if (isOptional(last)) return `${nameOf(last)} is the last step, where users are: never optional`;
-  if (isAutoRelease(last)) {
-    return `${nameOf(last)} is the last step, where users are: a person releases there, never autoRelease`;
-  }
   const asking = steps.filter((step) => questsOf(step) !== undefined);
   const wrong = asking.find((step) => !isStepQuests(questsOf(step)));
   if (wrong) {
