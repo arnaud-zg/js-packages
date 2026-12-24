@@ -34,17 +34,17 @@ describe("Feature: where the apps are", () => {
 
   it("given a * in the middle, when it is expanded, then it stands for each folder there", () => {
     const files = new MemoryFiles({
-      "labs/game/apps/web/package.json": "{}",
-      "labs/game/packages/rules/package.json": "{}",
-      "labs/planner/apps/admin/package.json": "{}",
-      "labs/README.md": "",
+      "products/shop/apps/web/package.json": "{}",
+      "products/shop/packages/cart/package.json": "{}",
+      "products/blog/apps/admin/package.json": "{}",
+      "products/README.md": "",
     });
 
-    expect(expandPatterns(files, ["labs/*/apps/*"])).toEqual([
-      "labs/game/apps/web",
-      "labs/planner/apps/admin",
+    expect(expandPatterns(files, ["products/*/apps/*"])).toEqual([
+      "products/blog/apps/admin",
+      "products/shop/apps/web",
     ]);
-    expect(expandPatterns(files, ["labs/*/packages"])).toEqual(["labs/game/packages"]);
+    expect(expandPatterns(files, ["products/*/packages"])).toEqual(["products/shop/packages"]);
   });
 
   it.each([["apps/**"], ["apps/web-*"], ["!apps/*"]])(

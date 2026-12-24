@@ -12,7 +12,7 @@ import { pathWorld } from "./pathWorld";
 
 const SITE = { name: "site", site: true } satisfies WorldUnit;
 const WEB = { name: "web", site: true } satisfies WorldUnit;
-const SPRINT = "team/game/sprint-05";
+const SPRINT = "team/shop/sprint-05";
 const RULES: TryRules = { name: "last-part", removeOn: "preview" };
 /** The clock of the world says 2026-10-12T09:00Z, and a record starts at 08:50. */
 const LATER = "2026-10-12T08:55:00Z";
@@ -173,10 +173,10 @@ describe("Feature: a release takes down the finished tries", () => {
     "given a story merged into a sprint that is %s, when the preview gets a release, then the sprint decides",
     async (_state, sprint, gone) => {
       const { tryOn, release, removed, host } = onRunner();
-      await tryOn("team/game/story-7");
+      await tryOn("team/shop/story-7");
       host.seed({
         endedPrs: {
-          "team/game/story-7": { how: "merged", at: LATER, into: SPRINT, commit: "s1" },
+          "team/shop/story-7": { how: "merged", at: LATER, into: SPRINT, commit: "s1" },
           ...(sprint ? { [SPRINT]: sprint } : {}),
         },
         openPrs: sprint

@@ -86,7 +86,7 @@ tries: { name: "last-part", removeOn: "preview" },
 2. Try the sprint, on its branch or from GitHub:
 
    ```sh
-   gh workflow run ship.yml --ref team/game/sprint-05 -f units=site -f destination=cloudflare-pages/try
+   gh workflow run ship.yml --ref team/shop/sprint-05 -f units=site -f destination=cloudflare-pages/try
    ```
 
    It is at `https://sprint-05.acme-site.pages.dev`. Try it again after a fix: the address stays.
