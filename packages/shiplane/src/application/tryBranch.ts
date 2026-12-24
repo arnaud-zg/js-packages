@@ -9,6 +9,7 @@ import { branchVersion } from "../domain/branchName";
 import { destinationOf } from "../domain/deploys";
 import { TRY } from "../domain/releasePath";
 import { versionIn } from "../domain/tags";
+import { tryName } from "../domain/tries";
 import { repositoryOfPr, TRY_COMMENT_MARKER, tryComment } from "../domain/tryComment";
 import { ago } from "../domain/words";
 import { atTry } from "./atStep";
@@ -80,7 +81,9 @@ const whereHere = async (context: ReleaseContext, names: readonly string[]): Pro
 
 /** A tag is tried as its version, `v1-3-0`: its unit's name is in the address already. */
 const nameOf = (context: ReleaseContext, { branch, tagged, defaultBranch }: Here) =>
-  nameOfTry(context, tagged ? `v${tagged.version}` : branch, defaultBranch);
+  tagged
+    ? tryName(`v${tagged.version}`, [], "full-branch")
+    : nameOfTry(context, branch, defaultBranch);
 
 /** The units of the branch with something new; a tag's own unit too, new or not. */
 const triable = async (context: ReleaseContext, { tagged }: Here): Promise<Planned[]> => {
@@ -388,7 +391,13 @@ export const tryBranch = async (
     );
     return true;
   }
-  const name = nameOf(context, here);
+  let name: string;
+  try {
+    name = nameOf(context, here);
+  } catch (error) {
+    fail(context, `${here.branch} not tried`, `tryName failed: ${reasonOf(error)}`);
+    return false;
+  }
   const versions = new Map(
     planned.map(({ unit, next }) => [
       unit.name,

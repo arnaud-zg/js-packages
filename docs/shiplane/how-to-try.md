@@ -13,7 +13,7 @@ merged. It stays outside your [release path](./how-to-release-path.md): a try ca
 - [Try an app on a shared place](#try-an-app-on-a-shared-place)
 - [Try a mobile app](#try-a-mobile-app)
 - [Try several units](#try-several-units)
-- [Give each sprint its own address](#give-each-sprint-its-own-address)
+- [Try a sprint](#try-a-sprint)
 - [Remove a try](#remove-a-try)
 
 ## Try a package
@@ -23,7 +23,7 @@ Commit your work with a changeset, then run it on your branch. There is nothing 
 ```text
 $ pnpm shiplane try
 ◆  What do you want to try?  my-lib
-  ✓ my-lib@1.3.0-feat-login.a1b2c3d is live      npm i my-lib@feat-login
+  ✓ my-lib@1.3.0-login.a1b2c3d is live      npm i my-lib@login
   Posted on PR #51. Temporary: it can't be promoted.
 ```
 
@@ -36,7 +36,7 @@ Cloudflare Pages and GitHub Pages give each branch its own address. There is not
 
 ```text
 $ pnpm shiplane try
-  ✓ site is live      https://feat-login.acme-site.pages.dev
+  ✓ site is live      https://login.acme-site.pages.dev
 ```
 
 ## Try an app on a shared place
@@ -71,35 +71,33 @@ When its native code changed, an update can't carry it: the app is left out, wit
 With several units pending, shiplane lists them with where each one goes. Keep the ones you want, or
 name them: `pnpm shiplane try sdk site`. A unit with nowhere to go is left out, with the reason.
 
-## Give each sprint its own address
+## Try a sprint
 
-A long branch name is cut, so two sprints can end up on one address. Name tries after the last part
-of the branch, and let a release take down the finished ones:
+Each sprint has its own address, and keeps it. There is nothing to set up.
 
-```ts
-releasePath: [{ name: "preview", autoRelease: true }, "production"],
-tries: { name: "last-part", removeOn: "preview" },
-```
-
-1. Run `pnpm shiplane doctor`: it offers to let `ship.yml` read and comment on pull requests. Merge
-   the change.
-2. Try the sprint, on its branch or from GitHub:
+1. Try the sprint, on its branch or from GitHub:
 
    ```sh
-   gh workflow run ship.yml --ref team/shop/sprint-05 -f units=site -f destination=cloudflare-pages/try
+   gh workflow run ship.yml --ref product-team/online-shop/sprint-05 -f units=site -f destination=cloudflare-pages/try
    ```
 
    It is at `https://sprint-05.acme-site.pages.dev`. Try it again after a fix: the address stays.
 
-3. Merge the sprint, then release to `preview`. The same run removes the try.
+2. Merge the sprint, then release it. The same run removes the try.
 
 To try an older version, start the run on its tag: `site@1.2.0-preview.3` goes to
-`https://v1-2-0-preview-3.acme-site.pages.dev`. Every rule: [tries](./reference.md#tries).
+`https://v1-2-0-preview-3.acme-site.pages.dev`. To name tries another way:
+[`tryName`](./reference.md#tries).
 
 ## Remove a try
 
-With [`removeOn`](#give-each-sprint-its-own-address), a release does it. Without it, once the pull
-request of a branch is merged or closed, the next `pnpm shiplane try` offers to remove what it left:
+A site's try goes by itself: the release that holds its merged code removes it, and also those whose
+pull request was closed, or that have none for a week. To keep them, write `cleanTries: false` in
+your config. If a try stays up with a warning, run `pnpm shiplane doctor`: it offers to let
+`ship.yml` read pull requests.
+
+For the others, once the pull request of a branch is merged or closed, the next `pnpm shiplane try`
+offers to remove what it left:
 
 | Host             | Where a try goes               | Removed                                        |
 | ---------------- | ------------------------------ | ---------------------------------------------- |

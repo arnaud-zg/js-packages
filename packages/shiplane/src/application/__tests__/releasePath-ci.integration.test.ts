@@ -15,6 +15,7 @@ import { callerNeedsOf } from "../callerWorkflow";
 import { doctor } from "../doctor";
 import { doctorCi } from "../doctorCi";
 import { callerFor, SHIP_YML } from "./callerWorld";
+import { pathWorld } from "./pathWorld";
 
 // What the CI pipeline offers, checks and runs for a release with a `releasePath`: each platform's
 // steps, and where it tries a branch.
@@ -244,11 +245,15 @@ describe("Feature: the workflow may push tags only when a step has autoRelease",
     expect(callerNeedsOf({ ...release, appFlow: flow }).permissions).toEqual(asked);
   });
 
-  it("given tries in the config, when the workflow is made, then it may read and comment on pull requests", () => {
-    const { release } = onPath();
+  it.each([
+    [undefined, { "pull-requests": "write" }],
+    [false, undefined],
+  ])(
+    "given a site and cleanTries %s, when the workflow is made, then it asks for %j",
+    (cleanTries, asked) => {
+      const { context } = pathWorld(["staging", "live"], [{ name: "site", site: true }]);
 
-    expect(callerNeedsOf({ ...release, tries: { name: "last-part" } }).permissions).toEqual({
-      "pull-requests": "write",
-    });
-  });
+      expect(callerNeedsOf({ ...context.release, cleanTries }).permissions).toEqual(asked);
+    },
+  );
 });

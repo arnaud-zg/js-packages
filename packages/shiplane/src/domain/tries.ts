@@ -1,5 +1,4 @@
 import type { RecordDetails, SavedDeploy } from "./deployRecord";
-import type { Environment } from "./environment";
 import { branchSlug, branchTag } from "./branchName";
 import { TRY } from "./releasePath";
 
@@ -13,25 +12,42 @@ const cut = (name: string) => name.slice(0, MAX_NAME).replace(/-+$/, "");
 /** How long a try with no pull request stays up before a release may take it down. */
 export const FORGOTTEN_AFTER_DAYS = 7;
 
-/** How a branch names its try: the whole branch, or what follows its last `/`. */
-export const TRY_NAMES = ["branch", "last-part"] as const;
+/** The parts of a branch a try can be named after: what follows its last `/`, or all of it. */
+export const TRY_NAMES = {
+  "end-of-branch": (branch: string) => branch.split("/").filter(Boolean).at(-1),
+  "full-branch": (branch: string) => branch,
+} as const;
 
-/** The config's `tries`: how each is named, and the step whose release takes the finished ones down. */
-export interface TryRules {
-  name?: (typeof TRY_NAMES)[number];
-  removeOn?: Environment;
-}
+export type TryNamePreset = keyof typeof TRY_NAMES;
 
-/** What names a try: `sprint-05` of `team/app/sprint-05` when only the last part counts. */
-export const namedBy = (branch: string, rule: TryRules["name"] = "branch") =>
-  (rule === "last-part" ? branch.split("/").filter(Boolean).at(-1) : undefined) ?? branch;
+/** The config's `tryName`: a preset, or the part of the branch to keep; nothing takes the default. */
+export type TryName = TryNamePreset | ((branch: string) => string | undefined);
+
+export const isTryNamePreset = (value: unknown): value is TryNamePreset =>
+  typeof value === "string" && Object.hasOwn(TRY_NAMES, value);
+
+/** The part of the branch `rule` keeps, the default one when it keeps nothing. */
+const partOf = (branch: string, rule: TryName) => {
+  const kept = typeof rule === "function" ? rule(branch) : TRY_NAMES[rule](branch);
+  // The function is a config's own, which JavaScript lets return anything.
+  if (kept !== undefined && typeof kept !== "string") {
+    throw new Error(
+      `tryName returned ${typeof kept} for ${branch}: return the part to keep, as text`,
+    );
+  }
+  return kept?.trim() || TRY_NAMES["end-of-branch"](branch) || branch;
+};
 
 /**
  * The name a branch is tried under, the same on every host: its npm tag, its address, its folder.
  * Never one a step or the default branch holds: a branch called as a step would ship over it.
  */
-export const tryName = (branch: string, reserved: readonly string[] = []) => {
-  const name = cut(branchTag(branchSlug(branch)));
+export const tryName = (
+  branch: string,
+  reserved: readonly string[] = [],
+  rule: TryName = "end-of-branch",
+) => {
+  const name = cut(branchTag(branchSlug(partOf(branch, rule))));
   return [...TAKEN, ...reserved].includes(name) ? cut(`${TRY}-${name}`) : name;
 };
 

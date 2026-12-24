@@ -1,5 +1,4 @@
 import type { RecordDetails } from "../domain/deployRecord";
-import type { Environment } from "../domain/environment";
 import type { LiveTry } from "../domain/tries";
 import type { ReleaseUnit } from "../domain/unit";
 import type { AppInput, ReleaseModule } from "../modules/module";
@@ -7,9 +6,10 @@ import type { Job } from "../ports/delivery.port";
 import type { ReleaseContext } from "./context";
 import { destinationOf } from "../domain/deploys";
 import { TRY } from "../domain/releasePath";
-import { byBranch, FORGOTTEN_AFTER_DAYS, liveTries, namedBy, tryName } from "../domain/tries";
+import { byBranch, FORGOTTEN_AFTER_DAYS, liveTries, tryName } from "../domain/tries";
 import { ago } from "../domain/words";
 import { atTry } from "./atStep";
+import { cleanedUnits } from "./cleanedUnits";
 import { tryValues } from "./config/optionsFor";
 import { listed, paint, reasonOf } from "./say";
 import { readDeploys } from "./settleDeploys";
@@ -51,25 +51,23 @@ const stepsOf = (context: ReleaseContext, unit: ReleaseUnit) => {
   return typeof paths === "function" ? paths(unit) : paths;
 };
 
+/** The names a try never takes: at one step of the path, the other steps' too. */
+const reservedIn = (context: ReleaseContext, defaultBranch: string) => [
+  ...flowOf(context).path,
+  ...context.release.units.flatMap((unit) => [...stepsOf(context, unit)]),
+  defaultBranch,
+];
+
 /** The name a branch is tried under here: never one a step or the default branch holds. */
-export const nameOfTry = (
-  context: ReleaseContext,
-  branch: string,
-  defaultBranch: string,
-  rule = context.release.tries?.name,
-) => {
-  const { units } = context.release;
-  // At one step of the path, the others' names still are not a try's to take.
-  const steps = units.flatMap((unit) => [...stepsOf(context, unit)]);
-  return tryName(namedBy(branch, rule), [...flowOf(context).path, ...steps, defaultBranch]);
-};
+export const nameOfTry = (context: ReleaseContext, branch: string, defaultBranch: string) =>
+  tryName(branch, reservedIn(context, defaultBranch), context.release.tryName);
 
 /** The name a try went under. A record that keeps none is from when the whole branch named it. */
 const nameItHas = (
   context: ReleaseContext,
   { under, branch }: Pick<LiveTry, "under" | "branch">,
   defaultBranch: string,
-) => under ?? nameOfTry(context, branch, defaultBranch, "branch");
+) => under ?? tryName(branch, reservedIn(context, defaultBranch), "full-branch");
 
 /** What a try replaces: the branch's own address, or the one place its unit shares. */
 const placeOf =
@@ -303,14 +301,14 @@ export const offerCleaning = async (
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** One unit a step now runs, and the tag it runs there. */
+/** One unit just released, and its tag. */
 export interface Landed {
   unit: string;
   tag: string;
 }
 
 /**
- * Whether a try is finished once `commit` runs on the step: its pull request was closed, or its
+ * Whether a try is finished once `commit` is released: its pull request was closed, or its
  * merged code is in that commit. Merged into another branch, that branch's own pull request says.
  * With no pull request, a week makes it forgotten. What the host cannot say throws.
  */
@@ -340,16 +338,14 @@ const isFinished = async (
 };
 
 /**
- * Takes down the finished tries of the units a step just got, where `tries.removeOn` names that
- * step. A try it cannot read about stays up, and nothing here fails the release that shipped.
+ * Takes down the finished tries of the units just released, unless `cleanTries` is false. A try it
+ * cannot read about stays up, and nothing here fails the release that shipped.
  */
-export const removeFinishedTries = async (
-  context: ReleaseContext,
-  step: Environment,
-  landed: readonly Landed[],
-) => {
+export const removeFinishedTries = async (context: ReleaseContext, released: readonly Landed[]) => {
   const { output, services, progress } = context;
-  if (landed.length === 0 || context.release.tries?.removeOn !== step) return;
+  const cleaned = cleanedUnits(context.release);
+  const landed = released.filter(({ unit }) => cleaned.has(unit));
+  if (landed.length === 0) return;
   const warn = (what: string, error: unknown) =>
     output.line(`  ${paint("yellow", "!")} ${what}  ${paint("dim", reasonOf(error))}`);
   let live: LiveTry[];
@@ -362,8 +358,7 @@ export const removeFinishedTries = async (
   const at = await checkout(context);
   for (const entry of live) {
     const here = landed.find(({ unit }) => unit === entry.unit);
-    const unit = context.release.units.find(({ name }) => name === entry.unit);
-    if (!here || !unit || moduleOf(context, unit)?.tries !== "own") continue;
+    if (!here) continue;
     const what = `${entry.unit} of ${entry.branch}`;
     try {
       const commit = (await services.sourceControl.tagCommit(here.tag)) ?? at.commit;

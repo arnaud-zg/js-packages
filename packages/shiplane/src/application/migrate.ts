@@ -40,7 +40,8 @@ const composed = (release: Release) =>
       release.appFlow,
       release.prepare,
       release.prLabels,
-      release.tries,
+      release.cleanTries,
+      release.tryName,
       release.display,
     ],
   });

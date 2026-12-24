@@ -409,30 +409,55 @@ describe("labelling the release pull request", () => {
   });
 });
 
-describe("the tries of a branch", () => {
-  const withTries = (tries: string) =>
-    MODULE_CONFIG.replace("modules: [", `tries: ${tries},\n  modules: [`);
+describe("whether a release cleans the tries", () => {
+  const withCleanTries = (value: string) =>
+    MODULE_CONFIG.replace("modules: [", `cleanTries: ${value},\n  modules: [`);
 
-  it("given a way to name them, when the release loads, then it keeps it", async () => {
-    const { root } = setUp({ "shiplane.config.ts": withTries('{ name: "last-part" }') });
+  it("given cleanTries: false, when the release loads, then it keeps it", async () => {
+    const { root } = setUp({ "shiplane.config.ts": withCleanTries("false") });
 
     const release = await load(root);
 
     expect(release.problems).toEqual([]);
-    expect(release.tries).toEqual({ name: "last-part" });
+    expect(release.cleanTries).toBe(false);
   });
 
-  it.each([
-    ['{ name: "sprint" }', 'the name of tries is "branch" or "last-part"'],
-    ['{ removeOn: "nowhere" }', "the removeOn of tries is a step of releasePath"],
-    ['{ removedOn: "production" }', "tries takes name and removeOn, such as"],
-    ['"last-part"', "tries takes name and removeOn, such as"],
-  ])("given tries: %s, when the release loads, then it says %s", async (tries, said) => {
-    const { root } = setUp({ "shiplane.config.ts": withTries(tries) });
+  it("given cleanTries: a step's name, when the release loads, then it says what it takes", async () => {
+    const { root } = setUp({ "shiplane.config.ts": withCleanTries('"preview"') });
 
     const release = await load(root);
 
-    expect(release.problems[0]?.message).toContain(said);
+    expect(release.problems[0]?.message).toContain("cleanTries is true");
+  });
+});
+
+describe("the part of a branch that names its try", () => {
+  const withTryName = (value: string) =>
+    MODULE_CONFIG.replace("modules: [", `tryName: ${value},\n  modules: [`);
+
+  it("given a preset, when the release loads, then it keeps it", async () => {
+    const { root } = setUp({ "shiplane.config.ts": withTryName('"full-branch"') });
+
+    expect((await load(root)).tryName).toBe("full-branch");
+  });
+
+  it("given a function, when the release loads, then it keeps it", async () => {
+    const { root } = setUp({ "shiplane.config.ts": withTryName("(branch) => branch.slice(0, 4)") });
+
+    const { tryName, problems } = await load(root);
+
+    expect(problems).toEqual([]);
+    expect(typeof tryName === "function" && tryName("sprint")).toBe("spri");
+  });
+
+  it("given an unknown preset, when the release loads, then it lists what it takes", async () => {
+    const { root } = setUp({ "shiplane.config.ts": withTryName('"sprint"') });
+
+    const release = await load(root);
+
+    expect(release.problems[0]?.message).toContain(
+      'tryName is "end-of-branch", "full-branch", or a function',
+    );
   });
 });
 

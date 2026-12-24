@@ -115,19 +115,33 @@ export default defineRelease({
 | `releasePath` | The steps a release goes through, in order; users are at the last one. Required when an app deploys; packages only: `["production"]`. [Rules](#release-path)                                                                                                                                                                                                                                                       |
 | `prepare`     | A shell command run from the root before each unit ships from this machine or a runner, never before a CI dispatch, and [before a release](#build-before-a-release): `{unit}` its name, `{dir}` its folder, such as `"pnpm --filter {unit}... build"`. A failure fails that unit. Any other `{…}` fails loading: `unknown placeholder {app} in prepare`                                                            |
 | `prLabels`    | The labels a release PR carries, such as `["type: chore"]`; each one the repository lacks is made first. None when unset                                                                                                                                                                                                                                                                                           |
-| `tries`       | `{ name, removeOn }`: how the tries of a branch are named, and the step whose release takes down the finished ones. [Rules](#tries)                                                                                                                                                                                                                                                                                |
+| `tryName`     | The part of a branch its try is named after: `"end-of-branch"` (default), `"full-branch"`, or a function. [Rules](#tries)                                                                                                                                                                                                                                                                                          |
+| `cleanTries`  | `true` by default: each release removes the finished tries of its sites. `false`: only `shiplane try` offers to. [Rules](#tries)                                                                                                                                                                                                                                                                                   |
 | `runtime`     | The runtime the builds run on: `nodeRuntime()` (default). `nodeRuntime({ versions: ["~/tools/node/*"] })` looks in folders of your own first, one version per `*`. [Build before a release](#build-before-a-release)                                                                                                                                                                                               |
 
 ### Tries
 
-| Key        | Default    | Means                                                                                                                                 |
-| ---------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`     | `"branch"` | `"branch"` names a try after the whole branch. `"last-part"` keeps what follows its last `/`: `team/shop/sprint-05` gives `sprint-05` |
-| `removeOn` | none       | A step of `releasePath`. Each release that ships an app there takes down the finished tries of that app                               |
+There is nothing to set up. `tryName` picks the part of the branch a try is named after:
 
-- A name is lowercase, cut at 28 characters, and never the one of a step or of the default branch.
+| `tryName`                   | Keeps                                                         | `feat/login` gives |
+| --------------------------- | ------------------------------------------------------------- | ------------------ |
+| `"end-of-branch"` (default) | What follows the last `/`                                     | `login`            |
+| `"full-branch"`             | All of it                                                     | `feat-login`       |
+| `(branch) => string`        | What it returns. When it returns nothing, the default is kept | what you decide    |
+
+```ts
+// shop/sprint-05-cart gives sprint-05, and any other branch its end.
+tryName: (branch) => /sprint-\d+/.exec(branch)?.[0],
+```
+
+- Shiplane cleans what is kept: lowercase, cut at 28 characters, and never the name of a step or of
+  the default branch.
 - A tag is tried under its version: `site@1.2.0-preview.3` gives `v1-2-0-preview-3`.
+- `shiplane.yml` takes the two presets. A function needs `shiplane.config.ts`.
 - On a runner, an address another branch holds stays its own until that branch's pull request ends.
+
+After each release of a site, to any step, shiplane looks at the tries of that site.
+`cleanTries: false` turns this off.
 
 | The try's branch                                | What the release does                           |
 | ----------------------------------------------- | ----------------------------------------------- |
@@ -137,8 +151,9 @@ export default defineRelease({
 | No pull request, or tried again after it ended  | Removes the try once it is more than 7 days old |
 | Its pull request is open, or cannot be read     | Keeps the try                                   |
 
-A removal that fails is said, and never fails the release. Without `removeOn`, the next
-`pnpm shiplane try` offers it. Source: `src/domain/tries.ts`, `src/application/tries.ts`.
+A removal that fails is said, and never fails the release. A package's try is not removed by a
+release: npm lets a runner remove a tag only where you allowed it. The next `pnpm shiplane try`
+offers it. Source: `src/domain/tries.ts`, `src/application/tries.ts`.
 
 ### Release path
 

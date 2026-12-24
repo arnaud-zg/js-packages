@@ -35,12 +35,41 @@ const placeOf = ({ target }: { target: string }) => target;
 
 describe("the name a branch is tried under", () => {
   it.each([
-    ["feat/Login_page", "feat-login-page"],
+    ["feat/Login_page", "login-page"],
+    ["login", "login"],
+    ["product-team/online-shop/sprint-05", "sprint-05"],
+    ["product-team/online-shop/sprint-05/", "sprint-05"],
     ["staging", "try-staging"],
-    ["main", "try-main"],
-    ["feat/a-very-long-branch-name-for-a-site", "feat-a-very-long-branch-name"],
-  ])("given %s, when it is named, then it is %s", (branch, name) => {
+    ["chore/staging", "try-staging"],
+    ["fix/main", "try-main"],
+    ["feat/a-very-long-branch-name-for-a-site", "a-very-long-branch-name-for"],
+  ])("given %s, when it is named, then it is %s: what follows the last /", (branch, name) => {
     expect(tryName(branch, ["staging"])).toBe(name);
+  });
+
+  it("given the full-branch preset, when a branch is named, then all of it counts", () => {
+    expect(tryName("feat/login", [], "full-branch")).toBe("feat-login");
+  });
+
+  it.each([
+    ["shop/sprint-05-cart", "sprint-05"],
+    ["feat/login", "login"],
+  ])(
+    "given a function that keeps the sprint, when %s is named, then it is %s: nothing kept takes the default",
+    (branch, name) => {
+      expect(tryName(branch, [], (text) => /sprint-\d+/.exec(text)?.[0])).toBe(name);
+    },
+  );
+
+  it("given a function that returns a step's name or an odd one, when a branch is named, then it is still safe", () => {
+    expect(tryName("feat/login", ["staging"], () => "staging")).toBe("try-staging");
+    expect(tryName("feat/login", [], () => "Équipe / Panier!")).toMatch(/^[a-z0-9-]+$/);
+  });
+
+  it("given a function that returns no text, when a branch is named, then it says what to return", () => {
+    const wrong = (() => 5) as unknown as () => string;
+
+    expect(() => tryName("feat/login", [], wrong)).toThrow("return the part to keep, as text");
   });
 });
 

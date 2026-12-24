@@ -118,9 +118,9 @@ It passes, by name, only the secrets the configured adapters and apps read (thei
 `contents: read`, `deployments: write`, `actions: read`, plus `issues: write` and
 `pull-requests: write` when `features` holds `releaseComments`. An adapter can ask for more, such as
 `contents: write` and `pages: write` for GitHub Pages. A step with `autoRelease` makes `contents` a
-`write`, to push the tags. [`tries`](./reference.md#tries) makes `pull-requests` a `write`, to read
-how a branch ended and post its address. The variables a unit's build reads are in the job's `env:`,
-by name.
+`write`, to push the tags. A site whose [tries are cleaned](./reference.md#tries) makes
+`pull-requests` a `write`, to read how a branch ended and post its address. The variables a unit's
+build reads are in the job's `env:`, by name.
 
 The action declares the secrets it accepts, and gives them, with `GH_TOKEN`, only to its
 `Check everything is ready to ship` and `Ship (a dry run only shows what would ship)` steps' `env:`;

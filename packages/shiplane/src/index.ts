@@ -10,6 +10,7 @@ export type { PlatformEnvPort } from "./ports/platform-env.port";
 export type { PerEnv } from "./application/config/perEnv";
 export { perEnv } from "./application/config/perEnv";
 export type { ReleaseConfig } from "./application/config/defineRelease";
+export type { TryName } from "./domain/tries";
 export type { ReleasePath, ReleaseStep } from "./domain/releasePath";
 export type { ReleaseSubject, StepQuests } from "./domain/stepQuests";
 export { testedFor } from "./application/testedFor";

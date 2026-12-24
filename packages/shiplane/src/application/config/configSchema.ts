@@ -217,22 +217,15 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
         type: "array",
         items: { type: "string", minLength: 1 },
       },
-      tries: {
-        description: "How the tries of a branch are named, and when finished ones are taken down.",
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          name: {
-            description:
-              "branch, the default, names a try after the whole branch; last-part after what follows its last /, such as sprint-05.",
-            enum: [...TRY_NAMES],
-          },
-          removeOn: {
-            description:
-              "The step whose release takes down the tries it holds the merged code of, those of closed pull requests, and those with none after a week. Unset, shiplane try offers it.",
-            type: "string",
-          },
-        },
+      tryName: {
+        description:
+          "The part of a branch its try is named after: end-of-branch, the default, keeps what follows the last /, full-branch keeps all of it. shiplane.config.ts takes a function too.",
+        enum: Object.keys(TRY_NAMES),
+      },
+      cleanTries: {
+        description:
+          "Whether each release removes the finished tries of its sites: merged and released, closed, or with no pull request for a week. True when unset.",
+        type: "boolean",
       },
     },
   };

@@ -806,7 +806,6 @@ export const shipTo = async (
   );
   await removeFinishedTries(
     context,
-    environment,
     here.map(({ unit, input }) => ({ unit: unit.name, tag: input.tag })),
   );
   sayRunnerFollowsUp(context, going.length - here.length);

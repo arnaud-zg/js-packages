@@ -41,8 +41,8 @@ describe("Feature: trying one unit of a branch", () => {
     const ok = await tryBranch(world.context, ON);
 
     expect(ok).toBe(true);
-    expect(world.output.text).toContain("sdk@1.3.0-feat-login.a1b2c3d is live");
-    expect(world.output.text).toContain("npm i @acme/sdk@feat-login");
+    expect(world.output.text).toContain("sdk@1.3.0-login.a1b2c3d is live");
+    expect(world.output.text).toContain("npm i @acme/sdk@login");
     expect(world.output.text).toContain("Temporary: it can't be promoted.");
     expect(world.shipped()).toEqual([`${HEAD} fake/try success`]);
     expect(await world.source.tags()).toEqual(before);
@@ -58,18 +58,18 @@ describe("Feature: trying one unit of a branch", () => {
     world.prompter.answer(["site"]);
     await tryBranch(world.context, ON);
 
-    expect(world.output.text).toContain("site is live      https://feat-login.acme-site.test");
+    expect(world.output.text).toContain("site is live      https://login.acme-site.test");
     expect(world.output.text).toContain("Posted on PR #51.");
     const [record] = [...world.host.records.values()].slice(-1);
     expect(record?.details).toMatchObject({
       branch: "feat/login",
       environment: "try",
-      url: "https://feat-login.acme-site.test",
+      url: "https://login.acme-site.test",
     });
     const comments = world.host.received.filter(({ type }) => type === "upsert-comment");
     expect(comments).toHaveLength(1);
     expect(comments[0]).toMatchObject({
-      body: expect.stringContaining("https://feat-login.acme-site.test") as string,
+      body: expect.stringContaining("https://login.acme-site.test") as string,
     });
   });
 
@@ -114,7 +114,7 @@ describe("Feature: trying one unit of a branch", () => {
     const ok = await tryBranch(world.context, { dryRun: true });
 
     expect(ok).toBe(true);
-    expect(world.output.text).toContain("sdk@1.3.0-feat-login.a1b2c3d would go to");
+    expect(world.output.text).toContain("sdk@1.3.0-login.a1b2c3d would go to");
     expect(world.ran()).toEqual([]);
     expect(world.shipped()).toEqual([]);
   });
@@ -213,7 +213,7 @@ describe("Feature: trying everything, and cleaning up", () => {
       "What do you want to try?",
       "What do you want to try?",
     ]);
-    expect(world.ran()).toContain("echo untag @acme/sdk feat-search");
+    expect(world.ran()).toContain("echo untag @acme/sdk search");
   });
 
   it("given a try that cannot be removed, when it is cleaned, then it says so and the new try still ships", async () => {
