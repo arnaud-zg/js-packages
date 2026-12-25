@@ -197,7 +197,7 @@ const callerContent = (sha: string, version: string, needs: CallerNeeds) => {
     `        options: [${destinations.join(", ")}]`,
     `        default: ${destinations[0]}`,
     "      ref:",
-    '        description: "The tag to ship; shiplane sets it (empty: the ref this runs on)"',
+    '        description: "Leave empty: shiplane fills in the tag to ship. By hand, only to ship an older tag again"',
     "        type: string",
     '        default: ""',
     "      dry-run:",
