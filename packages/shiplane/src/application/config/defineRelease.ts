@@ -63,7 +63,7 @@ export interface ReleaseConfig {
    */
   tryName?: TryName;
   /**
-   * Whether each release takes down the finished tries of its sites: merged and released, closed, or
+   * Whether each release takes down the finished tries of its apps: merged and released, closed, or
    * with no pull request for a week. True when unset.
    */
   cleanTries?: boolean;

@@ -102,7 +102,7 @@ host allows it; `false` is the default.
 | `prepare`     | A shell command run from the root before each unit ships from this machine; {unit} and {dir} are filled.                                                                                                             |
 | `prLabels`    | The labels a release PR carries, each made when missing; none when unset.                                                                                                                                            |
 | `tryName`     | The part of a branch its try is named after: end-of-branch, the default, keeps what follows the last /, full-branch keeps all of it. shiplane.config.ts takes a function too. Names: `end-of-branch`, `full-branch`. |
-| `cleanTries`  | Whether each release removes the finished tries of its sites: merged and released, closed, or with no pull request for a week. True when unset.                                                                      |
+| `cleanTries`  | Whether each release removes the finished tries of its apps: merged and released, closed, or with no pull request for a week. True when unset.                                                                       |
 
 ## Example
 

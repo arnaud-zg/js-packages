@@ -360,6 +360,6 @@ export interface Delivery<Options = Record<string, unknown>> {
   target?(input: JobInput<Options>): Target;
   /** What shipping a tag runs: commands as data, never run by the adapter itself. */
   jobs(input: JobInput<Options>): Job[];
-  /** What takes a branch's try down, for an adapter whose `tries` gives each branch its own address. */
+  /** What takes a branch's try down, for an adapter whose `tries` gives each branch its own place. */
   removeTry?(context: DecideContext, input: JobInput<Options>): Promise<Command[]>;
 }

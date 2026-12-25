@@ -85,9 +85,8 @@ const triedAt = ({ release }: ReleaseContext) => [
   ...new Set(
     release.modules
       .filter(
-        ({ name, releaseOnly, tries }) =>
-          // What its platform keeps takes no place, and nothing takes it down: not listed.
-          !releaseOnly && tries !== "kept" && release.units.some((unit) => unit.module === name),
+        ({ name, releaseOnly }) =>
+          !releaseOnly && release.units.some((unit) => unit.module === name),
       )
       .map(({ provider }) => destinationOf(provider, TRY)),
   ),
