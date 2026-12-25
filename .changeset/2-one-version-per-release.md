@@ -15,7 +15,7 @@ pnpm shiplane promote site@1.2.0    # back to 1.2.0
 ```
 
 Want early versions too? A step written `{ name: "rc", optional: true }` gets a temporary
-`1.3.0-rc.0`: it never blocks a release and is never promoted. Release notes now come out once users
-have the version, and cover the versions they skipped.
+`1.3.0-rc.0`: it never blocks a release and is never promoted. Release notes now come out with the
+ship to users, and cover the versions they skipped.
 
 Pull requests: #159, #284, #320, #439
