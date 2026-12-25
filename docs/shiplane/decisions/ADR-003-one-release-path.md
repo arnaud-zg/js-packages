@@ -3,7 +3,7 @@
 [🏠 Home](../../../README.md) · [📚 Docs](../../README.md) · [🧭 Decisions](./README.md) ·
 **ADR-003**
 
-- **Status:** Accepted
+- **Status:** Accepted, in part superseded by [ADR-006](./ADR-006-one-version-per-release.md)
 - **Date:** 2026-12-15
 
 ## Context
