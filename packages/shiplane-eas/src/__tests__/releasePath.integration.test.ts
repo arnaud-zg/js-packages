@@ -403,3 +403,66 @@ describe("Feature: trying a mobile branch", () => {
     expect(ran).toEqual([]);
   });
 });
+
+describe("Feature: a release takes down the finished mobile tries", () => {
+  const DELETE = "pnpm exec eas branch:delete login --non-interactive";
+  const MERGED = {
+    how: "merged",
+    at: "2026-10-12T08:55:00Z",
+    into: "main",
+    commit: "m1",
+  } as const;
+
+  /** A branch tried, then merged, and main about to go to the preview. */
+  const merged = async () => {
+    const world = setUp();
+    const { context, source, host, prompter, shell } = world;
+    source.seed({ position: { branch: "feat/login", head: HEAD, originMain: "c0" } });
+    context.services.sourceControl.pushedHead = () => Promise.resolve(HEAD);
+    prompter.answer(["mobile"], { mobile: "preview" });
+    await tryBranch(context, ON);
+    host.seed({ endedPrs: { "feat/login": MERGED } });
+    source.seed({ position: { branch: "main", head: HEAD, originMain: HEAD } });
+    const deleted = () => shell.calls.filter(({ args }) => args.includes("branch:delete"));
+    return { ...world, deleted };
+  };
+
+  it("given a merged branch, when the app ships, then its EAS branch is deleted, read as the step it was based on", async () => {
+    const { context, deleted, output, shell } = await merged();
+
+    expect(await startRelease(context, ON)).toBe(true);
+
+    expect(shell.shielded).toContain(DELETE);
+    expect(deleted()).toHaveLength(1);
+    expect(deleted()[0]?.cwd).toMatch(/apps\/mobile$/);
+    expect(deleted()[0]?.env).toMatchObject({ APP_VARIANT: "preview" });
+    expect(output.text).toContain("removed the try mobile of feat/login");
+  });
+
+  it("given an EAS branch someone deleted by hand, when the app ships, then the try counts as removed", async () => {
+    const { context, output, shell } = await merged();
+    shell.seed(DELETE, { status: 1, stderr: "Could not find branch login on @acme/mobile\n" });
+
+    expect(await startRelease(context, ON)).toBe(true);
+
+    expect(output.text).toContain("removed the try mobile of feat/login");
+  });
+
+  it("given EAS refuses, when the app ships, then it says so and the release is fine", async () => {
+    const { context, output, shell } = await merged();
+    shell.seed(DELETE, { status: 1, stderr: "You don't have the required permissions\n" });
+
+    expect(await startRelease(context, ON)).toBe(true);
+
+    expect(output.text).toContain("Could not remove the try mobile of feat/login");
+  });
+
+  it("given cleanTries is false, when the app ships, then its EAS branch stays", async () => {
+    const { context, deleted } = await merged();
+    context.release.cleanTries = false;
+
+    await startRelease(context, ON);
+
+    expect(deleted()).toEqual([]);
+  });
+});
