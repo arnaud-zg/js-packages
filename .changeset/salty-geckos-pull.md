@@ -1,12 +1,21 @@
 ---
 "shiplane": minor
-"@shiplane/github": minor
+"@shiplane/changesets": minor
+"@shiplane/cloudflare-pages": minor
+"@shiplane/eas": minor
+"@shiplane/fly": minor
 "@shiplane/git": minor
-"@shiplane/npm": patch
-"@shiplane/changesets": patch
+"@shiplane/github": minor
+"@shiplane/github-pages": minor
+"@shiplane/npm": minor
 ---
 
-For plugin authors: each plugin exports a `catalog` of its adapters and options, and
-`shiplane/plugin` exports the helpers the first-party plugins use, such as `mustCapture`, `retrying`
-and `registryDecision`. Ports name their own provider, so messages name GitHub only when the release
-uses it.
+**For plugin authors.** `shiplane/plugin` exports the helpers the first-party plugins use, and a
+plugin can export a `catalog` of its adapters and options, for the YAML editor completion. A feature
+can check its options when the config loads, with `check({ environments })`, and a requirement can
+be `optional` or fix itself.
+
+Breaking for your own adapters: they lose `tags`, `contents` and `inspect`, receive the steps as
+`flow`, and `deployments` takes the destinations to read.
+
+Pull requests: #77, #291, #296

@@ -1,13 +1,16 @@
 ---
 "shiplane": minor
-"@shiplane/github": minor
-"@shiplane/npm": minor
-"@shiplane/fly": minor
 "@shiplane/cloudflare-pages": minor
+"@shiplane/fly": minor
+"@shiplane/github": minor
 "@shiplane/github-pages": minor
+"@shiplane/npm": minor
 ---
 
-No ship without its record. Each one is saved as a GitHub deployment before it starts, with its
-unit, version, target and address. The next run checks a ship still in progress: its GitHub Actions
-run first, then npm or EAS, else it asks you. When GitHub deployments cannot be read or saved,
-nothing ships.
+**Always know what runs where.** Every ship is saved as a GitHub deployment before it starts, from
+your machine and from GitHub Actions alike, with its version, target and address. When GitHub cannot
+be read, nothing ships, and a version never ships twice from two terminals.
+
+`shiplane status` only reads. `shiplane doctor` closes the records of ships that ended since.
+
+Pull requests: #227, #231, #285, #319, #341, #343, #353, #380, #381, #413
