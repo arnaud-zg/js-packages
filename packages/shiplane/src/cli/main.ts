@@ -62,7 +62,7 @@ const HELP = `${PITCH}
   shiplane status [--json]        what each step runs, and what to run next
 
   shiplane version                open the release PR for what is pending
-  shiplane tag                    tag merged versions; release notes go out once users have them
+  shiplane tag                    tag merged versions; release notes go out with the ship to users
   shiplane ship [unit...]         ship what this commit is tagged for, as a runner does:
                                   --channel <provider>/<step>, or <provider>/try
   shiplane plugins [--json]       the flow, the modules in release order and who uses each, the features

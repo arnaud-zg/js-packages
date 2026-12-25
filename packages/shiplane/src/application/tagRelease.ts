@@ -11,6 +11,8 @@ import {
   tagName,
   versionIn,
 } from "../domain/tags";
+import { isPrerelease } from "../domain/testVersion";
+import { compareVersions } from "../domain/versions";
 import { namedUnits, versionBrought } from "./readScope";
 import { confirm, paint } from "./say";
 import { runSteps } from "./steps";
@@ -144,6 +146,11 @@ export const publishNotes = async (context: ReleaseContext, scope: ReadonlySet<s
     const tag = tagName(name, version, release.tagFormat);
     if (!scope.has(name) || noted.has(tag)) return [];
     const since = release.step?.since?.get(name) ?? null;
+    // Going back to a version users skipped: the newer one stays the Latest release.
+    const newerOut = [...noted].some((other) => {
+      const known = versionIn(other, name, release.tagFormat);
+      return known !== null && !isPrerelease(known) && compareVersions(known, version) > 0;
+    });
     return [
       {
         label: `release notes for ${tag}`,
@@ -159,7 +166,7 @@ export const publishNotes = async (context: ReleaseContext, scope: ReadonlySet<s
           await codeHost.createRelease(
             tag,
             notes,
-            name === release.units[0]?.name,
+            name === release.units[0]?.name && !newerOut,
             since ?? undefined,
           );
         },
