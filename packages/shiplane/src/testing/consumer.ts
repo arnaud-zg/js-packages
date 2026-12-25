@@ -22,8 +22,8 @@ export interface ConsumerRepository {
   git: (args: string[], where?: { in: "origin" }) => string;
   /** Commits every file as it stands and pushes the branch to the origin. */
   commitAndPush: (title: string) => void;
-  /** Runs the built `shiplane` CLI in the checkout, as a person types it. */
-  shiplane: (args: string[]) => CliRun;
+  /** Runs the built `shiplane` CLI in the checkout, as a person types it, or a runner with its `env`. */
+  shiplane: (args: string[], runner?: { env: Record<string, string> }) => CliRun;
   remove: () => void;
 }
 
@@ -149,10 +149,10 @@ export const consumerRepository = ({
     read: (file) => fs.readFileSync(path.join(root, file), "utf8"),
     git,
     commitAndPush,
-    shiplane: (args) => {
+    shiplane: (args, runner) => {
       const run = spawnSync(process.execPath, [cli, ...args], {
         cwd: root,
-        env,
+        env: { ...env, ...runner?.env },
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
       });

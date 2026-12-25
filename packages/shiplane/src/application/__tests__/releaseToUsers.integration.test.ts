@@ -115,8 +115,9 @@ describe("Feature: a run releases to users on its own", () => {
 });
 
 describe("Feature: what stops a run before users get anything", () => {
-  it("given a release PR not merged, then it says so, warns that nothing shipped, and passes", async () => {
+  it("given a release PR someone else approves, not merged, then it says so, warns that nothing shipped, and passes", async () => {
     const world = onRunner(AUTO, [API]);
+    world.context.release.flow = { ...world.context.release.flow, approval: "required" };
     await world.run(["api"], "preview");
 
     expect(await world.run(["api"])).toBe(true);

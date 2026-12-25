@@ -237,6 +237,7 @@ describe("Feature: a runner checks what autoRelease needs before anything is tag
 describe("Feature: the workflow may push tags only when a step has autoRelease", () => {
   it.each([
     [["staging"], { contents: "write" }],
+    [["live"], { contents: "write", "pull-requests": "write" }],
     [undefined, undefined],
   ])("given autoRelease on %j, when the workflow is made, then it asks for %j", (steps, asked) => {
     const { release } = onPath();

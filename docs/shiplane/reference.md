@@ -181,8 +181,8 @@ modules: [
   release already merged always finishes.
   [How to](./how-to-release-path.md#ask-for-proof-before-a-step)
 - `autoRelease: true` on a step lets a run of the ship workflow that names units make their tag,
-  then ship it: a test version, or on the last step the version a merged release PR brought. `false`
-  by default, and refused in a module's own `releasePath`.
+  then ship it: a test version, or on the last step the released version, whose release PR the run
+  opens and merges when nobody did. `false` by default, and refused in a module's own `releasePath`.
   [What a run does](./reference-ci.md#a-step-with-autorelease)
 - A module's own `releasePath` keeps the same names, in the same order, up to the same last step.
 - `try` and `latest` cannot name a step: `try` is where a branch is tried, `latest` is the npm tag

@@ -23,6 +23,8 @@ const MergeableSchema = z.object({ mergeable: z.enum(["MERGEABLE", "CONFLICTING"
 // GitHub computes mergeability after a push to the base: UNKNOWN until then.
 const MERGEABLE_TRIES = 5;
 const MERGEABLE_GAP_MS = 3000;
+// Off by default in a repository, whatever the workflow's own permissions say.
+const ACTIONS_MAY_NOT = /GitHub Actions is not permitted to create/i;
 const METHOD = { MERGE: "--merge", SQUASH: "--squash", REBASE: "--rebase" } as const;
 const RepoMergeSchema = z.object({
   data: z.object({
@@ -228,7 +230,12 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
         "--body",
         body,
         ...labels.flatMap((label) => ["--label", label]),
-      ]);
+      ]).catch((error: unknown) => {
+        if (!(error instanceof Error && ACTIONS_MAY_NOT.test(error.message))) throw error;
+        throw new Error(
+          'GitHub Actions may not open pull requests here: in Settings, Actions, General, tick "Allow GitHub Actions to create and approve pull requests"',
+        );
+      });
       return toOpenPr(
         PrSchema.parse(await json(["pr", "view", head, "--json", "number,url,headRefOid"])),
       );
