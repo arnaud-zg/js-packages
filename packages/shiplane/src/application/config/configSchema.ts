@@ -224,7 +224,7 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
       },
       cleanTries: {
         description:
-          "Whether each release removes the finished tries of its sites: merged and released, closed, or with no pull request for a week. True when unset.",
+          "Whether each release removes the finished tries of its apps: merged and released, closed, or with no pull request for a week. True when unset.",
         type: "boolean",
       },
     },

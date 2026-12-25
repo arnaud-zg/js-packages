@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { Environment, Job } from "shiplane/plugin";
+import type { Command, Environment, Job } from "shiplane/plugin";
 import { entryOf, z } from "shiplane/plugin";
 
 import type { Platform, RetryStep } from "./decide";
@@ -101,6 +101,24 @@ export const tryJob = ({
       ],
     }),
   ],
+});
+
+/** Deletes the EAS branch of a try with its updates. One already deleted by hand counts as done. */
+export const deleteBranch = ({
+  input: { unit },
+  branch,
+  basedOn,
+}: {
+  input: EasInput;
+  branch: string;
+  basedOn: Environment;
+}): Command => ({
+  ...easCommand({
+    cwd: unit.dir,
+    environment: basedOn,
+    args: ["branch:delete", branch, "--non-interactive"],
+  }),
+  alreadyDone: `Could not find branch ${branch} on`,
 });
 
 /** One eas command on a rollout; no workflow moves a rollout, so it runs here. */

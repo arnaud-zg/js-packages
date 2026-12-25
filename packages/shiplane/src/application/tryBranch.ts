@@ -153,7 +153,7 @@ const choose = async (
   const hint = ({ unit, input, target, module, replaces }: Place) => {
     const where = isRegistry(trying, unit)
       ? `${module.provider}, tag ${input.distTag ?? ""}`
-      : module.tries === "own"
+      : module.tries === "own" && target.url !== null
         ? "its own address"
         : target.name;
     return replaces

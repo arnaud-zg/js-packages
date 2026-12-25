@@ -84,7 +84,7 @@ export interface Release {
   prLabels?: readonly string[];
   /** The part of a branch its try is named after (`tryName`); what follows its last `/` when unset. */
   tryName?: TryName;
-  /** Whether a release takes down the finished tries of its sites (`cleanTries`); true when unset. */
+  /** Whether a release takes down the finished tries of its apps (`cleanTries`); true when unset. */
   cleanTries?: boolean;
 }
 

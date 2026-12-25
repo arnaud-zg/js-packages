@@ -124,8 +124,8 @@ export interface ReleaseModule {
   readonly page?: (context: DecideContext, input: AppInput) => ReleasePage | undefined;
   /** Every version its registry ever took, so a step never reuses one; absent when it cannot say. */
   readonly publishedVersions?: (context: DecideContext, input: AppInput) => Promise<string[]>;
-  /** `own` when every branch tried gets its own address; unset when they share one place. */
-  readonly tries?: "own" | "kept";
+  /** `own` when every branch tried gets its own place; unset when they share one place. */
+  readonly tries?: "own";
   /** What takes a branch's try down; absent when nothing can. */
   readonly removeTry?: (context: DecideContext, input: AppInput) => Promise<Command[]>;
   /** What a tag lands on, for its deploy record: the unit's own name, with no address, when unset. */

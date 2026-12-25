@@ -91,10 +91,10 @@ To try an older version, start the run on its tag: `site@1.2.0-preview.3` goes t
 
 ## Remove a try
 
-A site's try goes by itself: the release that holds its merged code removes it, and also those whose
-pull request was closed, or that have none for a week. To keep them, write `cleanTries: false` in
-your config. If a try stays up with a warning, run `pnpm shiplane doctor`: it offers to let
-`ship.yml` read pull requests.
+The try of a site or a mobile app goes by itself: the release that holds its merged code removes it,
+and also those whose pull request was closed, or that have none for a week. To keep them, write
+`cleanTries: false` in your config. If a try stays up with a warning, run `pnpm shiplane doctor`: it
+offers to let `ship.yml` read pull requests.
 
 For the others, once the pull request of a branch is merged or closed, the next `pnpm shiplane try`
 offers to remove what it left:
@@ -105,9 +105,9 @@ offers to remove what it left:
 | Cloudflare Pages | `<branch>.<project>.pages.dev` | Yes. Cloudflare may keep a branch's newest one |
 | GitHub Pages     | `<site>/__try/<branch>/`       | Yes                                            |
 | Fly              | The place named `try`          | Replaced by the next try                       |
-| EAS              | The EAS branch `<branch>`      | No. `eas branch:delete <branch>` does          |
+| EAS              | The EAS branch `<branch>`      | Yes, with its updates                          |
 
-`pnpm shiplane status` lists the tries that are up, except those on EAS.
+`pnpm shiplane status` lists the tries that are up.
 
 ## Good to know
 

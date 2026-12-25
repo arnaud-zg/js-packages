@@ -116,7 +116,7 @@ export default defineRelease({
 | `prepare`     | A shell command run from the root before each unit ships from this machine or a runner, never before a CI dispatch, and [before a release](#build-before-a-release): `{unit}` its name, `{dir}` its folder, such as `"pnpm --filter {unit}... build"`. A failure fails that unit. Any other `{…}` fails loading: `unknown placeholder {app} in prepare`                                                            |
 | `prLabels`    | The labels a release PR carries, such as `["type: chore"]`; each one the repository lacks is made first. None when unset                                                                                                                                                                                                                                                                                           |
 | `tryName`     | The part of a branch its try is named after: `"end-of-branch"` (default), `"full-branch"`, or a function. [Rules](#tries)                                                                                                                                                                                                                                                                                          |
-| `cleanTries`  | `true` by default: each release removes the finished tries of its sites. `false`: only `shiplane try` offers to. [Rules](#tries)                                                                                                                                                                                                                                                                                   |
+| `cleanTries`  | `true` by default: each release removes the finished tries of its apps. `false`: only `shiplane try` offers to. [Rules](#tries)                                                                                                                                                                                                                                                                                    |
 | `runtime`     | The runtime the builds run on: `nodeRuntime()` (default). `nodeRuntime({ versions: ["~/tools/node/*"] })` looks in folders of your own first, one version per `*`. [Build before a release](#build-before-a-release)                                                                                                                                                                                               |
 
 ### Tries
@@ -140,7 +140,7 @@ tryName: (branch) => /sprint-\d+/.exec(branch)?.[0],
 - `shiplane.yml` takes the two presets. A function needs `shiplane.config.ts`.
 - On a runner, an address another branch holds stays its own until that branch's pull request ends.
 
-After each release of a site, to any step, shiplane looks at the tries of that site.
+After each release of a site or a mobile app, to any step, shiplane looks at the tries of that app.
 `cleanTries: false` turns this off.
 
 | The try's branch                                | What the release does                           |

@@ -9,7 +9,7 @@ import { clientFor } from "./eas/client";
 import { entryState } from "./eas/entry-state";
 import { entryDecision } from "./eas/entry.decision";
 import { easEnv } from "./eas/env";
-import { buildJob, updateJob } from "./eas/jobs";
+import { buildJob, deleteBranch, updateJob } from "./eas/jobs";
 import { EasOptions } from "./eas/options";
 import { lastStepDecision, progressOf, testDecision, tryDecision } from "./eas/step.decision";
 import { usersDecision, usersState } from "./eas/users.decision";
@@ -45,7 +45,7 @@ export const easMobileDistribution = (): EasMobileDistributionAdapter =>
     name: "eas",
     settings: EasOptions,
     decidedBy: { platform: "EAS", choice: "build or update", check: "shiplane status --json" },
-    tries: "kept",
+    tries: "own",
     typicalMinutes: 8,
     // The binary versions move after a tag; the code does not.
     versionFiles: (unit) => [path.posix.join(unit.dir, EasOptions.parse(unit.options).versionFile)],
@@ -90,6 +90,11 @@ export const easMobileDistribution = (): EasMobileDistributionAdapter =>
       name: trying === undefined ? `EAS ${environment}` : `EAS branch ${trying}`,
       url: null,
     }),
+    removeTry: (_context, input) => {
+      const { trying, basedOn = entryOf(input.flow) } = input;
+      if (trying === undefined) return Promise.resolve([]);
+      return Promise.resolve([deleteBranch({ input, branch: trying, basedOn })]);
+    },
     decide: (context, input) => {
       const at = { context, input };
       const { trying, basedOn, step } = input;
