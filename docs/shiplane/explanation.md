@@ -18,17 +18,19 @@ A release goes through the steps you list, in order, and the last one is where y
 is one list, because testing a package under an npm tag and testing an app on staging are the same
 move: someone tries it before everyone gets it.
 
-**Before the last step, what ships is a test version**, such as `1.3.0-staging.0`. A fix gives
-`1.3.0-staging.1`. Your changesets stay pending, so nothing is announced yet and the next version
-can still change.
+**A version is made once, at the first step.** `pnpm shiplane` opens the release PR, uses the
+changesets, tags `1.3.0` and ships it to `staging`. `pnpm shiplane promote` then ships that same tag
+to `production`. So your users get the code that was tested, and nobody has to freeze `main`: what
+merges in between waits for `1.4.0`.
 
-**The last step makes it a release.** It opens the release PR, uses the changesets and ships
-`1.3.0`. Npm cannot rename a version, so this one is built again: from the tested code, where only
-version files and changelogs differ.
+**An optional step is temporary.** It ships a test version, such as `1.3.0-rc.0`, to try what is on
+`main` early. Its changesets stay pending, so the next version can still change. It is never
+promoted, and never holds back a release.
 
 A branch stays outside the path. `shiplane try` ships it for a while, and it can never be promoted.
 
-Why one list, and what it replaced: [ADR-003](./decisions/ADR-003-one-release-path.md).
+Why one list, and what it replaced: [ADR-003](./decisions/ADR-003-one-release-path.md). Why one
+version for the whole path: [ADR-006](./decisions/ADR-006-one-version-per-release.md).
 
 ## A ship triggers each deploy and returns
 
@@ -95,7 +97,7 @@ build or an update) before the summary, which the person then confirms or cancel
 
 ## A plugin or an internal tool deploys nowhere
 
-They are only tagged, with the last step, when their release PR merges.
+They are only tagged, when their release PR merges.
 
 ## What runs where is read from the platform
 
@@ -152,7 +154,7 @@ flowchart TD
 ```
 
 One update reaches both platforms, so the stricter verdict wins. A new binary needs a new version,
-so the release PR moves it. A test build already says `3.1.0`: stores refuse `3.1.0-preview.0`.
+so the release PR moves it. A test build already says `3.1.0`: stores refuse `3.1.0-rc.0`.
 
 ## CI and your laptop run the same jobs
 
@@ -180,10 +182,10 @@ is a real choice: it decides who gets the version. So shiplane asks even when on
 none starts selected. A note beside a step says where this version, or your last release, went. With
 nobody to ask, it stops until `--to` names the step.
 
-`shiplane promote` is a shortcut to the same list, cut down to what is ready for your users.
+`shiplane promote` is the same list, cut down to the versions ready for their next step.
 
-Two things never depend on your pick: a required step is never skipped, and users only get code the
-step before ran. The full list is in [Release path](reference.md#release-path).
+Two things never depend on your pick: a required step is never skipped, and users only get a version
+the step before runs. The full list is in [Release path](reference.md#release-path).
 
 ## Where users are makes you type its name
 

@@ -94,17 +94,18 @@ url:
 `pnpm shiplane --dry-run` in that repository prints what a release to preview would run:
 
 ```text
-  api@1.0.0-preview.0 would ship to preview
+  api@1.0.0 would ship to preview
+  after its release PR merges
 
   Plan  ·  preview  · nothing runs
   Order  1 api · Latest
 
-  api@1.0.0-preview.0 → acme-api-preview (Fly)
+  api@1.0.0 → acme-api-preview (Fly)
     this machine
       flyctl deploy --remote-only --app acme-api-preview --config apps/api/fly-preview.toml --dockerfile apps/api/Dockerfile
-      then record api@1.0.0-preview.0 on fly/preview, on GitHub
+      then record api@1.0.0 on fly/preview, on GitHub
     GitHub Actions
-      gh workflow run ship.yml --ref api@1.0.0-preview.0 -f units=api -f destination=fly/preview
+      gh workflow run ship.yml --ref api@1.0.0 -f units=api -f destination=fly/preview
 ```
 
 The deploy waits until Fly rolled it out, then records it. `setup` offers this adapter for a folder

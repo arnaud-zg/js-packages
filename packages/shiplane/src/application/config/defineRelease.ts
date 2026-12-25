@@ -16,10 +16,11 @@ export interface ReleaseConfig {
   /** What happens around a release, after the ship, in this order. */
   features?: Feature[];
   /**
-   * The steps a release goes through, in order, under names of your own: it ships to the first, each
-   * promote takes it to the next, and the last one is where users are. A step is required, unless it
-   * is written `{ name: "<first>", optional: true }`. Required as soon as an app
-   * deploys: packages alone go straight to users without it. A module with fewer steps names its own.
+   * The steps a release goes through, in order, under names of your own: its version is made at the
+   * first required one, each promote takes that same tag to the next, and the last one is where users
+   * are. `{ name: "<first>", optional: true }` is a step for temporary test versions, never promoted.
+   * Needed as soon as an app deploys: packages alone go straight to users without it. A module with
+   * fewer steps names its own.
    */
   releasePath?: ReleasePath;
   /**

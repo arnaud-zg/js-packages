@@ -472,9 +472,7 @@ describe("release comments and a test version", () => {
 
     expect(comments).toEqual([]);
     expect(read).toEqual([]);
-    expect(labels).toEqual([
-      "no PR or issue told of a test version: they hear once your users get it",
-    ]);
+    expect(labels).toEqual(["no PR or issue told yet: they hear once your users get it"]);
   });
 
   it("given rc named, when an rc is out, then its PR gets a table with where to get it, and its issue nothing", async () => {
@@ -627,6 +625,27 @@ describe("release comments and a test version", () => {
     );
 
     expect(comments.map(({ issue }) => issue)).toEqual([`${REPO}#1912`, `${REPO}#1549`]);
+  });
+
+  it("given users skipped a version, when the next one reaches them, then every PR since theirs is read", async () => {
+    const { read } = await told({}, ["lib@1.1.0", "lib@1.2.0"], {
+      ...RELEASED,
+      since: "lib@1.1.0",
+    });
+
+    expect(read).toEqual([["lib@1.1.0", "lib@1.3.0"]]);
+  });
+
+  it("given a version on a required step before users, when that step is named, then its PR gets a row and its issue nothing", async () => {
+    const { comments, tables } = await told(
+      { commentOnReleasesTo: ["staging", "production"] },
+      ["lib@1.2.0"],
+      { ...RELEASED, environment: "staging", commit: "lib@1.3.0" },
+    );
+
+    expect(comments).toEqual([]);
+    expect(tables).toHaveLength(1);
+    expect(tables[0]?.body).toContain("staging");
   });
 
   it("given its PR holds a table of test versions, when the release reaches users, then a new comment says so and the table stays", async () => {

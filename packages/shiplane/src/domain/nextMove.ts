@@ -1,17 +1,27 @@
 import type { DeployFlow, Environment } from "./environment";
+import { releaseStepOf, requiredSteps } from "./environment";
+
+/** A released version that can go on: a required step runs it, and no step after it ever did. */
+export interface ReadyVersion {
+  version: string;
+  from: Environment;
+  to: Environment;
+}
 
 /** Where one unit stands on its path, as records, tags and its registry say. */
 export interface UnitState {
   unit: string;
   /** Its own path. */
   flow: DeployFlow;
-  /** The version its users get next; null when main holds nothing new for it. */
+  /** The version main makes next; null when it holds nothing new for this unit. */
   next: string | null;
-  /** That version left the changesets already: merged and not tagged yet, or tagged and not live. */
+  /** That version left the changesets already: merged and not tagged yet, or tagged and on no step. */
   finishing?: "untagged" | "tagged";
-  /** The steps that run exactly this code. */
+  /** The versions `promote` takes further, whatever main holds since. */
+  ready: readonly ReadyVersion[];
+  /** The optional steps that run exactly this code. */
   current: readonly Environment[];
-  /** The steps that ran this release, whatever the code since. */
+  /** The optional steps that ran this release, whatever the code since. */
   reached: readonly Environment[];
   /** When each of them got it last, for those a record tells. */
   reachedAt?: readonly { step: Environment; at: string }[];
@@ -36,8 +46,6 @@ export interface Moves {
   selected: Environment | null;
 }
 
-const NO_MOVE: Moves = { choices: [], selected: null };
-
 const isOptional = ({ optional = [] }: DeployFlow, step: Environment) => optional.includes(step);
 const lastOf = ({ path }: DeployFlow) => path[path.length - 1] ?? path[0];
 
@@ -45,95 +53,75 @@ const lastOf = ({ path }: DeployFlow) => path[path.length - 1] ?? path[0];
 const furthest = ({ path }: DeployFlow, steps: readonly Environment[]) =>
   Math.max(-1, ...steps.map((step) => path.indexOf(step)));
 
-/** The required steps that have not run this code and come before `step`, in order. */
-export const requiredBefore = (
-  { flow, current, finishing }: UnitState,
-  step: Environment,
-): Environment[] =>
-  finishing
-    ? []
-    : flow.path
-        .slice(0, Math.max(0, flow.path.indexOf(step)))
-        .filter((name) => !isOptional(flow, name) && !current.includes(name));
+/** The version a unit has ready for `step`; undefined when the step before runs none for it. */
+export const readyFor = ({ ready }: UnitState, step: Environment) =>
+  ready.find(({ to }) => to === step);
 
-/** The first of them; null when there is none. */
-export const missingBefore = (state: UnitState, step: Environment): Environment | null =>
-  requiredBefore(state, step)[0] ?? null;
+/** The required steps something of this unit goes through before `step`; none when it can go now. */
+export const requiredBefore = (state: UnitState, step: Environment): Environment[] => {
+  const steps = requiredSteps(state.flow);
+  return readyFor(state, step) ? [] : steps.slice(0, Math.max(0, steps.indexOf(step)));
+};
 
-/**
- * The optional steps a unit goes past to reach `step`, from the furthest one that runs this code.
- * None up to a step this release reached: going past them was agreed when it first went there.
- */
-const skippedBy = ({ flow, current, reached, finishing }: UnitState, step: Environment) =>
-  finishing || furthest(flow, reached) >= flow.path.indexOf(step)
+/** Whether main has something for `step`: a test version for an optional one, else the release. */
+const wants = ({ flow, next, current, finishing }: UnitState, step: Environment) => {
+  if (next === null || !flow.path.includes(step)) return false;
+  return isOptional(flow, step)
+    ? !finishing && !current.includes(step)
+    : step === releaseStepOf(flow);
+};
+
+/** Whether a unit can go to `step` now: with a version ready for it, or with what main has. */
+const goesTo = (state: UnitState, step: Environment) =>
+  readyFor(state, step) !== undefined || wants(state, step);
+
+/** The optional steps before `step` that never ran this code: said, they hold nothing back. */
+const skippedBy = (state: UnitState, step: Environment) => {
+  const { flow, current, reached, finishing } = state;
+  return finishing || readyFor(state, step) || furthest(flow, reached) >= flow.path.indexOf(step)
     ? []
     : flow.path
         .slice(furthest(flow, current) + 1, flow.path.indexOf(step))
         .filter((name) => isOptional(flow, name));
+};
 
-/** A unit that has something new and is not at `step` yet. */
-const wants = ({ flow, next, current, finishing }: UnitState, step: Environment) =>
-  next !== null &&
-  flow.path.includes(step) &&
-  !current.includes(step) &&
-  (!finishing || step === lastOf(flow));
+/** Whether main moved past what an optional step ran of this release. */
+export const isBehind = ({ next, current, reached, finishing }: UnitState) =>
+  next !== null && !finishing && current.length === 0 && reached.length > 0;
 
-/** New on main, and no step runs it as it is now. */
-const isWaiting = ({ next, current, finishing }: UnitState) =>
-  next !== null && !finishing && current.length === 0;
-
-/** On its way: a step runs it as it is now, its users do not. */
-const isMoving = ({ next, current, finishing }: UnitState) =>
-  next !== null && !finishing && current.length > 0;
-
-/** Waiting, though a step ran an earlier commit of the same release: main moved past it. */
-export const isBehind = (state: UnitState) => isWaiting(state) && state.reached.length > 0;
+/** The steps skipped by any of `states` on the way to `step`, in order. */
+const skipsOf = (states: readonly UnitState[], flow: DeployFlow, step: Environment) => {
+  const skipped = new Set(states.flatMap((state) => skippedBy(state, step)));
+  return flow.path.filter((name) => skipped.has(name));
+};
 
 /**
- * Takes `units` to `step`: those that can go, and the first required step the others must run
- * before. A unit joins a move to the first step of its own path.
+ * Takes `units` to `step`: those that can go, and the first required step the others go through
+ * before.
  */
 export const moveTo = (units: readonly UnitState[], flow: DeployFlow, step: Environment) => {
-  const wanting = units.filter((state) => wants(state, step));
-  const going = wanting.filter((state) => missingBefore(state, step) === null);
-  const blocked = wanting.flatMap((state) => missingBefore(state, step) ?? []);
-  const skipped = new Set(going.flatMap((state) => skippedBy(state, step)));
+  const going = units.filter((state) => goesTo(state, step));
+  const waiting = units.filter(({ next, ready }) => next !== null || ready.length > 0);
+  const blocked = waiting.flatMap((state) => requiredBefore(state, step));
   return {
     units: going.map(({ unit }) => unit),
-    skips: flow.path.filter((name) => skipped.has(name)),
+    skips: skipsOf(going, flow, step),
     blockedBy: flow.path.find((name) => blocked.includes(name)) ?? null,
   };
 };
 
-/**
- * Every step `leading` units can go to, in order: up to the first one a unit may not skip. A step
- * no leading unit goes to is no move of its own.
- */
-const reachable = (
+/** Every step `goes` takes a unit to, in the order of the path. */
+const movesTo = (
   units: readonly UnitState[],
   flow: DeployFlow,
-  leads: (state: UnitState, step: Environment) => boolean,
-) => {
-  const found: Omit<Choice, "why">[] = [];
-  for (const step of flow.path) {
-    const leading = units.filter((state) => leads(state, step) && wants(state, step));
-    const going = leading.filter((state) => missingBefore(state, step) === null);
-    if (going.length === 0) continue;
-    const joining = units.filter(
-      (state) => isWaiting(state) && !leading.includes(state) && state.flow.path[0] === step,
-    );
-    const skipped = new Set(going.flatMap((state) => skippedBy(state, step)));
-    found.push({
-      step,
-      units: units
-        .filter((state) => going.includes(state) || joining.includes(state))
-        .map(({ unit }) => unit),
-      skips: flow.path.filter((name) => skipped.has(name)),
-    });
-    if (going.some((state) => !isOptional(state.flow, step))) break;
-  }
-  return found;
-};
+  goes: (state: UnitState, step: Environment) => boolean,
+): Omit<Choice, "why">[] =>
+  flow.path.flatMap((step) => {
+    const going = units.filter((state) => goes(state, step));
+    return going.length > 0
+      ? [{ step, units: going.map(({ unit }) => unit), skips: skipsOf(going, flow, step) }]
+      : [];
+  });
 
 /** What a choice costs: the steps it goes past, and whether users get it. */
 const costOf = (
@@ -167,7 +155,8 @@ const suggest = (
     started: boolean;
   },
 ): Moves => {
-  const known = found.find(({ step }) => preferred(step));
+  // With one step only, there is nothing to suggest.
+  const known = found.length > 1 ? found.find(({ step }) => preferred(step)) : undefined;
   const whyOf = (choice: Omit<Choice, "why">) => {
     const cost = costOf(choice, { flow, started });
     return choice === known ? [reason, cost].filter(Boolean).join(", ") : cost;
@@ -192,82 +181,70 @@ const lastReachedBy = (units: readonly UnitState[], flow: DeployFlow) => {
   );
 };
 
-/** What is left of a release that already used its changesets: it only goes to users. */
+/** What is left of a release that already used its changesets: it only goes where it is made. */
 const finish = (
   units: readonly UnitState[],
   flow: DeployFlow,
-  which: readonly UnitState["finishing"][],
+  which: UnitState["finishing"],
 ): Moves => {
-  const left = units.filter(({ finishing }) => finishing && which.includes(finishing));
-  if (left.length === 0) return NO_MOVE;
-  const step = lastOf(flow);
-  const names = left.map(({ unit }) => unit);
+  const left = units.filter(({ finishing }) => finishing === which);
+  const found = movesTo(left, flow, wants);
   return {
-    choices: [{ step, units: names, skips: [], why: "its release is not finished" }],
-    selected: step,
+    choices: found.map((choice) => ({ ...choice, why: "its release is not finished" })),
+    selected: found[0]?.step ?? null,
   };
 };
 
 /**
- * Where what is new on main starts: every step it can go to. A release under way is suggested the
- * step it went to last; a new one, the step the last release started at.
+ * Where what is new on main goes: every optional step, and the first required one. A release under
+ * way is suggested the step it went to last; a new one, the step the last release started at.
  */
 export const startMoves = (units: readonly UnitState[], flow: DeployFlow): Moves => {
-  const merged = finish(units, flow, ["untagged"]);
+  const merged = finish(units, flow, "untagged");
   if (merged.choices.length > 0) return merged;
-  const waiting = units.filter(isWaiting);
-  const found = reachable(waiting, flow, () => true);
-  if (found.length === 0) return finish(units, flow, ["tagged"]);
-  const last = lastReachedBy(waiting, flow);
-  if (last !== undefined) {
-    // A required step before it runs the new code first: it goes as far back as it can.
-    const back = found.filter(({ step }) => flow.path.indexOf(step) <= flow.path.indexOf(last));
-    const preferred = back.at(-1)?.step;
-    return suggest(found, {
-      flow,
-      preferred: (step) => step === preferred,
-      reason: "continue here",
-      started: false,
-    });
-  }
+  const waiting = units.filter(({ next, finishing }) => next !== null && !finishing);
+  const found = movesTo(
+    waiting,
+    flow,
+    // A step before the one that runs this code would only test it again.
+    (state, step) =>
+      wants(state, step) && state.flow.path.indexOf(step) > furthest(state.flow, state.current),
+  );
+  if (found.length === 0) return finish(units, flow, "tagged");
+  const last = lastReachedBy(
+    waiting.filter(({ current }) => current.length === 0),
+    flow,
+  );
   const used = usedBy(waiting);
+  const started = waiting.some(({ current }) => current.length > 0);
+  const known = started ? "next step of your last release" : "your last release started here";
+  const reason = last === undefined ? known : "continue here";
   return suggest(found, {
     flow,
-    preferred: (step) => used.has(step),
-    reason: "your last release started here",
-    started: false,
+    preferred: (step) => (last === undefined ? used.has(step) : step === last),
+    reason,
+    started,
   });
 };
 
-/** Where what a step already runs goes next. */
+/**
+ * Where the versions already released go next: the same tag, whatever main holds since. Units with
+ * nothing before their users join on the last step, straight from main.
+ */
 export const promoteMoves = (units: readonly UnitState[], flow: DeployFlow): Moves => {
-  const merged = finish(units, flow, ["untagged"]);
-  if (merged.choices.length > 0) return merged;
-  const moving = units.filter(isMoving);
-  const found = reachable(
+  const last = lastOf(flow);
+  const found = movesTo(
     units,
     flow,
-    (state, step) =>
-      isMoving(state) && state.flow.path.indexOf(step) > furthest(state.flow, state.current),
+    (state, step) => goesTo(state, step) && (step === last || readyFor(state, step) !== undefined),
   );
-  if (found.length === 0) return finish(units, flow, ["tagged"]);
-  const used = usedBy(moving);
-  return suggest(found, {
-    flow,
-    preferred: (step) => used.has(step),
-    reason: "next step of your last release",
-    started: true,
-  });
-};
-
-/** Whether what runs on `step` may go to users next: no required step is left between them. */
-export const isLastTest = (flow: DeployFlow, step: Environment) =>
-  flow.path.slice(flow.path.indexOf(step) + 1, -1).every((name) => isOptional(flow, name));
-
-/** The moves of `promote`: only those that bring what a step runs to users. */
-export const toUsers = ({ choices }: Moves, flow: DeployFlow): Moves => {
-  const last = choices.filter(({ step }) => step === lastOf(flow));
-  return { choices: last, selected: last[0]?.step ?? null };
+  return {
+    choices: found.map((choice) => ({
+      ...choice,
+      why: costOf(choice, { flow, started: false }),
+    })),
+    selected: found[0]?.step ?? null,
+  };
 };
 
 /** The command to run next, or null when users have everything. */
@@ -275,8 +252,7 @@ export const nextCommand = (
   units: readonly UnitState[],
   flow: DeployFlow,
 ): "start" | "promote" | null => {
-  if (units.some(isBehind)) return "start";
-  if (units.some(isMoving))
-    return toUsers(promoteMoves(units, flow), flow).choices.length > 0 ? "promote" : "start";
+  if (units.some(({ finishing }) => finishing === "untagged")) return "start";
+  if (units.some(({ ready }) => ready.length > 0)) return "promote";
   return startMoves(units, flow).choices.length > 0 ? "start" : null;
 };

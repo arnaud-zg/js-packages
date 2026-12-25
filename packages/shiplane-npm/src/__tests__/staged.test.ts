@@ -231,7 +231,12 @@ describe("publishing a step's test version with staged on", () => {
   const atStep = (step: string, users: string | null) => {
     const world = setUp();
     world.context.release.appFlow = { path: [step], users };
-    world.context.release.step = { name: step, test: users === null, paths: [step, "public"] };
+    world.context.release.step = {
+      name: step,
+      test: users === null,
+      users: users !== null,
+      paths: [step, "public"],
+    };
     world.shell.seed(LIST, { stdout: "[]" });
     return world;
   };

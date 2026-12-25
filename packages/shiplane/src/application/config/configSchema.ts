@@ -164,11 +164,11 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
         items: named(ofKind("feature"), "A feature"),
       },
       releasePath: releasePathSchema(
-        "The steps a release goes through, in order: it ships to the first, each promote takes it to the next, the last one is where users are. A step is required unless optional: true.",
+        "The steps a release goes through, in order: its version is made at the first required one, each promote takes that same tag to the next, the last one is where users are. With optional: true, a step gets temporary test versions: never promoted, never in the way.",
         {
           autoRelease: {
             description:
-              "true lets a run of the ship workflow that names units make their version's tag, then ship it: a test version, or on the last step the released version, whose release PR the run opens and merges when nobody did. false, the default, ships what is tagged.",
+              "true lets a run of the ship workflow release to this step alone, for the units it names. The first required step makes the version, through a release PR the run opens and merges; a later one ships the tag that is ready; an optional one makes a test version. false, the default, ships what is tagged.",
             type: "boolean",
           },
         },

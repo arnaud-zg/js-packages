@@ -10,9 +10,13 @@ import { testContext, testUnit } from "../../testing/releaseContext";
 import { shipTagged, shipTest } from "../shipStep";
 import { plannedUnits } from "../testVersions";
 
-// A step before the last ships a test version: tagged, recorded, shipped, changesets untouched.
+// An optional step ships a test version: tagged, recorded, shipped, changesets untouched.
 
-const PATH: DeployFlow = { path: ["staging", "production"], users: "production" };
+const PATH: DeployFlow = {
+  path: ["staging", "production"],
+  users: "production",
+  optional: ["staging"],
+};
 const manifest = (name: string) =>
   `${JSON.stringify({ name: `@acme/${name}`, version: "1.2.0" }, null, 2)}\n`;
 

@@ -20,7 +20,7 @@ import { readDeploys, versionOf } from "./settleDeploys";
 import { runSteps } from "./steps";
 import { checkout, decideContext, moduleOf, unitFlow, unitTarget } from "./targets";
 
-/** A unit on its way: what its users will get once it reaches the last step. */
+/** A unit with changes waiting: the version its next release gets. */
 export interface Planned {
   unit: ReleaseUnit;
   next: string;
@@ -37,7 +37,7 @@ export interface TestVersion extends Planned {
 
 /**
  * What the pending changesets release, each unit at the version its users will get. The changesets
- * stay pending: only the last step uses them.
+ * stay pending: only the first required step uses them.
  */
 export const plannedUnits = async (context: ReleaseContext): Promise<Planned[]> => {
   const releases = moves(await context.services.versioning.plan([], []));

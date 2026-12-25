@@ -16,7 +16,7 @@ import { rehearsal } from "shiplane/rehearsal";
 
 const fakes = rehearsal();
 
-export default defineRelease({ releasePath: ["preview", "production"],
+export default defineRelease({ releasePath: [{ name: "preview", optional: true }, "production"],
   flow: releaseFlow({
     sourceControl: fakes.sourceControl,
     codeHost: fakes.codeHost,

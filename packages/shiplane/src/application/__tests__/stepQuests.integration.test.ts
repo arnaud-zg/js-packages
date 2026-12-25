@@ -16,7 +16,13 @@ const answering = (met: boolean, evidence: string): Quest => ({
 
 /** An api on rc, and what production asks before it goes there. */
 const onRc = async (quests: StepQuests) => {
-  const world = pathWorld(["rc", { name: "production", quests }], [API]);
+  const world = pathWorld(
+    [
+      { name: "rc", optional: true },
+      { name: "production", quests },
+    ],
+    [API],
+  );
   world.prompter.answer({ api: "rc" });
   await startRelease(world.context, ON);
   return world;

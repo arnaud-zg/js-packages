@@ -2,7 +2,8 @@ import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
 import type { UnitView } from "./readUnits";
 import type { TestVersion } from "./testVersions";
-import { moveTo, requiredBefore } from "../domain/nextMove";
+import { releaseStepOf } from "../domain/environment";
+import { moveTo } from "../domain/nextMove";
 import { atStep } from "./atStep";
 import { buildBeforeRelease } from "./buildBeforeRelease";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
@@ -45,7 +46,7 @@ export const onMain = async (context: ReleaseContext): Promise<boolean> => {
 /** Why a unit has nothing to ship to `step`, or null when it has. */
 const whyLeft = ({ next, finishing, own, flow }: UnitView, step: Environment): string | null => {
   if (next === null) return "nothing new to release";
-  if (finishing) return `${next} is merged already: it only goes to ${flow.users ?? "its users"}`;
+  if (finishing) return `${next} is merged already: it only goes to ${releaseStepOf(flow)}`;
   return own.includes(step) ? `${step} runs this code already` : null;
 };
 
@@ -80,14 +81,6 @@ export const planAutoRelease = async (
   }
   const going = units.filter(({ unit }) => !left.has(unit));
   if (going.length === 0) return { versions: [], left };
-  const required = view.flow.path.filter((name) =>
-    going.some((unit) => requiredBefore(unit, step).includes(name)),
-  );
-  if (required.length > 0) {
-    const verb = required.length === 1 ? "is" : "are";
-    fail(context, `Can't go to ${step} yet`, `${listed(required)} ${verb} required first.`);
-    return null;
-  }
   // Naming the destination of the run is the person's consent; what it goes past is still said.
   const { skips } = moveTo(going, view.flow, step);
   if (skips.length > 0) {

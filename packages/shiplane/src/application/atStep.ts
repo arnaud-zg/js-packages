@@ -14,14 +14,17 @@ export const atStep = (
   context: ReleaseContext,
   step: Environment,
   versions: ReadonlyMap<string, string> = new Map(),
+  since?: ReadonlyMap<string, string>,
 ): ReleaseContext => {
-  const users = reachesUsers(flowOf(context), step);
+  const flow = flowOf(context);
+  const users = reachesUsers(flow, step);
+  const test = flow.optional?.includes(step) ?? false;
   const narrowed = (release: Release): Release => {
     const paths = pathsOf({ release });
     return {
       ...release,
       appFlow: { path: [step], users: users ? step : null },
-      step: { name: step, test: !users, paths },
+      step: { name: step, test, users, paths, ...(since ? { since } : {}) },
       modules: release.modules.map(({ releasePath: _path, ...module }) => module),
       units: release.units.map((unit) => {
         const version = versions.get(unit.name);
@@ -52,7 +55,7 @@ export const atTry = (
     release: {
       ...release,
       appFlow: { path: [TRY], users: null },
-      step: { name: TRY, test: true, paths: pathsOf({ release }), trying: name },
+      step: { name: TRY, test: true, users: false, paths: pathsOf({ release }), trying: name },
       modules: release.modules.map(({ releasePath: _path, ...module }) => module),
       units: release.units.map((unit) => ({
         ...unit,

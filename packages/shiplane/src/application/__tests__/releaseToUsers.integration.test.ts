@@ -10,7 +10,7 @@ import { pathWorld } from "./pathWorld";
 // the version a merged release PR brought, then ships it to users, with nobody to ask.
 
 const AUTO: ReleasePath = [
-  { name: "preview", autoRelease: true },
+  { name: "preview", optional: true, autoRelease: true },
   { name: "production", autoRelease: true },
 ];
 const API = { name: "api" };
@@ -127,34 +127,41 @@ describe("Feature: what stops a run before users get anything", () => {
     nothingForUsers(world);
   });
 
-  it("given preview never ran this code, then it names preview", async () => {
-    const world = onRunner(AUTO, [API]);
-    await world.mergeRelease();
-
-    expect(await world.run(["api"])).toBe(false);
-
-    expect(world.output.text).toContain("preview never ran this code, and is required first");
-    nothingForUsers(world);
-  });
-
-  it("given the app changed after its release PR merged, then it stops", async () => {
+  it("given the app changed after its release PR merged, then the version released ships", async () => {
     const world = await released([API]);
     world.merge(["api"]);
 
-    expect(await world.run(["api"])).toBe(false);
+    expect(await world.run(["api"])).toBe(true);
 
-    nothingForUsers(world);
+    expect(world.toUsers()).toEqual(["api@1.3.0 fake/production success"]);
+    const release = await world.source.tagCommit("api@1.3.0");
+    expect(release).not.toBe((await world.source.position()).head);
   });
 
-  it("given a path straight to users and a change since the release, then a person has to check it", async () => {
-    const world = onRunner([{ name: "production", autoRelease: true }], [API]);
+  it("given a package built on main and a change since the release, then its tag is built again from its own code", async () => {
+    const world = onRunner(
+      [{ name: "production", autoRelease: true }],
+      [{ name: "sdk", package: true }],
+    );
     await world.mergeRelease();
-    world.merge(["api"]);
+    withBuild(world, "sdk");
+    world.registry.seed({ recorded: true, movedPast: true });
+    world.merge(["sdk"]);
+    const builtIn: (string | undefined)[] = [];
+    const { capture, attach } = world.shell;
+    world.shell.capture = (command, args, options) => {
+      if (args.includes("build")) builtIn.push(options?.cwd);
+      return capture(command, args, options);
+    };
+    world.shell.attach = (command, args, options) => {
+      if (args.includes("build")) builtIn.push(options?.cwd);
+      return attach(command, args, options);
+    };
 
-    expect(await world.run(["api"])).toBe(false);
+    expect(await world.run(["sdk"])).toBe(true);
 
-    expect(world.output.text).toContain("what api ships changed on main since 1.3.0");
-    nothingForUsers(world);
+    expect(builtIn).toEqual(["/repo/apps/sdk", "/checkouts/sdk@1.3.0/apps/sdk"]);
+    expect(world.toUsers()).toEqual(["sdk@1.3.0 fake/production success"]);
   });
 
   it("given an optional step that never ran it, then it goes past, and says so", async () => {
@@ -228,7 +235,7 @@ describe("Feature: every other run to users ships what is tagged, as before", ()
   it.each([
     [
       "no autoRelease on the last step",
-      [{ name: "preview", autoRelease: true }, "production"],
+      [{ name: "preview", optional: true, autoRelease: true }, "production"],
       true,
       true,
     ],

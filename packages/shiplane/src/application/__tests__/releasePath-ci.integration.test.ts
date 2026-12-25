@@ -46,6 +46,9 @@ const ALL = [
   "registry/try",
 ];
 
+/** The version of every unit here, as `testUnit` gives it. */
+const VERSION = "0.1.0";
+
 /** The step that ships, as the pipeline pins it. */
 const USES = /^.*uses:.*$/m.exec(callerFor("0.6.0"))?.[0] ?? "";
 
@@ -226,7 +229,7 @@ describe("Feature: a runner checks what autoRelease needs before anything is tag
 
   it.each([
     ["no unit is named", [], {}],
-    ["its tag is there already", ["api"], { tags: { "api@0.2.0-staging.0": "head" } }],
+    ["its tag is there already", ["api"], { tags: { [`api@${VERSION}`]: "head" } }],
     ["the step has no autoRelease", ["api"], { autoRelease: ["other"] }],
     ["it goes to the last step", ["api"], { channel: "cloud/live" }],
   ])("given %s, when it may not push tags, then it passes", async (_case, units, options) => {
@@ -236,8 +239,8 @@ describe("Feature: a runner checks what autoRelease needs before anything is tag
 
 describe("Feature: the workflow may push tags only when a step has autoRelease", () => {
   it.each([
-    [["staging"], { contents: "write" }],
-    [["live"], { contents: "write", "pull-requests": "write" }],
+    [["staging"], { contents: "write", "pull-requests": "write" }],
+    [["live"], { contents: "write" }],
     [undefined, undefined],
   ])("given autoRelease on %j, when the workflow is made, then it asks for %j", (steps, asked) => {
     const { release } = onPath();

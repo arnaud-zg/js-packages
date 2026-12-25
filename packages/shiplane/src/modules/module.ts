@@ -45,10 +45,12 @@ export interface Shipped {
   /** Where people get this version, when its module says, such as its npm page. */
   page?: ReleasePage;
   /**
-   * A try's commit: no tag names it, so a feature reads its changes up to this
-   * commit. Unset for a release, whose `tag` is in git.
+   * Set while users do not have it: the commit, or the tag, a feature reads its changes up to. Unset
+   * once a release reaches them.
    */
   commit?: string;
+  /** The tag users had before, when it is not the one just under: they skipped versions. */
+  since?: string;
 }
 
 /** One thing done once apps ship, as data: a ship runs it, a plan only lists it. */

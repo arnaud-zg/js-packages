@@ -139,7 +139,7 @@ describe("Feature: a release takes down the finished tries", () => {
     const { tryOn, release, removed, host, source } = onRunner();
     await tryOn(SPRINT);
     host.seed({ endedPrs: { [SPRINT]: MERGED } });
-    source.seed({ mergeBases: { "m1...c1": "c0" } });
+    source.seed({ mergeBases: { "m1...c2": "c0" } });
 
     await release();
 

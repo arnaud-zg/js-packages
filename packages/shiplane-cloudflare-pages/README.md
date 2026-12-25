@@ -91,18 +91,19 @@ build:
 `pnpm shiplane --dry-run` in that repository prints what a release to preview would run:
 
 ```text
-  site@1.0.0-preview.0 would ship to preview
+  site@1.0.0 would ship to preview
+  after its release PR merges
 
   Plan  ·  preview  · nothing runs
   Order  1 site · Latest
 
-  site@1.0.0-preview.0 → acme-site on Pages (preview)
+  site@1.0.0 → acme-site on Pages (preview)
     this machine
       PUBLIC_API_URL=https://api-preview.acme.dev pnpm turbo run build --filter=@acme/site
-      npx --yes wrangler@4.141.0 pages deploy apps/site/dist --project-name=acme-site --branch=preview --commit-hash=fb0c6ff5d9eb5a8ebd4a18b3387d0e0cc4a61820 --commit-message=site@1.0.0-preview.0
-      then record site@1.0.0-preview.0 on cloudflare-pages/preview, on GitHub
+      npx --yes wrangler@4.141.0 pages deploy apps/site/dist --project-name=acme-site --branch=preview --commit-hash=fb0c6ff5d9eb5a8ebd4a18b3387d0e0cc4a61820 --commit-message=site@1.0.0
+      then record site@1.0.0 on cloudflare-pages/preview, on GitHub
     GitHub Actions
-      gh workflow run ship.yml --ref site@1.0.0-preview.0 -f units=site -f destination=cloudflare-pages/preview
+      gh workflow run ship.yml --ref site@1.0.0 -f units=site -f destination=cloudflare-pages/preview
 ```
 
 The upload is the deploy: it returns in seconds. `setup` offers this adapter for a folder with a
