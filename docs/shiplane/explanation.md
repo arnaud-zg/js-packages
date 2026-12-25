@@ -84,7 +84,11 @@ you picked, shiplane leaves those using it behind: they keep their version, with
 already released, until you pick them. Shipping them would publish their own waiting changes with no
 changelog. Only a unit fixed to a picked one, or used by one, still goes with it.
 
-An internal package has no release to stay on. An app that uses one that moves ships, even unpicked:
+An internal package moves with a unit you picked that uses it. One that only other units use waits
+with them, its changes still pending, so releasing one app never moves another that shares no code
+with it.
+
+An internal package that moves has no release to stay on. An app that uses it ships, even unpicked:
 a version tagged but never deployed would name code nobody runs. So the first question says beside a
 package which deployed apps use it, and an app that goes along says why and asks how it ships (a new
 build or an update) before the summary, which the person then confirms or cancels as a whole.

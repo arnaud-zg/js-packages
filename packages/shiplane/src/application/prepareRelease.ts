@@ -36,7 +36,7 @@ export interface Prepared {
   bumps: AppBump[];
   /** Units the person did not pick that move anyway, with the package that drags each. */
   companions: Companion[];
-  /** Packages kept at their version: they use a picked unit, whose released version they can keep. */
+  /** Packages kept at their version: units using a picked one, internal ones no picked unit uses. */
   behind: string[];
   /** Internal packages moved along: changelogs only. */
   packages: number;
@@ -130,10 +130,16 @@ export const prepareRelease = async (
     added.length > own.length
       ? await services.versioning.plan(added, split.waits, ceiling, behind)
       : picked;
+  // changesets lists every change, those of the packages it leaves behind included.
+  const goes = ({ releases }: PlannedChangeset) =>
+    releases.length === 0 || releases.some(({ name }) => !behind.includes(name));
+  const [listed, count] =
+    held.length > 0 ? [split.ships, split.ships.length] : [base.changesets, pendingFiles.length];
+  const waiting = listed.filter((change) => !goes(change)).length;
   return {
     scope,
     forced,
-    pending: (held.length > 0 ? split.ships.length : pendingFiles.length) + added.length,
+    pending: count - waiting + added.length,
     held,
     split,
     bumps: appBumps(plan, dependencies, refs),
@@ -141,7 +147,7 @@ export const prepareRelease = async (
     behind,
     packages: packageBumps(plan, refs),
     added,
-    shipped: plan.changesets,
+    shipped: plan.changesets.filter(goes),
     contributions,
   };
 };
