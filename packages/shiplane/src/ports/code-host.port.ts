@@ -47,6 +47,11 @@ export interface CodeHostPort {
     /** Labels the PR carries, each made first when the host lacks it; none when absent. */
     labels?: readonly string[];
   }) => Promise<OpenPr>;
+  /**
+   * What a person does so a CI run of this workflow, given as its text, may open a pull request;
+   * null when it may already. Throws when it cannot read that; a host with nothing to allow omits it.
+   */
+  toLetRunsOpenPrs?: (workflow: string) => Promise<string | null>;
   prState: (pr: OpenPr) => Promise<"OPEN" | "MERGED" | "CLOSED">;
   /** True once the host cannot merge the pull request cleanly; a host that cannot tell omits it. */
   conflicts?: (pr: OpenPr) => Promise<boolean>;

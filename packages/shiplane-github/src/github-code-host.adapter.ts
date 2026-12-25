@@ -25,6 +25,11 @@ const MERGEABLE_TRIES = 5;
 const MERGEABLE_GAP_MS = 3000;
 // Off by default in a repository, whatever the workflow's own permissions say.
 const ACTIONS_MAY_NOT = /GitHub Actions is not permitted to create/i;
+const RunPrsSchema = z.object({ can_approve_pull_request_reviews: z.boolean() });
+/** The token a workflow gives shiplane's action, when it gives one. */
+const GIVEN_TOKEN = /^[ \t]+github-token:[ \t]*(\S.*)$/m;
+/** GitHub's own token, which the setting holds back; an App's or a person's is not. */
+const GITHUBS_OWN = /\b(?:secrets\.GITHUB_TOKEN|github\.token)\b/i;
 const METHOD = { MERGE: "--merge", SQUASH: "--squash", REBASE: "--rebase" } as const;
 const RepoMergeSchema = z.object({
   data: z.object({
@@ -181,6 +186,13 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
       ...(description ? ["-f", `description=${description}`] : []),
     ]);
   };
+  /** How to let GitHub Actions open pull requests, with the page's address when gh can give it. */
+  const tickTheBox = async () => {
+    const page = await json(["repo", "view", "--json", "url"])
+      .then((repo) => `${RepoSchema.parse(repo).url}/settings/actions`)
+      .catch(() => "Settings, Actions, General");
+    return `tick "Allow GitHub Actions to create and approve pull requests" in ${page}`;
+  };
   let lastPost = 0;
   /** Waits until GitHub takes another comment, posted or edited. */
   const commentTurn = async () => {
@@ -230,15 +242,19 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
         "--body",
         body,
         ...labels.flatMap((label) => ["--label", label]),
-      ]).catch((error: unknown) => {
+      ]).catch(async (error: unknown) => {
         if (!(error instanceof Error && ACTIONS_MAY_NOT.test(error.message))) throw error;
-        throw new Error(
-          'GitHub Actions may not open pull requests here: in Settings, Actions, General, tick "Allow GitHub Actions to create and approve pull requests"',
-        );
+        throw new Error(`GitHub Actions may not open pull requests here: ${await tickTheBox()}`);
       });
       return toOpenPr(
         PrSchema.parse(await json(["pr", "view", head, "--json", "number,url,headRefOid"])),
       );
+    },
+    toLetRunsOpenPrs: async (workflow) => {
+      const given = GIVEN_TOKEN.exec(workflow)?.[1];
+      if (given && !GITHUBS_OWN.test(given)) return null;
+      const setting = await json(["api", "repos/{owner}/{repo}/actions/permissions/workflow"]);
+      return RunPrsSchema.parse(setting).can_approve_pull_request_reviews ? null : tickTheBox();
     },
     closePr: async (pr, comment) => {
       await must(["pr", "close", String(pr.number), "--comment", comment]);

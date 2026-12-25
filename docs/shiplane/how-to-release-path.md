@@ -141,7 +141,7 @@ releasePath: [
 1. Run `pnpm shiplane doctor`: it offers to give `ship.yml` the right to open pull requests. Merge
    the change.
 2. On GitHub, in **Settings › Actions › General**, tick **Allow GitHub Actions to create and approve
-   pull requests**.
+   pull requests**. `pnpm shiplane doctor` then prints `✓ runs may open the release PR`.
 3. Start the workflow with `cloudflare-pages/production`, naming the apps.
 
 The run opens the release PR of the apps named, merges it, tags each version, publishes its release
