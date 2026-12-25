@@ -66,6 +66,8 @@ const START =
 const ASK =
   '[ -z "$GITHUB_ACTIONS" ] || gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent || echo "Pages was not asked to build: ship again, or build it from Settings > Pages"';
 
+const askToBuild: Command = { command: "sh", args: ["-c", ASK] };
+
 // Only the index changes: this checkout stays as it is.
 const REMOVE =
   'git fetch -q origin "$1" && export GIT_INDEX_FILE="$(mktemp -u)" && git read-tree FETCH_HEAD && git rm -r -q -f --cached --ignore-unmatch "$2" && git push -q origin "$(git commit-tree "$(git write-tree)" -p "$(git rev-parse FETCH_HEAD)" -m "$3")":"refs/heads/$1"';
@@ -93,7 +95,7 @@ export const githubPagesStaticHosting = (): GithubPagesStaticHostingAdapter =>
       const folder = folderOf(input);
       if (input.trying === undefined || folder === null) return Promise.resolve([]);
       const args = ["-c", REMOVE, "sh", input.options.branch, folder, `remove ${folder}`];
-      return Promise.resolve([{ command: "sh", args }]);
+      return Promise.resolve([{ command: "sh", args }, askToBuild]);
     },
     detect: (folder) => {
       const built = folder.files.find((file) => BUILT.test(file));
@@ -163,7 +165,7 @@ export const githubPagesStaticHosting = (): GithubPagesStaticHostingAdapter =>
                 folder === null ? `--remove={${KEPT},${KEPT}/**}` : `--dest=${folder}`,
               ],
             },
-            { command: "sh", args: ["-c", ASK] },
+            askToBuild,
           ],
           ci: { ref: tag },
           record: true,
