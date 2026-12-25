@@ -37,12 +37,12 @@ Each unit gets its own log group.
 One name says where a run ships, for apps and packages alike: `<provider>/<step>`, where the step
 comes from your [`releasePath`](./reference.md#release-path).
 
-| Destination      | Ships                                                       |
-| ---------------- | ----------------------------------------------------------- |
-| `fly/staging`    | The Fly apps, at the test version the commit is tagged with |
-| `npm/staging`    | The packages, under npm's `staging` tag                     |
-| `npm/production` | The released packages, under `latest`                       |
-| `npm/try`        | A branch, for a while. See [Try a branch](./how-to-try.md)  |
+| Destination      | Ships                                                      |
+| ---------------- | ---------------------------------------------------------- |
+| `fly/staging`    | The Fly apps, at the version the commit is tagged with     |
+| `npm/staging`    | The packages, under npm's `staging` tag                    |
+| `npm/production` | The released packages, under `latest`                      |
+| `npm/try`        | A branch, for a while. See [Try a branch](./how-to-try.md) |
 
 Plain names (`staging`, `latest`) are refused. Each destination is also a GitHub Environment:
 
@@ -59,48 +59,67 @@ it is public once a person approves it on npm. The git tag and the notes do not 
 ### A step with `autoRelease`
 
 With `autoRelease: true` on a [step](./reference.md#release-path), a run started on the default
-branch that names units makes the test version of each one no tag names on that commit, pushes its
-tag, then ships it. With no unit named, it ships what is tagged, as on any other step.
+branch that names units releases to it alone. With no unit named, it ships what is tagged, as on any
+other step.
 
-| Case                                                                 | What the run does                                                |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| The unit has a tag for this step on this commit                      | Ships that tag: a second run makes no second version             |
-| Nothing is new, or the step runs this code already                   | Says so in one line, and ships the others                        |
-| An optional step before it never ran this code                       | Goes past it, and says so: naming the destination is the consent |
-| A required step before it never ran this code, or a quest is not met | Stops before any tag                                             |
-| An env variable is missing, or a build fails                         | Stops before any tag                                             |
-| The run is not on the default branch, or that branch moved since     | Stops before any tag: start a new run                            |
-| The run may not push tags (`contents: write`)                        | `doctor --ci` stops: run `shiplane doctor` on your machine       |
-| A named unit does not ship to this destination                       | `doctor --ci` stops, and lists those that do                     |
+| The step                | What the run ships                                              |
+| ----------------------- | --------------------------------------------------------------- |
+| The first required one  | A new version: it opens and merges the release PR, then tags it |
+| A required one after it | The tag that is ready, whatever main holds since                |
+| An optional one         | A new test version of what is on main                           |
+
+**A name with its version**, `site@1.2.0`, ships that tag: to pick one, or to go back. It works on
+any required step.
+
+A run that makes a version:
+
+| Case                                                             | What the run does                                                |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------- |
+| The unit has a tag for this step on this commit                  | Ships that tag: a second run makes no second version             |
+| Nothing is new, or the step runs this code already               | Says so in one line, and ships the others                        |
+| An optional step before it never ran this code                   | Goes past it, and says so: naming the destination is the consent |
+| A quest is not met                                               | Stops before any tag                                             |
+| An env variable is missing, or a build fails                     | Stops before any tag                                             |
+| The run is not on the default branch, or that branch moved since | Stops before any tag: start a new run                            |
+| The run may not push tags (`contents: write`)                    | `doctor --ci` stops: run `shiplane doctor` on your machine       |
+| A named unit does not ship to this destination                   | `doctor --ci` stops, and lists those that do                     |
 
 A dry run says the version it would make, and tags nothing. Source:
 `src/application/autoRelease.ts`.
 
-**On the last step**, where users are, the run opens the release PR of the units it names, merges
-it, tags the versions it brought, publishes their release notes, then ships them. Starting the run
-is a person's yes. The table above holds, with these differences:
+**At the first required step**, the run opens the release PR of the units it names, merges it, tags
+the versions it brought, then ships them. Starting the run is a person's yes. The table above holds,
+with these differences:
 
-| Case                                               | What the run does                                        |
-| -------------------------------------------------- | -------------------------------------------------------- |
-| The release PR is merged, and no tag names it      | Tags the units named, and no other, then ships them      |
-| The first version of a unit, which has no such PR  | The same, once the steps before ran it                   |
-| The version is tagged, but its deploy failed       | Ships that tag                                           |
-| No release PR moved the version yet                | Opens one for the units named, merges it, then goes on   |
-| A release PR is open already                       | Stops, and names it: merge or close it first             |
-| A unit not named would move too                    | Stops before any PR: name it too                         |
-| The install or the build leaves files uncommitted  | Stops before any PR: they would reach main unread        |
-| The host does not allow the merge                  | Tries for 10 minutes, then stops and leaves the PR open  |
-| `flow.approval` is `required`                      | Opens no PR: says to merge it, and ships the others      |
-| A required step before it never ran this code      | Stops before any tag, even when the release PR is merged |
-| The unit changed on main since its version was set | Stops before any tag: a person runs `shiplane promote`   |
+| Case                                               | What the run does                                       |
+| -------------------------------------------------- | ------------------------------------------------------- |
+| The release PR is merged, and no tag names it      | Tags the units named, and no other, then ships them     |
+| The first version of a unit, which has no such PR  | The same                                                |
+| The version is tagged, but its deploy failed       | Ships that tag                                          |
+| No release PR moved the version yet                | Opens one for the units named, merges it, then goes on  |
+| A release PR is open already                       | Stops, and names it: merge or close it first            |
+| A unit not named would move too                    | Stops before any PR: name it too                        |
+| The install or the build leaves files uncommitted  | Stops before any PR: they would reach main unread       |
+| The host does not allow the merge                  | Tries for 10 minutes, then stops and leaves the PR open |
+| `flow.approval` is `required`                      | Opens no PR: says to merge it, and ships the others     |
+| The unit changed on main since its version was set | Ships the tag, from its own code                        |
 
-The checks come first: a required step, a quest, the env or the build that stops a run stops it
-before any PR. A run started again picks up where the last one stopped, once its PR is merged.
+The checks come first: a quest, the env or the build that stops a run stops it before any PR. A run
+started again picks up where the last one stopped, once its PR is merged.
 
 `flow.autoMerge` plays no part here: it is for the releases started from a machine. The PR is opened
 with the action's `github-token`. With GitHub's own token, it needs **Allow GitHub Actions to create
 and approve pull requests** in the repository's settings, and it starts no other workflow: when the
 default branch has required checks, pass a GitHub App's token instead.
+
+**At a later step**, the run makes nothing:
+
+| Case                                          | What the run does                                            |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| The step before runs a version this one lacks | Ships its tag. At the last step, its release notes come out  |
+| Nothing is ready                              | Says so, and ends green                                      |
+| The step before failed, or never ran it       | Ships nothing: the fix is a new version                      |
+| The step has no `autoRelease`                 | Ships what the commit is tagged for, else stops and says why |
 
 When a run finds nothing new to ship, its page shows a **Nothing shipped** warning: it still ends
 green. Source: `src/application/releasePrFromRun.ts`, `src/application/releaseToUsers.ts`.
@@ -147,10 +166,10 @@ It passes, by name, only the secrets the configured adapters and apps read (thei
 `contents: read`, `deployments: write`, `actions: read`, plus `issues: write` and
 `pull-requests: write` when `features` holds `releaseComments`. An adapter can ask for more, such as
 `contents: write` and `pages: write` for GitHub Pages. A step with `autoRelease` makes `contents` a
-`write`, to push the tags; on the last step, `pull-requests` too, to open and merge the release PR.
-A site whose [tries are cleaned](./reference.md#tries) makes `pull-requests` a `write`, to read how
-a branch ended and post its address. The variables a unit's build reads are in the job's `env:`, by
-name.
+`write`, to push the tags; on the first required step, `pull-requests` too, to open and merge the
+release PR. A site whose [tries are cleaned](./reference.md#tries) makes `pull-requests` a `write`,
+to read how a branch ended and post its address. The variables a unit's build reads are in the job's
+`env:`, by name.
 
 The action declares the secrets it accepts, and gives them, with `GH_TOKEN`, only to its
 `Check everything is ready to ship` and `Ship (a dry run only shows what would ship)` steps' `env:`;
@@ -186,11 +205,11 @@ needed, and never offered for removal. The secrets check also says
 `ship.yml passes every secret (inherit), not only FLY_API_TOKEN`. Its fixes keep the rest of the
 file as written.
 
-When a run opens the release PR ([`autoRelease` on the last step](#a-step-with-autorelease)), doctor
-also asks GitHub whether it may. If not, it prints `✗ runs may not open the release PR`, with the
-box to tick and the link to its page. It does not ask when `ship.yml` passes its own `github-token`,
-and a setting you may not read is a note that stops nothing. Source:
-`src/application/doctorRunPrs.ts`.
+When a run opens the release PR
+([`autoRelease` on the first required step](#a-step-with-autorelease)), doctor also asks GitHub
+whether it may. If not, it prints `✗ runs may not open the release PR`, with the box to tick and the
+link to its page. It does not ask when `ship.yml` passes its own `github-token`, and a setting you
+may not read is a note that stops nothing. Source: `src/application/doctorRunPrs.ts`.
 
 Pinned to the installed version and passing the secrets its adapters read, it prints one
 `✓ ship.yml` line. Source: `src/application/callerWorkflow.ts`.

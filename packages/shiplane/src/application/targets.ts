@@ -56,7 +56,7 @@ export const unitFlow = (
   return typeof flow === "string" ? release.appFlow : flow;
 };
 
-/** A unit's own path; one nothing deploys only has its tag, on the last step. */
+/** A unit's own path; one nothing deploys only has its tag, made with the release. */
 export const unitPath = (
   context: { release: Pick<Release, "appFlow" | "modules"> },
   unit: Pick<ReleaseUnit, "module">,
@@ -101,7 +101,7 @@ const stepOf = (
 ): Pick<AppInput, "step" | "trying" | "basedOn"> => {
   const { step } = context.release;
   if (!step) return {};
-  if (step.trying === undefined) return { step: step.test ? "test" : "users" };
+  if (step.trying === undefined) return { step: step.users ? "users" : "test" };
   const paths = pathsOf(context);
   const [first] = typeof paths === "function" ? paths(unit) : paths;
   return { trying: step.trying, basedOn: first };
@@ -122,7 +122,7 @@ export const jobInput = (
   options: resolvedOptions(module, unit, environment, context.release.units, pathsOf(context)),
   flow: unitFlow(context, unit),
   // A step before the last publishes under its own name: `latest` is what users install.
-  ...(context.release.step?.test && module.capability === "package-registry"
+  ...(context.release.step?.users === false && module.capability === "package-registry"
     ? { distTag: context.release.step.trying ?? environment }
     : {}),
   ...stepOf(context, unit),
@@ -587,13 +587,16 @@ export const shippedOf = (
 ): Shipped => {
   const decide = decideContext(context);
   const page = module.page?.(decide, input);
+  const { step } = context.release;
+  const since = step?.since?.get(unit.name);
   return {
     unit,
     tag,
     environment,
     name: module.publishedName?.(decide, input) ?? unit.name,
     ...(page ? { page } : {}),
-    // Its changes are still pending: a feature reads them up to this commit.
-    ...(context.release.step?.test ? { commit: input.commit } : {}),
+    // Users do not have it yet: a feature reads its changes up to there, and says no more.
+    ...(step && !step.users ? { commit: step.test ? input.commit : tag } : {}),
+    ...(since ? { since } : {}),
   };
 };

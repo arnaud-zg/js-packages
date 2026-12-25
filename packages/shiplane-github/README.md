@@ -97,20 +97,21 @@ Source: `src/github-code-host.adapter.ts`, `src/github-actions-ci-pipeline.adapt
 GitHub Actions dispatching `deploy.yml`:
 
 ```text
-  api@1.0.0-preview.0 would ship to preview
+  api@1.0.0 would ship to preview
+  after its release PR merges
 
   Plan  ·  preview  · nothing runs
   Order  1 api · Latest
 
-  api@1.0.0-preview.0 → ./deploy.sh
+  api@1.0.0 → ./deploy.sh
     this machine
       ./deploy.sh
-      then record api@1.0.0-preview.0 on shell/preview, on GitHub
+      then record api@1.0.0 on shell/preview, on GitHub
     GitHub Actions
-      gh workflow run deploy.yml --ref api@1.0.0-preview.0 -f units=api -f destination=shell/preview
+      gh workflow run deploy.yml --ref api@1.0.0 -f units=api -f destination=shell/preview
 
   Then  once shipped
-    no PR or issue told of a test version: they hear once your users get it
+    no PR or issue told yet: they hear once your users get it
 ```
 
 On the runner, the workflow runs `shiplane ship` with the same unit files. Each comment carries a

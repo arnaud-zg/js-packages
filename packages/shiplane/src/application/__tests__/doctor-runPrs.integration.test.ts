@@ -13,6 +13,8 @@ const TODO = "tick the box in https://host.test/settings";
 interface Given {
   answer?: string | null | Error;
   autoRelease?: string[];
+  /** Steps a release may skip; preview unless said. */
+  optional?: string[];
   approval?: "none" | "required";
   workflow?: string | null;
   env?: Record<string, string>;
@@ -22,13 +24,14 @@ interface Given {
 const clinic = ({
   answer = null,
   autoRelease = ["production"],
+  optional = ["preview"],
   approval = "none",
   workflow = WORKFLOW,
   env = {},
 }: Given = {}) => {
   const { context, output, prompter, host, shell } = testContext({ units: [testUnit("api")] });
   const { release } = context;
-  release.appFlow = { ...release.appFlow, autoRelease };
+  release.appFlow = { ...release.appFlow, autoRelease, optional };
   release.flow = { ...release.flow, approval };
   host.seed({ toLetRunsOpenPrs: answer });
   if (workflow !== null) context.files.write(SHIP_YML, workflow);
@@ -73,7 +76,7 @@ describe("Feature: doctor says whether a run may open the release PR", () => {
 
   it.each<[string, Given]>([
     ["no step releases from a run", { autoRelease: [] }],
-    ["only a step before the last one does", { autoRelease: ["preview"] }],
+    ["only a step that gets a tag made before does", { optional: [] }],
     ["a person must approve the release PR", { approval: "required" }],
     ["there is no workflow yet", { workflow: null }],
     ["doctor runs on a runner", { env: { CI: "true" } }],

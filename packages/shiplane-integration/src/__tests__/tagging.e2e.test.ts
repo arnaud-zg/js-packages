@@ -19,7 +19,7 @@ export default defineRelease({
     ciPipeline: ciPipelineFake(),
     versioning: changesetsVersioning(),
   }),
-  releasePath: ["preview", "production"],
+  releasePath: [{ name: "preview", optional: true }, "production"],
   modules: [backendService({ serverHosting: flyServerHosting() })],
   display: { verbose: false, mascot: false },
 });

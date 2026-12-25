@@ -12,7 +12,6 @@ import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
 import { openReleasePr } from "./openReleasePr";
 import { prepareRelease } from "./prepareRelease";
 import { readUnits } from "./readUnits";
-import { requiredStepsRan } from "./releaseToUsers";
 import { fail, listed, paint } from "./say";
 import { stepQuestsMet } from "./stepQuestsMet";
 import { pullDefault } from "./steps";
@@ -51,7 +50,6 @@ export const planReleasePr = async (
   if (!(await onMain(context))) return null;
   const units = await unreleased(context, names);
   if (units === null || units.length === 0) return units;
-  if (!requiredStepsRan(context, step, units)) return null;
   const { codeHost } = context.services;
   const open = await codeHost.openPrsFrom(RELEASE_BRANCH_PREFIX);
   if (open.length > 0) {

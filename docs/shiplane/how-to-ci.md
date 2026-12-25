@@ -279,8 +279,8 @@ and outputs: [Setup Node project action](./reference-ci.md#setup-node-project-ac
 
 ## Ship with no laptop
 
-Run the **Ship** workflow from the Actions tab, with the units and the destination, on the tag of a
-test version, or on `main` for your last step. It ships as soon as you start it.
+Run the **Ship** workflow from the Actions tab, with the units and the destination, on the tag to
+ship. It ships as soon as you start it.
 
 To make the version's tag there too, give its step
 [`autoRelease`](./how-to-release-path.md#release-to-a-step-from-github-actions-alone).

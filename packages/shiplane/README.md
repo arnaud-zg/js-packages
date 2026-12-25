@@ -27,8 +27,8 @@ packages, each shipped in order.** Releasing by hand means remembering what chan
 to ship it, and what each environment runs; shiplane remembers it for you.
 
 - **One way to release**, for apps and packages: write your steps once, then run two commands.
-- **Users get what was tested:** a release reaches them after the step before ran the same code, and
-  a person types the step's name.
+- **Users get what was tested:** the version is made once, then promoted as it is, even when `main`
+  moved on. A person types the step's name.
 - **Nothing to remember:** it knows what each step runs and suggests the next move. Stopped halfway,
   run it again.
 - **See it first:** `--dry-run` prints every command and runs none.
@@ -44,8 +44,8 @@ releasePath: ["staging", "production"],
 The order is the flow, and the last step is where your users are.
 
 ```sh
-pnpm shiplane            # pick what to ship and where: 1.3.0-staging.0
-pnpm shiplane promote    # take what is ready to production: 1.3.0
+pnpm shiplane            # release what is new to staging: 1.3.0
+pnpm shiplane promote    # take that same 1.3.0 to production
 pnpm shiplane try        # ship your branch for a while, before it is merged
 ```
 
@@ -54,8 +54,8 @@ pnpm shiplane try        # ship your branch for a while, before it is merged
 ```text
 Release path: staging → production (users)
 
-       staging             production
-  api  1.3.0-staging.1  ✓  1.2.0  ✓
+       staging   production
+  api  1.3.0  ✓  1.2.0  ✓
 
 Next: pnpm shiplane promote
 ```

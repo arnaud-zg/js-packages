@@ -18,7 +18,7 @@ import { rehearsal } from "shiplane/rehearsal";
 
 const fakes = rehearsal();
 
-export default defineRelease({ releasePath: ["preview", "production"],
+export default defineRelease({ releasePath: [{ name: "preview", optional: true }, "production"],
   flow: releaseFlow({
     sourceControl: fakes.sourceControl,
     codeHost: fakes.codeHost,
@@ -353,7 +353,7 @@ describe("Feature: dry-running a ship before anything runs", () => {
 
     expect(await run("status", "--dry-run")).toBe(0);
 
-    expect(stdout()).toContain("Release path: preview → production (users)");
+    expect(stdout()).toContain("Release path: preview (optional) → production (users)");
     expect(output.text).not.toContain("fake-ci run");
   });
 

@@ -53,7 +53,7 @@ export default defineRelease({
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: changesetsVersioning(),
   }),
-  releasePath: ["next", "production"],
+  releasePath: [{ name: "next", optional: true }, "production"],
   modules: [publishedPackage({ packageRegistry: npmPackageRegistry() })],
 });
 ```
@@ -75,7 +75,7 @@ Each step has an npm tag of its own name:
 | Ship                | Version               | Install              |
 | ------------------- | --------------------- | -------------------- |
 | The last step       | `1.3.0`               | `npm i my-lib`       |
-| A step before it    | `1.3.0-next.0`        | `npm i my-lib@next`  |
+| An optional step    | `1.3.0-next.0`        | `npm i my-lib@next`  |
 | `pnpm shiplane try` | `1.3.0-login.a1b2c3d` | `npm i my-lib@login` |
 
 ## 🛡️ Staged publishing (recommended)

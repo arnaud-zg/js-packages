@@ -11,6 +11,6 @@ export default defineRelease({
     ciPipeline: gitHubActionsCiPipeline(),
     versioning: changesetsVersioning(),
   }),
-  releasePath: ["next", "production"],
+  releasePath: [{ name: "next", optional: true }, "production"],
   modules: [publishedPackage({ packageRegistry: npmPackageRegistry() })],
 });

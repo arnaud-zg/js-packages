@@ -35,6 +35,7 @@ export interface ReleaseCommentsOptions {
    *   version there that holds it. GitHub notifies its followers when it is posted, not when a later
    *   step edits it. The release then gets a comment of its own, in the text `comment` picks.
    * - The next test version on a step only comments on the pull requests merged since.
+   * - A step before the last also gets a row there when it runs a version on its way to users.
    * - Issues only hear at the last step, when it is named: before it, their fix is not out yet.
    * - Leaving out the last step silences it too.
    */
@@ -108,14 +109,17 @@ const followUpsOf = async (
 ): Promise<FollowUp[]> => {
   const reached = await Promise.all(
     picked.map(async (shipped) => {
-      const { unit, tag, commit } = shipped;
+      const { unit, tag, commit, since } = shipped;
       const previous = commit === undefined ? previousTag : previousOnStep;
-      const from = previous({
-        tags,
-        unit: unit.name,
-        version: unit.version,
-        format: context.tagFormat,
-      });
+      // Versions users skipped are new to them too: what they had says where it starts.
+      const from =
+        since ??
+        previous({
+          tags,
+          unit: unit.name,
+          version: unit.version,
+          format: context.tagFormat,
+        });
       const numbers = from
         ? pullRequestNumbers(await context.subjectsReaching(unit, from, commit ?? tag))
         : [];
@@ -180,9 +184,9 @@ const followUpsOf = async (
   });
 };
 
-/** Said once a test version ships and the config names no step: silence there is meant. */
+/** Said once a version ships before users have it and the config names no step: silence there is meant. */
 const TOLD_LATER: FollowUp = {
-  label: "no PR or issue told of a test version: they hear once your users get it",
+  label: "no PR or issue told yet: they hear once your users get it",
   run: () => Promise.resolve(),
 };
 

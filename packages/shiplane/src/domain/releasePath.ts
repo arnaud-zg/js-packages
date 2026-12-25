@@ -3,10 +3,9 @@ import type { StepQuests } from "./stepQuests";
 import { isStepQuests } from "./stepQuests";
 
 /**
- * One step of a release path: its name when the step is required, or `{ name, optional: true }` when
- * a release may skip it. Its `quests` are asked before a version goes there. With `autoRelease`, a
- * run of the ship workflow naming units makes their tag itself, with nobody to ask: a test version,
- * or on the last step the version a merged release PR brought.
+ * One step of a release path: its name when the step is required, or `{ name, optional: true }` for
+ * temporary test versions, never promoted. Its `quests` are asked before a version goes there. With
+ * `autoRelease`, a run of the ship workflow naming units releases to it with nobody to ask.
  */
 export type ReleaseStep =
   | Environment

@@ -13,16 +13,17 @@ import { out } from "./output";
 
 const COMMANDS = { start: "pnpm shiplane", promote: "pnpm shiplane promote" };
 
-/** What a script reads: each unit's next version and what every step runs. */
+/** What a script reads: each unit's next version, what can be promoted, and what every step runs. */
 const asJson = ({ flow, units, unread, behind }: PathView, tries: readonly LiveTry[]) => ({
   releasePath: flow.path.map((name) => ({
     name,
     optional: flow.optional?.includes(name) ?? false,
     users: name === flow.users,
   })),
-  units: units.map(({ unit, next, latest }) => ({
+  units: units.map(({ unit, next, ready, latest }) => ({
     unit,
     next,
+    ready,
     steps: Object.fromEntries([...latest].map(([step, run]) => [step, run])),
   })),
   tries,
