@@ -161,3 +161,29 @@ describe("publishing to environments named otherwise", () => {
     expect(argsOn("public")).toContain("--remove={!(CNAME|__*),!(CNAME|__*)/**}");
   });
 });
+
+describe("taking a try down from GitHub Pages", () => {
+  it("given a try, when it is removed, then Pages is asked to build once its folder is gone", async () => {
+    const port = pages.create({ root: "/repo", shell: new RecordingShell() });
+    const input = {
+      flow: TEST_FLOW,
+      unit: testUnit("site", { module: "web-app" }),
+      tag: "site@1.1.0-login",
+      environment: "try",
+      trying: "login",
+      commit: "abc1234",
+      defaultBranch: "main",
+      options: pages.settings.parse({ url: "https://acme.github.io/site" }),
+    };
+
+    const commands = await port.removeTry?.(
+      {} as Parameters<NonNullable<typeof port.removeTry>>[0],
+      input,
+    );
+
+    const lines = commands?.map(({ args }) => args.join(" ")) ?? [];
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toContain("remove __try/login");
+    expect(lines[1]).toContain("repos/$GITHUB_REPOSITORY/pages/builds");
+  });
+});
