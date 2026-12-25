@@ -87,9 +87,14 @@ const sayWaiting = (
  * Polls the host until the PR merges or closes; in a terminal the person can also read the diff
  * (d), merge from here (m, unless approval is required) or open it in the browser (o). Without a
  * terminal, a release waiting on someone's approval is left for a later run instead. With
- * `autoMerge`, it asks the host to merge at each poll until the host takes it.
+ * `autoMerge`, it asks the host to merge at each poll until the host takes it. With `minutes`,
+ * it leaves the PR open after that long, or at once when it conflicts: nobody is there to fix it.
  */
-export const waitForMerge = async (context: ReleaseContext, pr: OpenPr): Promise<WaitOutcome> => {
+export const waitForMerge = async (
+  context: ReleaseContext,
+  pr: OpenPr,
+  { minutes }: { minutes?: number } = {},
+): Promise<WaitOutcome> => {
   const { output, prompter, services } = context;
   const { approval, autoMerge } = context.release.flow;
   const approvalRequired = approval === "required";
@@ -102,6 +107,10 @@ export const waitForMerge = async (context: ReleaseContext, pr: OpenPr): Promise
   }
   // A PR the host can no longer merge gets no merge key: the merge could only fail.
   const blocked = (await services.codeHost.conflicts?.(pr).catch(() => false)) ?? false;
+  if (blocked && minutes !== undefined) {
+    output.line(paint("yellow", `    #${pr.number} conflicts with main: it can no longer merge.`));
+    return "left";
+  }
   if (blocked) {
     output.line(
       paint(
@@ -121,7 +130,8 @@ export const waitForMerge = async (context: ReleaseContext, pr: OpenPr): Promise
     : [];
   let toMerge = autoMerge && !blocked;
   let refusal: string | null = null;
-  for (;;) {
+  const polls = minutes === undefined ? Infinity : (minutes * 60_000) / POLL_MS;
+  for (let poll = 1; ; poll += 1) {
     const state = await services.codeHost.prState(pr).catch(() => "OPEN" as const);
     if (state !== "OPEN") return state === "MERGED" ? "merged" : "closed";
     if (toMerge) {
@@ -136,6 +146,7 @@ export const waitForMerge = async (context: ReleaseContext, pr: OpenPr): Promise
         refusal = reason;
       }
     }
+    if (poll >= polls) return "left";
     const key = await prompter.waitForKey(
       approvalRequired
         ? `Waiting for #${pr.number} to be approved and merged`

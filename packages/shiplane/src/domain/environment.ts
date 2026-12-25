@@ -30,3 +30,7 @@ export const reachesUsers = ({ users }: DeployFlow, environment: Environment) =>
 
 /** A name at the start of a sentence: `Staging`. */
 export const capitalized = (name: string) => `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
+
+/** Whether a run opens and merges the release PR itself: never when someone else approves it. */
+export const mergesFromRun = (flow: DeployFlow, approval: "none" | "required" | undefined) =>
+  approval !== "required" && (flow.autoRelease?.some((step) => reachesUsers(flow, step)) ?? false);

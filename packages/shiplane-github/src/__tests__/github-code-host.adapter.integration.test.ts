@@ -144,6 +144,18 @@ describe("opening and closing the release pull request", () => {
     ]);
   });
 
+  it("given a repository where GitHub Actions may not open PRs, when a run opens one, then it names the setting to tick", async () => {
+    const gh = fakeGh().seed("pr create", {
+      status: 1,
+      stderr:
+        "pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)",
+    });
+
+    await expect(
+      hostOn(gh).createPr({ base: "main", head: "h", title: "t", body: "b" }),
+    ).rejects.toThrow("Allow GitHub Actions to create and approve pull requests");
+  });
+
   it("given labels to add, when the release PR opens, then gh makes each one missing and opens the PR with them", async () => {
     const gh = fakeGh()
       .seed("label create type: chore", {

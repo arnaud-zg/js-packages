@@ -42,11 +42,36 @@ const whyLeft = ({ next, finishing }: UnitView, released: boolean): string | nul
   return finishing || released ? null : `${next} is not released yet: merge its release PR first`;
 };
 
-/** The steps before `step` that never ran this code, the required ones and the optional ones. */
-const untested = ({ flow, own }: UnitView, step: Environment) => {
-  const missing = flow.path.slice(0, flow.path.indexOf(step)).filter((name) => !own.includes(name));
-  const optional = missing.filter((name) => flow.optional?.includes(name));
-  return { required: missing.filter((name) => !optional.includes(name)), optional };
+/** The steps before `step`, optional or required, that never ran the code of one of these units. */
+const untested = (
+  { release }: ReleaseContext,
+  step: Environment,
+  { units, optional }: { units: readonly UnitView[]; optional: boolean },
+) =>
+  release.appFlow.path.filter((name) =>
+    units.some(
+      ({ flow, own }) =>
+        flow.path.slice(0, flow.path.indexOf(step)).includes(name) &&
+        !own.includes(name) &&
+        (flow.optional?.includes(name) ?? false) === optional,
+    ),
+  );
+
+/** Whether every required step before `step` ran the code of these units; said when one did not. */
+export const requiredStepsRan = (
+  context: ReleaseContext,
+  step: Environment,
+  units: readonly UnitView[],
+): boolean => {
+  const required = untested(context, step, { units, optional: false });
+  if (required.length === 0) return true;
+  fail(
+    context,
+    `Can't go to ${step} yet`,
+    `${listed(required)} never ran this code, and ${required.length === 1 ? "is" : "are"} required first. To release it anyway, a person runs:`,
+    [PROMOTE],
+  );
+  return false;
 };
 
 /**
@@ -71,19 +96,7 @@ export const planUsersRelease = async (
   });
   // A version tagged already was agreed to: it only finishes.
   const untagged = going.filter(({ unit }) => tagFor.get(unit)?.needsTag);
-  const steps = untagged.map((unit) => untested(unit, step));
-  const inOrder = (found: readonly Environment[]) =>
-    view.flow.path.filter((name) => found.includes(name));
-  const required = inOrder(steps.flatMap((found) => found.required));
-  if (required.length > 0) {
-    fail(
-      context,
-      `Can't go to ${step} yet`,
-      `${listed(required)} never ran this code, and ${required.length === 1 ? "is" : "are"} required first. To release it anyway, a person runs:`,
-      [PROMOTE],
-    );
-    return null;
-  }
+  if (!requiredStepsRan(context, step, untagged)) return null;
   // The run ships main, and the tag names the commit that brought the version: they must agree.
   for (const { unit, source } of untagged) {
     const tag = tagFor.get(unit);
@@ -96,7 +109,7 @@ export const planUsersRelease = async (
     );
     return null;
   }
-  const skips = inOrder(steps.flatMap((found) => found.optional));
+  const skips = untested(context, step, { units: untagged, optional: true });
   if (skips.length > 0) {
     context.output.line(`  ${paint("yellow", "!")} Skips ${listed(skips)}: never tested there`);
   }

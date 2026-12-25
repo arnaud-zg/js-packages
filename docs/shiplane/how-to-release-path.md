@@ -138,9 +138,16 @@ releasePath: [
 ],
 ```
 
-Merge the release PR, then start the workflow with `cloudflare-pages/production`. It tags the merged
-version of each app named, publishes its release notes and ships it. It stops when a required step
-never ran that code. Without this line, production stays manual. Every rule:
+1. Run `pnpm shiplane doctor`: it offers to give `ship.yml` the right to open pull requests. Merge
+   the change.
+2. On GitHub, in **Settings › Actions › General**, tick **Allow GitHub Actions to create and approve
+   pull requests**.
+3. Start the workflow with `cloudflare-pages/production`, naming the apps.
+
+The run opens the release PR of the apps named, merges it, tags each version, publishes its release
+notes and ships it. **Nobody reviews that PR: starting the run is the yes.** To read it first, start
+the run with `dry-run`, or merge the release PR yourself: the run then only tags and ships. It stops
+when a required step never ran that code. Without this line, production stays manual. Every rule:
 [a step with `autoRelease`](./reference-ci.md#a-step-with-autorelease).
 
 ## Publish early versions of packages
