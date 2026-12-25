@@ -102,6 +102,26 @@ describe("Feature: runs release one version step by step", () => {
     expect(world.shipped()).toEqual(["site@1.3.0-staging.0 fake/staging success"]);
   });
 
+  it("given a step added after 1.3.0 ran on staging, when runs take it further, then it goes through the new step first", async () => {
+    const auto = (name: string) => ({ name, autoRelease: true });
+    const world = onRunner([auto("staging"), auto("beta"), auto("production")]);
+    world.source.seed({ tags: { "site@1.3.0": "c1", "site@1.2.0": "c0" } });
+    world.host.leave(
+      { ref: "site@1.3.0", destination: "fake/staging", commit: "c1", status: "success" },
+      { ref: "site@1.2.0", destination: "fake/production", commit: "c0", status: "success" },
+    );
+
+    expect(await world.run("production", "site@1.3.0")).toBe(false);
+    expect(world.output.text).toContain("site@1.3.0 never ran on beta");
+    expect(await world.run("beta", "site")).toBe(true);
+    expect(await world.run("production", "site")).toBe(true);
+
+    expect(world.shipped().slice(-2)).toEqual([
+      "site@1.3.0 fake/beta success",
+      "site@1.3.0 fake/production success",
+    ]);
+  });
+
   it("given a version that still waits for a person on staging, when it is named for users, then it is refused", async () => {
     const world = onRunner();
     await world.run("staging", "site");
