@@ -106,10 +106,18 @@ describe("Feature: runs release one version step by step", () => {
     const auto = (name: string) => ({ name, autoRelease: true });
     const world = onRunner([auto("staging"), auto("beta"), auto("production")]);
     world.source.seed({ tags: { "site@1.3.0": "c1", "site@1.2.0": "c0" } });
-    world.host.leave(
-      { ref: "site@1.3.0", destination: "fake/staging", commit: "c1", status: "success" },
-      { ref: "site@1.2.0", destination: "fake/production", commit: "c0", status: "success" },
-    );
+    world.host.leave({
+      ref: "site@1.3.0",
+      destination: "fake/staging",
+      commit: "c1",
+      status: "success",
+    });
+    world.host.leave({
+      ref: "site@1.2.0",
+      destination: "fake/production",
+      commit: "c0",
+      status: "success",
+    });
 
     expect(await world.run("production", "site@1.3.0")).toBe(false);
     expect(world.output.text).toContain("site@1.3.0 never ran on beta");
