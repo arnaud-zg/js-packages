@@ -65,7 +65,10 @@ const setUp = ({ native = "native-1", eas = {} }: { native?: string; eas?: unkno
     "apps/mobile/package.json": JSON.stringify({
       name: "@acme/mobile",
       version: "3.0.0",
-      scripts: { "eas:update:preview": "eas update --branch preview" },
+      scripts: {
+        "eas:update:preview": "eas update --branch preview",
+        "eas:update:production": "eas update --branch production",
+      },
     }),
   });
   workspace = made;
@@ -97,7 +100,12 @@ const setUp = ({ native = "native-1", eas = {} }: { native?: string; eas?: unkno
     ios: [],
     android: [],
   };
-  const updates: { group: string; rolloutPercentage?: number }[] = [];
+  const updates: {
+    group: string;
+    rolloutPercentage?: number;
+    commit?: string;
+    createdAt?: string;
+  }[] = [];
   const launches: Partial<Record<Platform, { installs: number; failedInstalls: number }>> = {};
   const capture = shell.capture;
   const json = (value: unknown) =>
@@ -125,7 +133,10 @@ const setUp = ({ native = "native-1", eas = {} }: { native?: string; eas?: unkno
       );
     }
     if (verb === "update:list") return json({ currentPage: updates });
-    if (verb === "update:view") return json([{ gitCommitHash: HEAD, createdAt: null }]);
+    if (verb === "update:view") {
+      const [last] = updates;
+      return json([{ gitCommitHash: last?.commit ?? HEAD, createdAt: last?.createdAt ?? null }]);
+    }
     if (verb === "update:insights") {
       return json({
         platforms: Object.entries(launches).map(([platform, totals]) => ({
@@ -164,6 +175,19 @@ const starting = (options: Parameters<typeof setUp>[0] = {}) => {
   const world = setUp(options);
   world.prompter.answer({ mobile: "preview" });
   return world;
+};
+
+/** 3.1.0 tagged on this commit, with the binary versions its release PR left. */
+const tagged = (
+  { source }: ReturnType<typeof setUp>,
+  versions: Record<string, { version: string }>,
+) => {
+  const text = JSON.stringify(versions);
+  source.seed({
+    tags: { "mobile@3.1.0": HEAD },
+    files: { [`mobile@3.1.0:${VERSION_FILE}`]: text },
+  });
+  workspace?.write(VERSION_FILE, text);
 };
 
 describe("Feature: a mobile app on a step before users", () => {
@@ -330,11 +354,7 @@ describe("Feature: a mobile app reaches its users", () => {
       appFlow: { path: ["production"], users: "production" },
       step: { name: "production", test: false, users: true, paths: ["preview", "production"] },
     };
-    world.source.seed({ tags: { "mobile@3.1.0": HEAD } });
-    workspace?.write(
-      VERSION_FILE,
-      JSON.stringify({ preview: { version: "2.9.0" }, production: { version: binary } }),
-    );
+    tagged(world, { preview: { version: "2.9.0" }, production: { version: binary } });
     return world;
   };
   const users = { profile: "production", commit: "c0" };
@@ -363,6 +383,101 @@ describe("Feature: a mobile app reaches its users", () => {
     await shipTo(context, "production", ON);
 
     expect(prompter.asked.join("\n")).toContain("How far should mobile@3.1.0 go on production?");
+  });
+});
+
+describe("Feature: users get the mobile version that was tested", () => {
+  const MOVED = "c2c2c2c2";
+  const OLD = "c0c0c0c0";
+  const users = { profile: "production", commit: "c0" };
+
+  /** 3.1.0 tested on preview and tagged; its release PR moved preview's binary version alone. */
+  const tested = ({ native, preview = "3.1.0" }: { native?: string; preview?: string } = {}) => {
+    const world = setUp({ ...(native ? { native } : {}) });
+    const { release } = world.context;
+    world.context.release = {
+      ...release,
+      units: release.units.map((unit) => ({ ...unit, version: "3.1.0" })),
+      appFlow: { path: ["production"], users: "production" },
+      step: { name: "production", test: false, users: true, paths: ["preview", "production"] },
+    };
+    tagged(world, { preview: { version: preview }, production: { version: "2.0.0" } });
+    world.builds.ios = [users];
+    world.builds.android = [users];
+    world.prompter.answer("production", true);
+    return world;
+  };
+  const lines = ({ ran }: ReturnType<typeof tested>) => ran.map(({ line }) => line);
+  const BUILD = "exec eas build --profile production --platform all --auto-submit --no-wait";
+  const UPDATE = "run eas:update:production --message mobile@3.1.0";
+
+  it("given new native code, when it is promoted, then EAS builds that version for users, whatever the version file says of production", async () => {
+    const world = tested({ native: "native-2" });
+
+    expect(await shipTo(world.context, "production", ON)).toBe(true);
+
+    expect(lines(world)).toEqual([BUILD]);
+    expect(world.statuses()).toEqual(["mobile@3.1.0 eas/production in-progress"]);
+    expect(world.read(VERSION_FILE)).toContain("2.0.0");
+  });
+
+  it("given the native code users have, when it is promoted, then they get it over the air", async () => {
+    const world = tested({ preview: "3.0.0" });
+
+    expect(await shipTo(world.context, "production", ON)).toBe(true);
+
+    expect(lines(world)).toEqual([UPDATE]);
+    expect(world.statuses()).toEqual(["mobile@3.1.0 eas/production success"]);
+  });
+
+  it("given a build chosen when it was released, when it is promoted, then users get a build too", async () => {
+    const world = tested({ preview: "3.1.0" });
+
+    await shipTo(world.context, "production", ON);
+
+    expect(lines(world)).toEqual([BUILD]);
+  });
+
+  it("given main moved on, when it is promoted, then the ship runs on the tag, never on main", async () => {
+    const world = tested({ preview: "3.0.0" });
+    world.source.seed({
+      position: { branch: "main", head: MOVED, originMain: MOVED },
+      files: { "mobile@3.1.0:ci/ship.yml": "on: workflow_dispatch" },
+      diffs: { [`${HEAD}..${MOVED}`]: ["apps/mobile/src/new.tsx"] },
+    });
+    world.prompter.answer("production", true);
+
+    expect(await shipTo(world.context, "production", {})).toBe(true);
+
+    expect(world.ran).toEqual([]);
+    expect(world.ci.received).toMatchObject([{ ref: "mobile@3.1.0" }]);
+  });
+
+  it("given a newer update since, when users go back to it, then the older code goes out again", async () => {
+    const world = tested({ preview: "3.1.0" });
+    const built = { ...users, version: "3.1.0", commit: HEAD };
+    world.builds.ios = [built];
+    world.builds.android = [built];
+    world.submissions.ios.push({ build: "ios-0", status: "FINISHED" });
+    world.submissions.android.push({ build: "android-0", status: "FINISHED" });
+    world.source.seed({ diffs: { [`${HEAD}..${OLD}`]: ["apps/mobile/src/new.tsx"] } });
+    world.updates.push({ group: "g2", commit: OLD, createdAt: "2026-10-13T08:50:00Z" });
+
+    await shipTo(world.context, "production", { ...ON, again: true });
+
+    expect(lines(world)).toEqual([UPDATE]);
+  });
+
+  it("given users have a newer build with other native code, when they go back, then it says to release a fix", async () => {
+    const world = tested({ native: "native-1", preview: "3.1.0" });
+    const newer = { ...users, version: "3.2.0", fingerprint: "native-2" };
+    world.builds.ios = [newer];
+    world.builds.android = [newer];
+
+    expect(await shipTo(world.context, "production", { ...ON, again: true })).toBe(false);
+
+    expect(world.ran).toEqual([]);
+    expect(world.output.text).toContain("stores refuse an older version");
   });
 });
 

@@ -38,6 +38,15 @@ const textAt = ({ environment, version, ...file }: AtVersion) => {
   return `${JSON.stringify(moved, null, 2)}\n`;
 };
 
+/**
+ * Whether a release named a build: its pull request then moved a binary version to the released one.
+ * Read at the tag, since main may have moved it again.
+ */
+export const namesBuild = (text: string | null, version: string) => {
+  const parsed = parseJson({ text: text ?? "{}", schema: VersionsSchema });
+  return parsed.success && Object.values(parsed.data).some((entry) => entry.version === version);
+};
+
 /** The version file as a job needs it, by its path from the root: written for the job only. */
 export const versionFileAt = (at: AtVersion): Record<string, string> => ({
   [path.posix.join(at.unit.dir, at.options.versionFile)]: textAt(at),
