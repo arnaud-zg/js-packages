@@ -3,6 +3,7 @@ import type { SetupContext } from "./setupContext";
 import { checkCallerWorkflow } from "./callerWorkflow";
 import { UNIT_FILE } from "./config/readUnitFile";
 import { doctorRecords } from "./doctorRecords";
+import { doctorRunPrs } from "./doctorRunPrs";
 import { releaseOrder } from "./releaseOrder";
 import { reportEnvToCheck } from "./reportEnvToCheck";
 import {
@@ -22,7 +23,7 @@ import { triesOverAStep } from "./tries";
  * `shiplane doctor`: the config as written, the editor schema refreshed, the release order, a warning
  * for each module no app names, then every tool and sign-in the flow, modules and features need, each
  * failure with the command that fixes it, offered to run, every ship left in progress settled, and
- * the workflow that ships on CI.
+ * the workflow that ships on CI, with whether its runs may open the release PR when they must.
  */
 export const doctor = async (
   context: SetupContext,
@@ -90,8 +91,11 @@ export const doctor = async (
   }
   if (context.compose) await doctorRecords(context.compose(release), output);
   const shipsOnCi = await checkCallerWorkflow(context, release, { yes });
+  const runsOpenPrs = context.compose
+    ? await doctorRunPrs(context, release, context.compose)
+    : true;
   const envSet = await reportEnvToCheck({ release, shell, output });
-  const passed = toolsFit && failing.length === 0 && shipsOnCi && envSet;
+  const passed = toolsFit && failing.length === 0 && shipsOnCi && runsOpenPrs && envSet;
   output.line(
     `${paint("dim", "└")}  Next: ${paint("cyan", passed ? "shiplane status" : "shiplane doctor")}`,
   );

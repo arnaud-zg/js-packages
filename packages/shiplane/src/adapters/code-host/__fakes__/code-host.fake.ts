@@ -32,6 +32,8 @@ interface HostState {
   conflictChecks: Record<number, boolean[]>;
   /** How the last pull request of a branch ended, by branch. */
   endedPrs: Record<string, EndedPr>;
+  /** What a person does to let a run open pull requests: null when it may, an error when unread. */
+  toLetRunsOpenPrs: string | null | Error;
 }
 
 export type HostEvent =
@@ -81,6 +83,7 @@ export class CodeHostFake implements CodeHostPort {
     conflicting: [],
     conflictChecks: {},
     endedPrs: {},
+    toLetRunsOpenPrs: null,
   };
 
   readonly received: HostEvent[] = [];
@@ -100,6 +103,14 @@ export class CodeHostFake implements CodeHostPort {
         .filter(({ branch }) => branch.startsWith(branchPrefix))
         .map(({ pr }) => pr),
     );
+
+  /** Each workflow it was asked about, as text. */
+  readonly askedAbout: string[] = [];
+  toLetRunsOpenPrs = (workflow: string) => {
+    this.askedAbout.push(workflow);
+    const answer = this.state.toLetRunsOpenPrs;
+    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+  };
 
   private createError: Error | null = null;
 

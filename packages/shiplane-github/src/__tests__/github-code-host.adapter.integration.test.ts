@@ -112,6 +112,47 @@ describe("finding the release pull request already open", () => {
   });
 });
 
+describe("telling whether a run may open the release pull request", () => {
+  const SETTING = "api repos/{owner}/{repo}/actions/permissions/workflow";
+  const ship = (token = "") =>
+    ["steps:", "  - uses: acme/ship@v1", "    with:", "      units: app", token].join("\n");
+  const answering = (allowed: boolean) =>
+    fakeGh()
+      .seed(SETTING, JSON.stringify({ can_approve_pull_request_reviews: allowed }))
+      .seed("repo view", '{"url":"https://github.com/acme/app"}');
+
+  it("given the setting is ticked, when doctor asks, then there is nothing to do", async () => {
+    await expect(hostOn(answering(true)).toLetRunsOpenPrs?.(ship())).resolves.toBeNull();
+  });
+
+  it.each([
+    ["no token", ""],
+    ["GitHub's own token", "      github-token: ${{ secrets.GITHUB_TOKEN }}"],
+    ["GitHub's own token, by its other name", "      github-token: ${{ github.token }}"],
+  ])(
+    "given the setting is not ticked and a workflow that gives %s, when doctor asks, then it names the setting and links its page",
+    async (_, token) => {
+      await expect(hostOn(answering(false)).toLetRunsOpenPrs?.(ship(token))).resolves.toBe(
+        'tick "Allow GitHub Actions to create and approve pull requests" in https://github.com/acme/app/settings/actions',
+      );
+    },
+  );
+
+  it("given a workflow that gives an App's token, when doctor asks, then the setting does not matter and is not read", async () => {
+    const gh = answering(false);
+    const own = ship("      github-token: ${{ steps.app.outputs.token }}");
+
+    await expect(hostOn(gh).toLetRunsOpenPrs?.(own)).resolves.toBeNull();
+    expect(gh.args).toEqual([]);
+  });
+
+  it("given a person who may not read the setting, when doctor asks, then it fails with GitHub's reason", async () => {
+    const gh = fakeGh().seed(SETTING, { status: 1, stderr: "gh: Not Found (HTTP 404)" });
+
+    await expect(hostOn(gh).toLetRunsOpenPrs?.(ship())).rejects.toThrow("HTTP 404");
+  });
+});
+
 describe("opening and closing the release pull request", () => {
   it("given a release ready to propose, when its PR opens, then gh opens the PR with its title and body, no label, and hands back its number, link and head", async () => {
     const gh = fakeGh().seed(
@@ -144,16 +185,33 @@ describe("opening and closing the release pull request", () => {
     ]);
   });
 
-  it("given a repository where GitHub Actions may not open PRs, when a run opens one, then it names the setting to tick", async () => {
-    const gh = fakeGh().seed("pr create", {
-      status: 1,
-      stderr:
-        "pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)",
-    });
+  it("given a repository where GitHub Actions may not open PRs, when a run opens one, then it names the setting to tick and links its page", async () => {
+    const gh = fakeGh()
+      .seed("pr create", {
+        status: 1,
+        stderr:
+          "pull request create failed: GraphQL: GitHub Actions is not permitted to create or approve pull requests (createPullRequest)",
+      })
+      .seed("repo view", '{"url":"https://github.com/acme/app"}');
 
     await expect(
       hostOn(gh).createPr({ base: "main", head: "h", title: "t", body: "b" }),
-    ).rejects.toThrow("Allow GitHub Actions to create and approve pull requests");
+    ).rejects.toThrow(
+      'tick "Allow GitHub Actions to create and approve pull requests" in https://github.com/acme/app/settings/actions',
+    );
+  });
+
+  it("given the page's address cannot be read, when a run may not open a PR, then it still says where the setting is", async () => {
+    const gh = fakeGh()
+      .seed("pr create", {
+        status: 1,
+        stderr: "GitHub Actions is not permitted to create or approve pull requests",
+      })
+      .seed("repo view", { status: 1, stderr: "HTTP 502" });
+
+    await expect(
+      hostOn(gh).createPr({ base: "main", head: "h", title: "t", body: "b" }),
+    ).rejects.toThrow("in Settings, Actions, General");
   });
 
   it("given labels to add, when the release PR opens, then gh makes each one missing and opens the PR with them", async () => {

@@ -186,6 +186,12 @@ needed, and never offered for removal. The secrets check also says
 `ship.yml passes every secret (inherit), not only FLY_API_TOKEN`. Its fixes keep the rest of the
 file as written.
 
+When a run opens the release PR ([`autoRelease` on the last step](#a-step-with-autorelease)), doctor
+also asks GitHub whether it may. If not, it prints `✗ runs may not open the release PR`, with the
+box to tick and the link to its page. It does not ask when `ship.yml` passes its own `github-token`,
+and a setting you may not read is a note that stops nothing. Source:
+`src/application/doctorRunPrs.ts`.
+
 Pinned to the installed version and passing the secrets its adapters read, it prints one
 `✓ ship.yml` line. Source: `src/application/callerWorkflow.ts`.
 
