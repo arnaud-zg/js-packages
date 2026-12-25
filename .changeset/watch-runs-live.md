@@ -3,6 +3,11 @@
 "@shiplane/github": minor
 ---
 
-A ship, a promote or a try follows the CI runs it started, all at once and without asking: each is
-said as it ends, and a failed one fails the ship, with its page linked. The config's `watch` key,
-`--watch` or `--no-watch` decides otherwise.
+**Follow the GitHub Actions runs you started, in your terminal.** Each run has a row with its step
+and its time. Press `d` for its jobs, `o` to open its page, `c` to cancel it. A failed run shows the
+end of its log and fails the ship. `watch: false` or `--no-watch` turns it off.
+
+Ctrl-C during a ship from your machine asks before it stops. For private repositories, shiplane
+shows the GitHub Actions minutes left this month.
+
+Pull requests: #166, #227, #281, #286, #287, #288, #371, #372
