@@ -120,8 +120,12 @@ describe("packages that stay at their version when one they use is released", ()
       changesets: index === 0 ? ["decide"] : [],
     })),
   });
-  const behind = (plan: StatusPlan, scope: string[], fixed: string[][] = [], uses = USES) =>
-    leftBehind(plan, uses, UNITS, { scope: new Set(scope), fixed });
+  const behind = (
+    plan: StatusPlan,
+    scope: string[],
+    fixed: string[][] = [],
+    uses: Record<string, string[]> = USES,
+  ) => leftBehind(plan, uses, UNITS, { scope: new Set(scope), fixed });
 
   it("given only score picked, when tool uses it and tool-git uses tool, then both stay", () => {
     const stays = behind(moved("score", "tool", "tool-git"), ["score"]);
@@ -141,8 +145,42 @@ describe("packages that stay at their version when one they use is released", ()
     expect(stays).not.toContain("tool");
   });
 
-  it("given an internal package moves, when site uses it, then site still goes along", () => {
-    expect(behind(moved("assets", "site"), ["score"])).toEqual([]);
+  it("given a picked unit uses an internal package that moves, when site uses it too, then site still goes along", () => {
+    const uses = { ...USES, score: ["assets"] };
+
+    expect(behind(moved("assets", "score", "site"), ["score"], [], uses)).toEqual([]);
+  });
+
+  it("given site is picked with an internal package that moves, when tool uses site, then tool stays", () => {
+    const stays = behind(moved("assets", "site", "tool"), ["site"], [], {
+      ...USES,
+      tool: ["site"],
+    });
+
+    expect(stays).toContain("tool");
+    expect(stays).not.toContain("assets");
+  });
+
+  it("given only site uses the internal packages that move, when score is picked, then they wait with site", () => {
+    const uses = { ...USES, site: ["assets"], assets: ["icons"], icons: [] };
+    const stays = behind(moved("icons", "assets", "site", "score"), ["score"], [], uses);
+
+    expect(stays).toEqual(expect.arrayContaining(["icons", "assets", "site"]));
+    expect(stays).not.toContain("score");
+  });
+
+  it("given one changeset names score and an internal package, when site uses the package, then site still goes along", () => {
+    const plan = moved("assets", "site", "score");
+    const [changeset] = plan.changesets;
+    changeset?.releases.push({ name: "score", type: "patch" });
+
+    expect(behind(plan, ["score"])).toEqual([]);
+  });
+
+  it("given an internal package no unit uses, when score is picked, then it moves with the release", () => {
+    const uses = { ...USES, notes: [] };
+
+    expect(behind(moved("notes", "score", "tool"), ["score"], [], uses)).not.toContain("notes");
   });
 
   it("given nothing unpicked moves, when the release is planned, then nothing is left behind", () => {

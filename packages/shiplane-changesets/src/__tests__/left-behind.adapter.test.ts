@@ -89,4 +89,15 @@ describe("releasing a package without those that use it", () => {
     expect(["score", "tool", "tool-git"].map(versionOf)).toEqual(["0.3.0", "0.2.0", "0.2.0"]);
     expect(config()).toBe(CONFIG);
   });
+
+  it("given a package left behind with a change of its own, when versions are applied, then its change still waits", async () => {
+    const port = setUp();
+    const waiting = path.join(root, ".changeset/tool.md");
+    fs.writeFileSync(waiting, '---\n"tool": minor\n---\n\nA new tool.\n');
+
+    await port.apply([], [], undefined, ["tool", "@tool/git"]);
+
+    expect(["score", "tool", "tool-git"].map(versionOf)).toEqual(["0.3.0", "0.2.0", "0.2.0"]);
+    expect(fs.existsSync(waiting)).toBe(true);
+  });
 });
