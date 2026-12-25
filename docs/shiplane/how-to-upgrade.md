@@ -39,13 +39,13 @@ With packages only, skip step 2: they go straight to your users.
 
 Your config stays valid. What a step means changed:
 
-| Before                                        | Now                                                          |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| A required step got `1.3.0-staging.0`         | It gets `1.3.0`, and your users get that same tag            |
-| A merge after staging blocked production      | It waits for the next version                                |
-| An optional step could be promoted            | It is a temporary test: release from `main` instead          |
-| `autoRelease` stopped a run when `main` moved | A run ships the tag that is ready                            |
-| Release notes came with the tag               | They come once users have it, with the versions they skipped |
+| Before                                        | Now                                                               |
+| --------------------------------------------- | ----------------------------------------------------------------- |
+| A required step got `1.3.0-staging.0`         | It gets `1.3.0`, and your users get that same tag                 |
+| A merge after staging blocked production      | It waits for the next version                                     |
+| An optional step could be promoted            | It is a temporary test: release from `main` instead               |
+| `autoRelease` stopped a run when `main` moved | A run ships the tag that is ready                                 |
+| Release notes came with the tag               | They come with the ship to users, and cover versions they skipped |
 
 In the middle of a release? Run its first step once more. Then run `pnpm shiplane doctor` to update
 `ship.yml`. Old test tags stay and are ignored.
