@@ -1,24 +1,21 @@
 ---
 "shiplane": minor
+"@shiplane/git": minor
 "@shiplane/github": minor
 ---
 
-Breaking: **users get the exact version that was tested, even when `main` moved on.** A version is
-made once, at the first required step of `releasePath`. `shiplane promote` then ships that same tag
-to the next one, so nobody has to freeze `main`.
+**Users get the exact version that was tested, even when `main` moved on.** A version is made once,
+at the first required step. `shiplane promote` ships that same tag to the next one, so nobody has to
+freeze `main`.
 
 ```sh
-pnpm shiplane                       # 1.3.0 to staging
+pnpm shiplane                       # 1.3.0 to preview
 pnpm shiplane promote               # the same 1.3.0 to production
 pnpm shiplane promote site@1.2.0    # back to 1.2.0
 ```
 
-| Before                                        | Now                                                          |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| A required step got `1.3.0-staging.0`         | It gets `1.3.0`                                              |
-| A merge after staging blocked production      | It waits for the next version                                |
-| An optional step could be promoted            | It is a temporary test: release from `main` instead          |
-| `autoRelease` stopped a run when `main` moved | A run ships the tag that is ready                            |
-| Release notes came with the tag               | They come once users have it, with the versions they skipped |
+Want early versions too? A step written `{ name: "rc", optional: true }` gets a temporary
+`1.3.0-rc.0`: it never blocks a release and is never promoted. Release notes now come out once users
+have the version, and cover the versions they skipped.
 
-Your config stays valid. For a unit in the middle of a release, run its first step once more.
+Pull requests: #159, #284, #320, #439

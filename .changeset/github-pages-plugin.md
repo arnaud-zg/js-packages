@@ -1,10 +1,11 @@
 ---
 "shiplane": minor
-"@shiplane/github-pages": minor
 "@shiplane/github": minor
+"@shiplane/github-pages": minor
 ---
 
-New plugin `@shiplane/github-pages` ships a static site to GitHub Pages, from your machine or GitHub
-Actions: your users' step goes to the site's root, every other step to a folder of its own such as
-`/__preview/`, and the branch never holds your source. `variables` in the unit file names what the
-build reads.
+**New plugin: `@shiplane/github-pages`.** It ships a static site to GitHub Pages, from your machine
+or GitHub Actions. Users get the root of the site, every other step a folder of its own such as
+`/__preview/`.
+
+Pull requests: #161

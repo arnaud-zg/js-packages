@@ -1,11 +1,15 @@
 ---
 "shiplane": minor
+"@shiplane/changesets": minor
+"@shiplane/github": minor
+"@shiplane/npm": minor
 ---
 
-A release run opens one release PR, short enough to read. Its title names the apps and counts the
-packages, `chore(release): web 2.1.0, api 1.4.0, mobile 3.0.0 with 24 packages`, so it stays within
-commitlint's 100 characters and the commit keeps its hooks. The commit body is one `name old -> new`
-line per unit. The PR body tables only what deploys or builds, lists release-only packages in one
-collapsed list, and shows each app's notes collapsed, as written. Tags no longer depend on the
-title: each unit is tagged on the release commit whose own `package.json` change moved it to that
-version, and release commits already merged are still read by their title.
+**Release PRs, notes and comments people can read.** A release has one short PR, and its title names
+what ships. Shape the notes with presets such as `lines.whatsChanged` and `headings.impact`, and the
+comments on pull requests with `releaseCommentPresets`. `commentOnReleasesTo` picks which steps
+comment. `version` can run several commands in order.
+
+A release PR no longer gets the `type: chore` label: set `prLabels: ["type: chore"]` to keep it.
+
+Pull requests: #82, #189, #190, #201, #211, #222, #300, #328, #338
