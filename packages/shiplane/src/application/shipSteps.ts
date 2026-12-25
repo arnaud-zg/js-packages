@@ -171,6 +171,12 @@ export const writeWarning = (context: ReleaseContext, title: string, lines: read
   if (summaryFile(context)) onRunPage(context, "warning", { title, lines });
 };
 
+/** A unit a run leaves as it is, with why: in the log, and on the run page. */
+export const sayLeft = (context: ReleaseContext, unit: string, why: string) => {
+  context.output.line(`  ${paint("dim", "·")} ${unit}  ${paint("dim", why)}`);
+  writeWarning(context, `${unit} did not ship`, [why]);
+};
+
 /** On a runner's run page: how each unit's prepare and ship went. */
 export const writeResult = (context: ReleaseContext, outcomes: Outcomes) => {
   const rows = [...outcomes].map(([unit, { prepare, ship }]) => [unit, prepare, ship]);

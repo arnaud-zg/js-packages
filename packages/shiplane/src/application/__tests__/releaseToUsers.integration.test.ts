@@ -123,6 +123,9 @@ describe("Feature: what stops a run before users get anything", () => {
     expect(await world.run(["api"])).toBe(true);
 
     expect(world.output.text).toContain("1.3.0 is not released yet: merge its release PR first");
+    expect(world.output.text).toContain(
+      "::warning title=api did not ship::1.3.0 is not released yet: merge its release PR first",
+    );
     expect(world.output.text).toContain("::warning title=Nothing shipped");
     nothingForUsers(world);
   });
