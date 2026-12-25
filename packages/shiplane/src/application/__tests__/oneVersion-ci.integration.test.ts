@@ -57,6 +57,17 @@ describe("Feature: runs release one version step by step", () => {
     expect(world.output.text).toContain("::warning title=Nothing shipped");
   });
 
+  it("given a version that never ran on staging, when a run names it, then the run page says why and what to do", async () => {
+    const world = onRunner();
+    world.source.seed({ tags: { "site@9.9.9": "c9" } });
+
+    expect(await world.run("production", "site@9.9.9")).toBe(false);
+
+    expect(world.output.text).toContain(
+      "::error title=Nothing shipped::site@9.9.9 never ran on staging, and it is required first.%0ANext: pnpm shiplane status",
+    );
+  });
+
   it("given one app ready of two, when a run names both, then the ready one ships", async () => {
     const world = onRunner(AUTO, [SITE, { name: "api" }]);
     await world.run("staging", "site");

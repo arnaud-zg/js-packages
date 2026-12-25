@@ -55,6 +55,15 @@ const runner = (requirement: Requirement = HOSTCTL) => {
 const stoppedWith = (output: MemoryOutput) => output.lines.slice(-2);
 
 describe("Feature: checking a runner can ship before it does", () => {
+  it("given a run page, when a check stops the run, then the page says which one", async () => {
+    const { context, shell, output } = runner();
+    shell.seedEnv({ GITHUB_STEP_SUMMARY: "/runner/summary.md" });
+
+    expect(await doctorCi(context, { units: ["x"], channel: "cloud/production" })).toBe(false);
+
+    expect(output.text).toContain("::error title=Can't ship::unknown units [x]: known [api, web]");
+  });
+
   it("given every tool and secret in place, when doctor --ci runs, then it passes with one line per check", async () => {
     // given
     const { context, output } = runner();

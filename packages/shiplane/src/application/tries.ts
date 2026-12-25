@@ -373,6 +373,27 @@ export const removeFinishedTries = async (context: ReleaseContext, released: rea
   }
 };
 
+/** Units with two steps in the same place: shipping to the first would reach the people of the last. */
+export const stepsInOnePlace = async (context: ReleaseContext) => {
+  const at = await checkout(context);
+  return context.release.units.flatMap((unit) => {
+    const module = moduleOf(context, unit);
+    if (!module?.target || module.releaseOnly || module.capability === "package-registry")
+      return [];
+    const placed = new Map<string, string>();
+    for (const step of unitFlow(context, unit).path) {
+      const found = unitTarget(context, { unit, environment: step, ...at });
+      const place = found && module.target(decideContext(context), found.input);
+      if (!place) continue;
+      const key = `${place.name} ${place.url}`;
+      const twin = placed.get(key);
+      if (twin) return [{ unit: unit.name, steps: [twin, step] }];
+      placed.set(key, step);
+    }
+    return [];
+  });
+};
+
 /** Units whose `try` is the same place as one of their steps: trying a branch would ship over it. */
 export const triesOverAStep = async (context: ReleaseContext) => {
   const trying = atTry(context, "a-branch", new Map());
