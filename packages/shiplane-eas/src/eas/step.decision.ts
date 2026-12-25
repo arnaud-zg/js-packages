@@ -1,17 +1,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { DecideContext, Decision, Job, Progress } from "shiplane/plugin";
-import { parseJson, releasedAs, tagName, z } from "shiplane/plugin";
+import { compareVersions, parseJson, releasedAs, tagName, z } from "shiplane/plugin";
 
+import type { EasClient } from "./client";
+import type { RetryStep } from "./decide";
 import type { EasInput } from "./options";
+import { PLATFORMS } from "./analyse";
 import { updatable } from "./binary";
 import { refuse } from "./build-refusal";
 import { clientFor } from "./client";
-import { entryDecision } from "./entry.decision";
 import { buildJob, retryJobs, tryJob, updateJob } from "./jobs";
 import { retrySteps } from "./retry.decision";
-import { usersDecision, usersState } from "./users.decision";
-import { versionFileAt } from "./version-file";
+import { rolloutChoice } from "./users.decision";
+import { binaryVersion, namesBuild, versionFileAt } from "./version-file";
 import { fewFiles } from "./wording";
 
 /** How long EAS may take to submit a build it just finished. */
@@ -82,23 +84,47 @@ const recorded = (decision: Decision): Decision => {
   return decision;
 };
 
+/** Whether the step got something newer after these builds: going back to them takes an update. */
+const updatedSince = async ({
+  client,
+  steps,
+  sinceTag,
+  environment,
+}: {
+  client: EasClient;
+  steps: readonly RetryStep[];
+  sinceTag: (commit: string | null) => Promise<boolean>;
+  environment: string;
+}) => {
+  const last = await client.lastUpdate(environment);
+  if (!last) return false;
+  const { commit, createdAt } = await client.updateOrigin({ group: last.group, environment });
+  if (createdAt === null || (await sinceTag(commit))) return false;
+  return steps.every((step) => step.action === "done" && step.build.createdAt < createdAt);
+};
+
 /**
- * A step before users: an update when the binaries testers have can run this code, else a build. The
- * binary gets the version users will see, since stores refuse `3.1.0-<step>.0`.
+ * Any step of a release path: an update when the binaries its people have can run this code, else a
+ * build. EAS says which binary they have, not the version file, whose entry only moves for the step
+ * that made the version. The binary gets the released version: stores refuse `3.1.0-<step>.0`.
  */
-export const testDecision = async (at: {
+export const stepDecision = async (at: {
   context: DecideContext;
   input: EasInput;
 }): Promise<Decision> => {
   const { context, input } = at;
   const { unit, options, environment, commit } = input;
-  if (needsCommit(at)) return refuse(COMMIT_NEEDED);
   const client = clientFor({ context, unit });
   const { codeSince, sinceTag } = await sinceTagOf(at);
   const version = releasedAs(unit.version);
+  const file = { root: context.root, unit, options, environment };
+  // A version made for the step alone, or written in the file for this ship only.
+  const uncommitted = (binary: string) =>
+    (version !== unit.version || binaryVersion(file) !== binary) && needsCommit(at);
   const steps = await retrySteps({ client, sinceTag, binary: version, environment });
   const ended = steps.every(({ action }) => action === "done");
-  if (ended || steps.every(({ action }) => action === "done" || action === "running")) {
+  const goesBack = ended && (await updatedSince({ client, steps, sinceTag, environment }));
+  if (!goesBack && steps.every(({ action }) => action === "done" || action === "running")) {
     return {
       action: "none",
       status: ended
@@ -109,16 +135,34 @@ export const testDecision = async (at: {
   const moved = await codeSince(commit);
   const notLocal =
     moved.length > 0 ? { notLocal: `main moved past it (${fewFiles(moved)} changed since)` } : {};
-  const file = { root: context.root, unit, options, environment };
   // One platform got it and the other did not: only what is missing runs again.
-  const started = steps.some(({ action }) => action !== "build");
+  const started = !goesBack && steps.some(({ action }) => action !== "build");
   const reach = started ? null : await updatable({ context, input, environment });
-  if (reach?.binary) {
+  const released = await context.sourceControl.fileAt(
+    input.tag,
+    path.posix.join(unit.dir, options.versionFile),
+  );
+  // A build chosen when the version was made is a build on every step, until the step has it.
+  const wantsBuild = reach?.binary !== version && namesBuild(released, version);
+  if (reach?.binary && (!wantsBuild || compareVersions(reach.binary, version) > 0)) {
+    if (uncommitted(reach.binary)) return refuse(COMMIT_NEEDED);
     const job = {
       ...updateJob(input, context.root),
       files: versionFileAt({ ...file, version: reach.binary }),
     };
     return recorded({ action: "ship", kind: "update", jobs: [job], ...notLocal });
+  }
+  if (uncommitted(version)) return refuse(COMMIT_NEEDED);
+  // On main, what the tag needs is a guess: the run on the tag says it.
+  if (input.step === "users" && moved.length === 0) {
+    const newest = await newestBinary({ client, environment });
+    if (newest !== null && compareVersions(newest, version) > 0) {
+      return refuse({
+        title: `${unit.name} can't go back to ${version}`,
+        detail: `users have a ${newest} build with other native code, and stores refuse an older version: release a fix.`,
+        commands: ["pnpm changeset", "pnpm shiplane"],
+      });
+    }
   }
   const files = versionFileAt({ ...file, version });
   const jobs = started ? retryJobs({ input, steps, fromTag: true }) : [buildJob(input)];
@@ -130,16 +174,41 @@ export const testDecision = async (at: {
   });
 };
 
-/** The last step: the version its release PR moved, or how far an update reaching part of users goes. */
+/** The newest binary version a store holds for an environment, or null when it has none. */
+const newestBinary = async ({
+  client,
+  environment,
+}: {
+  client: EasClient;
+  environment: string;
+}) => {
+  const builds = await Promise.all(
+    PLATFORMS.map(
+      async (platform) => (await client.channelBuilds({ platform, environment })).shipped,
+    ),
+  );
+  const versions = builds.flatMap((build) => build?.appVersion ?? []);
+  return versions.sort(compareVersions).at(-1) ?? null;
+};
+
+/** Where users are: how far this version's update goes while it reaches part of them, else a step. */
 export const lastStepDecision = async (at: {
   context: DecideContext;
   input: EasInput;
 }): Promise<Decision> => {
   const { context, input } = at;
-  const last = await clientFor({ context, unit: input.unit }).lastUpdate(input.environment);
-  const partial = last !== null && last.rolloutPercentage < 100;
-  if (partial && (await usersState(at)).decision === "finish-rollout") return usersDecision(at);
-  return recorded(await entryDecision(at));
+  const { environment } = input;
+  const client = clientFor({ context, unit: input.unit });
+  const last = await client.lastUpdate(environment);
+  if (last !== null && last.rolloutPercentage < 100) {
+    const { commit, createdAt } = await client.updateOrigin({ group: last.group, environment });
+    const { sinceTag } = await sinceTagOf(at);
+    if (await sinceTag(commit)) {
+      const update = { group: last.group, percentage: last.rolloutPercentage, createdAt };
+      return rolloutChoice({ context, client, input, update });
+    }
+  }
+  return stepDecision(at);
 };
 
 /** A branch: an update to open in a build testers already have. Refused when no build can run it. */

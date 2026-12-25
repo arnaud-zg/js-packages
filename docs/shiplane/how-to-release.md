@@ -123,12 +123,12 @@ $ pnpm shiplane promote site@1.2.0
 
 `1.3.0` is not offered again, unless you name it. Then release a fix as usual.
 
-| Host                     | How it goes back                                                  |
-| ------------------------ | ----------------------------------------------------------------- |
-| Cloudflare, GitHub Pages | Builds the older tag and publishes it                             |
-| Fly                      | Builds and deploys the older tag. Undo a database change yourself |
-| npm                      | Moves `latest` back to it. Do it from your machine                |
-| EAS                      | Stores refuse an older version: release a fix                     |
+| Host                     | How it goes back                                                                               |
+| ------------------------ | ---------------------------------------------------------------------------------------------- |
+| Cloudflare, GitHub Pages | Builds the older tag and publishes it                                                          |
+| Fly                      | Builds and deploys the older tag. Undo a database change yourself                              |
+| npm                      | Moves `latest` back to it. Do it from your machine                                             |
+| EAS                      | An update with the older code. When native code changed since, stores refuse it: release a fix |
 
 The same command ships the version a step has already, such as after a secret changed.
 
@@ -337,19 +337,8 @@ Run `pnpm shiplane` again: only what is missing starts again. EAS keeps what it 
 | Is still building                    | Leaves it to finish         |
 | Failed to build                      | Builds that platform only   |
 
-When the version your users wait for failed, and `main` has moved since its tag, it asks first:
-
-```text
-  mobile 3.1.0 didn't reach production: the iOS build failed 2h ago.
-  main has 3 commits since its tag (apps/mobile/app.config.ts, packages/app/src/home.tsx).
-◆  What should ship?
-│  ● Retry 3.1.0 exactly as released
-│  ○ Release the new code instead (pnpm changeset, then shiplane)
-│  ○ Cancel
-```
-
-A retry ships the tag's commit, never `main`, so it runs on GitHub Actions. With no terminal, it
-refuses.
+A retry ships the tag, never `main`. When `main` moved on since, it runs on GitHub Actions. To ship
+the new code instead, release it as a new version.
 
 ## Force another version
 
