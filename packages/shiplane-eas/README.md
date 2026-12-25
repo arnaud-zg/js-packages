@@ -126,7 +126,7 @@ update:
 EAS decides at release time: **a build when the native code changed, an update when it did not.**
 
 **Users get the version you tested**, even when `main` moved on: `pnpm shiplane promote` ships its
-tag. That ship goes through GitHub Actions, so it needs the
+tag. Once `main` moved on, that ship goes through GitHub Actions, so it needs the
 [ship workflow](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-ci.md).
 
 An optional step ships a test version, such as `mobile@3.1.0-rc.0`. Stores refuse that suffix, so

@@ -2,7 +2,7 @@ import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
 import { plural } from "../domain/words";
 import { CodeAsked } from "./codeAsked";
-import { fail, listed, paint, reasonOf } from "./say";
+import { fail, listed, onRunPage, paint, reasonOf } from "./say";
 import { moduleOf } from "./targets";
 
 /** What a step of a unit does: its `prepare` command, or shipping it. */
@@ -145,12 +145,6 @@ const columns = (rows: string[][]) => {
     .join("\n");
 };
 
-/** Text kept whole in a workflow command: its `%`, line breaks and, in a property, `:` and `,`. */
-const escapeCommand = (text: string, property = false) => {
-  const escaped = text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
-  return property ? escaped.replaceAll(":", "%3A").replaceAll(",", "%2C") : escaped;
-};
-
 /**
  * On a runner's run page: each unit about to ship, in release order. A notice shows it from the
  * start; the table on the summary shows only once the step ends.
@@ -165,19 +159,22 @@ export const writePlan = (
   const rows = context.release.units
     .filter(({ name }) => units.has(name))
     .map((unit) => [unit.name, moduleOf(context, unit)?.provider ?? "", unit.version]);
-  const title = `Ships to ${environment} (${rows.length})`;
-  context.output.line(
-    `::notice title=${escapeCommand(title, true)}::${escapeCommand(columns([head, ...rows]))}`,
-  );
+  onRunPage(context, "notice", {
+    title: `Ships to ${environment} (${rows.length})`,
+    lines: [columns([head, ...rows])],
+  });
   writeSection(context, `Ship to ${environment}`, ["Unit", "Target", "Version"], rows);
 };
 
 /** On a runner's run page, from the start: a warning, such as a unit left for a later run. */
 export const writeWarning = (context: ReleaseContext, title: string, lines: readonly string[]) => {
-  if (!summaryFile(context)) return;
-  context.output.line(
-    `::warning title=${escapeCommand(title, true)}::${escapeCommand(lines.join("\n"))}`,
-  );
+  if (summaryFile(context)) onRunPage(context, "warning", { title, lines });
+};
+
+/** A unit a run leaves as it is, with why: in the log, and on the run page. */
+export const sayLeft = (context: ReleaseContext, unit: string, why: string) => {
+  context.output.line(`  ${paint("dim", "·")} ${unit}  ${paint("dim", why)}`);
+  writeWarning(context, `${unit} did not ship`, [why]);
 };
 
 /** On a runner's run page: how each unit's prepare and ship went. */

@@ -146,6 +146,36 @@ describe("Feature: the workflow of a release path", () => {
   });
 });
 
+describe("Feature: doctor names a path that would reach users early", () => {
+  const ship = shipYml(ALL.join(", "), "cloud/staging", "${{ inputs.ref }}");
+
+  it("given packages with a required test step, when doctor runs, then it says users could install the version early, and what to write", async () => {
+    const { context, output } = doctored(ship);
+
+    expect(await doctor(context)).toBe(true);
+
+    expect(output.text).toContain(
+      'sdk  users can install the version staging publishes before you approve it: write { name: "staging", optional: true }',
+    );
+  });
+
+  it("given two steps on the same app, when doctor runs, then it names both", async () => {
+    const { context, output } = doctored(ship, { ...OWN_TRY, staging: "api" });
+
+    await doctor(context);
+
+    expect(output.text).toContain("api  staging and live are the same place: give each its own");
+  });
+
+  it("given a place for each step, when doctor runs, then it says nothing of it", async () => {
+    const { context, output } = doctored(ship);
+
+    await doctor(context);
+
+    expect(output.text).not.toContain("the same place");
+  });
+});
+
 describe("Feature: doctor protects a step from a try", () => {
   const ship = shipYml(ALL.join(", "), "cloud/staging", "${{ inputs.ref }}");
 

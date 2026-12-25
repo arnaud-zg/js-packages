@@ -66,6 +66,7 @@ project:
 
 **For packages**, make the test step [optional](#publish-early-versions-of-packages). A required one
 publishes the real version before you approve it, and a range such as `^1.2.0` can install it.
+`pnpm shiplane doctor` warns about it, and about two steps that share one place.
 
 **For a mobile app on EAS**, use two steps at most, with the names of the profiles in `eas.json`.
 

@@ -123,12 +123,12 @@ $ pnpm shiplane promote site@1.2.0
 
 `1.3.0` is not offered again, unless you name it. Then release a fix as usual.
 
-| Host                     | How it goes back                                                                               |
-| ------------------------ | ---------------------------------------------------------------------------------------------- |
-| Cloudflare, GitHub Pages | Builds the older tag and publishes it                                                          |
-| Fly                      | Builds and deploys the older tag. Undo a database change yourself                              |
-| npm                      | Moves `latest` back to it. Do it from your machine                                             |
-| EAS                      | An update with the older code. When native code changed since, stores refuse it: release a fix |
+| Host                     | How it goes back                                                                                                                              |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare, GitHub Pages | Builds the older tag and publishes it                                                                                                         |
+| Fly                      | Builds and deploys the older tag. Undo a database change yourself                                                                             |
+| npm                      | Moves `latest` back to it. From GitHub Actions, first tick **Allow npm dist-tag** in the package's trusted publisher, with npm 11.21 or later |
+| EAS                      | An update with the older code. When native code changed since, stores refuse it: release a fix                                                |
 
 The same command ships the version a step has already, such as after a secret changed.
 

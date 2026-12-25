@@ -9,7 +9,7 @@ import { namedVersion } from "../domain/namedVersion";
 import { atDestination, destinations, tryDestinations } from "./destinations";
 import { releasedHere } from "./releaseToUsers";
 import { checkStatus, requirementsOf, signInsOf } from "./requirements";
-import { paint } from "./say";
+import { onRunPage, paint } from "./say";
 import { commandLine, flowOf } from "./targets";
 import { versionsHere } from "./testVersions";
 
@@ -137,6 +137,7 @@ export const doctorCi = async (
   const stop = (problem: string) => {
     output.line(`${paint("red", "✗")} ${problem}`);
     output.line(`  ${paint("dim", WORKFLOW_DOCS)}`);
+    onRunPage(context, "error", { title: "Can't ship", lines: [problem] });
     return false;
   };
   const release = await context.load();

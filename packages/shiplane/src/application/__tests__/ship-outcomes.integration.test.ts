@@ -107,6 +107,7 @@ describe("Feature: a ship where nothing can go", () => {
     expect(ok).toBe(false);
     expect(output.lines).toEqual([
       "  ✗ api@0.1.0  no ship.yml, and main moved past it: nothing can ship it",
+      "    pnpm shiplane doctor  adds it, for the next version",
     ]);
     expect(shell.calls).toEqual([]);
     expect(ci.received).toEqual([]);

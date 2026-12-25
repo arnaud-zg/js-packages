@@ -1,5 +1,6 @@
-import { styleText } from "node:util";
+import { stripVTControlCharacters, styleText } from "node:util";
 
+import type { Shell } from "../ports/shell.port";
 import type { Output } from "../ports/terminal.port";
 import type { ConfigProblem } from "./config/problem";
 import type { ReleaseContext } from "./context";
@@ -21,15 +22,41 @@ export const sayProblems = (output: Output, problems: readonly ConfigProblem[]) 
 export const reasonOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-/** A failure, said with what to run next; the caller returns false so nothing else runs. */
+/** Text kept whole in a workflow command: its `%`, line breaks and, in a property, `:` and `,`. */
+const escapeCommand = (text: string, property = false) => {
+  const escaped = stripVTControlCharacters(text)
+    .replaceAll("%", "%25")
+    .replaceAll("\r", "%0D")
+    .replaceAll("\n", "%0A");
+  return property ? escaped.replaceAll(":", "%3A").replaceAll(",", "%2C") : escaped;
+};
+
+/** On a runner's run page, above the logs: why it stopped, or what it left. Nothing elsewhere. */
+export const onRunPage = (
+  { shell, output }: { shell: Pick<Shell, "env">; output: Output },
+  level: "error" | "warning" | "notice",
+  { title, lines }: { title: string; lines: readonly string[] },
+) => {
+  if (!shell.env("GITHUB_STEP_SUMMARY")) return;
+  output.line(`::${level} title=${escapeCommand(title, true)}::${escapeCommand(lines.join("\n"))}`);
+};
+
+/**
+ * A failure, said with what to run next, on the run page too; the caller returns false so nothing
+ * else runs.
+ */
 export const fail = (
-  { output, progress }: ReleaseContext,
+  context: ReleaseContext,
   title: string,
   detail: string,
   commands: string[] = [],
 ) => {
+  const { output, progress } = context;
   progress.say("worried", `${paint(["bold", "red"], `✗ ${title}:`)} ${detail}`);
   commands.forEach((command) => output.line(`    ${paint("cyan", command)}`));
+  if (!context.options.ci) return;
+  const next = commands.length > 0 ? [`Next: ${commands.join(", then ")}`] : [];
+  onRunPage(context, "error", { title, lines: [detail, ...next] });
 };
 
 /** What a person calls the code host: its own label, else `the code host`. */

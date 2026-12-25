@@ -390,6 +390,12 @@ const routeOf = async (
   if (choice.route === "ask") return context.release.via ?? "ask";
   if (choice.route === "stuck") {
     say(paint("red", "✗"), `${ci}, and ${local}: nothing can ship it`);
+    // Doctor writes the workflow, which ships any tag.
+    if (ci?.startsWith("no ")) {
+      context.output.line(
+        `    ${paint("cyan", "pnpm shiplane doctor")}  adds it, for the next version`,
+      );
+    }
     return "stuck";
   }
   say(paint("dim", "·"), `${choice.blocked}: ${takes(context, choice.route)}`);
