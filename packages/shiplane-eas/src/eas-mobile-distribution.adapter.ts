@@ -11,7 +11,7 @@ import { entryDecision } from "./eas/entry.decision";
 import { easEnv } from "./eas/env";
 import { buildJob, deleteBranch, updateJob } from "./eas/jobs";
 import { EasOptions } from "./eas/options";
-import { lastStepDecision, progressOf, testDecision, tryDecision } from "./eas/step.decision";
+import { lastStepDecision, progressOf, stepDecision, tryDecision } from "./eas/step.decision";
 import { usersDecision, usersState } from "./eas/users.decision";
 import { binaryVersion } from "./eas/version-file";
 
@@ -101,7 +101,7 @@ export const easMobileDistribution = (): EasMobileDistributionAdapter =>
       if (trying !== undefined && basedOn !== undefined) {
         return tryDecision({ ...at, trying, basedOn });
       }
-      if (step === "test") return testDecision(at);
+      if (step === "test") return stepDecision(at);
       if (step === "users") return lastStepDecision(at);
       return input.environment === entryOf(input.flow) ? entryDecision(at) : usersDecision(at);
     },

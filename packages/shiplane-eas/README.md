@@ -125,16 +125,22 @@ update:
 
 EAS decides at release time: **a build when the native code changed, an update when it did not.**
 
+**Users get the version you tested**, even when `main` moved on: `pnpm shiplane promote` ships its
+tag. That ship goes through GitHub Actions, so it needs the
+[ship workflow](https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/how-to-ci.md).
+
 An optional step ships a test version, such as `mobile@3.1.0-rc.0`. Stores refuse that suffix, so
 **the app itself says `3.1.0`**.
 
-|                   | What happens                                                                       |
-| ----------------- | ---------------------------------------------------------------------------------- |
-| Build or update   | An update when the last builds of the step can run this code, else a build         |
-| `versionFile`     | Written for the build only, then put back. The release PR moves it for users       |
-| A running build   | Its record stays in progress. The next run asks EAS, and never starts a second one |
-| A failed platform | The next run builds or submits only what is missing                                |
-| `shiplane try`    | An update on an EAS branch named after yours, left out when native code changed    |
+|                   | What happens                                                                                       |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| Build or update   | An update when the last builds of the step can run this code, else a build                         |
+| `versionFile`     | Written for the ship only, then put back. The release PR moves it for the first step               |
+| A running build   | Its record stays in progress. The next run asks EAS, and never starts a second one                 |
+| A failed platform | The next run builds or submits only what is missing                                                |
+| A build you chose | Every step gets a build of that version, users included                                            |
+| Going back        | An update with the older code. When users have a newer build with other native code, release a fix |
+| `shiplane try`    | An update on an EAS branch named after yours, left out when native code changed                    |
 
 - Builds return at once (`--no-wait`).
 - An update script with `--rollout-percentage` starts with some of your users. To reach more of

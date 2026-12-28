@@ -14,7 +14,7 @@ import { binaryVersion, setBinaryVersion } from "./version-file";
 import { fewFiles } from "./wording";
 
 /** Where an update reaching part of the channel stands, and each way it can go from there. */
-const rolloutChoice = async ({
+export const rolloutChoice = async ({
   context,
   client,
   input,
