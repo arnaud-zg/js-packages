@@ -28,9 +28,21 @@ export const previousOf = ({ path }: DeployFlow, environment: Environment): Envi
 export const reachesUsers = ({ users }: DeployFlow, environment: Environment) =>
   users === environment;
 
+/** The steps every release goes through, in order: the optional ones are left out. */
+export const requiredSteps = ({ path, optional = [] }: DeployFlow): Environment[] =>
+  path.filter((step) => !optional.includes(step));
+
+/** Where a release gets its version and its tag: the first required step. Every later one ships that tag. */
+export const releaseStepOf = (flow: DeployFlow): Environment =>
+  requiredSteps(flow)[0] ?? entryOf(flow);
+
+/** Whether a step only gets what a required step before it ran: a tag that is there already. */
+export const getsTheTag = (flow: DeployFlow, step: Environment) =>
+  requiredSteps(flow).indexOf(step) > 0;
+
 /** A name at the start of a sentence: `Staging`. */
 export const capitalized = (name: string) => `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 
 /** Whether a run opens and merges the release PR itself: never when someone else approves it. */
 export const mergesFromRun = (flow: DeployFlow, approval: "none" | "required" | undefined) =>
-  approval !== "required" && (flow.autoRelease?.some((step) => reachesUsers(flow, step)) ?? false);
+  approval !== "required" && (flow.autoRelease?.includes(releaseStepOf(flow)) ?? false);

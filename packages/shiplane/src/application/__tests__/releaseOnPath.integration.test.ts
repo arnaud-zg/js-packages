@@ -6,7 +6,8 @@ import { pathWorld } from "./pathWorld";
 // The examples of the release path, as a person goes through them.
 
 const optional = (name: string) => ({ name, optional: true });
-const STAGED = ["staging", "production"];
+const STAGED = [optional("staging"), "production"];
+const REQUIRED = ["staging", "production"];
 const THREE = [optional("testing"), "staging", "production"];
 const ON = { via: "local" } as const;
 const WHAT = "What do you want to release, and where?";
@@ -66,9 +67,9 @@ describe("Feature: one step, straight to users", () => {
 });
 
 describe("Feature: tested first, then users", () => {
-  it("given an app, when it starts, then staging.0 ships once the person picked what and where, changesets untouched", async () => {
+  it("given an app, when it starts, then its version ships to staging once the person picked what and where", async () => {
     // given
-    const world = pathWorld(STAGED, [{ name: "site" }]);
+    const world = pathWorld(REQUIRED, [{ name: "site" }]);
 
     // when
     world.prompter.answer({ site: "staging" });
@@ -90,8 +91,8 @@ describe("Feature: tested first, then users", () => {
         ],
       },
     ]);
-    expect(world.shipped()).toEqual(["site@1.3.0-staging.0 fake/staging success"]);
-    expect(world.versioning.applied).toEqual([]);
+    expect(world.shipped()).toEqual(["site@1.3.0 fake/staging success"]);
+    expect(world.opened()).toHaveLength(1);
     expect(world.output.text).toContain("Next: pnpm shiplane promote");
   });
 
@@ -152,7 +153,7 @@ describe("Feature: tested first, then users", () => {
 
   it("given --yes and staging runs main, when shiplane runs again, then it ships nothing and names the next command", async () => {
     // given
-    const world = pathWorld(STAGED, [{ name: "site" }], { yes: true });
+    const world = pathWorld(REQUIRED, [{ name: "site" }], { yes: true });
     await startRelease(world.context, ON);
 
     // when
@@ -188,10 +189,10 @@ describe("Feature: steps a release may skip", () => {
 
     // then
     expect(world.asked).toEqual([WHAT]);
-    expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging success"]);
+    expect(world.shipped()).toEqual(["api@1.3.0 fake/staging success"]);
   });
 
-  it("given testing runs main and staging is required, when shiplane runs, then staging gets the same commit under its own name", async () => {
+  it("given testing runs main and staging is required, when shiplane runs, then the version is made at staging", async () => {
     // given
     const world = pathWorld(THREE, [{ name: "api", first: true }]);
     world.prompter.answer({ api: "testing" }, { api: "staging" });
@@ -203,7 +204,7 @@ describe("Feature: steps a release may skip", () => {
     // then
     expect(world.shipped()).toEqual([
       "api@1.3.0-testing.0 fake/testing success",
-      "api@1.3.0-staging.0 fake/staging success",
+      "api@1.3.0 fake/staging success",
     ]);
   });
 
@@ -227,17 +228,17 @@ describe("Feature: steps a release may skip", () => {
     expect(world.shipped()).toHaveLength(1);
   });
 
-  it("given --to staging, when the person refuses to skip testing, then nothing ships", async () => {
+  it("given --to staging, when testing never ran it, then it says so and ships", async () => {
     // given
     const world = pathWorld(THREE, [{ name: "api" }]);
-    world.prompter.answer(false);
+    world.prompter.answer(["api"]);
 
     // when
     await startRelease(world.context, { ...ON, to: "staging" });
 
     // then
-    expect(world.asked).toEqual(["Skip testing? api 1.3.0 was never tested there."]);
-    expect(world.shipped()).toEqual([]);
+    expect(world.output.text).toContain("Skips testing: never tested there");
+    expect(world.shipped()).toEqual(["api@1.3.0 fake/staging success"]);
   });
 
   it("given --to production, when staging is required and has not run it, then it stops and names staging", async () => {
@@ -253,7 +254,7 @@ describe("Feature: steps a release may skip", () => {
     expect(world.output.text).toContain("pnpm shiplane --to staging");
   });
 
-  it("given --yes and --to staging, when testing would be skipped, then it is refused", async () => {
+  it("given --yes and --to staging, when testing is skipped, then an optional step holds nothing back", async () => {
     // given
     const world = pathWorld(THREE, [{ name: "api" }], { yes: true });
 
@@ -261,8 +262,9 @@ describe("Feature: steps a release may skip", () => {
     const ok = await startRelease(world.context, { ...ON, to: "staging" });
 
     // then
-    expect(ok).toBe(false);
-    expect(world.shipped()).toEqual([]);
+    expect(ok).toBe(true);
+    expect(world.output.text).toContain("Skips testing: never tested there");
+    expect(world.shipped()).toEqual(["api@1.3.0 fake/staging success"]);
   });
 
   it("given --yes and several steps possible, when none is named, then it stops and says to name one", async () => {
@@ -279,7 +281,7 @@ describe("Feature: steps a release may skip", () => {
     expect(ok).toBe(false);
     expect(world.output.text).toContain("testing and staging are possible: name one with --to.");
     expect(world.output.text).toContain("pnpm shiplane --to testing");
-    expect(world.output.text).not.toContain("pnpm shiplane --to staging");
+    expect(world.output.text).toContain("pnpm shiplane --to staging");
     expect(world.shipped()).toEqual([]);
   });
 
@@ -297,19 +299,19 @@ describe("Feature: steps a release may skip", () => {
 
   it("given --yes and one step possible, when the wait ends, then it says the step and ships there", async () => {
     // given
-    const world = pathWorld(STAGED, [{ name: "api" }], { yes: true });
+    const world = pathWorld(REQUIRED, [{ name: "api" }], { yes: true });
 
     // when
     await startRelease(world.context, ON);
 
     // then
     expect(world.output.text).toContain("Going to staging: api 1.3.0, the only step possible");
-    expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging success"]);
+    expect(world.shipped()).toEqual(["api@1.3.0 fake/staging success"]);
   });
 
   it("given --yes and one step possible, when Esc is pressed during the wait, then nothing ships", async () => {
     // given
-    const world = pathWorld(STAGED, [{ name: "api" }], { yes: true });
+    const world = pathWorld(REQUIRED, [{ name: "api" }], { yes: true });
     world.prompter.press("escape");
 
     // when
@@ -322,7 +324,7 @@ describe("Feature: steps a release may skip", () => {
 
   it("given --yes and no terminal, when one step is possible, then it says the step and ships with no wait", async () => {
     // given
-    const world = pathWorld(STAGED, [{ name: "api" }], { yes: true, interactive: false });
+    const world = pathWorld(REQUIRED, [{ name: "api" }], { yes: true, interactive: false });
     world.prompter.press("escape");
 
     // when
@@ -330,7 +332,7 @@ describe("Feature: steps a release may skip", () => {
 
     // then
     expect(world.output.text).toContain("Going to staging: api 1.3.0, the only step possible");
-    expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging success"]);
+    expect(world.shipped()).toEqual(["api@1.3.0 fake/staging success"]);
   });
 });
 
@@ -408,9 +410,9 @@ describe("Feature: apps and packages together", () => {
 
     // then
     expect(world.shipped()).toEqual([
-      "api@1.3.0-testing.0 fake/testing success",
-      "api@1.3.0-preview.0 fake/preview success",
-      "mobile@1.3.0-preview.0 fake/preview success",
+      "api@1.3.0 fake/testing success",
+      "api@1.3.0 fake/preview success",
+      "mobile@1.3.0 fake/preview success",
       "api@1.3.0 fake/production success",
       "mobile@1.3.0 fake/production success",
       "sdk@1.3.0 fake/production success",
@@ -419,10 +421,10 @@ describe("Feature: apps and packages together", () => {
 });
 
 describe("Feature: main moved on", () => {
-  it("given two changes staging never ran, when it is promoted, then nothing is offered, it names them, and shiplane ships them to staging", async () => {
+  it("given two changes staging never ran, when it is promoted, then it names them before the last word, and shiplane ships them to staging", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }]);
-    world.prompter.answer({ api: "staging" }, { api: "staging" });
+    world.prompter.answer({ api: "staging" }, ["api"], "no", { api: "staging" });
     await startRelease(world.context, ON);
     world.merge(["api"], "fix: one (#48)");
     world.merge(["api"], "fix: two (#49)");
@@ -432,8 +434,7 @@ describe("Feature: main moved on", () => {
 
     // then
     expect(world.output.text).toContain("No step ran 2 changes of main: #49, #48");
-    expect(world.output.lines.at(-1)).toBe("  Next: pnpm shiplane");
-    expect(world.asked).toEqual([WHAT]);
+    expect(world.shipped()).toHaveLength(1);
 
     // when
     await startRelease(world.context, ON);
@@ -636,7 +637,7 @@ describe("Feature: the units are asked first, and one never holds back another",
     ]);
   });
 
-  it("given the plugin failed on rc, when score is promoted, then only score is shown and users get it", async () => {
+  it("given the plugin failed on rc, when score is promoted, then users get it alone, and the others say they skip rc", async () => {
     // given
     const world = await halfShipped();
     world.prompter.answer(["score"], "production");
@@ -650,7 +651,11 @@ describe("Feature: the units are asked first, and one never holds back another",
       TO_USERS,
       'Promote score 1.3.0 to production? Type "production":',
     ]);
-    expect(folders(world, TO_USERS)).toEqual([["apps/", ["score"]]]);
+    expect(choicesOf(world, TO_USERS).map(({ value, hint }) => [value, hint])).toEqual([
+      ["score", "on rc"],
+      ["cli", "skips beta and rc"],
+      ["plugin", "skips beta and rc"],
+    ]);
     expect(world.shipped().at(-1)).toBe("score@1.3.0 fake/production success");
   });
 
@@ -1025,14 +1030,14 @@ describe("Feature: what stops a release", () => {
 
   it("given --dry-run, when shiplane runs, then it shows the version and the commands, and writes nothing", async () => {
     // given
-    const world = pathWorld(STAGED, [{ name: "api" }]);
+    const world = pathWorld(REQUIRED, [{ name: "api" }]);
 
     // when
     await startRelease(world.context, { ...ON, dryRun: true });
 
     // then
-    expect(world.output.text).toContain("api@1.3.0-staging.0 would ship to staging");
-    expect(world.output.text).toContain("echo deploy acme-api api@1.3.0-staging.0");
+    expect(world.output.text).toContain("api@1.3.0 would ship to staging");
+    expect(world.output.text).toContain("echo deploy acme-api api@1.3.0");
     expect(world.shipped()).toEqual([]);
     expect(world.source.received).toEqual([]);
   });
@@ -1093,12 +1098,13 @@ describe("Feature: nothing ships that the person did not pick or agree to", () =
     ]);
   });
 
-  it("given --to past an optional step, when the person agrees to skip it, then it ships there", async () => {
+  it("given --to past an optional step, when it is picked, then it ships there and says what it skips", async () => {
     const world = pathWorld(OPTIONAL, [{ name: "api" }]);
-    world.prompter.answer(true, ["api"]);
+    world.prompter.answer(["api"]);
 
     await startRelease(world.context, { ...ON, to: "staging" });
 
+    expect(world.output.text).toContain("Skips testing: never tested there");
     expect(world.shipped()).toEqual(["api@1.3.0-staging.0 fake/staging success"]);
   });
 
@@ -1113,7 +1119,7 @@ describe("Feature: nothing ships that the person did not pick or agree to", () =
   });
 
   it("given no terminal and no --yes, when one step is possible, then nothing ships and it says to pass --yes", async () => {
-    const world = pathWorld(STAGED, [{ name: "api" }], { interactive: false });
+    const world = pathWorld(REQUIRED, [{ name: "api" }], { interactive: false });
 
     const ok = await startRelease(world.context, ON);
 

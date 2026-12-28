@@ -6,8 +6,8 @@ import { atStep } from "./atStep";
 import { onMain } from "./autoRelease";
 import { buildBeforeRelease } from "./buildBeforeRelease";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
-import { readUnits, sameCode, tagOf } from "./readUnits";
-import { fail, listed, paint } from "./say";
+import { readUnits, tagOf } from "./readUnits";
+import { listed, paint } from "./say";
 import { stepQuestsMet } from "./stepQuestsMet";
 import { missingTags, tagRelease } from "./tagRelease";
 import { checkout } from "./targets";
@@ -17,8 +17,6 @@ export interface UsersRelease {
   going: readonly string[];
   tags: readonly ReleaseTag[];
 }
-
-const PROMOTE = "pnpm shiplane promote";
 
 /** The units named whose released version is tagged on the commit checked out. */
 export const releasedHere = async (
@@ -40,38 +38,6 @@ export const releasedHere = async (
 const whyLeft = ({ next, finishing }: UnitView, released: boolean): string | null => {
   if (next === null) return "nothing new to release";
   return finishing || released ? null : `${next} is not released yet: merge its release PR first`;
-};
-
-/** The steps before `step`, optional or required, that never ran the code of one of these units. */
-const untested = (
-  { release }: ReleaseContext,
-  step: Environment,
-  { units, optional }: { units: readonly UnitView[]; optional: boolean },
-) =>
-  release.appFlow.path.filter((name) =>
-    units.some(
-      ({ flow, own }) =>
-        flow.path.slice(0, flow.path.indexOf(step)).includes(name) &&
-        !own.includes(name) &&
-        (flow.optional?.includes(name) ?? false) === optional,
-    ),
-  );
-
-/** Whether every required step before `step` ran the code of these units; said when one did not. */
-export const requiredStepsRan = (
-  context: ReleaseContext,
-  step: Environment,
-  units: readonly UnitView[],
-): boolean => {
-  const required = untested(context, step, { units, optional: false });
-  if (required.length === 0) return true;
-  fail(
-    context,
-    `Can't go to ${step} yet`,
-    `${listed(required)} never ran this code, and ${required.length === 1 ? "is" : "are"} required first. To release it anyway, a person runs:`,
-    [PROMOTE],
-  );
-  return false;
 };
 
 /**
@@ -96,20 +62,14 @@ export const planUsersRelease = async (
   });
   // A version tagged already was agreed to: it only finishes.
   const untagged = going.filter(({ unit }) => tagFor.get(unit)?.needsTag);
-  if (!requiredStepsRan(context, step, untagged)) return null;
-  // The run ships main, and the tag names the commit that brought the version: they must agree.
-  for (const { unit, source } of untagged) {
-    const tag = tagFor.get(unit);
-    if (!tag || (await sameCode(context, source, tag.sha))) continue;
-    fail(
-      context,
-      "No version made",
-      `what ${unit} ships changed on main since ${tag.version}. A person checks it, then runs:`,
-      [PROMOTE],
+  const { path, optional = [] } = view.flow;
+  const skips = path
+    .slice(0, path.indexOf(step))
+    .filter(
+      (name) =>
+        optional.includes(name) &&
+        untagged.some(({ flow, own }) => flow.path.includes(name) && !own.includes(name)),
     );
-    return null;
-  }
-  const skips = untested(context, step, { units: untagged, optional: true });
   if (skips.length > 0) {
     context.output.line(`  ${paint("yellow", "!")} Skips ${listed(skips)}: never tested there`);
   }

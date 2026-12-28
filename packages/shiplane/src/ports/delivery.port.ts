@@ -97,8 +97,7 @@ export interface JobInput<Options> {
    */
   distTag?: string;
   /**
-   * Which step of `releasePath` it ships: `test` before the last one, at a test version, and `users`
-   * on the last. Unset outside a release path, and for a try.
+   * Which step of `releasePath` it ships: `test` before the last one, and `users` on the last. Unset outside a release path, and for a try.
    */
   step?: "test" | "users";
   /** For a try: the first step of the unit's path, whose values it takes when it has none. */

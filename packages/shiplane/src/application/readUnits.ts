@@ -1,10 +1,11 @@
 import type { DeployFlow, Environment } from "../domain/environment";
-import type { UnitState } from "../domain/nextMove";
+import type { ReadyVersion, UnitState } from "../domain/nextMove";
 import type { ScopeInfo } from "../domain/scope";
 import type { ReleaseUnit } from "../domain/unit";
 import type { Deploy } from "../ports/code-host.port";
 import type { ReleaseContext } from "./context";
 import { recordedNames } from "../domain/deploys";
+import { releaseStepOf, requiredSteps } from "../domain/environment";
 import { scopeChoices } from "../domain/scope";
 import { tagName, versionIn } from "../domain/tags";
 import { isPrerelease, releasedAs, stepOf } from "../domain/testVersion";
@@ -29,12 +30,14 @@ export interface StepRun {
 /** A unit, where it stands on its path, and what each step got. */
 export interface UnitView extends UnitState {
   source: ReleaseUnit;
-  /** The steps that run exactly its own code, whatever the rest of its fixed group does. */
+  /** The optional steps that run exactly its own code, whatever the rest of its fixed group does. */
   own: readonly Environment[];
   /** The newest ship to each step. */
   latest: ReadonlyMap<Environment, StepRun>;
   /** The newest ship that went through, on each step. */
   runs: ReadonlyMap<Environment, StepRun>;
+  /** Every ship that went through, or only waits for a person, on each step, newest first. */
+  had: ReadonlyMap<Environment, readonly StepRun[]>;
 }
 
 export interface PathView {
@@ -92,15 +95,16 @@ const nextOf = (
     : { next: unit.version, finishing: "untagged" };
 };
 
-/** Whether nothing a unit ships changed between a commit and here; no when the commit is unknown. */
+/** Whether nothing a unit ships changed between a commit and `to`; no when the commit is unknown. */
 export const sameCode = async (
   context: ReleaseContext,
   unit: ReleaseUnit,
   commit: string | null,
+  to = "HEAD",
 ) => {
   if (commit === null) return false;
   try {
-    return (await decideContext(context).changedCode(unit, commit, "HEAD")).length === 0;
+    return (await decideContext(context).changedCode(unit, commit, to)).length === 0;
   } catch {
     return false;
   }
@@ -138,6 +142,7 @@ const runsOf = (
   const flow = unitPath(context, unit);
   const latest = new Map<Environment, StepRun>();
   const runs = new Map<Environment, StepRun>();
+  const had = new Map<Environment, readonly StepRun[]>();
   for (const step of flow.path) {
     const ships = shipsTo(context, deploys, { unit, step });
     // Before any record, such as a package tested with an older shiplane, its registry tells.
@@ -154,8 +159,32 @@ const runsOf = (
     const [good] = [...ships.filter(({ status }) => status === "success"), ...told];
     if (newest) latest.set(step, newest);
     if (good) runs.set(step, good);
+    const counted = ships.filter(
+      ({ status, awaits }) => status === "success" || (status === "in-progress" && awaits),
+    );
+    had.set(step, [...counted, ...told]);
   }
-  return { latest, runs };
+  return { latest, runs, had };
+};
+
+/**
+ * What a required step runs that no step after it ever got. A version users went back from stays
+ * out: they had it, so only a person who names it brings it back.
+ */
+const readyOf = (
+  flow: DeployFlow,
+  { runs, had }: Pick<UnitView, "runs" | "had">,
+): ReadyVersion[] => {
+  const steps = requiredSteps(flow);
+  return steps.slice(1).flatMap((to, index) => {
+    const from = steps[index] ?? to;
+    const version = runs.get(from)?.version;
+    if (version === undefined || isPrerelease(version)) return [];
+    const later = steps.slice(index + 1).flatMap((step) => had.get(step) ?? []);
+    return later.some((run) => compareVersions(run.version, version) >= 0)
+      ? []
+      : [{ version, from, to }];
+  });
 };
 
 const viewOf = async (
@@ -165,10 +194,10 @@ const viewOf = async (
 ): Promise<UnitView> => {
   const flow = unitPath(context, unit);
   const last = lastOf(flow);
-  const tests = flow.path.filter((step) => step !== last);
+  const tests = flow.path.filter((step) => flow.optional?.includes(step));
   const { next, finishing } = nextOf(unit, known);
   const published = tests.length > 0 ? await registryVersions(context, unit, last) : [];
-  const { latest, runs } = runsOf(context, unit, { ...known, published });
+  const { latest, runs, had } = runsOf(context, unit, { ...known, published });
   const tagged = [...known.tags].flatMap(
     (tag) => versionIn(tag, unit.name, context.release.tagFormat) ?? [],
   );
@@ -184,7 +213,7 @@ const viewOf = async (
     (releasedAs(version) === next || compareVersions(releasedAs(version), unit.version) > 0);
   const released = tagged.filter((version) => !isPrerelease(version)).sort(newestFirst)[0];
   const wentThrough = (step: Environment) =>
-    step === last ||
+    !tests.includes(step) ||
     [...tagged, ...published].some(
       (version) => stepOf(version) === step && releasedAs(version) === released,
     );
@@ -200,6 +229,7 @@ const viewOf = async (
     flow,
     next,
     ...(finishing ? { finishing } : {}),
+    ready: readyOf(flow, { runs, had }),
     current,
     own: current,
     reached,
@@ -207,20 +237,31 @@ const viewOf = async (
     lastPath: released === undefined ? null : flow.path.filter(wentThrough),
     latest,
     runs,
+    had,
   };
 };
+
+/** A fixed group goes on whole: what one of its units still misses on a step holds the others. */
+const readyTogether = (view: UnitView, members: readonly UnitView[]) =>
+  view.ready.filter(({ from }) =>
+    members.every(({ flow, latest }) => {
+      const run = flow.path.includes(from) ? latest.get(from) : undefined;
+      return run === undefined || run.status === "success";
+    }),
+  );
 
 /** A step runs a fixed group's code when it runs every one of its units': they release together. */
 const asGroups = (units: readonly UnitView[], groups: readonly (readonly string[])[]) =>
   units.map((view): UnitView => {
     const group = groups.find((names) => names.includes(view.source.packageName));
-    if (!group || view.next === null || view.finishing) return view;
-    const members = units.filter(
-      ({ source, next, finishing }) =>
-        group.includes(source.packageName) && next !== null && !finishing,
-    );
+    if (!group) return view;
+    const together = units.filter(({ source }) => group.includes(source.packageName));
+    const ready = readyTogether(view, together);
+    if (view.next === null || view.finishing) return { ...view, ready };
+    const members = together.filter(({ next, finishing }) => next !== null && !finishing);
     return {
       ...view,
+      ready,
       current: view.current.filter((step) =>
         members.every(({ flow, current }) => !flow.path.includes(step) || current.includes(step)),
       ),
@@ -265,20 +306,47 @@ export const readUnits = async (
     deploys = settled.deploys;
     behind = settled.settled.filter((entry) => entry.behind).length;
   }
-  const atLast = atStep(context, last);
   const [planned, tags, groups] = await local;
-  const info = await readScope(atLast, last, { deploys, tags });
-  const choices = scopeChoices(info, last, atLast.release.appFlow);
+  const scopeAt = async (step: Environment) => {
+    const at = atStep(context, step);
+    const info = await readScope(at, step, { deploys, tags });
+    const choices = scopeChoices(info, step, at.release.appFlow);
+    return { info, pending: new Set(choices.filter((c) => c.pending).map(({ app }) => app)) };
+  };
+  // A version is finished where it is made; the last step says what its users have.
+  const steps = new Set([
+    last,
+    ...release.units.map((unit) => releaseStepOf(unitPath(context, unit))),
+  ]);
+  const scopes = new Map(
+    await Promise.all([...steps].map(async (step) => [step, await scopeAt(step)] as const)),
+  );
+  const infoOf = (unit: ReleaseUnit) => scopes.get(last)?.info.find(({ app }) => app === unit.name);
+  /** Its version is made and no required step has it: a version users have already is never made again. */
+  const isPending = (unit: ReleaseUnit) => {
+    const flow = unitPath(context, unit);
+    const made = releaseStepOf(flow);
+    if (!scopes.get(made)?.pending.has(unit.name)) return false;
+    if (isUploaded(context, unit, { deploys, step: made })) return false;
+    if (made === lastOf(flow)) return true;
+    const info = infoOf(unit);
+    return !(
+      (info?.tagged && info.onStep) ||
+      requiredSteps(flow).some((step) =>
+        shipsTo(context, deploys, { unit, step }).some(
+          ({ status, version }) => status === "success" && version === unit.version,
+        ),
+      )
+    );
+  };
   const units = await Promise.all(
     release.units.map((unit) =>
       viewOf(context, unit, {
         deploys,
         tags,
         planned: planned.find((entry) => entry.unit.name === unit.name)?.next,
-        info: info.find(({ app }) => app === unit.name),
-        pending:
-          (choices.find(({ app }) => app === unit.name)?.pending ?? false) &&
-          !isUploaded(context, unit, { deploys, step: last }),
+        info: infoOf(unit),
+        pending: isPending(unit),
       }),
     ),
   );

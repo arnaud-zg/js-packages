@@ -81,7 +81,7 @@ const setUp = ({ native = "native-1", eas = {} }: { native?: string; eas?: unkno
       }),
     ],
     modules: [mobileApp({ mobileDistribution: easMobileDistribution() })],
-    appFlow: { path: ["preview", "production"], users: "production" },
+    appFlow: { path: ["preview", "production"], users: "production", optional: ["preview"] },
     files: nodeFiles(made.root),
   });
   const { shell, source, versioning, context } = world;
@@ -328,7 +328,7 @@ describe("Feature: a mobile app reaches its users", () => {
       ...release,
       units,
       appFlow: { path: ["production"], users: "production" },
-      step: { name: "production", test: false, paths: ["preview", "production"] },
+      step: { name: "production", test: false, users: true, paths: ["preview", "production"] },
     };
     world.source.seed({ tags: { "mobile@3.1.0": HEAD } });
     workspace?.write(

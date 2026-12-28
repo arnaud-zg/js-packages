@@ -184,7 +184,7 @@ const recordsOf = async (
 const decideAll = async (
   context: ReleaseContext,
   environment: Environment,
-  scope: ReadonlySet<string> | undefined,
+  { scope, again }: { scope: ReadonlySet<string> | undefined; again: boolean },
 ): Promise<Ready[] | null> => {
   const { release, services, output } = context;
   const picked = release.units.flatMap((unit) => {
@@ -213,7 +213,12 @@ const decideAll = async (
         const input = jobInput(context, module, unit, { tag, environment, ...at });
         const names = recordedNames(module.provider, environment);
         const decision: Decision = !module.decide
-          ? webDecision(context, module, input, recorded)
+          ? webDecision(
+              context,
+              module,
+              input,
+              again ? recorded.filter(({ state }) => state === "running") : recorded,
+            )
           : held.has(unit.name)
             ? { action: "none", status: "not out yet" }
             : isShipping(context, recorded, { unit, names })
@@ -547,7 +552,7 @@ const jobSteps = (context: ReleaseContext, entry: Ready): ShipStep[] =>
 const fromCheckout = (
   context: ReleaseContext,
   entry: Ready,
-  { built, going }: { built: ReadonlySet<string>; going: readonly Ready[] },
+  going: readonly Ready[],
 ): ShipStep => ({
   label: `ship ${entry.input.tag} from a fresh checkout of it`,
   run: async () => {
@@ -558,7 +563,8 @@ const fromCheckout = (
       const at = { ...context, files, release: { ...context.release, root: checkout.root } };
       if (context.release.step?.test) writeVersions(at, testUnits(going));
       await runCommands(at, [installCommandOf(context)], checkout.root);
-      for (const step of [...prepareStep(at, entry, built), ...jobSteps(at, entry)]) {
+      // Nothing is built there yet, whatever this run built from its own commit.
+      for (const step of [...prepareStep(at, entry, new Set()), ...jobSteps(at, entry)]) {
         await step.run();
       }
     } finally {
@@ -627,6 +633,7 @@ export const shipTo = async (
     envChecked = new Set(),
     built = new Set(),
     held,
+    again = false,
   }: {
     scope?: ReadonlySet<string>;
     via?: DeployPath;
@@ -636,6 +643,8 @@ export const shipTo = async (
     built?: ReadonlySet<string>;
     /** Takes the runs started, for the caller to follow, instead of following them here. */
     held?: StartedRun[];
+    /** Ship a version the step had before: the caller settled that it goes there. */
+    again?: boolean;
   },
 ): Promise<boolean> => {
   // A run at a destination ships that platform's apps, to the environment it names.
@@ -648,11 +657,12 @@ export const shipTo = async (
       envChecked,
       built,
       held,
+      again,
     });
   }
   const { output, prompter, options, services } = context;
   if (!(await mayStart(context, environment))) return false;
-  const ready = await decideAll(context, environment, scope);
+  const ready = await decideAll(context, environment, { scope, again });
   if (!ready) return false;
   if (ready.length === 0) {
     context.progress.say(
@@ -757,7 +767,7 @@ export const shipTo = async (
     ...(buildsFirst ? inPlace.flatMap((entry) => prepareStep(context, entry, built)) : []),
     ...here.flatMap((entry) =>
       entry.movedPast
-        ? [fromCheckout(context, entry, { built, going })]
+        ? [fromCheckout(context, entry, going)]
         : [...(buildsFirst ? [] : prepareStep(context, entry, built)), ...jobSteps(context, entry)],
     ),
     ...runs.map((run) => ({

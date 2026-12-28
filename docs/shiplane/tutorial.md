@@ -100,17 +100,18 @@ tags `toolkit@1.3.0`, publishes its notes, and publishes the package to npm.
 Add one line to `shiplane.config.ts`:
 
 ```ts
-releasePath: ["next", "production"],
+releasePath: [{ name: "next", optional: true }, "production"],
 ```
 
-From now on, a release takes two commands:
+From now on, you can try a version before everyone gets it:
 
 ```sh
-pnpm shiplane            # 1.4.0-next.0, installed with npm i my-lib@next
-pnpm shiplane promote    # 1.4.0, for everyone
+pnpm shiplane --to next          # 1.4.0-next.0, installed with npm i my-lib@next
+pnpm shiplane --to production    # 1.4.0, for everyone
 ```
 
-🎉 That is the whole flow, and it is the same for apps.
+🎉 That is the whole flow. An app adds one command, `pnpm shiplane promote`: it takes the version
+you tested to your users.
 
 **Next:** [choose your release path](./how-to-release-path.md) ·
 [add an app](./how-to-apps.md#add-an-app) · [try a branch](./how-to-try.md)

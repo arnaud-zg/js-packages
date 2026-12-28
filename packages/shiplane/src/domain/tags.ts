@@ -204,6 +204,26 @@ export const unwrapSoftBreaks = (markdown: string) => {
   return lines.join("\n");
 };
 
+/**
+ * What a version brings users who had `since`: its own section, then those of the versions between
+ * them, each under its title. Its own section alone when they had the one just before.
+ */
+export const changelogSince = (
+  changelog: string,
+  version: string,
+  { versions, since }: { versions: readonly string[]; since: string | null },
+) => {
+  const between = versions
+    .filter((candidate) => !candidate.includes("-") && compareVersions(candidate, version) < 0)
+    .filter((candidate) => since !== null && compareVersions(candidate, since) > 0)
+    .sort((left, right) => compareVersions(right, left));
+  const own = changelogSection(changelog, version);
+  return [
+    own,
+    ...between.map((candidate) => `## ${candidate}\n\n${changelogSection(changelog, candidate)}`),
+  ].join("\n\n");
+};
+
 /** One version's section of a changesets CHANGELOG.md, used as its release notes. */
 export const changelogSection = (changelog: string, version: string) => {
   const section = changelog.split(`\n## ${version}\n`)[1]?.split("\n## ")[0]?.trim();

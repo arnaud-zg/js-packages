@@ -3,24 +3,29 @@ import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
 import type { Planned } from "./testVersions";
 import type { StartedRun } from "./watchRuns";
-import { reachesUsers } from "../domain/environment";
+import { destinationOf } from "../domain/deploys";
+import { getsTheTag } from "../domain/environment";
+import { namedVersion } from "../domain/namedVersion";
 import { TRY } from "../domain/releasePath";
 import { atStep } from "./atStep";
 import { autoReleases, planAutoRelease, tagAutoRelease } from "./autoRelease";
 import { planShips } from "./planShips";
-import { tagOf } from "./readUnits";
+import { atPromotion, namedPromotions, sayGoesBack, shipPromotions } from "./promote";
+import { readUnits, tagOf } from "./readUnits";
 import { planReleasePr, releasePrFromRun } from "./releasePrFromRun";
 import { planUsersRelease, releasedHere, tagUsersRelease } from "./releaseToUsers";
-import { fail, listed } from "./say";
+import { fail, listed, paint } from "./say";
+import { readDeploys } from "./settleDeploys";
 import { shipTo } from "./ship";
 import { writeWarning } from "./shipSteps";
-import { flowOf } from "./targets";
+import { stepQuestsMet } from "./stepQuestsMet";
+import { checkout, flowOf, moduleOf, unitPath } from "./targets";
 import { planTestVersions, tagTestVersions, versionsHere } from "./testVersions";
 import { tryBranch } from "./tryBranch";
 
 /**
- * Ships units to a step before the last one, each at its next test version from its commit: tagged
- * and pushed first, then recorded, then shipped. Their changesets stay pending.
+ * Ships units to an optional step, each at its next test version from its commit: tagged and pushed
+ * first, then recorded, then shipped. Their changesets stay pending.
  */
 export const shipTest = async (
   context: ReleaseContext,
@@ -41,16 +46,33 @@ export const shipTest = async (
   return shipTo(atStep(context, step, named), step, { scope: new Set(named.keys()), via, held });
 };
 
-/** What the commit checked out is tagged for at a step: null, said, when it has no tag there. */
+/** How a unit gets to a step: at a test version, with a tag that is there, or released there. */
+const goesBy = (context: ReleaseContext, name: string, step: Environment) => {
+  const unit = context.release.units.find((entry) => entry.name === name);
+  const flow = unit ? unitPath(context, unit) : flowOf(context);
+  if (flow.optional?.includes(step)) return "test";
+  return getsTheTag(flow, step) ? "promote" : "release";
+};
+
+const isTest = (context: ReleaseContext, step: Environment) =>
+  flowOf(context).optional?.includes(step) ?? false;
+
+/**
+ * What the commit checked out is tagged for at a step: null, said, when it has no tag there. What
+ * this run `made` has its tag, wherever main is; the last step knows what users have already.
+ */
 const taggedHere = async (
   context: ReleaseContext,
   step: Environment,
-  names: readonly string[],
+  { names, made }: { names: readonly string[]; made: boolean },
 ): Promise<{ at: ReleaseContext; scope?: ReadonlySet<string> } | null> => {
-  if (reachesUsers(flowOf(context), step)) {
+  const flow = flowOf(context);
+  if (made || flow.path.at(-1) === step) {
     return { at: atStep(context, step), ...(names.length > 0 ? { scope: new Set(names) } : {}) };
   }
-  const versions = await versionsHere(context, step, names);
+  const versions = isTest(context, step)
+    ? await versionsHere(context, step, names)
+    : await versionsReleasedHere(context, names);
   const missing = names.filter((name) => !versions.has(name));
   if (versions.size > 0 && missing.length === 0) {
     return { at: atStep(context, step, versions), scope: new Set(versions.keys()) };
@@ -62,6 +84,18 @@ const taggedHere = async (
     ["shiplane"],
   );
   return null;
+};
+
+/** The released version of each unit tagged on the commit checked out: every unit when none is named. */
+const versionsReleasedHere = async (context: ReleaseContext, names: readonly string[]) => {
+  const { units } = context.release;
+  const here = await releasedHere(
+    context,
+    names.length > 0 ? names : units.map(({ name }) => name),
+  );
+  return new Map(
+    units.filter(({ name }) => here.has(name)).map(({ name, version }) => [name, version]),
+  );
 };
 
 /** The units a run names, and whether the person named them or its destination stands for them. */
@@ -78,9 +112,9 @@ const toRelease = async (
   { names, asked = false }: Named,
 ) => {
   if (!autoReleases(context, step, asked)) return [];
-  const tagged = reachesUsers(flowOf(context), step)
-    ? await releasedHere(context, names)
-    : await versionsHere(context, step, names);
+  const tagged = isTest(context, step)
+    ? await versionsHere(context, step, names)
+    : await releasedHere(context, names);
   return names.filter((name) => !tagged.has(name));
 };
 
@@ -98,7 +132,7 @@ const makeVersions = async (
   step: Environment,
   missing: readonly string[],
 ): Promise<Made | null> => {
-  if (reachesUsers(flowOf(given), step)) {
+  if (!isTest(given, step)) {
     const context = await releasePrFromRun(given, step, missing);
     if (context === null) return null;
     const plan = await planUsersRelease(context, step, missing);
@@ -116,18 +150,129 @@ const makeVersions = async (
   return done && { context: given, left, done };
 };
 
+/** The version of each unit a machine asked this run to ship, on the commit checked out. */
+const dispatchedHere = async (
+  context: ReleaseContext,
+  step: Environment,
+  names: readonly string[],
+) => {
+  const units = context.release.units.filter(({ name }) => names.includes(name));
+  const { commit } = await checkout(context);
+  const deploys = await readDeploys(context, [
+    ...new Set(units.map((unit) => destinationOf(moduleOf(context, unit)?.provider ?? "", step))),
+  ]);
+  const found = new Map<string, string>();
+  for (const { saved } of deploys) {
+    if (saved?.status !== "in-progress" || saved.details?.via !== "ci") continue;
+    const { unit, version } = saved.details;
+    if (!names.includes(unit) || found.has(unit)) continue;
+    if ((await context.services.sourceControl.tagCommit(saved.ref)) === commit)
+      found.set(unit, version);
+  }
+  return found;
+};
+
+/**
+ * The tags a run takes to a step they were not made at: the ones a machine asked for, the ones
+ * named, else what is ready where the step has `autoRelease`, else what this commit is tagged for.
+ * Null, said, when one may not go.
+ */
+const promotionsOf = async (
+  context: ReleaseContext,
+  step: Environment,
+  { names, asked = false }: Named,
+) => {
+  const asks = names.map(namedVersion);
+  const units = asks.map(({ unit }) => unit);
+  const view = await readUnits(context);
+  if (view === null) return null;
+  const [dispatched, here] = await Promise.all([
+    dispatchedHere(context, step, units),
+    releasedHere(context, units),
+  ]);
+  // A person at a terminal still types its name; a run on its own needs the config to say so.
+  const takesReady = !context.options.ci || autoReleases(context, step, asked);
+  const found = asks.flatMap(({ unit, version }) => {
+    const known = version ?? dispatched.get(unit);
+    if (known) return [`${unit}@${known}`];
+    const current = context.release.units.find(({ name }) => name === unit)?.version;
+    if (takesReady) return [unit];
+    return here.has(unit) && current ? [`${unit}@${current}`] : [];
+  });
+  if (found.length === 0) {
+    fail(
+      context,
+      "No version to ship",
+      `this commit has no released version of ${listed(units)}. Give ${step} autoRelease: true to let a run promote what is ready, or run:`,
+      ["pnpm shiplane promote"],
+    );
+    return null;
+  }
+  const promotions = await namedPromotions(context, view, { names: found, to: step });
+  if (promotions === null) return null;
+  sayGoesBack(context, promotions);
+  // A person already went past the quests of what a machine asked for.
+  const asking = promotions.filter(({ view: { unit } }) => !dispatched.has(unit));
+  const views = asking.map(({ view: unit, version }) => ({
+    ...unit,
+    ready: [{ version, from: unit.ready.find(({ to }) => to === step)?.from ?? step, to: step }],
+  }));
+  return (await stepQuestsMet(context, views, step)) ? promotions : null;
+};
+
+/** Ships tags made at an earlier step, or shows it with `dryRun`. */
+const promoteTagged = async (
+  context: ReleaseContext,
+  step: Environment,
+  { via, dryRun = false, ...named }: Named & { via?: DeployPath; dryRun?: boolean },
+): Promise<boolean> => {
+  const promotions = await promotionsOf(context, step, named);
+  if (promotions === null) return false;
+  if (promotions.length === 0) {
+    writeWarning(context, "Nothing shipped", [
+      `${step} has every version the step before it ran successfully.`,
+    ]);
+    return true;
+  }
+  if (!dryRun) return shipPromotions(context, step, { promotions, via });
+  for (const { view, version } of promotions) {
+    const tag = tagOf(context, view.unit, version);
+    context.output.line(`  ${paint("green", "→")} ${tag} would ship to ${step}`);
+  }
+  const units = new Set(promotions.map(({ view }) => view.unit));
+  await planShips(atPromotion(context, step, promotions), step, { units });
+  return true;
+};
+
+/** The names a run promotes, and those it releases or tests, each in the order given. */
+const splitNames = (context: ReleaseContext, step: Environment, names: readonly string[]) => {
+  const promotes = (name: string) => {
+    const { unit, version } = namedVersion(name);
+    return version !== undefined || goesBy(context, unit, step) === "promote";
+  };
+  return {
+    promoted: names.filter(promotes),
+    others: names.filter((name) => !promotes(name)),
+  };
+};
+
 /**
  * `shiplane ship --channel <provider>/<step>`, as a runner runs it: what the commit checked out is
- * tagged for. The last step ships the released versions, any other its test versions. On a step
- * with `autoRelease`, a unit the run names and no tag does gets its version and tag first: on the
- * last step, through a release PR the run opens and merges.
+ * tagged for. An optional step ships test versions, any other the released ones. On a step with
+ * `autoRelease`, a unit the run names needs no tag here: the first required step makes its version,
+ * through a release PR the run opens and merges, and each later one takes the tag that is ready.
  */
 export const shipTagged = async (
   given: ReleaseContext,
   step: Environment,
-  { names, asked, via }: Named & { via?: DeployPath },
+  { names: all, asked, via }: Named & { via?: DeployPath },
 ): Promise<boolean> => {
-  if (step === TRY) return tryBranch(given, { units: names });
+  if (step === TRY) return tryBranch(given, { units: all });
+  const { promoted, others: names } = splitNames(given, step, all);
+  if (promoted.length > 0) {
+    if (!(await promoteTagged(given, step, { names: promoted, asked, via }))) return false;
+    if (names.length === 0) return true;
+  }
   const missing = await toRelease(given, step, { names, asked });
   let context = given;
   let going = names;
@@ -144,13 +289,16 @@ export const shipTagged = async (
       return true;
     }
   }
-  const tagged = await taggedHere(context, step, going);
+  const tagged = await taggedHere(context, step, {
+    names: going,
+    made: done !== null && !isTest(context, step),
+  });
   if (!tagged) return false;
   const { at, scope } = tagged;
   return shipTo(at, step, { via, ...(scope ? { scope } : {}), ...(done ?? {}) });
 };
 
-/** What a dry run to users shows: each release PR and tag this run would make, then the ships. */
+/** What a dry run where versions are made shows: each release PR and tag this run would make, then the ships. */
 const rehearseUsers = async (
   context: ReleaseContext,
   step: Environment,
@@ -178,7 +326,7 @@ const rehearseUsers = async (
   return true;
 };
 
-/** What a dry run to a step before users shows: each test version it would make, then the ships. */
+/** What a dry run to an optional step shows: each test version it would make, then the ships. */
 const rehearseTest = async (
   context: ReleaseContext,
   step: Environment,
@@ -201,15 +349,21 @@ const rehearseTest = async (
 export const planTagged = async (
   context: ReleaseContext,
   step: Environment,
-  { names, asked }: Named,
+  { names: all, asked }: Named,
 ): Promise<boolean> => {
-  if (step === TRY) return tryBranch(context, { units: names, dryRun: true });
+  if (step === TRY) return tryBranch(context, { units: all, dryRun: true });
+  const { promoted, others: names } = splitNames(context, step, all);
+  if (promoted.length > 0) {
+    if (!(await promoteTagged(context, step, { names: promoted, asked, dryRun: true })))
+      return false;
+    if (names.length === 0) return true;
+  }
   const missing = await toRelease(context, step, { names, asked });
   if (missing.length > 0) {
-    const rehearse = reachesUsers(flowOf(context), step) ? rehearseUsers : rehearseTest;
+    const rehearse = isTest(context, step) ? rehearseTest : rehearseUsers;
     return rehearse(context, step, { names, missing });
   }
-  const tagged = await taggedHere(context, step, names);
+  const tagged = await taggedHere(context, step, { names, made: false });
   if (!tagged) return false;
   await planShips(tagged.at, step, tagged.scope ? { units: tagged.scope } : {});
   return true;

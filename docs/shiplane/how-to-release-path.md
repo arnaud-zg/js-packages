@@ -51,7 +51,8 @@ modules: [webApp({ staticHosting: cloudflarePagesStaticHosting() })],
 Release path: staging → production (users)
 ```
 
-`pnpm shiplane` ships to `staging`. `pnpm shiplane promote` takes it to `production`.
+`pnpm shiplane` makes the version and ships it to `staging`. `pnpm shiplane promote` takes that same
+version to `production`, even when `main` moved on since.
 
 Then say which app each step uses, in the unit file:
 
@@ -63,7 +64,8 @@ project:
   production: acme-site
 ```
 
-**For packages**, the step is also the npm tag testers install from: `npm i my-lib@staging`.
+**For packages**, make the test step [optional](#publish-early-versions-of-packages). A required one
+publishes the real version before you approve it, and a range such as `^1.2.0` can install it.
 
 **For a mobile app on EAS**, use two steps at most, with the names of the profiles in `eas.json`.
 
@@ -80,8 +82,12 @@ modules: [backendService({ serverHosting: flyServerHosting() })],
 Release path: testing (optional) → staging → production (users)
 ```
 
-Nobody can skip `staging`. Skipping `testing` takes a person's consent. The last step is never
-optional.
+| Step                  | Version           | Promoted?                     | Can hold back a release? |
+| --------------------- | ----------------- | ----------------------------- | ------------------------ |
+| Required, the default | `1.3.0`           | Yes, the same tag goes on     | Yes                      |
+| `optional: true`      | `1.3.0-testing.0` | Never: it is a temporary test | No                       |
+
+The last step is never optional.
 
 ## Ask for proof before a step
 
@@ -119,17 +125,19 @@ releasePath: [{ name: "preview", autoRelease: true }, "production"],
 modules: [webApp({ staticHosting: cloudflarePagesStaticHosting() })],
 ```
 
-1. Run `pnpm shiplane doctor`: it offers to give `ship.yml` the right to push tags. Merge the
-   change.
-2. Start the **Ship** workflow on `main`, naming the apps:
+1. Run `pnpm shiplane doctor`: it offers to give `ship.yml` the right to push tags and open pull
+   requests. Merge the change.
+2. On GitHub, in **Settings › Actions › General**, tick **Allow GitHub Actions to create and approve
+   pull requests**. `pnpm shiplane doctor` then prints `✓ runs may open the release PR`.
+3. Start the **Ship** workflow on `main`, naming the apps:
 
 ```sh
 gh workflow run ship.yml --ref main -f units="site admin" -f destination=cloudflare-pages/preview
 ```
 
-Each app gets its next test version, its tag and its deployment.
+Each app gets its version, its tag and its deployment.
 
-To release to users the same way, give the last step `autoRelease` too:
+To let a run take that version to your users too, give the last step `autoRelease`:
 
 ```ts
 releasePath: [
@@ -138,22 +146,26 @@ releasePath: [
 ],
 ```
 
-1. Run `pnpm shiplane doctor`: it offers to give `ship.yml` the right to open pull requests. Merge
-   the change.
-2. On GitHub, in **Settings › Actions › General**, tick **Allow GitHub Actions to create and approve
-   pull requests**. `pnpm shiplane doctor` then prints `✓ runs may open the release PR`.
-3. Start the workflow with `cloudflare-pages/production`, naming the apps.
+Start the workflow again with `cloudflare-pages/production`, naming the apps.
 
-The run opens the release PR of the apps named, merges it, tags each version, publishes its release
-notes and ships it. **Nobody reviews that PR: starting the run is the yes.** To read it first, start
-the run with `dry-run`, or merge the release PR yourself: the run then only tags and ships. It stops
-when a required step never ran that code. Without this line, production stays manual. Every rule:
-[a step with `autoRelease`](./reference-ci.md#a-step-with-autorelease).
+| The run goes to | What it does                                                                         |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `preview`       | Opens the release PR of the apps named, merges it, tags each version and ships it    |
+| `production`    | Ships the tag `preview` runs, and publishes its release notes. No PR, no new version |
+
+**Nobody reviews that PR: starting the run is the yes.** To read it first, start the run with
+`dry-run`, or merge the release PR yourself: the run then only tags and ships. Without `autoRelease`
+on `production`, it stays manual.
+
+To go back, name the version: `-f units=site@1.2.0`. To release every week, start the same two runs
+from a workflow of your own on a `schedule`: one with nothing new ends green and ships nothing.
+Every rule: [a step with `autoRelease`](./reference-ci.md#a-step-with-autorelease).
 
 ## Publish early versions of packages
 
 Use only the steps a release needs: a patch may go straight to users, a big change may start at
-`nightly`. This is how [js-packages](https://github.com/arnaud-zg/js-packages) releases.
+`nightly`. Each is temporary: `production` always releases what is on `main`. This is how
+[js-packages](https://github.com/arnaud-zg/js-packages) releases.
 
 ```ts
 releasePath: [
@@ -178,15 +190,17 @@ Release path: nightly (optional) → beta (optional) → rc (optional) → produ
 
 ## Ship apps and packages together
 
-One path serves both:
+The app is tested first, the packages go straight to users:
 
 ```ts
 releasePath: ["staging", "production"],
 modules: [
   backendService({ serverHosting: flyServerHosting() }),
-  publishedPackage({ packageRegistry: npmPackageRegistry() }),
+  publishedPackage({ packageRegistry: npmPackageRegistry(), releasePath: ["production"] }),
 ],
 ```
+
+One command releases both: `pnpm shiplane` asks where each goes.
 
 ## Give one kind of unit its own path
 
@@ -208,7 +222,7 @@ modules: [
 ```
 
 Keep the names and the order of the main path. A unit joins the release at its own first step: here
-the packages ship with the promote to `production`.
+the packages get their version at `production`.
 
 ## In YAML
 

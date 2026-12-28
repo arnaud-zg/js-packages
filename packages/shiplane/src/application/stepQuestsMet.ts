@@ -6,6 +6,7 @@ import type { Environment } from "../domain/environment";
 import type { ReleaseSubject } from "../domain/stepQuests";
 import type { ReleaseContext } from "./context";
 import type { UnitView } from "./readUnits";
+import { readyFor } from "../domain/nextMove";
 import { fail, paint } from "./say";
 import { flowOf } from "./targets";
 import { unattended } from "./unattended";
@@ -33,17 +34,30 @@ const questContext = ({ release, clock, shell }: ReleaseContext): QuestContext =
   };
 };
 
-const subjectOf = (view: UnitView, step: Environment): ReleaseSubject => ({
-  id: view.unit,
-  names: [...new Set([view.source.packageName, view.unit])],
-  version: view.next ?? view.source.version,
-  dirs: [view.source.dir],
-  step,
-  ran: view.flow.path.flatMap((name) => {
-    const run = view.current.includes(name) ? view.runs.get(name) : undefined;
-    return run ? [{ step: name, version: run.version, at: run.at }] : [];
-  }),
-});
+const subjectOf = (view: UnitView, step: Environment): ReleaseSubject => {
+  const ready = readyFor(view, step);
+  // A tag was tested wherever it ran; a release made here, wherever its exact code did.
+  const runOn = (name: Environment) =>
+    ready
+      ? view.had
+          .get(name)
+          ?.filter(({ version }) => version === ready.version)
+          .at(-1)
+      : view.current.includes(name)
+        ? view.runs.get(name)
+        : undefined;
+  return {
+    id: view.unit,
+    names: [...new Set([view.source.packageName, view.unit])],
+    version: ready?.version ?? view.next ?? view.source.version,
+    dirs: [view.source.dir],
+    step,
+    ran: view.flow.path.flatMap((name) => {
+      const run = name === step ? undefined : runOn(name);
+      return run ? [{ step: name, version: run.version, at: run.at }] : [];
+    }),
+  };
+};
 
 /** What the quests of `step` answer for each unit, said; the ones not met are returned. */
 export const askStepQuests = async (
@@ -53,7 +67,7 @@ export const askStepQuests = async (
 ): Promise<string[]> => {
   const quests = flowOf(context).quests?.[step];
   // A release that merged already only finishes: stopping it would leave users with half of it.
-  const asked = units.filter(({ finishing }) => !finishing);
+  const asked = units.filter((unit) => readyFor(unit, step) || !unit.finishing);
   if (!quests || asked.length === 0) return [];
   const world = questContext(context);
   const answers = await context.progress.during(`Asking the quests of ${step}`, "thinking", () =>

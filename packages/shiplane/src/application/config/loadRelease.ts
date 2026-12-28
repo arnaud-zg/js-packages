@@ -59,8 +59,12 @@ export interface Release {
   /** Set while one step of `releasePath` ships, and `appFlow` holds that step alone. */
   step?: {
     name: Environment;
-    /** Its units ship at test versions: any step but the last. */
+    /** Its units ship at test versions: an optional step, or a try. */
     test: boolean;
+    /** Where users are: anywhere else, nothing says it is out. */
+    users: boolean;
+    /** The tag users had before what ships, by unit: what is new for them starts there. */
+    since?: ReadonlyMap<string, string>;
     /** The steps each unit's values are keyed by. */
     paths: PathOf;
     /** Set when a branch is tried instead of a step: the name it goes under. */

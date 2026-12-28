@@ -1,12 +1,35 @@
 import type { ReleaseTag, TagCandidate } from "../domain/tags";
 import type { ReleaseContext } from "./context";
 import type { Step } from "./steps";
-import { changelogSection, firstRelease, previousTag, releaseTags } from "../domain/tags";
+import { releaseStepOf } from "../domain/environment";
+import {
+  changelogSection,
+  changelogSince,
+  firstRelease,
+  previousTag,
+  releaseTags,
+  tagName,
+  versionIn,
+} from "../domain/tags";
 import { namedUnits, versionBrought } from "./readScope";
 import { confirm, paint } from "./say";
 import { runSteps } from "./steps";
+import { moduleOf, unitPath } from "./targets";
 
-/** The tags and release notes still missing for the versions merged release PRs brought. */
+/** Whether a unit's version goes through a step before its users get it: its notes wait for them. */
+const notesWait = (context: ReleaseContext, app: string) => {
+  const { release } = context;
+  const unit = release.units.find(({ name }) => name === app);
+  // With nothing to deploy, no step follows: its notes are the release.
+  if (unit && moduleOf(context, unit)?.releaseOnly) return false;
+  const flow = unit ? unitPath({ release }, unit) : release.appFlow;
+  return releaseStepOf(flow) !== flow.users;
+};
+
+/**
+ * The tags still missing for the versions merged release PRs brought, and the release notes of those
+ * their users get at once.
+ */
 export const missingTags = async (context: ReleaseContext): Promise<ReleaseTag[]> => {
   const { release, services } = context;
   const [tags, notes, named] = await Promise.all([
@@ -23,7 +46,10 @@ export const missingTags = async (context: ReleaseContext): Promise<ReleaseTag[]
       return brought ? [{ app: name, version, ...brought, first }] : [];
     }),
   );
-  return releaseTags(candidates.flat(), tags, notes, release.tagFormat);
+  return releaseTags(candidates.flat(), tags, notes, release.tagFormat).flatMap((tag) => {
+    if (!notesWait(context, tag.app)) return [tag];
+    return tag.needsTag ? [{ ...tag, needsNotes: false }] : [];
+  });
 };
 
 const notesFor = async ({ release, services }: ReleaseContext, tag: ReleaseTag) => {
@@ -39,10 +65,16 @@ export const tagRelease = async (context: ReleaseContext, tags: readonly Release
   if (tags.length === 0) return true;
   const { output, release, services } = context;
   const names = tags.map(({ tag }) => tag).join(", ");
-  output.line(`  ${paint("bold", "Tags and release notes")}  ${paint("dim", names)}`);
+  const withNotes = tags.some(({ needsNotes }) => needsNotes);
+  const what = withNotes ? "Tags and release notes" : "Tags";
+  output.line(`  ${paint("bold", what)}  ${paint("dim", names)}`);
   if (
     !context.options.agreed &&
-    !(await confirm(context, `Tag ${names} and publish their release notes?`, true))
+    !(await confirm(
+      context,
+      `Tag ${names}${withNotes ? " and publish their release notes" : ""}?`,
+      true,
+    ))
   ) {
     output.line(paint("dim", "Nothing ran."));
     return false;
@@ -93,4 +125,46 @@ export const tagRelease = async (context: ReleaseContext, tags: readonly Release
       })),
   ];
   return runSteps(context, steps);
+};
+
+/**
+ * Publishes the release notes of versions tagged at an earlier step, once they go to users: all that
+ * is new since the version users have. Nothing on another step, or when they are out already.
+ */
+export const publishNotes = async (context: ReleaseContext, scope: ReadonlySet<string>) => {
+  const { release, services } = context;
+  if (!release.step?.users) return true;
+  const { codeHost, sourceControl, versioning } = services;
+  const [tags, noted] = await Promise.all([
+    sourceControl.tags(),
+    codeHost.releasedTags().catch(() => new Set<string>()),
+  ]);
+  const steps = release.units.flatMap((unit): Step[] => {
+    const { name, version, dir } = unit;
+    const tag = tagName(name, version, release.tagFormat);
+    if (!scope.has(name) || noted.has(tag)) return [];
+    const since = release.step?.since?.get(name) ?? null;
+    return [
+      {
+        label: `release notes for ${tag}`,
+        run: async () => {
+          const changelog = await sourceControl.fileAt(tag, versioning.changelogFile(dir));
+          const versions = [...tags].flatMap(
+            (other) => versionIn(other, name, release.tagFormat) ?? [],
+          );
+          const notes = changelogSince(changelog ?? "", version, {
+            versions,
+            since: since && versionIn(since, name, release.tagFormat),
+          });
+          await codeHost.createRelease(
+            tag,
+            notes,
+            name === release.units[0]?.name,
+            since ?? undefined,
+          );
+        },
+      },
+    ];
+  });
+  return steps.length === 0 || runSteps(context, steps);
 };

@@ -106,6 +106,9 @@ export const pathWorld = (
     commits,
     position: { branch: "main", head, originMain: head },
   });
+  // What changed since a tag is what changed since its commit, as git reads it.
+  const { diffNames } = source;
+  source.diffNames = async (from, to) => diffNames((await source.tagCommit(from)) ?? from, to);
   // A record is on the commit its tag names, as the host reads it.
   host.startDeployment = async (record) =>
     host.leave({ ...record, commit: (await source.tagCommit(record.ref)) ?? head });
@@ -123,6 +126,8 @@ export const pathWorld = (
   });
 
   const dependencies: Record<string, string[]> = {};
+  /** Units that move along with the one they use, with no changeset of their own. */
+  const dragged = new Map<string, string>();
   const plan = () => {
     const changesets = [...bumps].flatMap(([name, type]): PlannedChangeset[] =>
       type
@@ -170,9 +175,11 @@ export const pathWorld = (
   /** One unit uses another: releasing the one used moves both, whatever is held back. */
   const drags = (used: string, user: string) => {
     dependencies[`@acme/${user}`] = [`@acme/${used}`];
+    dragged.set(user, used);
     const planned = versioning.plan;
     versioning.plan = async (...asked) => {
       const { changesets, releases } = await planned(...asked);
+      if (!bumps.get(used)) return { changesets, releases };
       const moves = releases.some(({ name }) => name === `@acme/${user}`)
         ? releases
         : [
@@ -196,8 +203,14 @@ export const pathWorld = (
     head = `c${Number(head.slice(1)) + 1}`;
     source.seed({ position: { branch: "main", head, originMain: head } });
     host.seed({ openPrs: [] });
+    const moving = new Map(bumps);
+    dragged.forEach((used, user) => {
+      if (!moving.get(user) && bumps.get(used) && !held.has(`@acme/${used}`)) {
+        moving.set(user, "patch");
+      }
+    });
     const units = context.release.units.map((unit) => {
-      const bump = bumps.get(unit.name);
+      const bump = moving.get(unit.name);
       if (!bump || held.has(unit.packageName)) return unit;
       const version = nextVersion(unit.version, bump);
       versionCommits[`${unit.dir}@${version}`] = {
@@ -205,6 +218,7 @@ export const pathWorld = (
         subject: `chore(release): ${unit.name} v${version}`,
       };
       bumps.set(unit.name, null);
+      versions[unit.packageName] = version;
       return { ...unit, version };
     });
     plan();

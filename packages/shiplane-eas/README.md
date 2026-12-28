@@ -106,26 +106,27 @@ update:
 `pnpm shiplane --dry-run` in that repository prints both ways a release to preview could go:
 
 ```text
-  mobile@1.0.0-preview.0 would ship to preview
+  mobile@1.0.0 would ship to preview
+  after its release PR merges
 
   Plan  ·  preview  · nothing runs
   Order  1 mobile · Latest
 
-  mobile@1.0.0-preview.0 → EAS preview, iOS and Android
+  mobile@1.0.0 → EAS preview, iOS and Android
     this machine
       EXPO_ATLAS=false APP_VARIANT=preview pnpm exec eas build --profile preview --platform all --auto-submit --no-wait
     GitHub Actions
-      gh workflow run ship.yml --ref mobile@1.0.0-preview.0 -f units=mobile -f destination=eas/preview
+      gh workflow run ship.yml --ref mobile@1.0.0 -f units=mobile -f destination=eas/preview
     this machine
       APP_VARIANT=preview pnpm run eas:update:preview
     GitHub Actions
-      gh workflow run ship.yml --ref mobile@1.0.0-preview.0 -f units=mobile -f destination=eas/preview
+      gh workflow run ship.yml --ref mobile@1.0.0 -f units=mobile -f destination=eas/preview
 ```
 
 EAS decides at release time: **a build when the native code changed, an update when it did not.**
 
-A step before users ships a test version, such as `mobile@3.1.0-preview.0`. Stores refuse that
-suffix, so **the app itself says `3.1.0`**.
+An optional step ships a test version, such as `mobile@3.1.0-rc.0`. Stores refuse that suffix, so
+**the app itself says `3.1.0`**.
 
 |                   | What happens                                                                       |
 | ----------------- | ---------------------------------------------------------------------------------- |
@@ -140,7 +141,7 @@ suffix, so **the app itself says `3.1.0`**.
   them, run `pnpm shiplane ship mobile --channel eas/production`:
   [your rules](#widen-a-rollout-by-your-own-rules) say when it is safe.
 - Off a terminal, such as on a runner, `eas update` needs a message. Shiplane passes the tag
-  (`--message mobile@3.1.0-preview.0`), unless the script already has `--message`, `-m` or `--auto`.
+  (`--message mobile@3.1.0`), unless the script already has `--message`, `-m` or `--auto`.
 - Keep `cli.requireCommit` off in `eas.json`: EAS refuses a version nobody committed when it is on.
 - Two test builds of one release both say `3.1.0`. Testers need the newest one before its updates.
 

@@ -7,9 +7,10 @@ import { pathWorld } from "./pathWorld";
 // A mobile app on the release path: its platform goes on building once the command ended.
 
 const ON = { via: "local" } as const;
+const STAGING = { name: "staging", optional: true };
 const mobile = { name: "mobile", mobile: true } satisfies WorldUnit;
 const building = async () => {
-  const world = pathWorld(["staging", "production"], [mobile]);
+  const world = pathWorld([STAGING, "production"], [mobile]);
   world.platform.seed({ building: ["mobile@1.3.0-staging.0"] });
   world.prompter.answer({ mobile: "staging" });
   await startRelease(world.context, ON);
@@ -28,7 +29,7 @@ describe("Feature: a mobile app goes through the release path", () => {
   });
 
   it("given its command still runs in one terminal, when shiplane runs in another, then it asks, and the version ships once", async () => {
-    const world = pathWorld(["staging", "production"], [mobile]);
+    const world = pathWorld([STAGING, "production"], [mobile]);
     const { attach } = world.shell;
     let ships = 0;
     world.shell.attach = async (...command) => {
@@ -52,7 +53,10 @@ describe("Feature: a mobile app goes through the release path", () => {
 
   describe("given testing crashes for people", () => {
     const unwell = async () => {
-      const world = pathWorld(["testing", "staging", "production"], [mobile]);
+      const world = pathWorld(
+        [{ name: "testing", optional: true }, STAGING, "production"],
+        [mobile],
+      );
       world.prompter.answer({ mobile: "testing" });
       await startRelease(world.context, ON);
       const tag = "mobile@1.3.0-testing.0";
@@ -98,7 +102,7 @@ describe("Feature: a mobile app goes through the release path", () => {
   });
 
   it("given a test version, when its command runs, then the app's files say what users will see, and are put back after", async () => {
-    const world = pathWorld(["staging", "production"], [mobile]);
+    const world = pathWorld([STAGING, "production"], [mobile]);
     const manifest = "apps/mobile/package.json";
     const binary = "apps/mobile/binary.json";
     world.files.write(binary, "1.2.0");

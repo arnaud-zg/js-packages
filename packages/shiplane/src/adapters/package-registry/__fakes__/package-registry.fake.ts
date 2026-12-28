@@ -34,6 +34,8 @@ export class PackageRegistryFake implements PackageRegistryPort {
   private needs: Requirement[] = [];
   /** Whether a publish is recorded as a deploy, as a real registry's is. */
   private recorded = false;
+  /** Whether main moved past the tags: a publish then asks for a checkout, as npm's does. */
+  private movedPast = false;
   readonly received: Asked[] = [];
 
   seed({
@@ -41,16 +43,19 @@ export class PackageRegistryFake implements PackageRegistryPort {
     staged = [],
     requirements = [],
     recorded = false,
+    movedPast = false,
   }: {
     published?: string[];
     staged?: string[];
     requirements?: Requirement[];
     recorded?: boolean;
+    movedPast?: boolean;
   }) {
     this.published = new Set(published);
     this.staged = new Set(staged);
     this.needs = requirements;
     this.recorded = recorded;
+    this.movedPast = movedPast;
     return this;
   }
 
@@ -80,7 +85,12 @@ export class PackageRegistryFake implements PackageRegistryPort {
     this.received.push({ stage: "decide", tag, environment });
     const decision: Decision = this.published.has(`${unit.packageName}@${unit.version}`)
       ? { action: "none", status: `${unit.packageName}@${unit.version} is published` }
-      : { action: "ship", kind: "publish", jobs: this.jobs(input) };
+      : {
+          action: "ship",
+          kind: "publish",
+          jobs: this.jobs(input),
+          ...(this.movedPast ? { fromTag: true } : {}),
+        };
     return Promise.resolve(decision);
   };
 

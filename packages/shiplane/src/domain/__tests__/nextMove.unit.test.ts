@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { UnitState } from "../nextMove";
 import type { ReleasePath } from "../releasePath";
-import { missingBefore, moveTo, nextCommand, promoteMoves, startMoves } from "../nextMove";
+import { moveTo, nextCommand, promoteMoves, startMoves } from "../nextMove";
 import { flowOfPath } from "../releasePath";
 
 const flowOf = (path: ReleasePath) => {
@@ -25,6 +25,7 @@ const state = (overrides: Partial<UnitState> = {}): UnitState => ({
   unit: "api",
   flow: THREE,
   next: "1.3.0",
+  ready: [],
   current: [],
   reached: [],
   lastPath: null,
@@ -144,66 +145,53 @@ describe("Rule: a new version starts where the last release started", () => {
 });
 
 describe("Rule: a step that already runs this code is hidden", () => {
-  it("given testing runs this code, when it starts again, then there is nothing to start", () => {
-    expect(startMoves([state({ current: ["testing"], reached: ["testing"] })], THREE)).toEqual({
-      choices: [],
-      selected: null,
+  it("given testing runs this code, when it starts again, then only the release is left", () => {
+    expect(
+      startMoves([state({ current: ["testing"], reached: ["testing"] })], THREE).choices,
+    ).toMatchObject([{ step: "staging", skips: [] }]);
+  });
+});
+
+describe("Rule: promote takes a released version further, whatever main holds", () => {
+  const STAGED = flowOf(["staging", "beta", "production"]);
+  const tested = { version: "1.2.0", from: "staging", to: "beta" };
+
+  it("given 1.2.0 on staging and 1.3.0 waiting on main, when it is promoted, then beta is the only choice", () => {
+    expect(promoteMoves([state({ flow: STAGED, ready: [tested] })], STAGED)).toMatchObject({
+      choices: [{ step: "beta", units: ["api"], skips: [] }],
+      selected: "beta",
     });
   });
 
-  it("given rc runs this code, when it is promoted, then production is the only choice", () => {
-    const moves = promoteMoves(
-      [state({ flow: MANY, current: ["rc"], lastPath: ["nightly", "rc", "production"] })],
-      MANY,
-    );
-
-    expect(moves.choices).toMatchObject([{ step: "production", skips: [] }]);
-  });
-});
-
-describe("Rule: a promote follows the last release", () => {
-  it("given nightly runs this code, when it is promoted, then rc is selected and each step says what it skips", () => {
-    const moves = promoteMoves(
-      [state({ flow: MANY, current: ["nightly"], lastPath: ["nightly", "rc", "production"] })],
-      MANY,
-    );
-
-    expect(moves.selected).toBe("rc");
-    expect(shown(moves)).toEqual([
-      ["alpha", ""],
-      ["beta", "skips alpha"],
-      ["rc", "next step of your last release, skips alpha, beta"],
-      ["production", "skips alpha, beta, rc, users get it"],
-    ]);
-  });
-
-  it("given nothing runs on a step, when it is promoted, then there is no move", () => {
+  it("given no step has a version ready, when it is promoted, then there is no move", () => {
     expect(promoteMoves([state()], THREE).choices).toEqual([]);
   });
+
+  it("given an optional step runs this code, when it is promoted, then users get the release from main", () => {
+    expect(promoteMoves([state({ flow: MANY, current: ["nightly"] })], MANY).choices).toMatchObject(
+      [{ step: "production", skips: ["alpha", "beta", "rc"] }],
+    );
+  });
 });
 
-describe("Rule: a unit joins at the first step of its own path", () => {
+describe("Rule: a unit is released at the first required step of its own path", () => {
   const flow = flowOf(["testing", "preview", "production"]);
   const mobile = state({ unit: "mobile", flow: flowOf(["preview", "production"]) });
   const sdk = state({ unit: "sdk", flow: flowOf(["production"]) });
-  const api = (current: string[]) => state({ flow, current, reached: current });
+  const on = (from: string, to: string) => [{ version: "1.3.0", from, to }];
 
-  it("given all three waiting, when the release starts, then only the one that has testing goes", () => {
-    expect(startMoves([api([]), mobile, sdk], flow).choices).toMatchObject([
+  it("given all three waiting, when the release starts, then each has its own first step", () => {
+    expect(startMoves([state({ flow }), mobile, sdk], flow).choices).toMatchObject([
       { step: "testing", units: ["api"] },
-    ]);
-  });
-
-  it("given api on testing, when it is promoted, then mobile joins on preview and sdk waits", () => {
-    expect(promoteMoves([api(["testing"]), mobile, sdk], flow).choices).toMatchObject([
-      { step: "preview", units: ["api", "mobile"] },
+      { step: "preview", units: ["mobile"] },
+      { step: "production", units: ["sdk"] },
     ]);
   });
 
   it("given api and mobile on preview, when they are promoted, then sdk joins on production", () => {
     const units = [
-      api(["testing", "preview"]),
-      { ...mobile, current: ["preview"], reached: ["preview"] },
+      state({ flow, next: null, ready: on("preview", "production") }),
+      { ...mobile, next: null, ready: on("preview", "production") },
       sdk,
     ];
 
@@ -211,22 +199,15 @@ describe("Rule: a unit joins at the first step of its own path", () => {
       { step: "production", units: ["api", "mobile", "sdk"] },
     ]);
   });
-
-  it("given only sdk to release, when it starts, then it goes straight to production", () => {
-    expect(startMoves([{ ...mobile, next: null }, sdk], flow).choices).toMatchObject([
-      { step: "production", units: ["sdk"], skips: [] },
-    ]);
-  });
 });
 
-describe("Rule: a release that used its changesets only has users left", () => {
+describe("Rule: a release that used its changesets only goes where it is made", () => {
   it("given a merged release not tagged, when anything runs, then it is finished first", () => {
     const merged = state({ unit: "web", finishing: "untagged" });
 
     expect(startMoves([state(), merged], THREE).choices).toMatchObject([
-      { step: "production", units: ["web"], skips: [] },
+      { step: "staging", units: ["web"], skips: [] },
     ]);
-    expect(missingBefore(merged, "production")).toBeNull();
   });
 
   it("given a version tagged and not live, when something newer waits, then the newer one starts first", () => {
@@ -240,7 +221,11 @@ describe("Rule: a release that used its changesets only has users left", () => {
 describe("the command to run next", () => {
   it.each([
     ["something new", state(), "start"],
-    ["a step that runs this code", state({ current: ["staging"] }), "promote"],
+    [
+      "a version ready for users",
+      state({ next: null, ready: [{ version: "1.3.0", from: "staging", to: "production" }] }),
+      "promote",
+    ],
     ["an optional step ran it, a required one is left", state({ current: ["testing"] }), "start"],
     ["main moved past staging", state({ reached: ["staging"] }), "start"],
     ["nothing new", state({ next: null }), null],

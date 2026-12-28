@@ -130,8 +130,11 @@ export const releaseToEntry = async (
     scope,
     held,
     testReleases,
+    startsHere = () => true,
   }: {
     via?: DeployPath;
+    /** Whether a unit's releases start at this step: one taken along that starts elsewhere is only tagged. */
+    startsHere?: (unit: string) => boolean;
     /** Takes the runs started, for the caller to follow. */
     held?: StartedRun[];
     /** The units it covers, picked already; asked when absent. */
@@ -226,7 +229,7 @@ export const releaseToEntry = async (
   stage("Ship");
   // A unit the release took along unpicked is tagged with the rest, so it ships with them too.
   return shipTo(current, entry(current), {
-    scope: new Set([...picked.scope, ...tags.map(({ app }) => app)]),
+    scope: new Set([...picked.scope, ...tags.map(({ app }) => app).filter(startsHere)]),
     envChecked: picked.scope,
     // A merge moved the versions: what was built before it is not what ships.
     built: prs.length > 0 ? new Set() : built,

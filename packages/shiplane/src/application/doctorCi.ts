@@ -4,7 +4,8 @@ import { z } from "zod";
 import type { Requirement } from "../ports/delivery.port";
 import type { Release } from "./config/loadRelease";
 import type { SetupContext } from "./setupContext";
-import { reachesUsers } from "../domain/environment";
+import { getsTheTag } from "../domain/environment";
+import { namedVersion } from "../domain/namedVersion";
 import { atDestination, destinations, tryDestinations } from "./destinations";
 import { releasedHere } from "./releaseToUsers";
 import { checkStatus, requirementsOf, signInsOf } from "./requirements";
@@ -49,11 +50,13 @@ const autoReleaseProblem = async (
   if (elsewhere.length > 0) {
     return `${elsewhere.join(", ")} never ${elsewhere.length === 1 ? "goes" : "go"} to ${channel}: known [${platform.units.join(", ")}]`;
   }
+  // It ships a tag made before: nothing to push.
+  if (getsTheTag(release.appFlow, step)) return null;
   const composed = context.compose?.(release);
   if (!composed) return null;
-  const tagged = reachesUsers(release.appFlow, step)
-    ? await releasedHere(composed, units)
-    : await versionsHere(composed, step, units);
+  const tagged = release.appFlow.optional?.includes(step)
+    ? await versionsHere(composed, step, units)
+    : await releasedHere(composed, units);
   if (units.every((name) => tagged.has(name))) return null;
   const allowed = (await composed.services.sourceControl.mayPushTags?.()) ?? true;
   return allowed
@@ -125,8 +128,9 @@ const missingSecrets = (context: SetupContext, release: Release, picked: Readonl
  */
 export const doctorCi = async (
   context: SetupContext,
-  { units, channel }: { units: readonly string[]; channel: string },
+  { units: asked, channel }: { units: readonly string[]; channel: string },
 ): Promise<boolean> => {
+  const units = asked.map((name) => namedVersion(name).unit);
   const { output, shell, root } = context;
   const passed = (check: string, detail: string) =>
     output.line(`${paint("green", "✓")} ${check}  ${paint("dim", detail)}`);

@@ -9,7 +9,7 @@ import { pathWorld } from "./pathWorld";
 // A run of the ship workflow that names units on a step with `autoRelease`: it makes their test
 // version and its tag, then ships it, with nobody to ask.
 
-const AUTO: ReleasePath = [{ name: "preview", autoRelease: true }, "production"];
+const AUTO: ReleasePath = [{ name: "preview", optional: true, autoRelease: true }, "production"];
 const API = { name: "api" };
 const WEB = { name: "web" };
 
@@ -144,11 +144,11 @@ describe("Feature: what stops a run before any tag", () => {
   };
 
   it("given a required step before it that never ran this code, then it names that step", async () => {
-    const world = onRunner(["dev", ...AUTO], [API]);
+    const world = onRunner(["dev", { name: "preview", autoRelease: true }, "production"], [API]);
 
-    expect(await world.run(["api"])).toBe(false);
+    expect(await world.run(["api@1.2.0"])).toBe(false);
 
-    expect(world.output.text).toContain("dev is required first");
+    expect(world.output.text).toContain("api@1.2.0 never ran on dev, and it is required first");
     nothingDone(world);
   });
 
@@ -166,7 +166,10 @@ describe("Feature: what stops a run before any tag", () => {
     [true, ["api@1.3.0-preview.0"]],
   ])("given a quest met: %s, then the tags are %j", async (met, tags) => {
     const world = onRunner(
-      [{ name: "preview", autoRelease: true, quests: { "Bug free": quest(met) } }, "production"],
+      [
+        { name: "preview", optional: true, autoRelease: true, quests: { "Bug free": quest(met) } },
+        "production",
+      ],
       [API],
     );
 

@@ -8,7 +8,7 @@ import { pathWorld } from "./pathWorld";
 
 // A run can stop anywhere: the next one goes on from there, and status says where that is.
 
-const STAGED = ["staging", "production"];
+const STAGED = [{ name: "staging", optional: true }, "production"];
 const ON = { via: "local" } as const;
 
 describe("Feature: a release to users stopped part way", () => {
@@ -55,24 +55,26 @@ describe("Feature: a release to users stopped part way", () => {
   });
 });
 
+const REQUIRED = ["staging", "production"];
+
 describe("Feature: a unit that would reach users untested", () => {
-  it("given api uses sdk and staging never ran api, when sdk alone goes to users, then it stops and names staging", async () => {
+  it("given api uses sdk and staging never ran api, when sdk alone goes to users, then api gets its version and waits for staging", async () => {
     // given
-    const world = pathWorld(STAGED, [
-      { name: "api" },
+    const world = pathWorld(REQUIRED, [
+      { name: "api", bump: null },
       { name: "sdk", package: true, path: ["production"] },
     ]);
     world.drags("sdk", "api");
-    world.prompter.answer(["sdk"]);
+    world.prompter.answer(["sdk"], "production");
 
     // when
     const ok = await startRelease(world.context, { ...ON, to: "production" });
 
     // then
-    expect(ok).toBe(false);
-    expect(world.output.text).toContain("api would go too");
-    expect(world.output.text).toContain("pnpm shiplane --to staging");
-    expect(world.opened()).toEqual([]);
+    expect(ok).toBe(true);
+    expect(world.shipped()).toEqual(["sdk@1.3.0 fake/production success"]);
+    const api = (await readUnits(world.context))?.units.find(({ unit }) => unit === "api");
+    expect(api).toMatchObject({ next: "1.2.1", finishing: "tagged", ready: [] });
   });
 });
 
@@ -221,7 +223,7 @@ describe("Feature: status shows what went out since the last release, and writes
 });
 
 describe("Feature: status on a release path", () => {
-  it("given staging runs a test version, when status reads it, then each step shows what it runs and promote is next", async () => {
+  it("given staging runs a test version, when status reads it, then each step shows what it runs and shiplane is next", async () => {
     // given
     const world = pathWorld(STAGED, [{ name: "api" }, { name: "sdk", package: true }]);
     world.prompter.answer({ api: "staging" });
@@ -241,7 +243,7 @@ describe("Feature: status on a release path", () => {
       "  api  1.3.0-staging.0  ✓ 10 min ago   1.2.0  ✓ 10 min ago",
       "  sdk  ·                               1.2.0  ✓ 10 min ago   1.3.0 waiting",
     ]);
-    expect(nextCommand(view.units, view.flow)).toBe("promote");
+    expect(nextCommand(view.units, view.flow)).toBe("start");
   });
 
   it("given the records cannot be read, when status reads offline, then it says so instead of stopping", async () => {

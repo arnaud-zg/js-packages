@@ -29,6 +29,7 @@ import { planTagged, shipTagged } from "../application/shipStep";
 import { missingTags, tagRelease } from "../application/tagRelease";
 import { entry, flowOf } from "../application/targets";
 import { tryBranch } from "../application/tryBranch";
+import { releaseStepOf } from "../domain/environment";
 import { composeContext, composeSetup, loadReleaseFrom, loadReleaseOnDisk } from "./compose";
 import { findRoot } from "./findRoot";
 import { out, printProblems } from "./output";
@@ -42,7 +43,7 @@ const PITCH = `${paint("bold", "shiplane")}: ships what is new, then takes it st
 const SHORT_HELP = `${PITCH}
 
   shiplane                        pick what to ship, and the step of your release path it goes to
-  shiplane promote                pick what goes to your users, among what is ready for them
+  shiplane promote                take a released version to its next step, up to your users
   shiplane try                    ship a temporary version of your branch, outside the path
   shiplane status                 what each step runs, and what to run next
   shiplane setup                  set up releases, or add an app
@@ -54,13 +55,14 @@ const SHORT_HELP = `${PITCH}
 const HELP = `${PITCH}
 
   shiplane                        pick what to ship, and the step of your release path it goes to
-  shiplane promote                pick what goes to your users, among what is ready for them
+  shiplane promote [unit...]      take a released version to its next step, up to your users;
+                                  site@1.2.0 names one, to pick it or to go back to it
   shiplane try [unit...]          ship a temporary version of your branch, outside the path;
                                   it offers to remove those of merged branches
   shiplane status [--json]        what each step runs, and what to run next
 
   shiplane version                open the release PR for what is pending
-  shiplane tag                    tag merged versions and publish their release notes
+  shiplane tag                    tag merged versions; release notes go out once users have them
   shiplane ship [unit...]         ship what this commit is tagged for, as a runner does:
                                   --channel <provider>/<step>, or <provider>/try
   shiplane plugins [--json]       the flow, the modules in release order and who uses each, the features
@@ -161,12 +163,12 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
 
   const commands: Record<string, (context: ReleaseContext) => Promise<boolean | void>> = {
     next: (context) => startRelease(context, onPath),
-    promote: (context) => promoteRelease(context, onPath),
+    promote: (context) => promoteRelease(context, { ...onPath, units }),
     try: (context) => tryBranch(context, { units, via, dryRun }),
     status: (context) => pathStatusCommand(context, { json: values.json }),
     version: async (given) => {
-      // Changesets are used for users only: on the last step.
-      const context = atStep(given, flowOf(given).path.at(-1) ?? entry(given));
+      // Changesets are used where the version is made: the first required step.
+      const context = atStep(given, releaseStepOf(flowOf(given)));
       const picked = await pickScope(context, entry(context));
       if (!picked || picked.scope.size === 0) return true;
       return (await openReleasePr(context, await prepareRelease(context, picked.scope))) !== null;

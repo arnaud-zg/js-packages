@@ -46,12 +46,12 @@ const withChangeset = (codeHost: "fake" | "github") => {
 };
 
 describe("a release path with the built CLI", () => {
-  it("given a pending changeset, when the maintainer rehearses a release, then it shows the test version and its commands, and tags nothing", () => {
+  it("given a pending changeset, when the maintainer rehearses a release, then it shows the version and its commands, and tags nothing", () => {
     const repo = withChangeset("fake");
 
     const { status, output } = repo.shiplane(["--dry-run"]);
 
-    expect(output).toContain("api@1.1.0-preview.0 would ship to preview");
+    expect(output).toContain("api@1.1.0 would ship to preview");
     expect(output).toContain("flyctl deploy");
     expect(status).toBe(0);
     expect(repo.git(["tag", "--list"])).toBe("");

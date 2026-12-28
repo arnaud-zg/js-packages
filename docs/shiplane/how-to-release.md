@@ -8,18 +8,19 @@
 Two commands, on `main`:
 
 ```sh
-pnpm shiplane            # pick what to ship, and the step each goes to
-pnpm shiplane promote    # the same list, with only what is ready for your users
+pnpm shiplane            # release what is new on main, to the first step
+pnpm shiplane promote    # take that same version to the next step, up to your users
 ```
 
 Not sure where you are? `pnpm shiplane status` says what each step runs and what to run next.
 
 **Every release:** [ship what is new](#ship-what-is-new) · [ship a fix](#ship-a-fix) ·
 [next step](#take-it-to-the-next-step) · [release to your users](#release-to-your-users) ·
-[skip a step](#skip-a-step) · [see every command first](#see-every-command-first)
+[go back](#go-back-to-an-older-version) · [skip a step](#skip-a-step) ·
+[see every command first](#see-every-command-first)
 
 **When something happens:** [run it again](#run-it-again) ·
-[main moved on](#main-moved-on-since-the-last-step) · [it stopped](#it-stopped-what-now) ·
+[main moved on](#main-moved-on-since-the-first-step) · [it stopped](#it-stopped-what-now) ·
 [stop it yourself](#stop-a-release-that-is-running) ·
 [a build fails](#fix-a-build-that-stops-the-release) ·
 [the release PR is out of date](#a-release-pr-goes-out-of-date) ·
@@ -50,7 +51,7 @@ $ pnpm shiplane
 │  ❯         Where do these 3 go?
 │            ○ beta
 │            ○ rc  1.3.0-rc.1, 2 h ago · continue here
-│            ○ production  1.2.0, 9 days ago · skips all tests, users get it
+│            ○ production  1.2.0, 9 days ago · skips beta, users get it
 │        ◻ sdk
 ```
 
@@ -71,62 +72,74 @@ users does not start; a run that fails later on CI does not stop it.
 To send everything to one step, name it: `pnpm shiplane --to rc`. A script has to: with `--yes` or
 no terminal, shiplane stops when several steps are possible. It never picks one for you.
 
-Your changesets stay pending until your users get the release.
+The first required step makes the version: it opens the release PR and waits for your merge, or
+[merges it by itself](#merge-release-prs-without-a-review). Then it tags `1.3.0` and ships it. An
+[optional step](./how-to-release-path.md#let-a-step-be-skipped) ships a test version, such as
+`1.3.0-rc.0`, and leaves your changesets pending.
 
 ## Ship a fix
 
-Merge the fix to `main`, then run the same command and pick the same step, the one that says
-"continue here". The number goes up:
+Merge the fix with its changeset, then run the same command. The fix gets its own version:
 
 ```text
 $ pnpm shiplane
 ◇  What do you want to release, and where?
 │  apps/ site → staging
-  ✓ site@1.3.0-staging.1 is shipping to staging
+  ✓ site@1.3.1 is shipping to staging
 ```
+
+`1.3.0` stays where it is. Your users go from `1.2.0` to `1.3.1`, and its release notes cover both.
 
 ## Take it to the next step
 
-What a step already runs is in the same tree, with the steps it can go to next:
-
-```text
-$ pnpm shiplane
-◇  What do you want to release, and where?
-│  apps/ api → staging
-  ✓ testing runs api@1.3.0-testing.0
-  ✓ api@1.3.0-staging.0 is shipping to staging
-```
-
-The same commit goes on, under the next step's name. What you leave out stays where it is, ready for
-later.
-
-## Release to your users
-
-`pnpm shiplane promote` is a shortcut: the same tree, with only what is ready for your users. Pick
-what goes, then type the step's name:
+`pnpm shiplane promote` lists the versions that are ready, and ships the same tag:
 
 ```text
 $ pnpm shiplane promote
 ◇  What do you want to promote to production?
 │  apps/ site
-  ✓ staging runs site@1.3.0-staging.1
+  ✓ staging runs site@1.3.0
 ◆  Promote site 1.3.0 to production? Type "production":
 ```
 
-A unit that still has a required step to run is not in the list, and never holds back the others.
+- **Ready** means the step before runs it. One that failed there is not in the list.
+- **`main` can move on.** What merged since stays out, and waits for the next version.
+- **One app never holds back another.** What you leave out stays ready for later.
 
-Then it opens the release PR and waits for your merge, or
-[merges it by itself](#merge-release-prs-without-a-review). After it, `1.3.0` is tagged and shipped,
-with its release notes. Only now are the changesets used.
+## Release to your users
+
+The last step is where your users are, so you type its name. Their release notes and the GitHub
+Release come out then, and cover every version they skipped.
+
+## Go back to an older version
+
+Name the version. It ships again from its tag:
+
+```text
+$ pnpm shiplane promote site@1.2.0
+  ! production goes back from 1.3.0 to site@1.2.0. Data does not go back.
+◆  Promote site 1.2.0 to production? Type "production":
+```
+
+`1.3.0` is not offered again, unless you name it. Then release a fix as usual.
+
+| Host                     | How it goes back                                                  |
+| ------------------------ | ----------------------------------------------------------------- |
+| Cloudflare, GitHub Pages | Builds the older tag and publishes it                             |
+| Fly                      | Builds and deploys the older tag. Undo a database change yourself |
+| npm                      | Moves `latest` back to it. Do it from your machine                |
+| EAS                      | Stores refuse an older version: release a fix                     |
+
+The same command ships the version a step has already, such as after a secret changed.
 
 ## Skip a step
 
-Only an [optional step](./how-to-release-path.md#let-a-step-be-skipped) can be skipped. Pick a
-choice that says "skips testing", or name the step yourself:
+Only an [optional step](./how-to-release-path.md#let-a-step-be-skipped) can be skipped, and it never
+stops you. Pick the step after it, and shiplane says what was not tested:
 
 ```text
 $ pnpm shiplane --to staging
-◆  Skip testing? api 1.3.0 was never tested there.  No / Yes
+  ! Skips testing: never tested there
 ```
 
 A required step can't be skipped. The tree shows what comes after it greyed out, with why and an
@@ -182,26 +195,26 @@ To ship your users' version again by hand, name where it goes:
 pnpm shiplane ship api --channel fly/production
 ```
 
-## Main moved on since the last step
+## Main moved on since the first step
 
-Your users only get code the step before ran. When nothing is ready for them, promote says why and
-ships nothing:
+Promote anyway. It ships the tag that was tested, from a checkout of it:
 
 ```text
 $ pnpm shiplane promote
-  ! No step ran 2 changes of main: #49, #48
+  ✓ staging runs site@1.3.0
+◆  Promote site 1.3.0 to production? Type "production":
+```
+
+What merged since waits. To send it too, release it to `staging` first.
+
+When nothing is ready, promote says why:
+
+```text
+$ pnpm shiplane promote
   Nothing can go to production yet: staging is required first.
     Example: pnpm shiplane --to staging, then pnpm shiplane --to production
     To allow skipping, in releasePath: { name: "staging", optional: true }
   Next: pnpm shiplane
-```
-
-When a merged change makes the version bigger, the count starts again:
-
-```text
-$ pnpm shiplane
-  The next version is now 2.0.0, not 1.3.0.
-  ✓ api@2.0.0-staging.0 is shipping to staging
 ```
 
 ## It stopped: what now?
@@ -340,13 +353,13 @@ refuses.
 
 ## Force another version
 
-The last step gives a release its number. Change it there, when you promote to your users.
+The first required step gives a release its number. Change it there, when you release what is new.
 
 When everything a release moves lands on one version, shiplane asks for it, with the computed
 version selected:
 
 ```text
-◆  Release these to production as (Esc cancels)
+◆  Release these to staging as (Esc cancels)
 │  ○ 1.0.0  major
 │  ● 0.5.0  minor, computed
 │  ○ 0.4.1  patch

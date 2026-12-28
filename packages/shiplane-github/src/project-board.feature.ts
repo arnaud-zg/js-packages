@@ -50,13 +50,16 @@ const shippedIssues = async (
   picked: readonly Shipped[],
 ) => {
   const numbers = new Set<number>();
-  for (const { unit, tag, commit } of picked) {
-    const from = previousTag({
-      tags,
-      unit: unit.name,
-      version: unit.version,
-      format: context.tagFormat,
-    });
+  for (const { unit, tag, commit, since } of picked) {
+    // Versions users skipped are new to them too: what they had says where it starts.
+    const from =
+      since ??
+      previousTag({
+        tags,
+        unit: unit.name,
+        version: unit.version,
+        format: context.tagFormat,
+      });
     if (!from) continue;
     // A try has no tag: its changes reach up to the commit it was published from.
     const subjects = await context.subjectsReaching(unit, from, commit ?? tag);

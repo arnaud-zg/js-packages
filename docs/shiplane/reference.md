@@ -17,11 +17,11 @@
 | Command                          | Does                                                                                                                                                                                                       |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `shiplane`                       | Pick what to ship, and the step of your release path it goes to                                                                                                                                            |
-| `shiplane promote`               | Pick what goes to your users, among what is ready for them                                                                                                                                                 |
+| `shiplane promote [unit...]`     | Take a released version to its next step, up to your users; `site@1.2.0` picks one, or goes back to it                                                                                                     |
 | `shiplane try [unit...]`         | Ship a temporary version of your branch, outside the path ([how-to](./how-to-try.md))                                                                                                                      |
 | `shiplane status`                | What each step runs, the tries that are up, and what to run next. Reads only: shows each ship as it turned out, and names `doctor` when GitHub is behind; `--json` for a script                            |
 | `shiplane version`               | Open the release PR for what is pending                                                                                                                                                                    |
-| `shiplane tag`                   | Tag merged versions, publish their notes                                                                                                                                                                   |
+| `shiplane tag`                   | Tag merged versions; their notes come out once users have them                                                                                                                                             |
 | `shiplane ship [unit...]`        | What a runner runs: ship what this commit is tagged for, to `--channel <provider>/<step>` or `<provider>/try`                                                                                              |
 | `shiplane setup`                 | Find what ships, write the config and unit files, rehearse a release; `--format yaml` writes `shiplane.yml`                                                                                                |
 | `shiplane init`, `add`           | Deprecated: they still run; use `setup` instead                                                                                                                                                            |
@@ -159,10 +159,10 @@ offers it. Source: `src/domain/tries.ts`, `src/application/tries.ts`.
 
 One list for apps and packages. Two commands follow it:
 
-| Command                 | Does                                                                  |
-| ----------------------- | --------------------------------------------------------------------- |
-| `pnpm shiplane`         | Asks what to ship and where: what is new on main, or what a step runs |
-| `pnpm shiplane promote` | The same, with only what can go to the last step, where users are     |
+| Command                 | Does                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `pnpm shiplane`         | Releases what is new on main: the version is made at the first required step |
+| `pnpm shiplane promote` | Ships that same tag to the next required step, whatever main holds since     |
 
 ```ts
 releasePath: [{ name: "testing", optional: true }, "staging", "production"],
@@ -176,13 +176,18 @@ modules: [
 ```
 
 - The last step is where users are: it is never optional.
+- A required step gets the real version. An `optional: true` one gets a
+  [test version](#test-versions), is never promoted, and never holds back a release.
+- A version is ready when the step before runs it now, and no later step ever had it or a newer one.
+  Naming one, `promote site@1.2.0`, goes past that: every step before must have run it once.
 - A step's `quests` are asked before a version goes there, by `shiplane`, `promote` and `--dry-run`.
   One not met, or that cannot be checked, asks a person, no suggested; `--yes` and CI stop there. A
   release already merged always finishes.
   [How to](./how-to-release-path.md#ask-for-proof-before-a-step)
 - `autoRelease: true` on a step lets a run of the ship workflow that names units make their tag,
-  then ship it: a test version, or on the last step the released version, whose release PR the run
-  opens and merges when nobody did. `false` by default, and refused in a module's own `releasePath`.
+  then ship it. The first required step makes the version, through a release PR the run opens and
+  merges when nobody did. A later one ships the tag that is ready. An optional one makes a test
+  version. `false` by default, and refused in a module's own `releasePath`.
   [What a run does](./reference-ci.md#a-step-with-autorelease)
 - A module's own `releasePath` keeps the same names, in the same order, up to the same last step.
 - `try` and `latest` cannot name a step: `try` is where a branch is tried, `latest` is the npm tag
@@ -199,18 +204,19 @@ modules: [
 | Situation                                        | What happens                                                               |
 | ------------------------------------------------ | -------------------------------------------------------------------------- |
 | Only one move makes sense                        | It is still asked                                                          |
-| A required step has not run this code            | It comes first. The steps after it are greyed out, with why and an example |
+| A required step has not run this version         | It comes first. The steps after it are greyed out, with why and an example |
 | This version already reached a step              | Every step is shown, the one it went to last says "continue here"          |
 | A new version                                    | Every step is shown, the one your last release started at says so          |
 | A step already runs this code                    | It is hidden, and the steps after it are offered                           |
 | Units always release together                    | Picking one picks them all, for the same step                              |
 | Several steps are possible and nobody can answer | It stops and asks for `--to`                                               |
 | A ship is still running                          | It says so and stops: a second one never starts                            |
-| Nothing is ready for users when you promote      | It says what no step ran, and ships nothing                                |
+| Nothing is ready when you promote                | It says why, and ships nothing                                             |
+| main moved on since the version was made         | Promote ships its tag, from a checkout of it. What merged since waits      |
 
-`--to <step>` names the step yourself. Going past an optional step asks first; a required one cannot
-be skipped. `--yes` never picks a step, never skips one and never ships to users: there, a person
-types the step's name. Source: `src/domain/nextMove.ts`.
+`--to <step>` names the step yourself. Going past an optional step is said; a required one cannot be
+skipped. `--yes` never picks a step, never skips one and never ships to users: there, a person types
+the step's name. Source: `src/domain/nextMove.ts`.
 
 Source: `src/application/config/defineRelease.ts`. A `release.config.ts` still loads, with a line
 saying to rename it.
@@ -310,7 +316,7 @@ manifest in its folder that has one: `.claude-plugin/plugin.json`, `.codex-plugi
 `.cursor-plugin/plugin.json`, `gemini-extension.json`. Then it is tagged; nothing deploys it. Pair
 it with `tag: "plugin"`.
 
-An agent plugin and an internal tool deploy nowhere: they are tagged with the last step.
+An agent plugin and an internal tool deploy nowhere: they are tagged when their release PR merges.
 
 Each takes an optional `name`, for two modules of one kind:
 `backendService({ name: "workers", ... })` then `module: workers`. Source: `src/modules/`.
@@ -363,19 +369,20 @@ Source: `src/application/steps.ts`, `src/application/requirements.ts`, `src/appl
 
 ## Test versions
 
-Every step before the last ships a test version, `1.3.0-<step>.<n>`:
+An `optional: true` step ships a test version, `1.3.0-<step>.<n>`:
 
-| Rule              | What happens                                                                              |
-| ----------------- | ----------------------------------------------------------------------------------------- |
-| Its version       | What the pending changesets would release, the step's name, then a number from 0          |
-| Its number        | Read from git tags, and from npm for a package, so none is used twice                     |
-| Packages together | A `fixed` group of changesets shares one number                                           |
-| Its tag           | `api@1.3.0-staging.0`, pushed before anything ships                                       |
-| On npm            | Published at once under the step's name: `npm i sdk@staging`. The last step uses `latest` |
-| Your files        | `package.json` holds it for the build only, then is put back                              |
-| Changesets        | Stay pending until the last step                                                          |
-| Through the CI    | `ship.yml` runs on the tag, to `<provider>/<step>`                                        |
-| GitHub Releases   | None: release notes compare with the last version your users got                          |
+| Rule              | What happens                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| Its version       | What the pending changesets would release, the step's name, then a number from 0     |
+| Its number        | Read from git tags, and from npm for a package, so none is used twice                |
+| Packages together | A `fixed` group of changesets shares one number                                      |
+| Its tag           | `api@1.3.0-rc.0`, pushed before anything ships                                       |
+| On npm            | Published at once under the step's name: `npm i sdk@rc`. The last step uses `latest` |
+| Your files        | `package.json` holds it for the build only, then is put back                         |
+| Changesets        | Stay pending: the first required step uses them                                      |
+| Promoted          | Never: a release is made from main                                                   |
+| Through the CI    | `ship.yml` runs on the tag, to `<provider>/<step>`                                   |
+| GitHub Releases   | None: release notes compare with the last version your users got                     |
 
 A package's very first version on npm also becomes `latest`, whatever its tag: npm always gives a
 package one.

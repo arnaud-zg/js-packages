@@ -84,7 +84,7 @@ single release or a single such family.
 
 ### Choose which releases comment
 
-By default only a release to your users comments, and after a test version the run says so. To
+By default only a release to your users comments, and after an earlier step the run says so. To
 comment earlier, name every step that should:
 
 ```ts
@@ -96,7 +96,8 @@ releaseComments({
 });
 ```
 
-A PR's test versions share one comment, edited at each step you name, with the newest on top:
+What a PR ships before users have it shares one comment, edited at each step you name, with the
+newest on top:
 
 > 🧪 Ready to test in **shiplane 0.6.0-rc.0** (+8 more) on **rc**
 >

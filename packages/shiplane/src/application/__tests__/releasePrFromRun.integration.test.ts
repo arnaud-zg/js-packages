@@ -11,7 +11,7 @@ import { pathWorld } from "./pathWorld";
 // the version yet: the run opens it, merges it, tags the version and ships it, with nobody to ask.
 
 const AUTO: ReleasePath = [
-  { name: "preview", autoRelease: true },
+  { name: "preview", optional: true, autoRelease: true },
   { name: "production", autoRelease: true },
 ];
 const API = { name: "api" };
@@ -121,15 +121,6 @@ describe("Feature: one run takes an app from main to its users", () => {
 });
 
 describe("Feature: what stops the run before it writes anything", () => {
-  it("given preview never ran this code, then it names preview", async () => {
-    const world = onRunner([API]);
-
-    expect(await world.run(["api"])).toBe(false);
-
-    expect(world.output.text).toContain("preview never ran this code, and is required first");
-    nothingWritten(world);
-  });
-
   it("given a build that fails, then it opens no release PR", async () => {
     const world = await previewed([API]);
     withBuild(world, "api");
@@ -155,7 +146,7 @@ describe("Feature: what stops the run before it writes anything", () => {
     const world = await previewed(
       [API],
       [
-        { name: "preview", autoRelease: true },
+        { name: "preview", optional: true, autoRelease: true },
         { name: "production", autoRelease: true, quests: { "Bug free": unmet } },
       ],
     );
@@ -252,7 +243,7 @@ describe("Feature: a merge that does not go through ships nothing", () => {
     nothingReleased(world);
   });
 
-  it("given the app changed on main while the PR merged, then nothing is tagged", async () => {
+  it("given the app changed on main while the PR merged, then what the PR released ships", async () => {
     const world = await previewed([API]);
     const load = world.context.load;
     world.context.load = async () => {
@@ -261,10 +252,12 @@ describe("Feature: a merge that does not go through ships nothing", () => {
       return release;
     };
 
-    expect(await world.run(["api"])).toBe(false);
+    expect(await world.run(["api"])).toBe(true);
 
-    expect(world.finalTags()).toEqual([]);
-    expect(world.toUsers()).toEqual([]);
+    expect(world.toUsers()).toEqual(["api@1.3.0 fake/production success"]);
+    const release = await world.source.tagCommit("api@1.3.0");
+    expect([...world.host.records.values()].at(-1)?.commit).toBe(release);
+    expect(release).not.toBe((await world.source.position()).head);
   });
 });
 
@@ -280,7 +273,10 @@ describe("Feature: a person still merges where the config says so", () => {
   });
 
   it("given no autoRelease on the last step, then no release PR is opened", async () => {
-    const world = await previewed([API], [{ name: "preview", autoRelease: true }, "production"]);
+    const world = await previewed(
+      [API],
+      [{ name: "preview", optional: true, autoRelease: true }, "production"],
+    );
 
     await world.run(["api"]);
 
