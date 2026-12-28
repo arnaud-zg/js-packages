@@ -52,6 +52,7 @@ describe("Feature: shipping every unit on a runner, whatever fails", () => {
       "::group::api",
       "::endgroup::",
       "::group::web",
+      "::error title=deploy web@0.1.0 to acme-web (fake) failed::echo exited with 1, the next unit still goes.",
       "::endgroup::",
       "::group::worker",
       "::endgroup::",

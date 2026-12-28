@@ -414,6 +414,7 @@ describe("Feature: being told the only way an app can ship", () => {
     expect(output.lines).toContain(
       "  ✗ api@0.1.0  no ship.yml, and main moved past it: nothing can ship it",
     );
+    expect(output.text).toContain("pnpm shiplane doctor  adds it, for the next version");
     expect(output.lines).toContain("✓ Triggered. web@0.1.0, shipping to preview on their own.");
     expect(shell.calls).toEqual([]);
   });

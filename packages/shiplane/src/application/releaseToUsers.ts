@@ -8,6 +8,7 @@ import { buildBeforeRelease } from "./buildBeforeRelease";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
 import { readUnits, tagOf } from "./readUnits";
 import { listed, paint } from "./say";
+import { sayLeft } from "./shipSteps";
 import { stepQuestsMet } from "./stepQuestsMet";
 import { missingTags, tagRelease } from "./tagRelease";
 import { checkout } from "./targets";
@@ -57,7 +58,7 @@ export const planUsersRelease = async (
   const going = view.units.filter((unit) => {
     if (!names.includes(unit.unit)) return false;
     const why = whyLeft(unit, tagFor.has(unit.unit));
-    if (why) context.output.line(`  ${paint("dim", "·")} ${unit.unit}  ${paint("dim", why)}`);
+    if (why) sayLeft(context, unit.unit, why);
     return why === null;
   });
   // A version tagged already was agreed to: it only finishes.

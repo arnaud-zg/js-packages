@@ -1,5 +1,7 @@
 import type { Requirement } from "../ports/delivery.port";
+import type { Release } from "./config/loadRelease";
 import type { SetupContext } from "./setupContext";
+import { requiredSteps } from "../domain/environment";
 import { checkCallerWorkflow } from "./callerWorkflow";
 import { UNIT_FILE } from "./config/readUnitFile";
 import { doctorRecords } from "./doctorRecords";
@@ -14,10 +16,21 @@ import {
   requirementsOf,
   runFix,
 } from "./requirements";
-import { paint, sayProblems } from "./say";
+import { listed, paint, sayProblems } from "./say";
 import { refreshEditorSchema } from "./setupFiles";
+import { unitFlow } from "./targets";
 import { doctorTools } from "./toolVersions";
-import { triesOverAStep } from "./tries";
+import { stepsInOnePlace, triesOverAStep } from "./tries";
+
+/** Packages with a required step before users: the real version is public there already. */
+const earlyPackages = (release: Release) =>
+  release.modules.flatMap(({ name, capability }) => {
+    const units = release.units.filter(({ module }) => module === name);
+    const steps = requiredSteps(unitFlow({ release }, { module: name })).slice(0, -1);
+    return capability === "package-registry" && units.length > 0 && steps.length > 0
+      ? [{ names: listed(units.map((unit) => unit.name)), steps }]
+      : [];
+  });
 
 /**
  * `shiplane doctor`: the config as written, the editor schema refreshed, the release order, a warning
@@ -54,12 +67,22 @@ export const doctor = async (
       `${paint("dim", "│")}  ${paint("yellow", "!")} ${paint("dim", `rename ${from} to ${to}: the old name still works for now`)}`,
     ),
   );
+  const warn = (unit: string, what: string) =>
+    output.line(`${paint("dim", "│")}  ${paint("yellow", "!")} ${unit}  ${paint("dim", what)}`);
+  earlyPackages(release).forEach(({ names, steps }) =>
+    warn(
+      names,
+      `users can install the version ${listed(steps)} ${steps.length === 1 ? "publishes" : "publish"} before you approve it: write ${steps.map((name) => `{ name: "${name}", optional: true }`).join(", ")}`,
+    ),
+  );
   if (context.compose) {
+    const shared = await stepsInOnePlace(context.compose(release)).catch(() => []);
+    shared.forEach(({ unit, steps }) =>
+      warn(unit, `${listed(steps)} are the same place: give each its own`),
+    );
     const over = await triesOverAStep(context.compose(release)).catch(() => []);
     over.forEach(({ unit, step }) =>
-      output.line(
-        `${paint("dim", "│")}  ${paint("yellow", "!")} ${unit}  ${paint("dim", `its try is the same place as ${step}: give it one of its own`)}`,
-      ),
+      warn(unit, `its try is the same place as ${step}: give it one of its own`),
     );
   }
   const unique = requirementsOf(release);

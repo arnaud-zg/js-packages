@@ -226,7 +226,14 @@ With no adapter that reads a secret, it passes none.
 3. **Ship:** `pnpm shiplane --via ci`, or Run workflow in the Actions tab.
 
 A unit that fails never stops the next one. The run page lists what ships before, and how each unit
-went after; the run fails when one did.
+went after; the run fails when one did. When a run stops, the page says why and what to do next, so
+you never have to open the log:
+
+```text
+Nothing shipped
+site@1.3.0 never ran on staging, and it is required first.
+Next: pnpm shiplane status
+```
 
 **Build before shipping.** Set `prepare` in `shiplane.config.ts`. It runs before each unit ships,
 from the repo root, on your laptop and on the runner alike: `{unit}` is the unit's name, `{dir}` its

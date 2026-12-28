@@ -283,9 +283,7 @@ export const shipTagged = async (
     ({ context, done } = made);
     going = names.filter((name) => !made.left.has(name));
     if (going.length === 0) {
-      writeWarning(context, "Nothing shipped", [
-        `${listed(names)} had nothing ready for ${step}: the log says why.`,
-      ]);
+      writeWarning(context, "Nothing shipped", [`${listed(names)} had nothing ready for ${step}.`]);
       return true;
     }
   }

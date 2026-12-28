@@ -6,6 +6,7 @@ import type { StartedRun } from "./watchRuns";
 import { requiredSteps } from "../domain/environment";
 import { namedVersion } from "../domain/namedVersion";
 import { readyFor } from "../domain/nextMove";
+import { isPrerelease } from "../domain/testVersion";
 import { compareVersions } from "../domain/versions";
 import { atStep } from "./atStep";
 import { tagOf } from "./readUnits";
@@ -23,6 +24,10 @@ export interface Promotion {
 
 const has = ({ had }: UnitView, step: Environment, version: string) =>
   had.get(step)?.some((run) => run.version === version) ?? false;
+
+/** Whether a version went through on a step, approved when a person must. */
+const ranOn = ({ had }: UnitView, step: Environment, version: string) =>
+  had.get(step)?.some((run) => run.version === version && run.status === "success") ?? false;
 
 /** The version a step runs now, when it is newer than the one going there. */
 export const goesBackFrom = ({ view, version, step }: Promotion) => {
@@ -45,8 +50,12 @@ const problemOf = async (context: ReleaseContext, { view, version, step }: Promo
   const at = steps.indexOf(step);
   if (at < 0) return `${view.unit} never gets a released version on ${step}.`;
   const before = steps[at - 1];
-  if (has(view, step, version) || (before && has(view, before, version))) return null;
-  return `${tag} never ran on ${before ?? step}, and it is required first.`;
+  if (has(view, step, version)) return null;
+  // The first step makes the versions: one whose ship failed there goes again.
+  if (before === undefined) return isPrerelease(version) ? `${tag} is a test version.` : null;
+  // Waiting for a person's approval there is not running there.
+  if (ranOn(view, before, version)) return null;
+  return `${tag} never ran on ${before}, and it is required first.`;
 };
 
 /**

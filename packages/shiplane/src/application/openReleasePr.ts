@@ -174,7 +174,9 @@ export const openReleasePr = async (
     context.release.flow.autoMerge
       ? `Open the release PR, then merge it once ${hostLabel(context)} allows it`
       : "Open the release PR, then wait for you to squash merge it",
-    "Tag each version and publish its release notes",
+    context.release.step?.users === false
+      ? "Tag each version"
+      : "Tag each version and publish its release notes",
     ...Object.values(prepared.contributions).flatMap(({ step }) => (step ? [step] : [])),
   ];
   output.line(paint("dim", "  Steps"));

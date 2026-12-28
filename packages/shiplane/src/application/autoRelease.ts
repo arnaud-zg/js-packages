@@ -9,6 +9,7 @@ import { buildBeforeRelease } from "./buildBeforeRelease";
 import { checkEnvBeforeDeploy } from "./checkEnvBeforeDeploy";
 import { readUnits } from "./readUnits";
 import { fail, listed, paint } from "./say";
+import { sayLeft } from "./shipSteps";
 import { stepQuestsMet } from "./stepQuestsMet";
 import { checkout, flowOf } from "./targets";
 import { planTestVersions, tagTestVersions, writeVersions } from "./testVersions";
@@ -77,7 +78,7 @@ export const planAutoRelease = async (
     const why = whyLeft(unit, step);
     if (why === null) continue;
     left.add(unit.unit);
-    context.output.line(`  ${paint("dim", "·")} ${unit.unit}  ${paint("dim", why)}`);
+    sayLeft(context, unit.unit, why);
   }
   const going = units.filter(({ unit }) => !left.has(unit));
   if (going.length === 0) return { versions: [], left };
