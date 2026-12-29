@@ -3,7 +3,7 @@ import path from "node:path";
 import type { CallerNeeds, CallerWorkflow } from "../ports/ci-pipeline.port";
 import type { Release } from "./config/loadRelease";
 import type { SetupContext } from "./setupContext";
-import { mergesFromRun } from "../domain/environment";
+import { mergesReleasePr } from "../domain/environment";
 import { cleanedUnits } from "./cleanedUnits";
 import { destinations, tryDestinations } from "./destinations";
 import { requirementsOf } from "./requirements";
@@ -54,7 +54,8 @@ export const callerNeedsOf = (release: Release): CallerNeeds => {
   }
   // A run that releases on its own pushes the tag of each version it makes.
   if (release.appFlow.autoRelease) permissions.contents = "write";
-  if (mergesFromRun(release.appFlow, release.flow.approval)) permissions["pull-requests"] = "write";
+  if (mergesReleasePr(release.appFlow, release.flow.approval))
+    permissions["pull-requests"] = "write";
   // Whether a try is over is its pull request's to say, and its address is posted there.
   if (cleanedUnits(release).size > 0) permissions["pull-requests"] = "write";
   const variables = [...new Set(requirements.flatMap((r) => r.variables ?? []))].sort();

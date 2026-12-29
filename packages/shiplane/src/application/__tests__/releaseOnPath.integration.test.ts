@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import type { ReleasePath } from "../../domain/releasePath";
+import type { Approval } from "../../domain/releasePr";
 import { promoteRelease, startRelease } from "../releaseOnPath";
 import { pathWorld } from "./pathWorld";
 
@@ -64,6 +66,55 @@ describe("Feature: one step, straight to users", () => {
     expect(world.output.text).toContain("a person types its name, --yes is not enough");
     expect(world.shipped()).toEqual([]);
   });
+});
+
+describe("Feature: a step with autoRelease merges its own release PR, from a laptop too", () => {
+  /** A release of lib from a terminal; its PR stays open until someone, or shiplane, merges it. */
+  const fromLaptop = (path: ReleasePath, step: string, approval: Approval = "none") => {
+    const world = pathWorld(path, [{ name: "lib", package: true }]);
+    world.context.release = {
+      ...world.context.release,
+      flow: { ...world.context.release.flow, approval },
+    };
+    const { host, prompter } = world;
+    const create = host.createPr;
+    host.createPr = async (pr) => {
+      const created = await create(pr);
+      host.seed({ prStates: { [created.number]: ["OPEN", "MERGED"] } });
+      return created;
+    };
+    prompter.answer({ lib: step }, ...(step === "production" ? [step] : []));
+    const merged = () => host.received.filter(({ type }) => type === "merge");
+    return { ...world, merged, run: () => startRelease(world.context, ON) };
+  };
+  const auto = (name: string) => ({ name, autoRelease: true });
+
+  it("given autoRelease on production, when its name is typed, then nothing else is asked: the PR merges and 1.3.0 ships", async () => {
+    const world = fromLaptop([auto("production")], "production");
+
+    expect(await world.run()).toBe(true);
+
+    expect(world.asked).toEqual([WHAT, 'Release lib 1.3.0 to production? Type "production":']);
+    expect(world.merged()).toHaveLength(1);
+    expect(world.output.text).toContain("Open the release PR, then merge it once");
+    expect(world.shipped()).toEqual(["lib@1.3.0 fake/production success"]);
+  });
+
+  it.each<[string, ReleasePath, string, Approval]>([
+    ["no autoRelease", ["production"], "production", "none"],
+    ["autoRelease on another step only", ["staging", auto("production")], "staging", "none"],
+    ["an approval required", [auto("production")], "production", "required"],
+  ])(
+    "given %s, when a release starts, then shiplane leaves the merge to a person",
+    async (_, path, step, approval) => {
+      const world = fromLaptop(path, step, approval);
+
+      await world.run();
+
+      expect(world.opened()).toHaveLength(1);
+      expect(world.merged()).toEqual([]);
+    },
+  );
 });
 
 describe("Feature: tested first, then users", () => {

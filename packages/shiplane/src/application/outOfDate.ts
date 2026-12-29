@@ -7,6 +7,7 @@ import { prepareRelease } from "./prepareRelease";
 import { MANIFEST } from "./readScope";
 import { listed, paint } from "./say";
 import { pullDefault } from "./steps";
+import { mergesAlone } from "./targets";
 
 /** Why a release PR is out of date: the host cannot merge it, or main gained other work. */
 interface Staleness {
@@ -92,8 +93,9 @@ const explain = async (
 };
 
 /** What to do by hand, and what the next run does. */
-const byHand = ({ output, release, services }: ReleaseContext, pr: OpenPr) => {
-  const next = release.flow.autoMerge ? "merges it" : "offers to merge it";
+const byHand = (context: ReleaseContext, pr: OpenPr) => {
+  const { output, services } = context;
+  const next = mergesAlone(context) ? "merges it" : "offers to merge it";
   const checkout = services.codeHost.checkoutLine?.(pr) ?? `check out #${pr.number}'s branch`;
   output.line(`  ${paint("dim", "○")} Left #${pr.number}. It has to be fixed by hand:`);
   output.line(`      ${checkout} && git merge origin/main`);

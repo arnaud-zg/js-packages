@@ -37,7 +37,8 @@ With packages only, skip step 2: they go straight to your users.
 
 ## From a 0.6.0 release candidate
 
-Your config stays valid. What a step means changed:
+Your config stays valid, unless it holds `flow.autoMerge`: remove it. If it was `true`, give
+`autoRelease: true` to the first required step instead. What a step means changed:
 
 | Before                                        | Now                                                               |
 | --------------------------------------------- | ----------------------------------------------------------------- |
@@ -45,6 +46,7 @@ Your config stays valid. What a step means changed:
 | A merge after staging blocked production      | It waits for the next version                                     |
 | An optional step could be promoted            | It is a temporary test: release from `main` instead               |
 | `autoRelease` stopped a run when `main` moved | A run ships the tag that is ready                                 |
+| `autoRelease` only counted on GitHub Actions  | It also merges the release PR you start from your laptop          |
 | Release notes came with the tag               | They come with the ship to users, and cover versions they skipped |
 
 In the middle of a release? Run its first step once more. Then run `pnpm shiplane doctor` to update

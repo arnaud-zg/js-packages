@@ -12,7 +12,7 @@ import type { PathOf } from "./config/optionsFor";
 import type { ReleaseContext } from "./context";
 import { changesReaching, codeFolders } from "../domain/codeScope";
 import { destinationOf } from "../domain/deploys";
-import { entryOf } from "../domain/environment";
+import { entryOf, mergesReleasePr } from "../domain/environment";
 import { flowOfPath } from "../domain/releasePath";
 import { tagName } from "../domain/tags";
 import { CommandFailed } from "../ports/shell.port";
@@ -44,6 +44,19 @@ export const resolvedOptions = (
 /** The way this repository's apps go to their users. */
 export const flowOf = ({ release }: { release: Pick<Release, "appFlow"> }): DeployFlow =>
   release.appFlow;
+
+/**
+ * Whether shiplane merges the pull requests it opens, once the code host allows it: starting a
+ * release to a step with `autoRelease` is the yes. Never when someone else approves them.
+ */
+export const mergesAlone = ({
+  release: { appFlow, flow, step },
+}: {
+  release: Pick<Release, "appFlow" | "flow" | "step">;
+}): boolean =>
+  step
+    ? flow.approval !== "required" && step.autoRelease === true
+    : mergesReleasePr(appFlow, flow.approval);
 
 /** The way one unit goes to its users: its module's own path when it has one, else the release's. */
 export const unitFlow = (

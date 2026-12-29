@@ -159,7 +159,10 @@ Start the workflow again with `cloudflare-pages/production`, naming the apps.
 on `production`, it stays manual.
 
 To go back, name the version: `-f units=site@1.2.0`. To release every week, start the same two runs
-from a workflow of your own on a `schedule`: one with nothing new ends green and ships nothing.
+from a workflow of your own on a `schedule`: one with nothing new ends green and ships nothing. From
+your laptop, `autoRelease` also merges the release PR for you, once you typed where it goes:
+[merge release PRs without a review](./how-to-release.md#merge-release-prs-without-a-review).
+
 Every rule: [a step with `autoRelease`](./reference-ci.md#a-step-with-autorelease).
 
 ## Publish early versions of packages

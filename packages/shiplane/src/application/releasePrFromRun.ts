@@ -3,7 +3,7 @@ import type { OpenPr } from "../domain/releasePr";
 import type { ReleaseContext } from "./context";
 import type { Prepared } from "./prepareRelease";
 import type { UnitView } from "./readUnits";
-import { mergesFromRun } from "../domain/environment";
+import { mergesReleasePr } from "../domain/environment";
 import { RELEASE_BRANCH_PREFIX } from "../domain/releasePr";
 import { atStep } from "./atStep";
 import { onMain } from "./autoRelease";
@@ -46,7 +46,7 @@ export const planReleasePr = async (
   names: readonly string[],
 ): Promise<UnitView[] | null> => {
   const { appFlow, flow } = context.release;
-  if (!mergesFromRun(appFlow, flow.approval)) return [];
+  if (!mergesReleasePr(appFlow, flow.approval)) return [];
   if (!(await onMain(context))) return null;
   const units = await unreleased(context, names);
   if (units === null || units.length === 0) return units;
@@ -114,15 +114,9 @@ const movesOnlyNamed = (
   return false;
 };
 
-/** The step as this run releases to it: nobody is asked, and shiplane merges its own PR. */
-const releasingAlone = (context: ReleaseContext, step: Environment) => {
-  const { release, options } = context;
-  const flow = { ...release.flow, autoMerge: true };
-  return atStep(
-    { ...context, release: { ...release, flow }, options: { ...options, agreed: true } },
-    step,
-  );
-};
+/** The step as this run releases to it: nobody is asked. */
+const releasingAlone = (context: ReleaseContext, step: Environment) =>
+  atStep({ ...context, options: { ...context.options, agreed: true } }, step);
 
 /**
  * Opens the release PR of the units a run names, and merges it: starting the run is the person's

@@ -31,8 +31,14 @@ const published = (publishPackages: unknown) => {
       ];
 };
 
+/** `flow.autoMerge` merged the release PRs started from a laptop, and `autoRelease` those of a run. */
+const AUTO_MERGE =
+  "flow.autoMerge is now autoRelease, on a step of releasePath: remove autoMerge. To merge release PRs without a review, write { name: " +
+  `${JSON.stringify(USERS)}, autoRelease: true }`;
+
 /** What to write in place of the first key of an older config; null when it holds none. */
 export const replacedKey = (loaded: Record<string, unknown>): string | null => {
+  if (isRecord(loaded.flow) && loaded.flow.autoMerge !== undefined) return AUTO_MERGE;
   const key = REPLACED.find((name) => loaded[name] !== undefined);
   if (key === undefined) return null;
   if (key === "testComment")

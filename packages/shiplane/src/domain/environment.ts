@@ -11,7 +11,10 @@ export interface DeployFlow {
   users: Environment | null;
   /** The ones a release may skip, when its person agrees; every other one is required. */
   optional?: readonly Environment[];
-  /** The ones a run on the CI pipeline releases to on its own, making the version or tag it ships. */
+  /**
+   * The ones a release to merges its own PR, from a laptop or a run. A run on the CI pipeline may
+   * also make the version or tag it ships.
+   */
   autoRelease?: readonly Environment[];
   /** What a version must meet before it goes to a step, for the steps that ask something. */
   quests?: Readonly<Record<Environment, StepQuests>>;
@@ -43,6 +46,6 @@ export const getsTheTag = (flow: DeployFlow, step: Environment) =>
 /** A name at the start of a sentence: `Staging`. */
 export const capitalized = (name: string) => `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 
-/** Whether a run opens and merges the release PR itself: never when someone else approves it. */
-export const mergesFromRun = (flow: DeployFlow, approval: "none" | "required" | undefined) =>
+/** Whether a release merges its own PR, from a laptop or a run: never when someone else approves it. */
+export const mergesReleasePr = (flow: DeployFlow, approval: "none" | "required" | undefined) =>
   approval !== "required" && (flow.autoRelease?.includes(releaseStepOf(flow)) ?? false);

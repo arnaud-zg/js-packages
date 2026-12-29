@@ -219,11 +219,11 @@ export const yamlDeclaration = (
 const makeFlow = (
   value: unknown,
   adapterAt: (value: unknown, port: SlotPort, path: Path) => Adapter<unknown>,
-): (FlowAdapters & { type: "flow"; approval: string; autoMerge: unknown }) | undefined => {
+): (FlowAdapters & { type: "flow"; approval: string }) | undefined => {
   if (value === undefined) return undefined;
   if (!isRecord(value))
     throw new ConfigError("flow is a map of an adapter per port", { path: ["flow"] });
-  const keys = [...FLOW_SLOTS, "approval", "autoMerge"];
+  const keys = [...FLOW_SLOTS, "approval"];
   const unknown = Object.keys(value).find((key) => !keys.includes(key));
   if (unknown !== undefined) {
     throw new ConfigError(`flow takes no ${unknown}`, {
@@ -251,6 +251,5 @@ const makeFlow = (
     ciPipeline: at("ciPipeline"),
     versioning: at("versioning"),
     approval,
-    autoMerge: value.autoMerge ?? false,
   };
 };
