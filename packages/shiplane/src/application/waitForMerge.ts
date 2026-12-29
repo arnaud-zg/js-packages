@@ -2,6 +2,7 @@ import type { MergeMethod, OpenPr, WaitAction } from "../domain/releasePr";
 import type { ReleaseContext } from "./context";
 import { mergeChoices, waitKey } from "../domain/releasePr";
 import { fail, hostLabel, keyHints, paint, reasonOf } from "./say";
+import { mergesAlone } from "./targets";
 
 const POLL_MS = 15_000;
 
@@ -64,7 +65,7 @@ const sayWaiting = (
   { pr, approvalRequired }: { pr: OpenPr; approvalRequired: boolean },
 ) => {
   const { output } = context;
-  if (context.release.flow.autoMerge) {
+  if (mergesAlone(context)) {
     output.line(
       paint("dim", `    Merges by itself, without a review, once ${hostLabel(context)} allows it.`),
     );
@@ -87,7 +88,7 @@ const sayWaiting = (
  * Polls the host until the PR merges or closes; in a terminal the person can also read the diff
  * (d), merge from here (m, unless approval is required) or open it in the browser (o). Without a
  * terminal, a release waiting on someone's approval is left for a later run instead. With
- * `autoMerge`, it asks the host to merge at each poll until the host takes it. With `minutes`,
+ * `autoRelease` on the step, it asks the host to merge at each poll until the host takes it. With `minutes`,
  * it leaves the PR open after that long, or at once when it conflicts: nobody is there to fix it.
  */
 export const waitForMerge = async (
@@ -96,8 +97,8 @@ export const waitForMerge = async (
   { minutes }: { minutes?: number } = {},
 ): Promise<WaitOutcome> => {
   const { output, prompter, services } = context;
-  const { approval, autoMerge } = context.release.flow;
-  const approvalRequired = approval === "required";
+  const approvalRequired = context.release.flow.approval === "required";
+  const merges = mergesAlone(context);
   output.line(`  ${paint("green", "✓")} Release PR  ${paint("cyan", pr.url)}`);
   sayWaiting(context, { pr, approvalRequired });
   if (approvalRequired && !prompter.interactive) {
@@ -119,7 +120,7 @@ export const waitForMerge = async (
       ),
     );
   }
-  const hints = hintsFor(context, !approvalRequired && !autoMerge && !blocked);
+  const hints = hintsFor(context, !approvalRequired && !merges && !blocked);
   if (prompter.interactive) {
     output.line();
     output.line(`    ${keyHints(hints)}`);
@@ -128,7 +129,7 @@ export const waitForMerge = async (
   const keys = prompter.interactive
     ? hints.map(({ key }) => key).filter((key) => key.length === 1)
     : [];
-  let toMerge = autoMerge && !blocked;
+  let toMerge = merges && !blocked;
   let refusal: string | null = null;
   const polls = minutes === undefined ? Infinity : (minutes * 60_000) / POLL_MS;
   for (let poll = 1; ; poll += 1) {

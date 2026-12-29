@@ -104,7 +104,7 @@ export default defineRelease({
 
 | Key           | Means                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `flow`        | **Required.** One adapter per port: source control, code host, CI, versioning. `autoMerge: true` [merges release PRs without a review](./how-to-release.md#merge-release-prs-without-a-review), `false` by default                                                                                                                                                                                                 |
+| `flow`        | **Required.** One adapter per port: source control, code host, CI, versioning. `approval: "required"` when someone else approves the release PR, `"none"` by default                                                                                                                                                                                                                                               |
 | `modules`     | What ships, in release order. The first app is the GitHub Latest release                                                                                                                                                                                                                                                                                                                                           |
 | `features`    | What runs after a ship, in order, such as `releaseComments()`                                                                                                                                                                                                                                                                                                                                                      |
 | `units`       | Folders to look in, `*` standing for any one folder, such as `products/*/apps/*`. Default: the pnpm workspace, then `package.json` workspaces                                                                                                                                                                                                                                                                      |
@@ -184,11 +184,13 @@ modules: [
   One not met, or that cannot be checked, asks a person, no suggested; `--yes` and CI stop there. A
   release already merged always finishes.
   [How to](./how-to-release-path.md#ask-for-proof-before-a-step)
-- `autoRelease: true` on a step lets a run of the ship workflow that names units make their tag,
-  then ship it. The first required step makes the version, through a release PR the run opens and
-  merges when nobody did. A later one ships the tag that is ready. An optional one makes a test
-  version. `false` by default, and refused in a module's own `releasePath`.
-  [What a run does](./reference-ci.md#a-step-with-autorelease)
+- `autoRelease: true` on a step: once a release to it starts, shiplane merges the release PR it
+  opens without a review, from a laptop or a run, unless `flow.approval` is `required`
+  ([how to](./how-to-release.md#merge-release-prs-without-a-review)). It also lets a run of the ship
+  workflow that names units make their tag, then ship it. The first required step makes the version,
+  through a release PR the run opens and merges when nobody did. A later one ships the tag that is
+  ready. An optional one makes a test version. `false` by default, and refused in a module's own
+  `releasePath`. [What a run does](./reference-ci.md#a-step-with-autorelease)
 - A module's own `releasePath` keeps the same names, in the same order, up to the same last step.
 - `try` and `latest` cannot name a step: `try` is where a branch is tried, `latest` is the npm tag
   of the last step.

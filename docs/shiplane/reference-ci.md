@@ -107,7 +107,8 @@ with these differences:
 The checks come first: a quest, the env or the build that stops a run stops it before any PR. A run
 started again picks up where the last one stopped, once its PR is merged.
 
-`flow.autoMerge` plays no part here: it is for the releases started from a machine. The PR is opened
+A release started from a machine merges its PR the same way, but waits for the host with no time
+limit: [how to](./how-to-release.md#merge-release-prs-without-a-review). In a run, the PR is opened
 with the action's `github-token`. With GitHub's own token, it needs **Allow GitHub Actions to create
 and approve pull requests** in the repository's settings, and it starts no other workflow: when the
 default branch has required checks, pass a GitHub App's token instead.

@@ -1,7 +1,7 @@
 import type { Release } from "./config/loadRelease";
 import type { ReleaseContext } from "./context";
 import type { SetupContext } from "./setupContext";
-import { mergesFromRun } from "../domain/environment";
+import { mergesReleasePr } from "../domain/environment";
 import { hostLabel, paint, reasonOf } from "./say";
 
 /**
@@ -15,7 +15,7 @@ export const doctorRunPrs = async (
   compose: (release: Release) => ReleaseContext,
 ): Promise<boolean> => {
   if (shell.env("GITHUB_ACTIONS") === "true" || shell.env("CI") === "true") return true;
-  if (!mergesFromRun(release.appFlow, release.flow.approval)) return true;
+  if (!mergesReleasePr(release.appFlow, release.flow.approval)) return true;
   const ci = release.flow.ciPipeline.create({ root, shell });
   const file = ci.workflowFile?.(ci.shipWorkflow);
   const workflow = file ? files.read(file) : null;

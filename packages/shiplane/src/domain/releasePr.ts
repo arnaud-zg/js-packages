@@ -181,14 +181,14 @@ const releaseNotes = (bumps: AppBump[]) =>
 
 /**
  * The release PR's body; `onMerge` says what happens to each unit once it is merged, `where` where
- * the run ships them, such as "to staging". With `autoMerge`, nobody is asked to merge it.
+ * the run ships them, such as "to staging". With `mergesAlone`, nobody is asked to merge it.
  */
 export const releasePrBody = (
   bumps: AppBump[],
   onMerge: (bump: AppBump) => string,
   where: string,
   releaseOnly: ReleaseOnly = () => false,
-  autoMerge = false,
+  mergesAlone = false,
 ) => {
   const deploying = bumps.filter(({ app }) => !releaseOnly(app));
   const versioned = bumps.filter(({ app }) => releaseOnly(app));
@@ -201,7 +201,7 @@ export const releasePrBody = (
   return [
     "## 🎯 What & why",
     "",
-    `Versions the changesets merged since the last release. ${autoMerge ? "shiplane merges it by itself" : "Squash and merge it by hand"}: \`pnpm shiplane\`, still running or run again, tags and ships ${where} once it is merged.`,
+    `Versions the changesets merged since the last release. ${mergesAlone ? "shiplane merges it by itself" : "Squash and merge it by hand"}: \`pnpm shiplane\`, still running or run again, tags and ships ${where} once it is merged.`,
     "",
     ...overview,
     ...releaseOnlyList(versioned),

@@ -304,19 +304,18 @@ CHANGELOG.md and the release published with its tag.
 
 ## Merge release PRs without a review
 
-Off by default: a person merges each release PR. To let shiplane do it, in `shiplane.config.ts`:
+Off by default: a person merges each release PR. To let shiplane do it, give the step `autoRelease`,
+in `shiplane.config.ts`:
 
 ```ts
-flow: releaseFlow({
-  // your adapters
-  autoMerge: true,
-}),
+releasePath: [{ name: "production", autoRelease: true }],
 ```
 
-In `shiplane.yml`, write `autoMerge: true` under `flow`.
+In `shiplane.yml`, write `- { name: production, autoRelease: true }` under `releasePath`.
 
-shiplane then merges each pull request it opens, or finds left open, with the method the repository
-preselects:
+You still type `production` to start. After that, nobody is asked to merge: shiplane merges each
+pull request it opens, or finds left open, with the method the repository preselects. With several
+required steps, put it on the first one: the release PR opens there.
 
 | When                                                     | It                                                                   |
 | -------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -325,7 +324,11 @@ preselects:
 | The PR conflicts with `main`                             | Never merges it: [it is out of date](#a-release-pr-goes-out-of-date) |
 
 Only **required** checks are waited for: with no branch rule on `main`, the merge does not wait for
-CI. It cannot go with `approval: "required"`, which asks for a review: the config fails to load.
+CI. With `approval: "required"`, someone else still approves and merges the PR.
+
+The same option lets a run of the Ship workflow release to that step, so `shiplane doctor` offers to
+give `ship.yml` the rights it needs:
+[release from GitHub Actions alone](./how-to-release-path.md#release-to-a-step-from-github-actions-alone).
 
 ## A mobile build failed and main moved on
 

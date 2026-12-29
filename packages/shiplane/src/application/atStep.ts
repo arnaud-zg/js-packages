@@ -19,12 +19,13 @@ export const atStep = (
   const flow = flowOf(context);
   const users = reachesUsers(flow, step);
   const test = flow.optional?.includes(step) ?? false;
+  const autoRelease = flow.autoRelease?.includes(step) ?? false;
   const narrowed = (release: Release): Release => {
     const paths = pathsOf({ release });
     return {
       ...release,
       appFlow: { path: [step], users: users ? step : null },
-      step: { name: step, test, users, paths, ...(since ? { since } : {}) },
+      step: { name: step, test, users, autoRelease, paths, ...(since ? { since } : {}) },
       modules: release.modules.map(({ releasePath: _path, ...module }) => module),
       units: release.units.map((unit) => {
         const version = versions.get(unit.name);

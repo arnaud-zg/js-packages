@@ -141,11 +141,6 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
               '"required" when someone else approves the release PR; "none", the default, merges it here.',
             enum: ["none", "required"],
           },
-          autoMerge: {
-            description:
-              "true merges each pull request shiplane opens without a review, once the code host allows it; false, the default, waits for a person.",
-            type: "boolean",
-          },
         },
       },
       modules: {
@@ -168,7 +163,7 @@ export const configJsonSchema = (catalog: readonly CatalogEntry[]): JsonSchema =
         {
           autoRelease: {
             description:
-              "true lets a run of the ship workflow release to this step alone, for the units it names. The first required step makes the version, through a release PR the run opens and merges; a later one ships the tag that is ready; an optional one makes a test version. false, the default, ships what is tagged.",
+              "true: once a release to this step starts, shiplane merges the release PR it opens without a review, as soon as the code host allows it, from a laptop or a run of the ship workflow. Such a run may also make the version of the units it names, or ship the tag that is ready. false, the default: a person merges, and a run ships what is tagged.",
             type: "boolean",
           },
         },
