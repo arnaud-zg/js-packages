@@ -87,7 +87,7 @@ export const memoryLoad =
         result.unit
           ? [
               {
-                name: path.posix.basename(dir),
+                name: result.unit.name ?? path.posix.basename(dir),
                 dir,
                 file,
                 packageName: manifest?.name ?? dir,

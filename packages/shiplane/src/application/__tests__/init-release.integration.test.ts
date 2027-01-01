@@ -29,6 +29,7 @@ describe("Feature: setting up a monorepo for release in one go", () => {
       [
         "# yaml-language-server: $schema=../../node_modules/.cache/shiplane/schema.json",
         "# Written by shiplane init. Every key: shiplane docs backend-service",
+        "# The unit is named after its folder: add name: to choose another",
         "# Read from cloud.toml",
         "",
         "module: backend-service",
@@ -237,9 +238,10 @@ describe("Feature: choosing how each app ships while setting up", () => {
     const shown = output.lines.indexOf("apps/api/shiplane.unit.yml");
     expect(shown).toBeGreaterThan(0);
     expect(output.lines[shown - 1]).toBe("");
-    expect(output.lines.slice(shown + 1, shown + 6)).toEqual([
+    expect(output.lines.slice(shown + 1, shown + 7)).toEqual([
       "  # yaml-language-server: $schema=../../node_modules/.cache/shiplane/schema.json",
       "  # Written by shiplane init. Every key: shiplane docs backend-service",
+      "  # The unit is named after its folder: add name: to choose another",
       "  # Read from cloud.toml",
       "  ",
       "  module: backend-service",

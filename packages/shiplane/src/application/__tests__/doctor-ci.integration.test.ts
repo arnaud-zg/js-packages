@@ -47,6 +47,7 @@ const runner = (requirement: Requirement = HOSTCTL) => {
     output,
     adapters: [],
     load: () => Promise.resolve(release.release),
+    compose: () => release,
   };
   return { context, shell, files, output, release: release.release };
 };
@@ -61,7 +62,7 @@ describe("Feature: checking a runner can ship before it does", () => {
 
     expect(await doctorCi(context, { units: ["x"], channel: "cloud/production" })).toBe(false);
 
-    expect(output.text).toContain("::error title=Can't ship::unknown units [x]: known [api, web]");
+    expect(output.text).toContain("::error title=Can't ship::unknown unit \"x\"%0AA unit's name");
   });
 
   it("given every tool and secret in place, when doctor --ci runs, then it passes with one line per check", async () => {
@@ -90,10 +91,26 @@ describe("Feature: checking a runner can ship before it does", () => {
 
     // then
     expect(ok).toBe(false);
-    expect(stoppedWith(output)).toEqual([
-      "✗ unknown units [x]: known [api, web]",
+    expect(output.lines).toEqual([
+      '✗ unknown unit "x"',
+      "  A unit's name is its folder's, or the name: in its unit file. Known units: api, web",
       `  ${WORKFLOW_DOCS}`,
     ]);
+  });
+
+  it("given the service api ships to, when a run names it, then the log and the run page say to type api", async () => {
+    // given
+    const { context, output, shell } = runner();
+    shell.seedEnv({ GITHUB_STEP_SUMMARY: "/runner/summary.md" });
+
+    // when
+    const ok = await doctorCi(context, { units: ["acme-api"], channel: "cloud/preview" });
+
+    // then
+    expect(ok).toBe(false);
+    const hint = '"acme-api" is where api (apps/api) ships. To ship that, type: api';
+    expect(output.lines).toContain(`  ${hint}`);
+    expect(output.lines.at(-1)).toContain(`::unknown unit "acme-api"%0A${hint}%0A`);
   });
 
   it("given an destination that does not exist, when doctor --ci runs, then it names the ones that do", async () => {

@@ -10,7 +10,7 @@
 # anything ships when something is not supported) and the command the destination calls for. Only
 # those two steps see the secrets passed to it.
 # What is supported, and every error it can give:
-# https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md#github-actions-workflow
+# https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference-ci.md
 
 name: Ship with shiplane
 description: "Sets the project up, checks what ships, then ships it to a destination."
@@ -76,7 +76,7 @@ runs:
         for file in shiplane.config.ts shiplane.config.mts shiplane.config.js shiplane.config.mjs shiplane.yml shiplane.yaml; do
           [ -f "$file" ] && exit 0
         done
-        echo "::error::no shiplane.config.ts or shiplane.yml in $WORKING_DIRECTORY (https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md#github-actions-workflow)"
+        echo "::error::no shiplane.config.ts or shiplane.yml in $WORKING_DIRECTORY (https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference-ci.md)"
         exit 1
 
     # The same steps as .github/actions/setup-node-project, which other repos import; a test keeps them equal.
@@ -91,7 +91,7 @@ runs:
         const fs = require("node:fs");
         const path = require("node:path");
         const docs =
-          "https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md#github-actions-workflow";
+          "https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference-ci.md";
         const fail = (message) => {
           console.log(`::error::${message} (${docs})`);
           process.exit(1);

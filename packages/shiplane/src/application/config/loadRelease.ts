@@ -515,7 +515,9 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
         }
         if (!result.unit || !manifest) return [];
         const unit: ReleaseUnit = {
-          name: dir === "." ? manifest.name.replace(/^@[^/]+\//, "") : path.posix.basename(dir),
+          name:
+            result.unit.name ??
+            (dir === "." ? manifest.name.replace(/^@[^/]+\//, "") : path.posix.basename(dir)),
           dir,
           file: relative,
           packageName: manifest.name,
@@ -559,8 +561,8 @@ export const loadRelease = async (root: string, ports: LoadPorts): Promise<Relea
     if (twin !== index) {
       problems.push({
         file: entry.unit.file,
-        message: `two folders are both named "${entry.unit.name}"`,
-        hint: `rename one of ${ordered[twin]?.unit.dir} and ${entry.unit.dir}`,
+        message: `two units are both named "${entry.unit.name}"`,
+        hint: `give ${ordered[twin]?.unit.dir} or ${entry.unit.dir} its own name: in its unit file`,
       });
     }
     problems.push(...referenceProblems(entry, ordered, stepsOfUnit));

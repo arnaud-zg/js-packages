@@ -282,6 +282,7 @@ export const renderUnit = (
   doc.commentBefore = [
     ...(schemaLine ? [` yaml-language-server: $schema=${schemaLine}`] : []),
     ` Written by shiplane init. Every key: shiplane docs ${module}`,
+    " The unit is named after its folder: add name: to choose another",
     ...(reason ? [` Read from ${reason}`] : []),
   ].join("\n");
   return doc.toString();

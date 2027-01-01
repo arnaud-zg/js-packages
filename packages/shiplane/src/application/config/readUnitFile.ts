@@ -20,6 +20,8 @@ export const UNIT_FILES = [UNIT_FILE, LEGACY_UNIT_FILE];
 export interface UnitFile {
   /** The module that ships it. */
   module: string;
+  /** Its `name:`, when it says one: its folder's otherwise. */
+  name?: string;
   /** Its `buildCommand:`, when it says one. */
   buildCommand?: string;
   /** Its `checkEnvBeforeDeploy:`, when it lists one. */
@@ -84,7 +86,7 @@ const describeIssue = (
   return [{ file, line: lineAt(at), message: `"${name}": ${issue.message}` }];
 };
 
-const CORE_KEYS = new Set(["module", "buildCommand", "checkEnvBeforeDeploy", "secrets"]);
+const CORE_KEYS = new Set(["module", "name", "buildCommand", "checkEnvBeforeDeploy", "secrets"]);
 
 const envVarNames = (list: readonly string[] = []) => list.filter(isEnvVarName);
 
@@ -199,10 +201,11 @@ export const readUnitFile = (
   const options = Object.fromEntries(Object.entries(data).filter(([key]) => !CORE_KEYS.has(key)));
   const buildCommand = typeof data.buildCommand === "string" ? data.buildCommand : undefined;
   const written = parsed.data.checkEnvBeforeDeploy;
-  const { secrets } = parsed.data;
+  const { name, secrets } = parsed.data;
   return {
     unit: {
       module: named,
+      ...(name ? { name } : {}),
       ...(buildCommand ? { buildCommand } : {}),
       ...(written ? { checkEnvBeforeDeploy: envToCheck(written) } : {}),
       ...(secrets?.length ? { secrets } : {}),

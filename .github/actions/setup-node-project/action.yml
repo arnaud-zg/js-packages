@@ -9,7 +9,7 @@
 # node_modules installed from the same lockfile and Node. The same steps as the ship action, which
 # a test keeps equal. It reads no secret.
 # What is supported, and every error it can give:
-# https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md#setup-node-project-action
+# https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference-ci.md#setup-node-project-action
 
 name: Set up a Node project
 description: "Package manager, Node and a cached install: detects pnpm, npm or yarn and the Node version, sets them up, installs."
@@ -50,7 +50,7 @@ runs:
         const fs = require("node:fs");
         const path = require("node:path");
         const docs =
-          "https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference.md#github-actions-workflow";
+          "https://github.com/arnaud-zg/js-packages/blob/main/docs/shiplane/reference-ci.md";
         const fail = (message) => {
           console.log(`::error::${message} (${docs})`);
           process.exit(1);

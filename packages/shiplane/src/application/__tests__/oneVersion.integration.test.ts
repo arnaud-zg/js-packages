@@ -182,7 +182,7 @@ describe("Feature: going back to an older version", () => {
 
   it.each([
     ["site@9.9.9", "site@9.9.9 has no tag"],
-    ["nope@1.2.0", "unknown unit nope"],
+    ["nope@1.2.0", 'unknown unit "nope"'],
   ])("given %s, when it is named, then it says so and ships nothing", async (name, said) => {
     const world = await live();
     const before = world.host.records.size;

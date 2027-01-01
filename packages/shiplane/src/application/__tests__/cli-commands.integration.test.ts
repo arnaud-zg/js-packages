@@ -220,7 +220,7 @@ describe("Feature: checking a runner before it ships", () => {
     expect(stdout()).toContain(
       '✗ unknown destination "qa": fake/preview, fake/production, fake/try',
     );
-    expect(stdout()).toContain("reference.md#github-actions-workflow");
+    expect(stdout()).toContain("docs/shiplane/reference-ci.md");
   });
 
   it("given a person reading help all, when they look for the runner's check, then doctor --ci is listed", async () => {
