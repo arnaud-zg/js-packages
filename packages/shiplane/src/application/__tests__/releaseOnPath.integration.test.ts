@@ -1165,6 +1165,95 @@ describe("Feature: nothing ships that the person did not pick or agree to", () =
     expect(await world.source.tagCommit("moved-page@1.2.0")).toBeNull();
   });
 
+  /** cli uses core, which uses sdk; docs is linked to none of them. */
+  const linked = (...units: Parameters<typeof pathWorld>[1]) => {
+    const world = pathWorld(["production"], units);
+    world.versioning.seed({
+      dependencies: { "@acme/cli": ["@acme/core"], "@acme/core": ["@acme/sdk"] },
+    });
+    world.prompter.answer({ cli: "production" }, "production");
+    return world;
+  };
+
+  it("given the unit picked depends on a merged version nobody has, when it is released, then both ship, named in the last word, and an unlinked one waits", async () => {
+    // given
+    const world = linked(
+      { name: "cli", package: true, added: true },
+      { name: "sdk", package: true, added: true },
+      { name: "docs", added: true },
+    );
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.output.text).toContain("+ sdk 1.2.0 goes too: what you picked depends on it");
+    expect(world.asked.at(-1)).toBe('Release sdk and cli to production? Type "production":');
+    expect([...world.shipped()].sort()).toEqual([
+      "cli@1.2.0 fake/production success",
+      "sdk@1.2.0 fake/production success",
+    ]);
+  });
+
+  it("given the unit picked needs its release PR, when it is released, then the version it depends on ships with it", async () => {
+    // given
+    const world = linked(
+      { name: "cli", package: true },
+      { name: "sdk", package: true, added: true },
+    );
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect([...world.shipped()].sort()).toEqual([
+      "cli@1.3.0 fake/production success",
+      "sdk@1.2.0 fake/production success",
+    ]);
+  });
+
+  it("given the last word is refused, when a dependency would go too, then neither ships", async () => {
+    // given
+    const world = pathWorld(
+      ["production"],
+      [
+        { name: "cli", package: true, added: true },
+        { name: "sdk", package: true, added: true },
+      ],
+    );
+    world.versioning.seed({ dependencies: { "@acme/cli": ["@acme/sdk"] } });
+    world.prompter.answer({ cli: "production" }, "no");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.shipped()).toEqual([]);
+  });
+
+  it("given a version on staging uses another one there, when only the first is promoted, then users get both", async () => {
+    // given
+    const world = pathWorld(REQUIRED, [
+      { name: "cli", package: true },
+      { name: "sdk", package: true },
+    ]);
+    world.prompter.answer({ cli: "staging", sdk: "staging" });
+    world.prompter.answer(["cli"], "production");
+    await startRelease(world.context, ON);
+    world.versioning.seed({ dependencies: { "@acme/cli": ["@acme/sdk"] } });
+
+    // when
+    await promoteRelease(world.context, ON);
+
+    // then
+    expect([...world.shipped()].sort()).toEqual([
+      "cli@1.3.0 fake/production success",
+      "cli@1.3.0 fake/staging success",
+      "sdk@1.3.0 fake/production success",
+      "sdk@1.3.0 fake/staging success",
+    ]);
+  });
+
   it("given a unit that moves with the one picked, when the release PR merges, then both ship, as the release said", async () => {
     // given
     const world = pathWorld(

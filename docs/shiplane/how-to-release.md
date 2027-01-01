@@ -294,7 +294,12 @@ when it was fixed, the same question when it still cannot merge, and, once it is
 release commit whose own `package.json` change moved it to that version, whatever the title names or
 counts; a release merged before this reads its title as it always did.
 
-Only the units you pick are tagged and shipped, and the ones their release PR moves with them.
+Only the units you pick are tagged and shipped, with the ones linked to them:
+
+- the ones their release PR moves with them;
+- the ones they depend on, when that version is merged and not released yet. The last question names
+  them: `+ sdk 1.2.0 goes too: what you picked depends on it`.
+
 Another version merged and not tagged yet stays as it is, and the run says so:
 
 ```text

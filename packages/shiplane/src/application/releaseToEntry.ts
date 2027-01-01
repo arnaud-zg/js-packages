@@ -183,10 +183,14 @@ export const releaseToEntry = async (
   const missing = untagged.filter(({ app }) => picked.scope.has(app));
   const unpicked = untagged.filter((tag) => !missing.includes(tag));
   sayUnpicked(context, unpicked);
+  const changing = new Set(
+    covered.filter(({ changesets }) => changesets > 0).map(({ app }) => app),
+  );
   const step = nextStep({
-    pending: covered.reduce((sum, { changesets }) => sum + changesets, 0),
+    pending: changing.size,
     releasePrs,
-    untagged: missing.length,
+    // Another unit's tag can wait for the release PR: its version stays, and both go out together.
+    untagged: missing.filter(({ app }) => changing.has(app)).length,
   });
   if (step.step === "release-pr" && !(await mayVersion(context))) return false;
   const built = await buildBeforeRelease(context, picking);
