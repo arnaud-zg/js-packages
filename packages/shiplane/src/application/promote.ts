@@ -35,6 +35,10 @@ export const goesBackFrom = ({ view, version, step }: Promotion) => {
   return now !== undefined && compareVersions(now, version) > 0 ? now : null;
 };
 
+/** Whether it is the version ready for its step: any other is a person's own choice, or a way back. */
+export const isNext = ({ view, version, step }: Promotion) =>
+  readyFor(view, step)?.version === version;
+
 /** Where a named version goes: the step after the furthest one that had it, or that one at the end. */
 const stepFor = (view: UnitView, version: string): Environment => {
   const steps = requiredSteps(view.flow);

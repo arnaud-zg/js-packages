@@ -19,12 +19,13 @@ import {
 import { releasedAs } from "../domain/testVersion";
 import { ago, plural } from "../domain/words";
 import { atStep } from "./atStep";
+import { namesAllNeeded, neededBy } from "./neededUnits";
 import { mayVersion } from "./openReleasePr";
 import { fixedUnits, pickUnits } from "./pickUnits";
 import { planShips } from "./planShips";
 import { prepareRelease } from "./prepareRelease";
 import { previousLooksWell } from "./previousLooksWell";
-import { atPromotion, namedPromotions, sayGoesBack, shipPromotions } from "./promote";
+import { atPromotion, isNext, namedPromotions, sayGoesBack, shipPromotions } from "./promote";
 import { readUnits, sameCode, tagOf } from "./readUnits";
 import { releaseToEntry } from "./releaseToEntry";
 import { preflight } from "./requirements";
@@ -551,37 +552,29 @@ const shipAgreed = async (
 };
 
 /**
- * Each destination with the versions its units need: a unit one of them uses, directly or through
- * other packages, whose version is out nowhere yet and can go to that step. One picked for another
- * step keeps it. Said before the last word, which names them too.
+ * Each destination with the versions its units depend on that are not there yet. One picked for
+ * another step keeps it. Said before the last word, which names them too.
  */
 const withNeeded = async (
   context: ReleaseContext,
   view: PathView,
   destinations: readonly Destination[],
 ): Promise<Destination[]> => {
-  const dependencies = await context.services.versioning.dependencies();
   const taken = new Set(destinations.flatMap(({ units }) => units));
-  return destinations.map(({ step, units }) => {
-    const used = new Set(units.map(({ source }) => source.packageName));
-    // What is added while the set is read is visited too.
-    used.forEach((name) => dependencies[name]?.forEach((other) => used.add(other)));
-    const needed = view.units.filter(
-      (unit) =>
-        !taken.has(unit) &&
-        used.has(unit.source.packageName) &&
-        // A version main still has to make waits for its own release: users have the one before.
-        (readyFor(unit, step) ?? unit.next === unit.source.version) &&
-        moveTo([unit], view.flow, step).units.length > 0,
+  const whole: Destination[] = [];
+  for (const { step, units } of destinations) {
+    const needed = (await neededBy(context, view, { units, step })).filter(
+      ({ unit }) => !taken.has(unit),
     );
-    needed.forEach((unit) => {
+    needed.forEach(({ unit, version }) => {
       taken.add(unit);
       context.output.line(
-        `  ${paint("yellow", "+")} ${unit.unit} ${versionFor(unit, step)} goes too: what you picked depends on it`,
+        `  ${paint("yellow", "+")} ${unit.unit} ${version} goes too: what you picked depends on it`,
       );
     });
-    return { step, units: [...needed, ...units] };
-  });
+    whole.push({ step, units: [...needed.map(({ unit }) => unit), ...units] });
+  }
+  return whole;
 };
 
 /**
@@ -907,6 +900,11 @@ const goNamed = async (
   const found = await namedPromotions(context, view, { names, ...(to ? { to } : {}) });
   if (found === null) return false;
   const steps = view.flow.path.filter((step) => found.some((entry) => entry.step === step));
+  for (const step of steps) {
+    const units = found.filter((entry) => entry.step === step && isNext(entry));
+    const needs = { units: units.map((entry) => entry.view), step, names };
+    if (!(await namesAllNeeded(context, view, needs))) return false;
+  }
   sayGoesBack(context, found);
   for (const step of steps) {
     const promotions = found.filter((entry) => entry.step === step);
