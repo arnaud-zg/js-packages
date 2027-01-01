@@ -58,6 +58,14 @@ const goesBy = (context: ReleaseContext, name: string, step: Environment) => {
 const isTest = (context: ReleaseContext, step: Environment) =>
   flowOf(context).optional?.includes(step) ?? false;
 
+/** How to get the tag a run did not find: the units to name where it may make one, else who makes it. */
+const howToTag = (context: ReleaseContext, step: Environment) => {
+  if (!context.options.ci) return "";
+  return flowOf(context).autoRelease?.includes(step)
+    ? " Name the units to release, and this run makes their versions."
+    : ` This run only ships a tag that exists: make it from your machine, or give ${step} autoRelease: true in releasePath to let a run make it.`;
+};
+
 /**
  * What the commit checked out is tagged for at a step: null, said, when it has no tag there. What
  * this run `made` has its tag, wherever main is; the last step knows what users have already.
@@ -81,7 +89,7 @@ const taggedHere = async (
   fail(
     context,
     "No version to ship",
-    `this commit has no ${step} tag${missing.length > 0 ? ` for ${listed(missing)}` : ""}.`,
+    `this commit has no ${step} tag${missing.length > 0 ? ` for ${listed(missing)}` : ""}.${howToTag(context, step)}`,
     ["shiplane"],
   );
   return null;

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       units:
-        description: "Packages to publish, space separated (empty: every one this ref is tagged for)"
+        description: "Packages to publish, space separated (empty: every one this ref is tagged for). On main, name them to release a new test version"
         type: string
         default: ""
       destination:

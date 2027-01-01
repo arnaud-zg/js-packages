@@ -259,6 +259,23 @@ describe("Feature: every other run ships what is tagged, as before", () => {
     },
   );
 
+  it("given a step without autoRelease, when a run finds no tag, then it says who can make one", async () => {
+    const { run, output } = onRunner([{ name: "preview", optional: true }, "production"], [API]);
+
+    expect(await run(["api"])).toBe(false);
+
+    expect(output.text).toContain("make it from your machine, or give preview autoRelease: true");
+  });
+
+  it("given a step with autoRelease, when a run names no unit, then it says to name them", async () => {
+    const { run, output } = onRunner(AUTO, [API]);
+
+    expect(await run(["api"], { asked: false })).toBe(false);
+
+    expect(output.text).toContain("Name the units to release");
+    expect(output.text).not.toContain("autoRelease: true");
+  });
+
   it("given the last step, when a run names an app, then no test version is made", async () => {
     const { run, made } = onRunner(AUTO, [API]);
 
