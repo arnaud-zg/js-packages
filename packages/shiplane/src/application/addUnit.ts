@@ -18,6 +18,7 @@ import {
   schemaText,
   withReleasePath,
 } from "./setupFiles";
+import { unknownUnits } from "./unknownUnit";
 
 /** A new module joins the config's modules, or the person is told where to add it. */
 const addModule = (
@@ -102,9 +103,11 @@ export const addUnit = async (context: SetupContext, dir: string): Promise<boole
 /** `shiplane remove <unit>`: its unit file goes; changesets still version it. */
 export const removeUnit = async (context: SetupContext, name: string): Promise<boolean> => {
   const { output, prompter, files } = context;
-  const unit = (await context.load()).units.find((candidate) => candidate.name === name);
+  const release = await context.load();
+  const unit = release.units.find((candidate) => candidate.name === name);
   if (!unit) {
-    output.line(`${paint("red", "✗")}  no unit named "${name}"`);
+    const why = unknownUnits([name], release.units, context.compose?.(release)) ?? [];
+    output.line(`${paint("red", "✗")}  ${why.join("\n   ")}`);
     return false;
   }
   if (!(await prompter.confirm(`Stop shipping ${name}? It stays versioned.`))) return true;

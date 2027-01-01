@@ -48,6 +48,42 @@ describe("finding what ships", () => {
     ]);
   });
 
+  it("given a unit file with a name, when the release loads, then it is the unit's name, and its settings are untouched", async () => {
+    workspace = setUp({ "apps/api/shiplane.unit.yml": `name: backend\n${SERVER_UNIT}` });
+
+    const release = await load(workspace.root);
+
+    expect(release.problems).toEqual([]);
+    expect(release.units.map(({ name, dir }) => ({ name, dir }))).toEqual([
+      { name: "backend", dir: "apps/api" },
+    ]);
+    expect(release.units[0]?.options).not.toHaveProperty("name");
+  });
+
+  it("given a name another unit's folder has, when the release loads, then it is refused and both are said", async () => {
+    workspace = setUp({
+      "apps/api/shiplane.unit.yml": `name: admin\n${SERVER_UNIT}`,
+      "apps/admin/shiplane.unit.yml": ADMIN_UNIT,
+    });
+
+    const { problems } = await load(workspace.root);
+
+    expect(problems).toContainEqual(
+      expect.objectContaining({ message: 'two units are both named "admin"' }),
+    );
+  });
+
+  it.each(["my app", "web@1", "a,b"])(
+    "given the name %s, which a command could not take, when the release loads, then it is refused",
+    async (name) => {
+      workspace = setUp({ "apps/api/shiplane.unit.yml": `name: "${name}"\n${SERVER_UNIT}` });
+
+      const { problems } = await load(workspace.root);
+
+      expect(problems[0]?.message).toContain("letters, digits, dots, dashes and underscores");
+    },
+  );
+
   it("given a config still setting the removed commitsWithoutChangeset, when the release loads, then it loads with no problem", async () => {
     workspace = setUp({ "apps/api/shiplane.unit.yml": SERVER_UNIT });
     fs.writeFileSync(

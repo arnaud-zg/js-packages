@@ -33,6 +33,7 @@ import {
 import { plannedUnits, writeVersions } from "./testVersions";
 import { jobsAt, nameOfTry, offerCleaning, placesOf, readTries } from "./tries";
 import { unattended } from "./unattended";
+import { unknownUnits } from "./unknownUnit";
 
 const AGAIN = "pnpm shiplane try";
 
@@ -368,10 +369,9 @@ export const tryBranch = async (
   { units: names = [], via, dryRun = false }: TryOptions = {},
 ): Promise<boolean> => {
   const { release, services, output, options } = context;
-  const known = release.units.map(({ name }) => name);
-  const unknown = names.filter((name) => !known.includes(name));
-  if (unknown.length > 0) {
-    fail(context, `No unit called ${listed(unknown)}`, `known: ${known.join(", ")}`);
+  const unknown = unknownUnits(names, release.units, context);
+  if (unknown) {
+    fail(context, "Nothing tried", unknown.join("\n    "));
     return false;
   }
   if (!dryRun && !(await services.sourceControl.isClean())) {

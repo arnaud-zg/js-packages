@@ -21,7 +21,7 @@ const WRANGLER = "wrangler@4.141.0";
 const BUILT = /^(vite|astro|next|nuxt|svelte)\.config\.(ts|js|mjs|cjs)$/;
 
 const PagesOptions = z.object({
-  project: z.string().describe("The Cloudflare Pages project"),
+  project: z.string().describe("The Cloudflare Pages project it ships to, not the unit's name"),
   dist: z.string().default("dist").describe("What the build writes, relative to the unit's folder"),
   build: z
     .object({

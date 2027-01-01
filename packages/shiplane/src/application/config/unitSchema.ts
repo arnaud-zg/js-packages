@@ -125,6 +125,13 @@ export const unitSchema = (module: ReleaseModule, releasePath: Path) => {
     module: z
       .literal(module.name)
       .describe(`The module that ships this app, with ${module.provider}`),
+    name: z
+      .string()
+      .regex(/^[a-z\d][\w.-]*$/i, "letters, digits, dots, dashes and underscores only")
+      .optional()
+      .describe(
+        "The unit's name, in commands and tags. Its folder's when unset. Changing it after a release starts new tags",
+      ),
     buildCommand: z
       .string()
       .optional()

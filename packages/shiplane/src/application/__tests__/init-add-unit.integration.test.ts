@@ -47,6 +47,7 @@ describe("Feature: starting to ship one more app", () => {
     expect(files.read("apps/api/shiplane.unit.yml")).toBe(
       [
         "# Written by shiplane init. Every key: shiplane docs backend-service",
+        "# The unit is named after its folder: add name: to choose another",
         "# Read from cloud.toml",
         "",
         "module: backend-service",
@@ -175,7 +176,7 @@ describe("Feature: stopping shipping an app", () => {
 
     expect(await removeUnit(context, "nothing")).toBe(false);
 
-    expect(output.lines).toEqual(['✗  no unit named "nothing"']);
+    expect(output.text).toContain('✗  unknown unit "nothing"');
     expect(files.changes).toEqual([]);
   });
 

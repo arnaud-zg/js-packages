@@ -108,7 +108,7 @@ describe("Feature: setting up shiplane and changing what it ships from the comma
 
       expect(await run("remove", ...args)).toBe(1);
 
-      expect(output.text).toContain(`no unit named "${name}"`);
+      expect(output.text).toContain(`unknown unit "${name}"`);
       expect(files.exists("apps/api/shiplane.unit.yml")).toBe(true);
     },
   );

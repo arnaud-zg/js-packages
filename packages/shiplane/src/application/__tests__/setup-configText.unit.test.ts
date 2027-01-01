@@ -246,6 +246,7 @@ describe("Feature: unit files a person can read and fill in", () => {
       [
         "# yaml-language-server: $schema=../s.json",
         "# Written by shiplane init. Every key: shiplane docs backend-service",
+        "# The unit is named after its folder: add name: to choose another",
         "# Read from cloud.toml",
         "",
         "module: backend-service",
@@ -257,7 +258,7 @@ describe("Feature: unit files a person can read and fill in", () => {
 
   it("given no reason nor schema, when the unit file is written, then only the docs line heads it", () => {
     expect(renderUnit("web-app", {}, {})).toBe(
-      "# Written by shiplane init. Every key: shiplane docs web-app\n\nmodule: web-app\n",
+      "# Written by shiplane init. Every key: shiplane docs web-app\n# The unit is named after its folder: add name: to choose another\n\nmodule: web-app\n",
     );
   });
 

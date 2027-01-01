@@ -10,10 +10,11 @@ import { isPrerelease } from "../domain/testVersion";
 import { compareVersions } from "../domain/versions";
 import { atStep } from "./atStep";
 import { tagOf } from "./readUnits";
-import { fail, listed, paint } from "./say";
+import { fail, paint } from "./say";
 import { shipTo } from "./ship";
 import { publishNotes } from "./tagRelease";
 import { flowOf } from "./targets";
+import { unknownUnits } from "./unknownUnit";
 
 /** A version that has its tag, on its way to a step. */
 export interface Promotion {
@@ -67,18 +68,20 @@ export const namedPromotions = async (
   { units }: PathView,
   { names, to }: { names: readonly string[]; to?: Environment },
 ): Promise<Promotion[] | null> => {
+  const unknown = unknownUnits(
+    names.map((name) => namedVersion(name).unit),
+    context.release.units,
+    context,
+  );
+  if (unknown) {
+    fail(context, "Nothing shipped", unknown.join("\n    "));
+    return null;
+  }
   const found: Promotion[] = [];
   for (const name of names) {
     const { unit, version: asked } = namedVersion(name);
     const view = units.find((entry) => entry.unit === unit);
-    if (!view) {
-      fail(
-        context,
-        "Nothing shipped",
-        `unknown unit ${unit}: ${listed(units.map((u) => u.unit))}.`,
-      );
-      return null;
-    }
+    if (!view) continue;
     const ready = to === undefined ? view.ready[0] : readyFor(view, to);
     const version = asked ?? ready?.version;
     if (version === undefined) {

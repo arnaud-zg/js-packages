@@ -279,6 +279,7 @@ each.
 
 ```yaml
 module: backend-service # a module of shiplane.config.ts
+name: api # optional: its folder's name when unset
 app: # every other key belongs to that module's plugin
   preview: acme-api-preview
   production: acme-api
@@ -289,6 +290,10 @@ secrets: # secrets the app's own scripts read in CI, passed by ship.yml
   - SENTRY_AUTH_TOKEN
 ```
 
+- **A unit's name is its folder's**, or `name` when set. You type it in commands and in `units` on
+  GitHub Actions, and its tags start with it. A package at the root takes its package name. Keys
+  such as `app` and `project` only say where it ships.
+- Changing a name after a release starts new tags: the old ones no longer count for it.
 - A map keyed by the steps its module goes through, all of them, is a value per environment. It may
   also hold `try`: the one place a branch is tried.
 - An unknown key or module is refused, with its line and the closest match.
