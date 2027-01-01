@@ -12,6 +12,7 @@ export { perEnv } from "./application/config/perEnv";
 export type { ReleaseConfig } from "./application/config/defineRelease";
 export type { TryName } from "./domain/tries";
 export type { ReleasePath, ReleaseStep } from "./domain/releasePath";
+export type { ReleasePathFromPreset, ReleasePathPresetName } from "./domain/releasePathPresets";
 export type { ReleaseSubject, StepQuests } from "./domain/stepQuests";
 export { testedFor } from "./application/testedFor";
 export { defineRelease } from "./application/config/defineRelease";

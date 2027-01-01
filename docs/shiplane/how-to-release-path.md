@@ -13,7 +13,8 @@ are. Copy the case that looks like yours.
 | Publishes packages, nothing to test first | [Straight to users](#straight-to-users): write nothing            |
 | Deploys an app, or wants a test step      | [Test first, then users](#test-first-then-users)                  |
 | Has a step you skip at times              | [Let a step be skipped](#let-a-step-be-skipped)                   |
-| Publishes nightly, beta and rc versions   | [Publish early versions](#publish-early-versions-of-packages)     |
+| Wants a ready-made path                   | [Start from a preset](#start-from-a-preset)                       |
+| Wants early versions, with its own steps  | [Publish early versions](#publish-early-versions-of-packages)     |
 | Ships apps and packages                   | [Ship apps and packages](#ship-apps-and-packages-together)        |
 | Has an app that needs fewer steps         | [Give one kind its own path](#give-one-kind-of-unit-its-own-path) |
 
@@ -38,6 +39,69 @@ Release path: production (users)
 ```ts
 releasePath: ["production"],
 modules: [webApp({ staticHosting: cloudflarePagesStaticHosting() })],
+```
+
+## Start from a preset
+
+A preset is a whole path, by its name:
+
+| Preset                     | Steps                                                         | Fits                                 |
+| -------------------------- | ------------------------------------------------------------- | ------------------------------------ |
+| `"early-access"`           | `nightly`, `alpha`, `beta`, `rc`, optional, then `production` | Packages with early versions         |
+| `"preview-first"`          | `preview`, then `production`, both required                   | Apps checked before users get them   |
+| `"straight-to-production"` | `production`                                                  | Anything that goes straight to users |
+
+Every step has [`autoRelease`](#release-to-a-step-from-github-actions-alone), `production` too:
+**shiplane merges the release PR itself, without a review.** A path you write as a list has it off.
+
+```ts
+releasePath: "early-access",
+modules: [publishedPackage({ packageRegistry: npmPackageRegistry() })],
+```
+
+```text
+Release path: nightly (optional) → alpha (optional) → beta (optional) → rc (optional) → production (users)
+```
+
+This is how [js-packages](https://github.com/arnaud-zg/js-packages) releases. For an app:
+
+```ts
+releasePath: "preview-first",
+modules: [webApp({ staticHosting: cloudflarePagesStaticHosting() })],
+```
+
+```text
+Release path: preview → production (users)
+```
+
+To change a preset, name it, then only the steps that differ. `false` leaves a step out:
+
+```ts
+releasePath: {
+  preset: "early-access",
+  steps: {
+    alpha: false,
+    production: { autoRelease: false }, // a person merges the release PR
+  },
+},
+modules: [publishedPackage({ packageRegistry: npmPackageRegistry() })],
+```
+
+```text
+Release path: nightly (optional) → beta (optional) → rc (optional) → production (users)
+```
+
+A step takes `optional`, `autoRelease` and `quests`. For other names or another order, write the
+list yourself, as below.
+
+In `shiplane.yml`, it is the same: `releasePath: early-access`, or:
+
+```yaml
+releasePath:
+  preset: early-access
+  steps:
+    alpha: false
+    production: { autoRelease: false }
 ```
 
 ## Test first, then users
@@ -168,8 +232,8 @@ Every rule: [a step with `autoRelease`](./reference-ci.md#a-step-with-autoreleas
 ## Publish early versions of packages
 
 Use only the steps a release needs: a patch may go straight to users, a big change may start at
-`nightly`. Each is temporary: `production` always releases what is on `main`. This is how
-[js-packages](https://github.com/arnaud-zg/js-packages) releases.
+`nightly`. Each is temporary: `production` always releases what is on `main`. For these steps with
+`autoRelease` on, take [the `early-access` preset](#start-from-a-preset).
 
 ```ts
 releasePath: [

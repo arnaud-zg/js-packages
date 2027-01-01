@@ -112,7 +112,7 @@ export default defineRelease({
 | `display`     | `{ verbose, mascot }` defaults for the flags; `mascot` may be your own ([Mascot](./reference-output.md#mascot))                                                                                                                                                                                                                                                                                                    |
 | `via`         | `"ci"` (the flow's CI pipeline) or `"local"` (this machine): how an app ships when both ways can, so a ship stops asking. `--via` wins for one run; a way that cannot ship takes the other                                                                                                                                                                                                                         |
 | `watch`       | `true` follows every CI run a ship starts until it ends, and at a terminal waits up to ten minutes for an approval the ship asked for, such as a staged npm version; `false` never does (it prints the command instead); unset, a ship follows the runs in a terminal or with `--yes`, and waits for no approval. `--watch`/`--no-watch` win for one run. [Every case](./how-to-ci.md#watch-the-run-until-it-ends) |
-| `releasePath` | The steps a release goes through, in order; users are at the last one. Required when an app deploys; packages only: `["production"]`. [Rules](#release-path)                                                                                                                                                                                                                                                       |
+| `releasePath` | The steps a release goes through, in order; users are at the last one. Required when an app deploys; packages only: `["production"]`. Or a preset: `"early-access"`, `"preview-first"` or `"straight-to-production"`. [Rules](#release-path)                                                                                                                                                                       |
 | `prepare`     | A shell command run from the root before each unit ships from this machine or a runner, never before a CI dispatch, and [before a release](#build-before-a-release): `{unit}` its name, `{dir}` its folder, such as `"pnpm --filter {unit}... build"`. A failure fails that unit. Any other `{…}` fails loading: `unknown placeholder {app} in prepare`                                                            |
 | `prLabels`    | The labels a release PR carries, such as `["type: chore"]`; each one the repository lacks is made first. None when unset                                                                                                                                                                                                                                                                                           |
 | `tryName`     | The part of a branch its try is named after: `"end-of-branch"` (default), `"full-branch"`, or a function. [Rules](#tries)                                                                                                                                                                                                                                                                                          |
@@ -195,6 +195,12 @@ modules: [
 - `try` and `latest` cannot name a step: `try` is where a branch is tried, `latest` is the npm tag
   of the last step.
 - A name is also an npm tag: lowercase, and nothing npm would read as a version.
+- A preset stands for a list, each step with `autoRelease: true`: `"early-access"` (`nightly`,
+  `alpha`, `beta`, `rc`, all optional, then `production`), `"preview-first"` (`preview`, then
+  `production`) and `"straight-to-production"` (`production`).
+  `{ preset: "early-access", steps: { <step>: … } }` changes the keys written for a step, and
+  `false` leaves it out. Only the release's own `releasePath` takes a preset.
+  [How to](./how-to-release-path.md#start-from-a-preset). Source: `src/domain/releasePathPresets.ts`
 - With no `releasePath`, packages go straight to `production`. A repository that deploys an app has
   to write it.
 

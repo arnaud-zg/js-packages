@@ -1,5 +1,7 @@
 import type { DeployFlow, Environment } from "./environment";
+import type { ReleasePathPresetName } from "./releasePathPresets";
 import type { StepQuests } from "./stepQuests";
+import { RELEASE_PATH_PRESET_NAMES, RELEASE_PATH_PRESETS } from "./releasePathPresets";
 import { isStepQuests } from "./stepQuests";
 
 /**
@@ -91,6 +93,47 @@ export const flowOfPath = (value: unknown): DeployFlow | string => {
   };
 };
 
+const isMap = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isPresetName = (value: unknown): value is ReleasePathPresetName =>
+  typeof value === "string" && Object.hasOwn(RELEASE_PATH_PRESETS, value);
+
+/** The steps of a preset once its changes are made, or why they cannot be. */
+const stepsOfPreset = (written: Record<string, unknown>): unknown[] | string => {
+  const { preset, steps: changes = {}, ...others } = written;
+  const [other] = Object.keys(others);
+  if (other !== undefined) return `a preset takes preset and steps, not ${other}`;
+  if (!isPresetName(preset)) {
+    return `${JSON.stringify(preset ?? "")} is no preset: it is a list of steps, or one of these. ${presetLines().join("; ")}`;
+  }
+  if (!isMap(changes)) {
+    return "the steps of a preset are its changes by step, such as { <step>: { autoRelease: false } }";
+  }
+  const base: ReleasePath = RELEASE_PATH_PRESETS[preset];
+  const names = stepNames(base);
+  for (const [name, change] of Object.entries(changes)) {
+    if (!names.includes(name)) {
+      return `${name} is not a step of "${preset}": ${names.join(", ")}. For steps of your own, write the list`;
+    }
+    if (change !== false && (!isMap(change) || "name" in change || !isStep({ name, ...change }))) {
+      return `${name} takes false to leave it out, or optional, autoRelease (true or false) and quests`;
+    }
+  }
+  return base.flatMap((step) => {
+    const change = changes[nameOf(step)];
+    if (change === false) return [];
+    return [isMap(change) && typeof step !== "string" ? { ...step, ...change } : step];
+  });
+};
+
+/** The flow of a release's own `releasePath`: its steps, a preset's name, or a preset with changes. */
+export const flowOfRelease = (value: unknown): DeployFlow | string => {
+  if (typeof value !== "string" && !isMap(value)) return flowOfPath(value);
+  const steps = stepsOfPreset(typeof value === "string" ? { preset: value } : value);
+  return typeof steps === "string" ? steps : flowOfPath(steps);
+};
+
 /** Why a module's own path does not fit the release's, or null when it does. */
 export const ownPathProblem = (own: DeployFlow, release: DeployFlow): string | null => {
   if (own.quests) return "quests go on the steps of the release's own releasePath";
@@ -112,3 +155,10 @@ export const pathLine = ({ path, users, optional = [] }: DeployFlow) =>
       return optional.includes(name) ? `${name} (optional)` : name;
     })
     .join(" → ");
+
+/** Each preset and the path it stands for, as a person reads it. */
+export const presetLines = () =>
+  RELEASE_PATH_PRESET_NAMES.map((name) => {
+    const flow = flowOfPath(RELEASE_PATH_PRESETS[name]);
+    return typeof flow === "string" ? name : `${name} is ${pathLine(flow)}`;
+  });

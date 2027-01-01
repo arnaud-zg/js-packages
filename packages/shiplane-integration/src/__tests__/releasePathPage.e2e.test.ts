@@ -71,6 +71,11 @@ describe("Feature: the release paths the docs give to copy", () => {
       const { output } = statusWith("shiplane.config.ts", configOf(config));
 
       const printed = pathIn(output);
+      // A preset names no step of its own: the page quotes the path each one gives, checked below.
+      if (/^releasePath: ["{]/m.test(config)) {
+        expect(PAGE).toContain(`Release path: ${String(printed)}\n`);
+        return;
+      }
       // What a step asks names no step.
       const path = config.replace(/quests: \{[^}]*\{[^}]*\}[^}]*\}/g, "");
       const names = [
