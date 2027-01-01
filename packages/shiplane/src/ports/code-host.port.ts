@@ -85,13 +85,17 @@ export interface CodeHostPort {
   resumeDeployment: (deploy: { id: string; logUrl?: string }) => Promise<void>;
   /**
    * Closes a deploy record `startDeployment` opened, as it went. `description` says why, where the
-   * host shows it, such as "Refused on npm".
+   * host shows it, such as "Refused on npm". `url` is where to open what shipped. With `awaits`, the
+   * upload went fine and a person still has to do that: the host shows a success, and `deployments`
+   * still reads it in progress until it is finished again without `awaits`.
    */
   finishDeployment: (deploy: {
     id: string;
     outcome: DeployOutcome;
     logUrl?: string;
     description?: string;
+    url?: string;
+    awaits?: string;
   }) => Promise<void>;
   /** Each pull request's body and the issues it closes, in the order asked, read in one go. */
   pullRequests: (numbers: readonly number[]) => Promise<LinkedPr[]>;

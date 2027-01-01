@@ -88,7 +88,8 @@ Off by default. A release is uploaded with
 [`npm stage publish`](https://docs.npmjs.com/staged-publishing) and is not installable until a
 maintainer approves it with 2FA: on npmjs.com (Staged Packages), or `npm stage approve <stage-id>`
 (npm 11.15 or later). While npm lists it as staged, the next run counts it as done (✓) and uploads
-nothing. Once approved, `shiplane doctor` or the next ship marks its GitHub deployment as a success;
+nothing. Its GitHub deployment is a success as soon as it is uploaded, described as
+`Waits for you: approve …`. Once approved, `shiplane doctor` or the next ship records it as out;
 `status` shows it out and changes nothing. With `watch: true`, the ship itself waits at the terminal
 for up to ten minutes and marks it, whether it staged the version from this machine or from a CI
 run. Refuse it instead and, from ten minutes after the upload, the next command marks the deployment

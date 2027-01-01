@@ -69,6 +69,20 @@ const staging = (
 };
 
 describe("Feature: waiting for the approval a ship asked for", () => {
+  it("given nobody waits, when a version is staged, then the code host is told it went fine, and it still waits for its approval", async () => {
+    // given
+    const { context, host, record } = staging(["running"], { interactive: false });
+
+    // when
+    await shipTo(context, "preview", {});
+
+    // then
+    expect(host.received).toEqual([
+      { type: "record", ref: "sdk@0.1.0", destination: "store/preview", awaits: AWAITS },
+    ]);
+    expect(record()?.status).toBe("in-progress");
+  });
+
   it("given a terminal and watch: true, when the version goes live, then its record closes as a success and its page is said", async () => {
     // given
     const { context, output, prompter, record, looks } = staging([

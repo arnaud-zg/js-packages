@@ -147,6 +147,7 @@ describe("publishing a package to npm under next, then latest", () => {
       type: "record",
       ref: "context-budget@0.2.0",
       destination: "npm/preview",
+      url: "https://www.npmjs.com/package/@acme/context-budget/v/0.2.0",
     });
   });
 

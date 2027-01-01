@@ -412,6 +412,9 @@ commit, status and date; its payload holds the rest:
 | `via`         | What ran it: `ci` or `local`                                    | `ci`                       |
 | `awaits`      | What a person still approves, only when there is something      | `approve sdk@1.0.0 on npm` |
 
+GitHub's **View deployment** button opens `url`. A ship with `awaits` is a success on GitHub once
+uploaded, described as `Waits for you: …`; shiplane counts it as out only once approved.
+
 How the next run checks each one:
 [What runs where](./explanation.md#what-runs-where-is-read-from-the-platform).
 

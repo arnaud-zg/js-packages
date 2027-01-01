@@ -1,7 +1,7 @@
 import type { Environment, IssueRef, LinkedPr, ReleasePage } from "shiplane/plugin";
 import { isReleaseSubject, issueName } from "shiplane/plugin";
 
-import { nameOf, othersOf, releaseFamilies } from "./release-families";
+import { membersOf, nameOf, othersOf, pageLinks, releaseFamilies } from "./release-families";
 
 /** The pull requests squash-merged as these subjects (`... (#1912)`), release PRs aside. */
 export const pullRequestNumbers = (subjects: readonly string[]): number[] => [
@@ -65,8 +65,9 @@ export interface Release {
 /**
  * A release comment's text, one for the PR and one for each issue it relates to. Placeholders:
  * `{versions}` `**expo-native-guard 0.2.0**`, `{environment}` ` on **<environment>**` (empty on the
- * release channel), `{prs}` `#198` (an issue's PRs), `{links}` its release notes and the page its
- * module names, such as npm (one release or one family only), `{packages}` a collapsed list of what
+ * release channel), `{prs}` `#198` (an issue's PRs), `{links}` the page each release's
+ * module names, such as npm or its site, after the release notes when there is one release or one
+ * family, `{packages}` a collapsed list of what
  * shipped with a family's root. A line left empty by a placeholder is dropped.
  *
  * A family, such as `shiplane` and every `shiplane-*` at its version, reads `**shiplane 0.6.0** (+8 more)`.
@@ -115,19 +116,22 @@ export const releaseComment = ({
   releases: readonly Release[];
   environment: Environment;
   mention: { kind: "pr" | "issue"; refs: readonly IssueRef[] };
-  /** Unset: the one-line comment shiplane has always posted. */
+  /** Unset: one line, then where to open what shipped. */
   template?: CommentTemplate;
 }) => {
   if (template) return fromTemplate({ about, releases, environment, mention, template });
   const links = mentions(about, mention.kind, mention.refs);
   const [only] = releases;
-  const many = releaseFamilies(releases).length > 1;
+  const families = releaseFamilies(releases);
+  const many = families.length > 1;
   const line =
     releases.length === 1 && only
       ? `in version **${only.version}** (${only.unit}${links}).`
       : `in ${many ? "versions" : "version"} ${versionsOf(releases)}${links}.`;
   const markers = releases.map(({ tag }) => releaseMarker(tag, environment)).join("\n");
-  return `🚀 Released to **${environment}** ${line}\n\n${markers}`;
+  return [`🚀 Released to **${environment}** ${line}`, pageLinks(families).join(" · "), markers]
+    .filter(Boolean)
+    .join("\n\n");
 };
 
 const notesOf = (about: IssueRef, release: Release) =>
@@ -153,7 +157,6 @@ const fromTemplate = ({
 }) => {
   const families = releaseFamilies(releases);
   const only = families.length === 1 ? families[0]?.lead : undefined;
-  const together = families.flatMap(({ members }) => members);
   const values: Record<string, string> = {
     "{versions}": listed(
       families.map(
@@ -168,17 +171,17 @@ const fromTemplate = ({
           )
         : [],
     ),
-    // Links only for one release or one family's root: with several, the names say it all.
-    "{links}": only
-      ? [
-          `[Release notes](${notesOf(about, only)})`,
-          ...(only.page ? [`[${only.page.label}](${only.page.url})`] : []),
-        ].join(" · ")
+    // Release notes only for one release or one family's root: with several, each has its own.
+    "{links}": [
+      ...(only ? [`[Release notes](${notesOf(about, only)})`] : []),
+      ...pageLinks(families),
+    ].join(" · "),
+    "{packages}": families.some(({ members }) => members.length > 0)
+      ? `<details><summary>Released with it</summary>${families
+          .filter(({ members }) => members.length > 0)
+          .map((family) => membersOf(family, (release) => `${nameOf(release)} ${release.version}`))
+          .join("<br>")}</details>`
       : "",
-    "{packages}":
-      together.length === 0
-        ? ""
-        : `<details><summary>Released with it</summary>${together.map((release) => `${nameOf(release)} ${release.version}`).join("<br>")}</details>`,
   };
   const text = Object.entries(values).reduce(
     (out, [key, value]) => out.replaceAll(key, () => value),

@@ -122,7 +122,7 @@ export interface ReleaseModule {
   readonly decide?: (context: DecideContext, input: AppInput) => Promise<Decision>;
   /** The name its registry publishes an app under, when it is not the workspace name. */
   readonly publishedName?: (context: DecideContext, input: AppInput) => string;
-  /** Where people get the version it ships, such as its npm page; absent when it cannot say. */
+  /** Where people get the version it ships, such as its npm page or its site; absent when it cannot say. */
   readonly page?: (context: DecideContext, input: AppInput) => ReleasePage | undefined;
   /** Every version its registry ever took, so a step never reuses one; absent when it cannot say. */
   readonly publishedVersions?: (context: DecideContext, input: AppInput) => Promise<string[]>;

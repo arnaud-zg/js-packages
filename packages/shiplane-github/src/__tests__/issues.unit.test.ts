@@ -195,7 +195,7 @@ describe("a family of packages released at one version", () => {
     expect(comment(releaseCommentPresets.standard).split("\n\n").slice(0, 3)).toEqual([
       "🎉 Released in **shiplane 0.6.0** (+2 more) on **production**",
       `[Release notes](https://github.com/${REPO}/releases/tag/shiplane%400.6.0) · [npm](https://npm.test/shiplane)`,
-      "<details><summary>Released with it</summary>@shiplane/fly 0.6.0<br>@shiplane/npm 0.6.0</details>",
+      '<details><summary>Released with it</summary><a href="https://npm.test/shiplane-fly">@shiplane/fly 0.6.0</a><br><a href="https://npm.test/shiplane-npm">@shiplane/npm 0.6.0</a></details>',
     ]);
   });
 
@@ -221,6 +221,36 @@ describe("a family of packages released at one version", () => {
       "🎉 Released in **shiplane 0.6.0** (+1 more) and **@shiplane/npm 0.7.0** on **production**",
     );
   });
+});
+
+describe("where to open what shipped", () => {
+  const site = (unit: string): Release => ({
+    unit,
+    version: "1.4.0",
+    tag: `${unit}@1.4.0`,
+    page: { label: "Open", url: `https://${unit}.test` },
+  });
+  const comment = (releases: Release[], template?: CommentTemplate) =>
+    releaseComment({
+      about: { repository: REPO, number: 12 },
+      releases,
+      environment: "production",
+      mention: { kind: "issue", refs: [] },
+      ...(template ? { template } : {}),
+    }).split("\n\n");
+
+  it("given one site and no template, when its PR hears of the release, then the comment links to it", () => {
+    expect(comment([site("web")])[1]).toBe("[Open](https://web.test)");
+  });
+
+  it.each([undefined, releaseCommentPresets.standard])(
+    "given a site and an API, when their PR hears of the release, then each is linked by its name",
+    (template) => {
+      expect(comment([site("web"), site("api")], template)[1]).toBe(
+        "[web](https://web.test) · [api](https://api.test)",
+      );
+    },
+  );
 });
 
 describe("a release comment of your own", () => {

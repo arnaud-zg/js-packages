@@ -419,8 +419,8 @@ const openRecord = async (context: ReleaseContext, record: ShipRecord): Promise<
 /**
  * Runs a job's commands here in order, from this checkout. A job that asks for it is
  * recorded as a deploy: in progress first, then succeeded or failed (Ctrl-C included), linked to the
- * CI run doing it. One a person still has to approve stays in progress until a later run sees it
- * out. Throws on the first failed command.
+ * CI run doing it and to what shipped. One a person still has to approve is a success on the code
+ * host, and waits for a later run to see it out. Throws on the first failed command.
  */
 export const runHere = async (context: ReleaseContext, job: Job, record: ShipRecord) => {
   const { codeHost, ciPipeline } = context.services;
@@ -428,11 +428,20 @@ export const runHere = async (context: ReleaseContext, job: Job, record: ShipRec
   const id = job.record ? await openRecord(context, record) : undefined;
   let finishing: Promise<void> | undefined;
   // Once only, whichever comes first: the job's end, or an interrupt that would leave it in progress.
-  const finish = (outcome: DeployOutcome) =>
-    (finishing ??=
+  const finish = (outcome: DeployOutcome) => {
+    const url = outcome === "success" ? record.details?.url : null;
+    const awaits = outcome === "success" ? job.awaitsApproval : undefined;
+    return (finishing ??=
       id === undefined
         ? Promise.resolve()
-        : codeHost.finishDeployment({ id, outcome, ...(logUrl ? { logUrl } : {}) }));
+        : codeHost.finishDeployment({
+            id,
+            outcome,
+            ...(logUrl ? { logUrl } : {}),
+            ...(url ? { url } : {}),
+            ...(awaits ? { awaits } : {}),
+          }));
+  };
   try {
     // A stopped release closes its open record as failed, or it would stay in progress for good.
     await askBeforeStopping(
@@ -445,7 +454,7 @@ export const runHere = async (context: ReleaseContext, job: Job, record: ShipRec
     await finish("failure").catch(() => undefined);
     throw error;
   }
-  if (job.awaitsApproval || job.endsLater) return;
+  if (job.endsLater) return;
   // It shipped: a record left open is checked and closed by the next run.
   await finish("success").catch((error: unknown) =>
     context.output.line(

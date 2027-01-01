@@ -14,10 +14,10 @@ shiplane ship <units> --channel <destination> --yes --no-mascot
 
 A log reads plainer without the mascot, whatever `display.mascot` says.
 
-| The run   | On a failure                   | Writes to `GITHUB_STEP_SUMMARY`                                                 |
-| --------- | ------------------------------ | ------------------------------------------------------------------------------- |
-| `ship`    | ships the other units, exits 1 | a plan table and a result table (`Prepare`, `Ship`: success, failed or skipped) |
-| `npm/try` | stops at the first failure     | each unit and version, then its result                                          |
+| The run   | On a failure                   | Writes to `GITHUB_STEP_SUMMARY`                                                                      |
+| --------- | ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `ship`    | ships the other units, exits 1 | a plan table and a result table (`Prepare`, `Ship`: success, failed or skipped; `Open`: its address) |
+| `npm/try` | stops at the first failure     | each unit and version, then its result                                                               |
 
 Each unit gets its own log group.
 

@@ -57,7 +57,17 @@ const DeploymentSchema = z.object({
   commitOid: z.string(),
   payload: z.string().nullish(),
   ref: z.object({ name: z.string() }).nullish(),
-  latestStatus: z.object({ logUrl: z.string().nullish() }).nullish(),
+  statuses: z
+    .object({
+      nodes: z.array(
+        z.object({
+          state: z.string(),
+          description: z.string().nullish(),
+          logUrl: z.string().nullish(),
+        }),
+      ),
+    })
+    .nullish(),
 });
 // One alias per destination: a busy one never pushes another's records out of the answer.
 const DeploymentsSchema = z.object({
@@ -107,7 +117,7 @@ const deploymentsQuery = (
       .map(
         (name, index) =>
           `d${index}: deployments(environments: [${JSON.stringify(name)}], first: 100, orderBy: {field: CREATED_AT, direction: DESC}) {
-      nodes { databaseId createdAt environment state commitOid payload ref { name } latestStatus { logUrl } }
+      nodes { databaseId createdAt environment state commitOid payload ref { name } statuses(first: 10) { nodes { state description logUrl } } }
     }`,
       )
       .join("\n    ")}
@@ -123,6 +133,11 @@ const STATUSES: Record<Deploy["state"], DeployStatus> = {
   none: "failed",
 };
 
+/** How the status of an upload a person still approves starts: a success on GitHub, not out yet. */
+const WAITS = "Waits for you: ";
+/** GitHub refuses a longer status description. */
+const DESCRIPTION_MAX = 140;
+
 /** GitHub hands a payload back as JSON, at times as JSON text inside JSON. */
 const payloadOf = (payload: string | null | undefined): unknown => {
   if (!payload) return null;
@@ -135,13 +150,16 @@ const payloadOf = (payload: string | null | undefined): unknown => {
 };
 
 const savedDeploy = (node: z.infer<typeof DeploymentSchema>): Deploy[] => {
-  const { environment, state, latestStatus } = node;
+  const { environment, state } = node;
+  // Newest first. A later ship may mark this one inactive, which says nothing of how it went.
+  const latest = node.statuses?.nodes.find((status) => status.state !== "INACTIVE");
   const details = readDetails(payloadOf(node.payload));
   // A try ships a commit, not a tag: GitHub then names no ref.
   const ref = node.ref?.name ?? (details ? node.commitOid : null);
   // No state: GitHub is still writing it, or whoever opened it never said more.
   if (!ref || !environment || !state) return [];
-  const read = deployState([state]);
+  const waits = latest?.state === "SUCCESS" && latest.description?.startsWith(WAITS) === true;
+  const read = waits ? "running" : deployState([state]);
   return [
     {
       title: deployRunTitle(ref, environment),
@@ -153,7 +171,7 @@ const savedDeploy = (node: z.infer<typeof DeploymentSchema>): Deploy[] => {
         commit: node.commitOid,
         status: STATUSES[read],
         at: node.createdAt,
-        ...(latestStatus?.logUrl ? { logUrl: latestStatus.logUrl } : {}),
+        ...(latest?.logUrl ? { logUrl: latest.logUrl } : {}),
         details,
       },
     },
@@ -167,13 +185,13 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
   /** A query on this repository: gh fills in its owner and name. */
   const repoQuery = (query: string) => graphql(query, ["-F", "owner={owner}", "-F", "name={repo}"]);
   /**
-   * A deployment's next state; GitHub shows the latest one, with its run link and why when given.
+   * A deployment's next state; GitHub shows the latest one, with its run link, why, and the address
+   * its "View deployment" button opens, when given.
    */
   const deploymentStatus = async (
     id: string,
     state: string,
-    logUrl?: string,
-    description?: string,
+    { logUrl, description, url }: { logUrl?: string; description?: string; url?: string } = {},
   ) => {
     await must([
       "api",
@@ -184,6 +202,7 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
       `state=${state}`,
       ...(logUrl ? ["-f", `log_url=${logUrl}`] : []),
       ...(description ? ["-f", `description=${description}`] : []),
+      ...(url ? ["-f", `environment_url=${url}`] : []),
     ]);
   };
   /** How to let GitHub Actions open pull requests, with the page's address when gh can give it. */
@@ -348,12 +367,15 @@ export const githubHost = (root: string, shell: Shell): CodeHostPort => {
         ),
       );
       const id = String(created.id);
-      await deploymentStatus(id, "in_progress", logUrl);
+      await deploymentStatus(id, "in_progress", logUrl ? { logUrl } : {});
       return id;
     },
-    finishDeployment: ({ id, outcome, logUrl, description }) =>
-      deploymentStatus(id, outcome, logUrl, description),
-    resumeDeployment: ({ id, logUrl }) => deploymentStatus(id, "in_progress", logUrl),
+    finishDeployment: ({ id, outcome, awaits, ...shown }) =>
+      deploymentStatus(id, outcome, {
+        ...shown,
+        ...(awaits ? { description: `${WAITS}${awaits}`.slice(0, DESCRIPTION_MAX) } : {}),
+      }),
+    resumeDeployment: ({ id, ...shown }) => deploymentStatus(id, "in_progress", shown),
     pullRequests: async (numbers) => {
       const fields = numbers.map(
         (number, index) => `a${index}: pullRequest(number: ${number}) { ${LINKED_PR_FIELDS} }`,

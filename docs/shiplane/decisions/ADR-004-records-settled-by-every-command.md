@@ -4,7 +4,8 @@
 **ADR-004**
 
 - **Status:** Accepted; `status` no longer settles records, see
-  [ADR-005](./ADR-005-status-reads-doctor-writes.md)
+  [ADR-005](./ADR-005-status-reads-doctor-writes.md), and a staged version no longer shows in
+  progress on GitHub, see [ADR-007](./ADR-007-staged-is-a-success-on-github.md)
 - **Date:** 2026-12-16
 
 ## Context

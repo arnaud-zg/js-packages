@@ -8,6 +8,9 @@ export const EasOptions = z.object({
   update: perEnv(z.string()).describe(
     "The package script that publishes an update, per environment",
   ),
+  url: perEnv(z.string())
+    .optional()
+    .describe("Where to open it, such as its expo.dev, TestFlight or store page"),
   rollout: RolloutSchema.describe("What an update must show before it reaches more people"),
 });
 

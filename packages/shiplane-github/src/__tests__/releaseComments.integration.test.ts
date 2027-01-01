@@ -127,17 +127,17 @@ describe("telling PRs and issues a release shipped them", () => {
       {
         type: "comment",
         issue: `${REPO}#1912`,
-        body: "🚀 Released to **preview** in version **0.4.2** (expo, issue #1549).\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
+        body: "🚀 Released to **preview** in version **0.4.2** (expo, issue #1549).\n\n[Open](https://expo.host.test)\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
       },
       {
         type: "comment",
         issue: `${REPO}#1913`,
-        body: "🚀 Released to **preview** in version **0.4.2** (expo, issues #1549, #1550).\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
+        body: "🚀 Released to **preview** in version **0.4.2** (expo, issues #1549, #1550).\n\n[Open](https://expo.host.test)\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
       },
       {
         type: "comment",
         issue: `${REPO}#1915`,
-        body: "🚀 Released to **preview** in version **0.4.2** (expo).\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
+        body: "🚀 Released to **preview** in version **0.4.2** (expo).\n\n[Open](https://expo.host.test)\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
       },
     ]);
   });
@@ -151,7 +151,7 @@ describe("telling PRs and issues a release shipped them", () => {
     expect(onPrs(host.received)[0]).toEqual({
       type: "comment",
       issue: `${REPO}#1912`,
-      body: `🎉 Released in **expo 0.4.2** on **preview**\n\n[Release notes](https://github.com/${REPO}/releases/tag/expo%400.4.2)\n\n<!-- shiplane-release: expo@0.4.2 preview -->`,
+      body: `🎉 Released in **expo 0.4.2** on **preview**\n\n[Release notes](https://github.com/${REPO}/releases/tag/expo%400.4.2) · [Open](https://expo.host.test)\n\n<!-- shiplane-release: expo@0.4.2 preview -->`,
     });
     expect(onIssues(host.received)[0]?.body.split("\n")[0]).toBe(
       "✅ Shipped in **expo 0.4.2** on **preview** by #1912 and #1913",
@@ -168,12 +168,12 @@ describe("telling PRs and issues a release shipped them", () => {
       {
         type: "comment",
         issue: `${REPO}#1549`,
-        body: "🚀 Released to **preview** in version **0.4.2** (expo, PR #1912, #1913).\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
+        body: "🚀 Released to **preview** in version **0.4.2** (expo, PR #1912, #1913).\n\n[Open](https://expo.host.test)\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
       },
       {
         type: "comment",
         issue: `${REPO}#1550`,
-        body: "🚀 Released to **preview** in version **0.4.2** (expo, PR #1913).\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
+        body: "🚀 Released to **preview** in version **0.4.2** (expo, PR #1913).\n\n[Open](https://expo.host.test)\n\n<!-- shiplane-release: expo@0.4.2 preview -->",
       },
     ]);
   });
@@ -310,14 +310,14 @@ describe("one comment per PR or issue, whatever the units that ship it", () => {
       {
         type: "comment",
         issue: `${REPO}#1912`,
-        body: "🚀 Released to **preview** in versions **0.4.2** (expo) and **0.0.11** (api), issue #1549.\n\n<!-- shiplane-release: expo@0.4.2 preview -->\n<!-- shiplane-release: api@0.0.11 preview -->",
+        body: "🚀 Released to **preview** in versions **0.4.2** (expo) and **0.0.11** (api), issue #1549.\n\n[expo](https://expo.host.test) · [api](https://api.host.test)\n\n<!-- shiplane-release: expo@0.4.2 preview -->\n<!-- shiplane-release: api@0.0.11 preview -->",
       },
     ]);
     expect(on(`${REPO}#1549`)).toEqual([
       {
         type: "comment",
         issue: `${REPO}#1549`,
-        body: "🚀 Released to **preview** in versions **0.4.2** (expo) and **0.0.11** (api), PR #1912, #1913.\n\n<!-- shiplane-release: expo@0.4.2 preview -->\n<!-- shiplane-release: api@0.0.11 preview -->",
+        body: "🚀 Released to **preview** in versions **0.4.2** (expo) and **0.0.11** (api), PR #1912, #1913.\n\n[expo](https://expo.host.test) · [api](https://api.host.test)\n\n<!-- shiplane-release: expo@0.4.2 preview -->\n<!-- shiplane-release: api@0.0.11 preview -->",
       },
     ]);
     expect(host.reads).toEqual(["pull-requests", "comments"]);
@@ -336,7 +336,7 @@ describe("one comment per PR or issue, whatever the units that ship it", () => {
       {
         type: "comment",
         issue: `${REPO}#1912`,
-        body: "🚀 Released to **preview** in version **0.0.11** (api, issue #1549).\n\n<!-- shiplane-release: api@0.0.11 preview -->",
+        body: "🚀 Released to **preview** in version **0.0.11** (api, issue #1549).\n\n[Open](https://api.host.test)\n\n<!-- shiplane-release: api@0.0.11 preview -->",
       },
     ]);
   });
@@ -569,7 +569,7 @@ describe("release comments and a test version", () => {
     const lines = tables[0]?.body.split("\n") ?? [];
     expect(lines[0]).toBe("🧪 Ready to test in **lib 1.3.0-rc.1** (+1 more) on **rc**");
     expect(lines.filter((line) => line.startsWith("| **"))).toEqual([
-      "| **rc** | <details><summary>lib 1.3.0-rc.1 (+1 more)</summary>@lib/fly</details> | 15 Dec 2026 | [npm](https://npm.test/lib) |",
+      '| **rc** | <details><summary>lib 1.3.0-rc.1 (+1 more)</summary><a href="https://npm.test/lib">@lib/fly</a></details> | 15 Dec 2026 | [npm](https://npm.test/lib) |',
     ]);
   });
 

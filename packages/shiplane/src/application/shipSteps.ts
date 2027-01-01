@@ -177,8 +177,36 @@ export const sayLeft = (context: ReleaseContext, unit: string, why: string) => {
   writeWarning(context, `${unit} did not ship`, [why]);
 };
 
-/** On a runner's run page: how each unit's prepare and ship went. */
-export const writeResult = (context: ReleaseContext, outcomes: Outcomes) => {
-  const rows = [...outcomes].map(([unit, { prepare, ship }]) => [unit, prepare, ship]);
-  writeSection(context, "Result", ["Unit", "Prepare", "Ship"], rows);
+/**
+ * On a runner's run page: how each unit's prepare and ship went, and where to open those that are
+ * out. `pages` holds each unit's address; a notice lists them above the logs.
+ */
+export const writeResult = (
+  context: ReleaseContext,
+  environment: Environment,
+  outcomes: Outcomes,
+  pages: ReadonlyMap<string, string>,
+) => {
+  const open = [...outcomes].flatMap(([unit, { ship }]) => {
+    const page = pages.get(unit);
+    return ship === "success" && page ? [[unit, page]] : [];
+  });
+  const opens = new Map(open.map(([unit = "", page = ""]) => [unit, page]));
+  const rows = [...outcomes].map(([unit, { prepare, ship }]) => [
+    unit,
+    prepare,
+    ship,
+    ...(open.length > 0 ? [opens.get(unit) ?? ""] : []),
+  ]);
+  writeSection(
+    context,
+    "Result",
+    ["Unit", "Prepare", "Ship", ...(open.length > 0 ? ["Open"] : [])],
+    rows,
+  );
+  if (!summaryFile(context) || open.length === 0) return;
+  onRunPage(context, "notice", {
+    title: `Open on ${environment} (${open.length})`,
+    lines: [columns(open)],
+  });
 };

@@ -20,6 +20,25 @@ export const releaseFamilies = (releases: readonly Release[]): ReleaseFamily[] =
 
 export const nameOf = ({ name, unit }: Release) => name ?? unit;
 
+/** What shipped with a lead, one per line, each linked to its page when it has one. In HTML: it goes in a `<details>`. */
+export const membersOf = (
+  { members }: ReleaseFamily,
+  textOf: (release: Release) => string = nameOf,
+) =>
+  members
+    .map((member) =>
+      member.page ? `<a href="${member.page.url}">${textOf(member)}</a>` : textOf(member),
+    )
+    .join("<br>");
+
+/** Where to open what shipped: the page's own label for one family, each lead's name for several. */
+export const pageLinks = (families: readonly ReleaseFamily[]) =>
+  families.flatMap(({ lead }) =>
+    lead.page
+      ? [`[${families.length === 1 ? lead.page.label : nameOf(lead)}](${lead.page.url})`]
+      : [],
+  );
+
 /** ` (+8 more)`, or nothing for a release on its own. */
 export const othersOf = ({ members }: ReleaseFamily) =>
   members.length === 0 ? "" : ` (+${members.length} more)`;

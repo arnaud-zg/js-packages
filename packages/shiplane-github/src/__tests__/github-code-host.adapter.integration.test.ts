@@ -468,7 +468,7 @@ describe("knowing what GitHub Deployments already shipped", () => {
       commitOid: "ae08284",
       payload: null as string | null,
       ref: name === null ? null : { name },
-      latestStatus: null as { logUrl: string } | null,
+      statuses: { nodes: [] as { state: string; logUrl: string }[] },
     });
     const gh = fakeGh().seed(
       "api graphql",
@@ -488,7 +488,14 @@ describe("knowing what GitHub Deployments already shipped", () => {
                   ...node(4, "fly/production", "IN_PROGRESS", "api@1.0.0"),
                   // GitHub answers a payload as JSON text holding JSON text.
                   payload: JSON.stringify(JSON.stringify(details)),
-                  latestStatus: { logUrl: "https://github.com/acme/repo/actions/runs/9" },
+                  statuses: {
+                    nodes: [
+                      {
+                        state: "IN_PROGRESS",
+                        logUrl: "https://github.com/acme/repo/actions/runs/9",
+                      },
+                    ],
+                  },
                 },
                 node(5, "fly/production", "FAILURE", "web@1.0.0"),
               ],
@@ -668,6 +675,71 @@ describe("knowing what GitHub Deployments already shipped", () => {
 
     expect(gh.args).toEqual([statusArgs("failure")]);
   });
+
+  it("given an app with an address, when its deployment ends, then GitHub links to it", async () => {
+    const gh = fakeGh();
+
+    await hostOn(gh).finishDeployment({
+      id: "77",
+      outcome: "success",
+      url: "https://acme-api.fly.dev",
+    });
+
+    expect(gh.args).toEqual([
+      statusArgs("success", ["-f", "environment_url=https://acme-api.fly.dev"]),
+    ]);
+  });
+
+  it("given an upload a person still approves, when its deployment ends, then GitHub shows a success that says what it waits for", async () => {
+    const gh = fakeGh();
+
+    await hostOn(gh).finishDeployment({
+      id: "77",
+      outcome: "success",
+      awaits: `approve ${"x".repeat(200)}`,
+    });
+
+    const description = `Waits for you: approve ${"x".repeat(200)}`.slice(0, 140);
+    expect(gh.args).toEqual([statusArgs("success", ["-f", `description=${description}`])]);
+  });
+
+  it.each([
+    ["it is the newest status", "ACTIVE", [], "in-progress"],
+    ["a later ship made it inactive", "INACTIVE", [{ state: "INACTIVE" }], "in-progress"],
+    ["it was approved since", "ACTIVE", [{ state: "SUCCESS", description: null }], "success"],
+    ["it was refused since", "FAILURE", [{ state: "FAILURE", description: null }], "failed"],
+  ])(
+    "given a success that waits for a person, when %s, then it reads as it stands",
+    async (_when, state, since, status) => {
+      const waiting = { state: "SUCCESS", description: "Waits for you: approve sdk" };
+      const gh = fakeGh().seed(
+        "api graphql",
+        JSON.stringify({
+          data: {
+            repository: {
+              d0: {
+                nodes: [
+                  {
+                    databaseId: 1,
+                    createdAt: "2026-12-07T08:00:00Z",
+                    environment: "npm/production",
+                    state,
+                    commitOid: "ae08284",
+                    ref: { name: "sdk@1.0.0" },
+                    statuses: { nodes: [...since, waiting] },
+                  },
+                ],
+              },
+            },
+          },
+        }),
+      );
+
+      const [read] = await hostOn(gh).deployments(["npm/production"]);
+
+      expect(read?.saved?.status).toBe(status);
+    },
+  );
 
   it("given a reason, when a deployment ends, then GitHub shows it as the status description", async () => {
     const gh = fakeGh();
