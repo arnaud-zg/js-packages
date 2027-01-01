@@ -23,17 +23,18 @@ export type ReleaseStep =
 
 /**
  * Where `pnpm shiplane` picks up, from what main and GitHub hold right now. A merged release is
- * tagged and shipped before the next one is opened.
+ * tagged and shipped before the next one of the same unit is opened.
  */
 export const nextStep = ({
   pending,
   releasePrs,
   untagged,
 }: {
+  /** Units with changes to version. */
   pending: number;
   /** The open release PR, if any; older releases may have left one per app. */
   releasePrs: OpenPr[];
-  /** Versions a merged release moved that have no tag or release notes yet. */
+  /** Of those units, the versions already merged that have no tag or release notes yet. */
   untagged: number;
 }): ReleaseStep => {
   if (releasePrs.length > 0) return { step: "wait-merge", prs: releasePrs };

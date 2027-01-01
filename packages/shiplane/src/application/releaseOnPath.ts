@@ -551,6 +551,40 @@ const shipAgreed = async (
 };
 
 /**
+ * Each destination with the versions its units need: a unit one of them uses, directly or through
+ * other packages, whose version is out nowhere yet and can go to that step. One picked for another
+ * step keeps it. Said before the last word, which names them too.
+ */
+const withNeeded = async (
+  context: ReleaseContext,
+  view: PathView,
+  destinations: readonly Destination[],
+): Promise<Destination[]> => {
+  const dependencies = await context.services.versioning.dependencies();
+  const taken = new Set(destinations.flatMap(({ units }) => units));
+  return destinations.map(({ step, units }) => {
+    const used = new Set(units.map(({ source }) => source.packageName));
+    // What is added while the set is read is visited too.
+    used.forEach((name) => dependencies[name]?.forEach((other) => used.add(other)));
+    const needed = view.units.filter(
+      (unit) =>
+        !taken.has(unit) &&
+        used.has(unit.source.packageName) &&
+        // A version main still has to make waits for its own release: users have the one before.
+        (readyFor(unit, step) ?? unit.next === unit.source.version) &&
+        moveTo([unit], view.flow, step).units.length > 0,
+    );
+    needed.forEach((unit) => {
+      taken.add(unit);
+      context.output.line(
+        `  ${paint("yellow", "+")} ${unit.unit} ${versionFor(unit, step)} goes too: what you picked depends on it`,
+      );
+    });
+    return { step, units: [...needed, ...units] };
+  });
+};
+
+/**
  * Ships the units to the step picked for each: a test version, or the release itself on a
  * required one. Everything is checked and agreed to before anything ships, and users come last. With several
  * steps, the runs each starts on CI go on together, all followed once the last one started.
@@ -566,7 +600,9 @@ const go = async (
   }: PathOptions & { destinations: readonly Destination[]; command: Command },
 ): Promise<boolean> => {
   const at = ({ step }: Destination) => view.flow.path.indexOf(step);
-  const ordered = [...destinations].sort((left, right) => at(left) - at(right));
+  const ordered = [...(await withNeeded(context, view, destinations))].sort(
+    (left, right) => at(left) - at(right),
+  );
   if (dryRun) {
     for (const destination of ordered) {
       await sayUntested(context, view, destination);
