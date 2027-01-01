@@ -91,13 +91,20 @@ on another. Each starts at `0.1.0`: usable, not yet stable, expect breaking chan
 gh workflow run ship.yml --ref main -f destination=npm/production -f dry-run=true
 ```
 
+To release a new test version with no laptop, start it on `main` and name the packages. The run
+makes the version and its tag, then publishes it:
+
+```sh
+gh workflow run ship.yml --ref main -f destination=npm/rc -f units="shiplane shiplane-git"
+```
+
 The destination is also the GitHub Environment, so each run shows under **Deployments**:
 
-| Destination                                      | Runs on           | npm gets                                                     |
-| ------------------------------------------------ | ----------------- | ------------------------------------------------------------ |
-| `npm/try`                                        | Any branch        | `0.6.0-<branch>.<sha>` under the branch's tag                |
-| `npm/nightly`, `npm/alpha`, `npm/beta`, `npm/rc` | The version's tag | `0.6.0-<step>.<n>` under that tag                            |
-| `npm/production`                                 | `main`            | The released versions, staged: approve each one on npmjs.com |
+| Destination                                      | Runs on          | npm gets                                                     |
+| ------------------------------------------------ | ---------------- | ------------------------------------------------------------ |
+| `npm/try`                                        | Any branch       | `0.6.0-<branch>.<sha>` under the branch's tag                |
+| `npm/nightly`, `npm/alpha`, `npm/beta`, `npm/rc` | `main`, or a tag | `0.6.0-<step>.<n>` under that tag                            |
+| `npm/production`                                 | `main`           | The released versions, staged: approve each one on npmjs.com |
 
 When npm refuses a staged version, run `pnpm release` again from `main`: it publishes the tagged
 code, then approve it.

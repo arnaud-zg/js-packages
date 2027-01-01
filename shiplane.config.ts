@@ -29,12 +29,13 @@ export default defineRelease({
   }),
   modules: [publishedPackage({ packageRegistry: npmPackageRegistry({ staged: true }) })],
   // Test versions first, as many steps as a change needs, then npm's latest for everybody.
-  // A person merges each release PR: no autoRelease on production.
+  // autoRelease on a test step: the Ship workflow, started on main with the packages named, makes their
+  // version and its tag too. Never on production: a person merges each release PR.
   releasePath: [
-    { name: "nightly", optional: true },
-    { name: "alpha", optional: true },
-    { name: "beta", optional: true },
-    { name: "rc", optional: true },
+    { name: "nightly", optional: true, autoRelease: true },
+    { name: "alpha", optional: true, autoRelease: true },
+    { name: "beta", optional: true, autoRelease: true },
+    { name: "rc", optional: true, autoRelease: true },
     "production",
   ],
   // Each package is built before it publishes: npm gets what this commit holds, not an older dist.
