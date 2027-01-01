@@ -31,6 +31,8 @@ export interface WorldUnit {
   bump?: BumpLevel | null;
   /** Never released: no tag names it. */
   first?: boolean;
+  /** Its current version came with a plain merge, no release PR: nothing is pending, no tag yet. */
+  added?: boolean;
 }
 
 const CURRENT = "1.2.0";
@@ -90,13 +92,22 @@ export const pathWorld = (
   });
   const { context, source, host, versioning, prompter } = world;
   let head = "c1";
-  const bumps = new Map(given.map(({ name, bump = "minor" }) => [name, bump]));
+  const bumps = new Map(
+    given.map(({ name, added, bump = added ? null : "minor" }) => [name, bump]),
+  );
   const versions = Object.fromEntries(given.map(({ name }) => [`@acme/${name}`, CURRENT]));
-  const released = given.filter(({ first }) => !first);
+  const released = given.filter(({ first, added }) => !first && !added);
   const tags: Record<string, string> = Object.fromEntries(
     released.map(({ name }) => [`${name}@${CURRENT}`, "c0"]),
   );
-  const versionCommits: Record<string, { sha: string; subject: string }> = {};
+  const versionCommits: Record<string, { sha: string; subject: string }> = Object.fromEntries(
+    given
+      .filter(({ added }) => added)
+      .map(({ name }) => [
+        `apps/${name}@${CURRENT}`,
+        { sha: "c1", subject: `feat(${name}): first version (#40)` },
+      ]),
+  );
   const diffs: Record<string, string[]> = {};
   const commits: Record<string, { subject: string; files: string[] }[]> = {};
   source.seed({

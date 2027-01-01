@@ -294,6 +294,15 @@ when it was fixed, the same question when it still cannot merge, and, once it is
 release commit whose own `package.json` change moved it to that version, whatever the title names or
 counts; a release merged before this reads its title as it always did.
 
+Only the units you pick are tagged and shipped, and the ones their release PR moves with them.
+Another version merged and not tagged yet stays as it is, and the run says so:
+
+```text
+  · docs 1.0.0 is merged too, and not picked: it waits
+```
+
+Pick it in a later run to release it.
+
 One run opens one release PR, whatever it moves. Its title names the apps and counts the packages,
 `chore(release): web 2.1.0, api 1.4.0, mobile 3.0.0 with 24 packages`. It names three units at most,
 then counts the rest, `and 2 more`. Packages that changesets keeps `fixed` together show as their

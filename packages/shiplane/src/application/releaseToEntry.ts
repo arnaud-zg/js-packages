@@ -119,6 +119,14 @@ const releasePrsOf = async (
   return { context, prs: [] };
 };
 
+/** The versions merged and not tagged yet that nobody picked: this run leaves them as they are. */
+const sayUnpicked = ({ output }: ReleaseContext, unpicked: readonly ReleaseTag[]) =>
+  unpicked
+    .filter(({ needsTag }) => needsTag)
+    .forEach(({ app, version }) =>
+      output.line(paint("dim", `  · ${app} ${version} is merged too, and not picked: it waits`)),
+    );
+
 /**
  * `release`, to the first environment: the release PR, the wait for its merge, the tags, then the ship. It reads where things
  * stand first, so a run stopped anywhere picks up where it left off. False when something failed.
@@ -167,11 +175,14 @@ export const releaseToEntry = async (
     return false;
   }
   const covered = picked.info.filter(({ app }) => picked.scope.has(app));
-  const [releasePrs, missing] = await progress.during(
+  const [releasePrs, untagged] = await progress.during(
     "Looking for an open release PR and versions not tagged yet",
     "thinking",
     () => Promise.all([services.codeHost.openPrsFrom(RELEASE_BRANCH_PREFIX), missingTags(context)]),
   );
+  const missing = untagged.filter(({ app }) => picked.scope.has(app));
+  const unpicked = untagged.filter((tag) => !missing.includes(tag));
+  sayUnpicked(context, unpicked);
   const step = nextStep({
     pending: covered.reduce((sum, { changesets }) => sum + changesets, 0),
     releasePrs,
@@ -223,7 +234,10 @@ export const releaseToEntry = async (
     if (!pulled) return false;
     current = pulled;
   }
-  const tags = prs.length > 0 ? await missingTags(current) : missing;
+  // What a merge brought goes out whole; what waited before it and was not picked still waits.
+  const waiting = new Set(unpicked.map(({ tag }) => tag));
+  const tags =
+    prs.length > 0 ? (await missingTags(current)).filter(({ tag }) => !waiting.has(tag)) : missing;
   if (tags.length > 0) stage("Tags");
   if (!(await tagRelease(current, tags))) return false;
   stage("Ship");

@@ -1108,6 +1108,85 @@ describe("Feature: nothing ships that the person did not pick or agree to", () =
     expect(world.shipped()).toEqual(["site@1.3.0-staging.0 fake/staging success"]);
   });
 
+  it("given two merged versions not tagged yet, when only one is picked, then the other is neither tagged nor shipped, and it is said", async () => {
+    // given
+    const world = pathWorld(
+      ["production"],
+      [
+        { name: "shop", added: true },
+        { name: "moved-page", added: true },
+      ],
+    );
+    world.prompter.answer({ shop: "production" }, "production");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.shipped()).toEqual(["shop@1.2.0 fake/production success"]);
+    expect(await world.source.tagCommit("moved-page@1.2.0")).toBeNull();
+    expect(world.output.text).toContain("moved-page 1.2.0 is merged too, and not picked: it waits");
+  });
+
+  it("given a merged version left unpicked, when shiplane runs again, then it can still be released", async () => {
+    // given
+    const world = pathWorld(
+      ["production"],
+      [
+        { name: "shop", added: true },
+        { name: "moved-page", added: true },
+      ],
+    );
+    world.prompter.answer({ shop: "production" }, "production");
+    world.prompter.answer({ "moved-page": "production" }, "production");
+    await startRelease(world.context, ON);
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.shipped().slice(1)).toEqual(["moved-page@1.2.0 fake/production success"]);
+  });
+
+  it("given another unit's merged version waits, when a unit with changes is picked, then its release PR opens and only it ships", async () => {
+    // given
+    const world = pathWorld(
+      ["production"],
+      [{ name: "shop" }, { name: "moved-page", added: true }],
+    );
+    world.prompter.answer({ shop: "production" }, "production");
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.opened()).toHaveLength(1);
+    expect(world.shipped()).toEqual(["shop@1.3.0 fake/production success"]);
+    expect(await world.source.tagCommit("moved-page@1.2.0")).toBeNull();
+  });
+
+  it("given a unit that moves with the one picked, when the release PR merges, then both ship, as the release said", async () => {
+    // given
+    const world = pathWorld(
+      ["production"],
+      [
+        { name: "sdk", package: true },
+        { name: "api", bump: null },
+      ],
+    );
+    world.drags("sdk", "api");
+    world.prompter.answer(["sdk"], "production");
+
+    // when
+    await startRelease(world.context, { ...ON, to: "production" });
+
+    // then
+    expect(world.shipped()).toEqual([
+      "sdk@1.3.0 fake/production success",
+      "api@1.2.1 fake/production success",
+    ]);
+  });
+
   it("given a fixed group and --to, when one of them is picked, then the whole group ships and nothing else", async () => {
     const world = pathWorld(STAGED, [...two, { name: "api-sdk" }]);
     world.context.services.versioning.fixedGroups = () =>
