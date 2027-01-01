@@ -82,6 +82,7 @@ A run that makes a version:
 | An env variable is missing, or a build fails                     | Stops before any tag                                             |
 | The run is not on the default branch, or that branch moved since | Stops before any tag: start a new run                            |
 | The run may not push tags (`contents: write`)                    | `doctor --ci` stops: run `shiplane doctor` on your machine       |
+| A named unit depends on a version not released yet               | Stops before any tag or PR, and gives the full list to name      |
 | A named unit does not ship to this destination                   | `doctor --ci` stops, and lists those that do                     |
 
 A dry run says the version it would make, and tags nothing. Source:

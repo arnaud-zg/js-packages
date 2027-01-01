@@ -9,8 +9,9 @@ import { namedVersion } from "../domain/namedVersion";
 import { TRY } from "../domain/releasePath";
 import { atStep } from "./atStep";
 import { autoReleases, planAutoRelease, tagAutoRelease } from "./autoRelease";
+import { namesAllNeeded } from "./neededUnits";
 import { planShips } from "./planShips";
-import { atPromotion, namedPromotions, sayGoesBack, shipPromotions } from "./promote";
+import { atPromotion, isNext, namedPromotions, sayGoesBack, shipPromotions } from "./promote";
 import { readUnits, tagOf } from "./readUnits";
 import { planReleasePr, releasePrFromRun } from "./releasePrFromRun";
 import { planUsersRelease, releasedHere, tagUsersRelease } from "./releaseToUsers";
@@ -103,6 +104,8 @@ interface Named {
   names: readonly string[];
   /** Named by the person: only then may a run release on its own. */
   asked?: boolean;
+  /** Everything the run names, when `names` is only the part that goes the same way. */
+  all?: readonly string[];
 }
 
 /** The names no tag holds on the commit checked out, when the run may make their versions. */
@@ -126,13 +129,26 @@ interface Made {
   done: Awaited<ReturnType<typeof tagAutoRelease>>;
 }
 
+/** Whether a run that makes versions names every unit those depend on: false, said, when not. */
+const namesWhole = async (
+  context: ReleaseContext,
+  step: Environment,
+  { names, missing }: { names: readonly string[]; missing: readonly string[] },
+) => {
+  const view = await readUnits(context);
+  if (view === null) return false;
+  const units = view.units.filter(({ unit }) => missing.includes(unit));
+  return namesAllNeeded(context, view, { units, step, names });
+};
+
 /** Makes the versions `missing` a tag at `step`: null, said, when it stops. */
 const makeVersions = async (
   given: ReleaseContext,
   step: Environment,
-  missing: readonly string[],
+  { names, missing }: { names: readonly string[]; missing: readonly string[] },
 ): Promise<Made | null> => {
   if (!isTest(given, step)) {
+    if (!(await namesWhole(given, step, { names, missing }))) return null;
     const context = await releasePrFromRun(given, step, missing);
     if (context === null) return null;
     const plan = await planUsersRelease(context, step, missing);
@@ -180,7 +196,7 @@ const dispatchedHere = async (
 const promotionsOf = async (
   context: ReleaseContext,
   step: Environment,
-  { names, asked = false }: Named,
+  { names, asked = false, all = names }: Named,
 ) => {
   const asks = names.map(namedVersion);
   const units = asks.map(({ unit }) => unit);
@@ -213,6 +229,8 @@ const promotionsOf = async (
   sayGoesBack(context, promotions);
   // A person already went past the quests of what a machine asked for.
   const asking = promotions.filter(({ view: { unit } }) => !dispatched.has(unit));
+  const next = asking.filter(isNext).map((promotion) => promotion.view);
+  if (!(await namesAllNeeded(context, view, { units: next, step, names: all }))) return null;
   const views = asking.map(({ view: unit, version }) => ({
     ...unit,
     ready: [{ version, from: unit.ready.find(({ to }) => to === step)?.from ?? step, to: step }],
@@ -270,7 +288,7 @@ export const shipTagged = async (
   if (step === TRY) return tryBranch(given, { units: all });
   const { promoted, others: names } = splitNames(given, step, all);
   if (promoted.length > 0) {
-    if (!(await promoteTagged(given, step, { names: promoted, asked, via }))) return false;
+    if (!(await promoteTagged(given, step, { names: promoted, all, asked, via }))) return false;
     if (names.length === 0) return true;
   }
   const missing = await toRelease(given, step, { names, asked });
@@ -278,7 +296,7 @@ export const shipTagged = async (
   let going = names;
   let done: Awaited<ReturnType<typeof tagAutoRelease>> = null;
   if (missing.length > 0) {
-    const made = await makeVersions(given, step, missing);
+    const made = await makeVersions(given, step, { names: all, missing });
     if (made === null) return false;
     ({ context, done } = made);
     going = names.filter((name) => !made.left.has(name));
@@ -300,8 +318,13 @@ export const shipTagged = async (
 const rehearseUsers = async (
   context: ReleaseContext,
   step: Environment,
-  { names, missing }: { names: readonly string[]; missing: readonly string[] },
+  {
+    names,
+    missing,
+    all,
+  }: { names: readonly string[]; missing: readonly string[]; all: readonly string[] },
 ): Promise<boolean> => {
+  if (!(await namesWhole(context, step, { names: all, missing }))) return false;
   const waiting = await planReleasePr(context, step, missing);
   if (waiting === null) return false;
   const versions = new Map(waiting.map(({ unit, next, source }) => [unit, next ?? source.version]));
@@ -352,14 +375,14 @@ export const planTagged = async (
   if (step === TRY) return tryBranch(context, { units: all, dryRun: true });
   const { promoted, others: names } = splitNames(context, step, all);
   if (promoted.length > 0) {
-    if (!(await promoteTagged(context, step, { names: promoted, asked, dryRun: true })))
+    if (!(await promoteTagged(context, step, { names: promoted, all, asked, dryRun: true })))
       return false;
     if (names.length === 0) return true;
   }
   const missing = await toRelease(context, step, { names, asked });
   if (missing.length > 0) {
     const rehearse = isTest(context, step) ? rehearseTest : rehearseUsers;
-    return rehearse(context, step, { names, missing });
+    return rehearse(context, step, { names, missing, all });
   }
   const tagged = await taggedHere(context, step, { names, made: false });
   if (!tagged) return false;
