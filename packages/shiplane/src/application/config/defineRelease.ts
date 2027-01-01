@@ -1,5 +1,6 @@
 import type { DisplayChoice } from "../../domain/display";
 import type { ReleasePath } from "../../domain/releasePath";
+import type { ReleasePathFromPreset, ReleasePathPresetName } from "../../domain/releasePathPresets";
 import type { TagFormatName } from "../../domain/tags";
 import type { TryName } from "../../domain/tries";
 import type { Feature, ReleaseFlow, ReleaseModule } from "../../modules/module";
@@ -21,8 +22,12 @@ export interface ReleaseConfig {
    * are. `{ name: "<first>", optional: true }` is a step for temporary test versions, never promoted.
    * Needed as soon as an app deploys: packages alone go straight to users without it. A module with
    * fewer steps names its own.
+   *
+   * Or a preset, each of its steps with `autoRelease`: `src/domain/releasePathPresets.ts`
+   * lists them. `{ preset: "<name>", steps: { alpha: false, rc: { autoRelease: false } } }` leaves a
+   * step out and changes another.
    */
-  releasePath?: ReleasePath;
+  releasePath?: ReleasePath | ReleasePathPresetName | ReleasePathFromPreset;
   /**
    * How a tag names a version: `"package"` (`{name}@{version}`, the default), `"plugin"` (`{name}--v{version}`), `"single"` (`v{version}`, one unit only), `"module"` (`{name}/v{version}`), or a format of your own.
    */

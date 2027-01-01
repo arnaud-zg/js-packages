@@ -9,8 +9,11 @@ import { REPOSITORY_ROOT } from "../examples";
 // An environment's name is its repository's: nothing shiplane ships may know one. Whole files are
 // read, comments and messages included, so no default, label or identifier brings one back. One line
 // may: the path of a release that names none, which a person types before anything reaches users.
+// The release path presets name theirs too, in one file: a config gets them only by asking.
 
 const NAME = /preview|production/i;
+
+const PRESETS = /\/domain\/releasePathPresets\.ts$/;
 
 const TESTS = /__tests__|__fakes__|\.contract\.ts$|\/testing\//;
 
@@ -32,7 +35,9 @@ const found = (pattern: string) => globSync(`${REPOSITORY_ROOT}/${pattern}`);
 
 describe("what shiplane ships names no environment", () => {
   it("given every package's source, when it is read, then no line names one", () => {
-    const files = found("packages/shiplane*/src/**/*.ts").filter((file) => !TESTS.test(file));
+    const files = found("packages/shiplane*/src/**/*.ts").filter(
+      (file) => !TESTS.test(file) && !PRESETS.test(file),
+    );
 
     expect(files.length).toBeGreaterThan(100);
     expect(naming(files)).toEqual([]);
@@ -44,11 +49,17 @@ describe("what shiplane ships names no environment", () => {
       ...found(".github/actions/**/*.yml"),
       ...found("packages/shiplane/.github/actions/**/*.yml"),
       ...found(".github/workflows/*.yml").filter((file) => !file.endsWith("/ship.yml")),
-      ...found("packages/shiplane/shiplane.schema.json"),
     ];
+    // releasePath lists the presets; nothing else in the schema names a step.
+    const schema = JSON.parse(
+      readFileSync(`${REPOSITORY_ROOT}/packages/shiplane/shiplane.schema.json`, "utf8"),
+    ) as { properties: Record<string, unknown> };
+    const { releasePath, ...others } = schema.properties;
 
-    expect(files.length).toBeGreaterThan(2);
+    expect(files.length).toBeGreaterThan(1);
     expect(naming(files)).toEqual([]);
+    expect(releasePath).toBeDefined();
+    expect(JSON.stringify({ ...schema, properties: others })).not.toMatch(NAME);
   });
 
   it("given a repository's own names, when ship.yml is made for it, then it holds those and no other, on a runner of a fixed version", async () => {

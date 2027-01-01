@@ -110,6 +110,110 @@ describe("the steps a release goes through", () => {
   });
 });
 
+describe("a release path taken from a preset", () => {
+  const STEPS = ["nightly", "alpha", "beta", "rc", "production"];
+  const TESTS = STEPS.slice(0, -1);
+  const STANDARD = { path: STEPS, users: "production", optional: TESTS, autoRelease: STEPS };
+
+  const inYaml = (releasePath: string) =>
+    loadWith({
+      "shiplane/adapters/fakes.ts": FAKES_CATALOG,
+      "shiplane.yml": YAML_MODULE_CONFIG.replace(
+        "releasePath: [preview, production]",
+        `releasePath: ${releasePath}`,
+      ),
+    });
+  // The fakes' unit files name other steps: only what the config itself says is read here.
+  const pathFrom = async (format: string, written: string) => {
+    const release = await (format === "YAML"
+      ? inYaml(written)
+      : loadWith({ "shiplane.config.ts": configWith(written) }));
+    expect(release.problems.map(({ message }) => message).join()).not.toContain("releasePath");
+    return release.appFlow;
+  };
+
+  it.each(["TypeScript", "YAML"])(
+    "given the preset's name in %s, when the release loads, then only the last step is required and each has autoRelease",
+    async (format) => {
+      expect(await pathFrom(format, '"early-access"')).toEqual(STANDARD);
+      workspace?.remove();
+      expect(await pathFrom(format, '{ preset: "early-access" }')).toEqual(STANDARD);
+    },
+  );
+
+  it.each([
+    ["TypeScript", "preview-first", ["preview", "production"]],
+    ["YAML", "preview-first", ["preview", "production"]],
+    ["TypeScript", "straight-to-production", ["production"]],
+    ["YAML", "straight-to-production", ["production"]],
+  ])(
+    "given in %s the preset %s, when the release loads, then each step is required and has autoRelease",
+    async (format, preset, path) => {
+      expect(await pathFrom(format, `"${preset}"`)).toEqual({
+        path,
+        users: "production",
+        autoRelease: path,
+      });
+    },
+  );
+
+  it.each(["TypeScript", "YAML"])(
+    "given changes to it in %s, when the release loads, then they win and the rest stays",
+    async (format) => {
+      const written =
+        '{ preset: "early-access", steps: { alpha: false, rc: { optional: false }, production: { autoRelease: false } } }';
+
+      expect(await pathFrom(format, written)).toEqual({
+        path: ["nightly", "beta", "rc", "production"],
+        users: "production",
+        optional: ["nightly", "beta"],
+        autoRelease: ["nightly", "beta", "rc"],
+      });
+    },
+  );
+
+  it("given quests for one of its steps, when the release loads, then that step asks them", async () => {
+    const flow = await pathFrom(
+      "TypeScript",
+      '{ preset: "early-access", steps: { production: { quests: { Tested: { check: () => ({ met: true }) } } } } }',
+    );
+
+    expect(Object.keys(flow.quests?.production ?? {})).toEqual(["Tested"]);
+    expect(flow.autoRelease).toEqual(STEPS);
+  });
+
+  it.each([
+    [
+      '"fancy"',
+      '"fancy" is no preset: it is a list of steps, or one of these. early-access is nightly (optional)',
+    ],
+    ["{ steps: { rc: false } }", "preview-first is preview → production (users)"],
+    ['{ preset: "early-access", step: {} }', "a preset takes preset and steps, not step"],
+    ['{ preset: "early-access", steps: ["rc"] }', "its changes by step"],
+    [
+      '{ preset: "early-access", steps: { qa: false } }',
+      'qa is not a step of "early-access": nightly',
+    ],
+    [
+      '{ preset: "preview-first", steps: { rc: false } }',
+      'rc is not a step of "preview-first": preview, pro',
+    ],
+    [
+      '{ preset: "straight-to-production", steps: { production: false } }',
+      "it names at least one step",
+    ],
+    ['{ preset: "early-access", steps: { rc: true } }', "rc takes false to leave it out"],
+    ['{ preset: "early-access", steps: { rc: { name: "qa" } } }', "rc takes false to leave it out"],
+    ['{ preset: "early-access", steps: { rc: { auto: true } } }', "rc takes false to leave it out"],
+    ['{ preset: "early-access", steps: { production: { optional: true } } }', "never optional"],
+  ])("given releasePath %s, when the release loads, then it says %s", async (written, said) => {
+    const problems = await messages({ "shiplane.config.ts": configWith(written) });
+
+    expect(problems).toContain("releasePath: ");
+    expect(problems).toContain(said);
+  });
+});
+
 describe("a step a run releases to on its own", () => {
   const AUTO = { path: ["preview", "production"], users: "production", autoRelease: ["preview"] };
 

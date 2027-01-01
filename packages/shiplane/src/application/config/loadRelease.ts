@@ -15,7 +15,13 @@ import type { PathOf } from "./optionsFor";
 import type { ConfigProblem } from "./problem";
 import type { UnitFile } from "./readUnitFile";
 import { PrepareSchema } from "../../domain/prepare";
-import { flowOfPath, ownPathProblem, stepNames, STRAIGHT_TO_USERS } from "../../domain/releasePath";
+import {
+  flowOfPath,
+  flowOfRelease,
+  ownPathProblem,
+  stepNames,
+  STRAIGHT_TO_USERS,
+} from "../../domain/releasePath";
 import { DEFAULT_TAG_FORMAT, TAG_FORMATS, tagFormatNamed } from "../../domain/tags";
 import { isTryNamePreset, TRY_NAMES } from "../../domain/tries";
 import { ConfigError } from "../../ports/config.port";
@@ -261,7 +267,7 @@ const checkConfig = (loaded: unknown): Composed => {
 /** `releasePath`: the steps every release goes through, or undefined while the config names none. */
 const releasePathOf = (loaded: Record<string, unknown>): DeployFlow | undefined => {
   if (loaded.releasePath === undefined) return undefined;
-  const flow = flowOfPath(loaded.releasePath);
+  const flow = flowOfRelease(loaded.releasePath);
   if (typeof flow === "string") throw new Error(`releasePath: ${flow}`);
   return flow;
 };

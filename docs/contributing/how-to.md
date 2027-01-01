@@ -66,9 +66,9 @@ pnpm release promote
 ```
 
 Type `production`. It opens the release PR, with the versions bumped and each `CHANGELOG.md`
-written. Review it and merge it like any other PR. The same run then tags each package, publishes it
-to npm and writes its GitHub Release. It needs `gh` and `npm` signed in. `pnpm shiplane status`
-shows where everything is at any time.
+written, then merges it: typing `production` is the review. The same run then tags each package,
+publishes it to npm and writes its GitHub Release. It needs `gh` and `npm` signed in.
+`pnpm shiplane status` shows where everything is at any time.
 
 Packages are
 [staged](../../packages/shiplane-npm/README.md#%EF%B8%8F-staged-publishing-recommended): approve
