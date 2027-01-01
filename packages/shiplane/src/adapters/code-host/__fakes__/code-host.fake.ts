@@ -55,6 +55,8 @@ export type HostEvent =
       destination: Environment;
       logUrl?: string;
       description?: string;
+      url?: string;
+      awaits?: string;
     }
   | { type: "comment"; issue: string; body: string }
   | { type: "upsert-comment"; issue: string; body: string; edited: boolean };
@@ -297,30 +299,29 @@ export class CodeHostFake implements CodeHostPort {
   };
 
   /**
-   * A success is received as `record`, a failure as `record-failure`; `logUrl` and `description`
-   * only when given.
+   * A success is received as `record`, a failure as `record-failure`; the rest only
+   * when given. One that `awaits` a person stays in progress, as read back.
    */
   finishDeployment = ({
     id,
     outcome,
     logUrl,
     description,
-  }: {
-    id: string;
-    outcome: DeployOutcome;
-    logUrl?: string;
-    description?: string;
-  }) => {
+    url,
+    awaits,
+  }: Parameters<CodeHostPort["finishDeployment"]>[0]) => {
     const saved = this.records.get(id);
     if (!saved) return Promise.reject(new Error(`no deploy record ${id}`));
     const { ref, destination } = saved;
-    saved.status = outcome === "success" ? "success" : "failed";
+    if (!awaits) saved.status = outcome === "success" ? "success" : "failed";
     this.received.push({
       type: outcome === "success" ? "record" : "record-failure",
       ref,
       destination,
       ...(logUrl ? { logUrl } : {}),
       ...(description ? { description } : {}),
+      ...(url ? { url } : {}),
+      ...(awaits ? { awaits } : {}),
     });
     return Promise.resolve();
   };

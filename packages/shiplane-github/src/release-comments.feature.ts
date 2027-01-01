@@ -24,7 +24,7 @@ export interface ReleaseCommentsOptions {
   apps?: string[];
   /**
    * The comment's text, such as `releaseCommentPresets.standard` or your own `{ pr, issue }`.
-   * Unset: the one-line comment shiplane has always posted.
+   * Unset: one line, then where to open what shipped.
    */
   comment?: CommentTemplate;
   /**

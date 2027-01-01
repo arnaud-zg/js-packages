@@ -86,10 +86,11 @@ export const easMobileDistribution = (): EasMobileDistributionAdapter =>
     ],
     env: easEnv,
     jobs: (input) => [buildJob(input), updateJob(input)],
-    target: ({ environment, trying }) => ({
-      name: trying === undefined ? `EAS ${environment}` : `EAS branch ${trying}`,
-      url: null,
-    }),
+    // A try has no page of its own: the step's would open something else.
+    target: ({ environment, trying, options }) =>
+      trying === undefined
+        ? { name: `EAS ${environment}`, url: options.url ?? null }
+        : { name: `EAS branch ${trying}`, url: null },
     removeTry: (_context, input) => {
       const { trying, basedOn = entryOf(input.flow) } = input;
       if (trying === undefined) return Promise.resolve([]);

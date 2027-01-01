@@ -139,6 +139,34 @@ export const codeHostContract = (name: string, subject: () => Promise<CodeHostSu
       expect(saved).toMatchObject({ ref: name, status: "in-progress", details });
     });
 
+    it("given an upload a person still approves, when it is finished as waiting, then it reads in progress until it is finished for good", async () => {
+      const { port, tag } = await subject();
+      const name = await tag();
+      const details: RecordDetails = {
+        format: 1,
+        unit: "sdk",
+        version: "1.3.0",
+        branch: "main",
+        environment: "preview",
+        provider: "fake",
+        target: "sdk",
+        url: null,
+        via: "local",
+        awaits: "approve it on the registry",
+      };
+      const status = async (id: string) =>
+        (await port.deployments(["fake/preview"])).find(({ saved }) => saved?.id === id)?.saved
+          ?.status;
+
+      const id = await port.startDeployment({ ref: name, destination: "fake/preview", details });
+      await port.finishDeployment({ id, outcome: "success", awaits: "approve it on the registry" });
+      const waiting = await status(id);
+      await port.finishDeployment({ id, outcome: "success" });
+
+      expect(waiting).toBe("in-progress");
+      expect(await status(id)).toBe("success");
+    });
+
     it("given an older deploy at another destination, when both destinations are read, then the newest deploy comes first", async () => {
       const { port, tag } = await subject();
       const name = await tag();

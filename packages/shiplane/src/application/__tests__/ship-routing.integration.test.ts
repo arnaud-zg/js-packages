@@ -231,7 +231,12 @@ describe("Feature: shipping from this machine", () => {
       { command: "echo", args: ["deploy", "acme-api", "api@0.1.0"], cwd: "/repo" },
     ]);
     expect(host.received).toEqual([
-      { type: "record", ref: "api@0.1.0", destination: "fake/preview" },
+      {
+        type: "record",
+        ref: "api@0.1.0",
+        destination: "fake/preview",
+        url: "https://acme-api.host.test",
+      },
     ]);
     expect(ci.received).toEqual([]);
     expect(output.lines).not.toContain("    fake-ci runs");
@@ -252,7 +257,12 @@ describe("Feature: shipping from this machine", () => {
     // then
     expect(ok).toBe(true);
     expect(host.received).toEqual([
-      { type: "record", ref: "api@0.1.0", destination: "fake/preview" },
+      {
+        type: "record",
+        ref: "api@0.1.0",
+        destination: "fake/preview",
+        url: "https://acme-api.host.test",
+      },
     ]);
     expect(output.text).not.toContain("a@0.1.0");
   });

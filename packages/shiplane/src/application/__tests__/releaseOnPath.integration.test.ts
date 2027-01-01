@@ -1577,6 +1577,18 @@ describe("Feature: a run says which version each step got", () => {
     expect(world.output.text).toContain("✓ production  1.3.0       guard  npm i @acme/guard\n");
   });
 
+  it("given a service shipped, when the run ends, then its address is said, to open it", async () => {
+    // given
+    const world = pathWorld(PATH, [{ name: "api" }]);
+    world.prompter.answer({ api: "rc" });
+
+    // when
+    await startRelease(world.context, ON);
+
+    // then
+    expect(world.output.text).toMatch(/✓ rc {2}1\.3\.0-rc\.0 {2}api {2}https:\/\/\S+/);
+  });
+
   it("given a version its registry holds for approval, when the run ends, then it is not said released", async () => {
     // given
     const world = throughCi();

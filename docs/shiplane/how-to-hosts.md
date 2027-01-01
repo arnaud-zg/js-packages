@@ -70,8 +70,8 @@ releaseComments({ codeHost, sourceControl, comment: releaseCommentPresets.standa
 
 | `comment`                        | A PR reads                                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------------------------------ |
-| unset                            | `🚀 Released to **production** in version **0.2.0** (expo-native-guard).`                        |
-| `releaseCommentPresets.standard` | `🎉 Released in **expo-native-guard 0.2.0** on **production**`, then release notes and npm links |
+| unset                            | `🚀 Released to **production** in version **0.2.0** (expo-native-guard).`, then its links        |
+| `releaseCommentPresets.standard` | `🎉 Released in **expo-native-guard 0.2.0** on **production**`, then its release notes and links |
 | `releaseCommentPresets.compact`  | `🎉 Released in **expo-native-guard 0.2.0** on **production**`                                   |
 | `{ pr, issue }`                  | Your own text, with `{versions}`, `{environment}`, `{prs}`, `{links}` and `{packages}`           |
 
@@ -79,8 +79,9 @@ An issue reads the `issue` text:
 `✅ Shipped in **expo-native-guard 0.2.0** on **production** by #198`.
 
 A package and every `<its name>-*` shipped at the same version read as one:
-`**shiplane 0.6.0** (+8 more)`. `{packages}` lists the others, collapsed. `{links}` shows for a
-single release or a single such family.
+`**shiplane 0.6.0** (+8 more)`. `{packages}` lists the others, collapsed. `{links}` opens what
+shipped: the npm page of a package, the address of a site, an API or an app. Release notes come
+first when a single release or a single such family shipped.
 
 ### Choose which releases comment
 

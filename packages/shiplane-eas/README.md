@@ -63,11 +63,12 @@ export default defineRelease({
 
 In the app's `shiplane.unit.yml`, next to `module: mobile-app`.
 
-| Key           | Default            | Means                                                        |
-| ------------- | ------------------ | ------------------------------------------------------------ |
-| `update`      | required           | The package script that publishes an update, per environment |
-| `versionFile` | `app-version.json` | Each environment's binary version                            |
-| `rollout`     | see below          | What an update must show before it reaches more people       |
+| Key           | Default            | Means                                                                                                                                               |
+| ------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `update`      | required           | The package script that publishes an update, per environment                                                                                        |
+| `versionFile` | `app-version.json` | Each environment's binary version                                                                                                                   |
+| `url`         | none               | Where to open it, such as its expo.dev, TestFlight or store page, per environment. Linked from the run page, the comments and the GitHub deployment |
+| `rollout`     | see below          | What an update must show before it reaches more people                                                                                              |
 
 ### Widen a rollout by your own rules
 

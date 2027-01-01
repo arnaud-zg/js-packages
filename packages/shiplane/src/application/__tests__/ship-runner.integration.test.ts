@@ -56,6 +56,7 @@ describe("Feature: shipping every unit on a runner, whatever fails", () => {
       "::endgroup::",
       "::group::worker",
       "::endgroup::",
+      "::notice title=Open on preview (2)::api     https://acme-api.host.test%0Aworker  https://acme-worker.host.test",
     ]);
     expect(output.text).toContain(
       "deploy web@0.1.0 to acme-web (fake) failed: echo exited with 1, the next unit still goes.",
@@ -69,11 +70,11 @@ describe("Feature: shipping every unit on a runner, whatever fails", () => {
       [
         "### Result",
         "",
-        "| Unit | Prepare | Ship |",
-        "| --- | --- | --- |",
-        "| api | skipped | success |",
-        "| web | skipped | failed |",
-        "| worker | skipped | success |",
+        "| Unit | Prepare | Ship | Open |",
+        "| --- | --- | --- | --- |",
+        "| api | skipped | success | https://acme-api.host.test |",
+        "| web | skipped | failed |  |",
+        "| worker | skipped | success | https://acme-worker.host.test |",
       ].join("\n"),
     );
     expect(summary?.indexOf("### Ship to preview")).toBeLessThan(
@@ -194,7 +195,7 @@ describe("Feature: preparing each unit before it ships", () => {
     expect(ok).toBe(false);
     expect(deploys(shell.calls)).toEqual(["acme-api", "acme-worker"]);
     expect(files.read(SUMMARY)).toContain(
-      "| api | success | success |\n| web | failed | skipped |\n| worker | success | success |",
+      "| api | success | success | https://acme-api.host.test |\n| web | failed | skipped |  |\n| worker | success | success | https://acme-worker.host.test |",
     );
   });
 

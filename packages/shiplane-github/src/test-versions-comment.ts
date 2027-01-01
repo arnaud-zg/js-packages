@@ -3,7 +3,7 @@ import type { Environment } from "shiplane/plugin";
 import type { Release } from "./issues";
 import type { ReleaseFamily } from "./release-families";
 import { releaseMarker } from "./issues";
-import { nameOf, othersOf, releaseFamilies } from "./release-families";
+import { membersOf, nameOf, othersOf, pageLinks, releaseFamilies } from "./release-families";
 
 /** The hidden line of the one comment a pull request keeps for its test versions. */
 export const TEST_VERSIONS_MARKER = "<!-- shiplane-test-versions -->";
@@ -24,7 +24,7 @@ const versionCell = (family: ReleaseFamily) => {
   const version = `${nameOf(lead)} ${lead.version}`;
   return members.length === 0
     ? version
-    : `<details><summary>${version}${othersOf(family)}</summary>${members.map(nameOf).join("<br>")}</details>`;
+    : `<details><summary>${version}${othersOf(family)}</summary>${membersOf(family)}</details>`;
 };
 
 /** What an earlier comment holds: its table's rows and the hidden lines of the tags it told. */
@@ -56,8 +56,7 @@ export const testVersionsComment = ({
     .map((family) => `**${nameOf(family.lead)} ${family.lead.version}**${othersOf(family)}`)
     .join(", ");
   const rows = families.map((family) => {
-    const { page } = family.lead;
-    const link = page ? `[${page.label}](${page.url})` : "";
+    const link = pageLinks([family]).join("");
     return `| **${environment}** | ${versionCell(family)} | ${dayOf(now)} | ${link} |`;
   });
   const kept = keptOf(previous);

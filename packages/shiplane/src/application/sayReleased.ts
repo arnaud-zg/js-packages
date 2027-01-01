@@ -38,21 +38,30 @@ export const shippedSince = async (
   );
 };
 
-/** `npm i sdk@rc`, for the packages among the units; empty when there is none. */
-const installOf = async (
+/** How to get the units: `npm i sdk@rc` for the packages, then the address of each app that has one. */
+const getThem = async (
   context: ReleaseContext,
   units: readonly UnitView[],
   { step, users }: { step: Environment; users: boolean },
 ) => {
   const at = await checkout(context);
   const stepContext = atStep(context, step);
-  const names = units.flatMap(({ source }) => {
+  const names: string[] = [];
+  const addresses: string[] = [];
+  for (const { source } of units) {
     const target = unitTarget(stepContext, { unit: source, environment: step, ...at });
-    const name = target?.module.publishedName?.(decideContext(stepContext), target.input);
-    return name ? [`${name}${users ? "" : `@${step}`}`] : [];
-  });
+    if (!target) continue;
+    const decide = decideContext(stepContext);
+    const name = target.module.publishedName?.(decide, target.input);
+    const url = name ? undefined : target.module.page?.(decide, target.input)?.url;
+    if (name) names.push(`${name}${users ? "" : `@${step}`}`);
+    if (url) addresses.push(url);
+  }
   const shown = names.length > NAMED ? names.slice(0, 1) : names;
-  return shown.length > 0 ? `npm i ${shown.join(" ")}` : "";
+  return [
+    ...(shown.length > 0 ? [`npm i ${shown.join(" ")}`] : []),
+    ...addresses.slice(0, NAMED),
+  ].join("  ");
 };
 
 /** `sdk`, `api and sdk`, `shiplane and 8 more`. */
@@ -62,7 +71,7 @@ const namesOf = (units: readonly UnitView[]) => {
 };
 
 /**
- * The end of a run: each step with the version it got, the units on it and how to install them. One
+ * The end of a run: each step with the version it got, the units on it and how to get them. One
  * not out yet says what it waits for; a failed one was said already.
  */
 export const sayReleased = async (
@@ -89,7 +98,7 @@ export const sayReleased = async (
         out: run.status === "success",
         then:
           run.status === "success"
-            ? paint("cyan", await installOf(context, units, { step, users: step === last }))
+            ? paint("cyan", await getThem(context, units, { step, users: step === last }))
             : paint("dim", run.awaits ? `waits for you: ${run.awaits}` : "pending"),
       });
       return [row()];

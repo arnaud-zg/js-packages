@@ -227,8 +227,18 @@ describe("shipping to an environment, fire and forget", () => {
       },
     ]);
     expect(host.received).toEqual([
-      { type: "record", ref: "api@0.0.3", destination: "fly/preview" },
-      { type: "record", ref: "admin@0.1.3", destination: "cloudflare-pages/preview" },
+      {
+        type: "record",
+        ref: "api@0.0.3",
+        destination: "fly/preview",
+        url: "https://api-preview.acme.dev",
+      },
+      {
+        type: "record",
+        ref: "admin@0.1.3",
+        destination: "cloudflare-pages/preview",
+        url: "https://preview.acme-admin.pages.dev",
+      },
     ]);
   });
 
@@ -375,7 +385,12 @@ describe("shipping to an environment, fire and forget", () => {
       },
     ]);
     expect(host.received).toEqual([
-      { type: "record", ref: "admin@0.1.3", destination: "cloudflare-pages/preview" },
+      {
+        type: "record",
+        ref: "admin@0.1.3",
+        destination: "cloudflare-pages/preview",
+        url: "https://preview.acme-admin.pages.dev",
+      },
     ]);
     expect(shell.calls.map(({ command }) => command)).toEqual(["pnpm", "npx"]);
     expect(prompter.asked).toContain(
@@ -417,7 +432,12 @@ describe("shipping to an environment, fire and forget", () => {
       },
     ]);
     expect(host.received).toEqual([
-      { type: "record", ref: "admin@0.1.3", destination: "cloudflare-pages/preview" },
+      {
+        type: "record",
+        ref: "admin@0.1.3",
+        destination: "cloudflare-pages/preview",
+        url: "https://preview.acme-admin.pages.dev",
+      },
     ]);
     expect(output.text).toContain("admin@0.1.3  predates ship.yml: ships from this machine");
   });

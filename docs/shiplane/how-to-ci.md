@@ -226,8 +226,8 @@ With no adapter that reads a secret, it passes none.
 3. **Ship:** `pnpm shiplane --via ci`, or Run workflow in the Actions tab.
 
 A unit that fails never stops the next one. The run page lists what ships before, and how each unit
-went after; the run fails when one did. When a run stops, the page says why and what to do next, so
-you never have to open the log:
+went after, with the address of each app that is out; the run fails when one did. When a run stops,
+the page says why and what to do next, so you never have to open the log:
 
 ```text
 Nothing shipped

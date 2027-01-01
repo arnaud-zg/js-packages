@@ -304,9 +304,11 @@ export const close = async (
   outcome: DeployOutcome,
   description?: string,
 ): Promise<Deploy> => {
+  const url = outcome === "success" ? saved.details?.url : null;
   await context.services.codeHost.finishDeployment({
     id: saved.id,
     outcome,
+    ...(url ? { url } : {}),
     ...(description ? { description } : {}),
   });
   return closedAs(deploy, saved, outcome);

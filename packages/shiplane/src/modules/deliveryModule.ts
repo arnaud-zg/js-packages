@@ -20,6 +20,10 @@ export const following = (
   releasePath: ReleasePath | undefined,
 ): ReleaseModule => (releasePath === undefined ? module : { ...module, releasePath });
 
+/** Where a tag lands: what its adapter names, else its description with no address. */
+const targetOf = <Port extends Delivery>(port: Port, input: Parameters<Port["describe"]>[0]) =>
+  port.target?.(input) ?? { name: port.describe(input), url: null };
+
 /** The stages every delivery adapter answers: its settings, where a tag lands and its jobs. */
 export const deliveryModule = <Port extends Delivery & { capability: string }>(
   kind: string,
@@ -45,8 +49,9 @@ export const deliveryModule = <Port extends Delivery & { capability: string }>(
     const port = open(adapter);
     return { where: port.describe(input), jobs: port.jobs(input) };
   },
-  target: ({ open }, input) => {
-    const port = open(adapter);
-    return port.target?.(input) ?? { name: port.describe(input), url: null };
+  target: ({ open }, input) => targetOf(open(adapter), input),
+  page: ({ open }, input) => {
+    const { url } = targetOf(open(adapter), input);
+    return url === null ? undefined : { label: "Open", url };
   },
 });

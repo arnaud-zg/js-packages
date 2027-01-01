@@ -815,14 +815,17 @@ export const shipTo = async (
     ? writeVersions(context, testUnits(inPlace))
     : () => undefined;
   const shipped = await runShipSteps(context, steps, outcomes).finally(putBack);
-  writeResult(context, outcomes);
+  const landed = here.map((entry) => shippedOf(context, entry, entry.input.tag, environment));
+  // One a person still approves is not out: its page does not have it yet.
+  const pages = landed.flatMap(({ unit, page }, index) => {
+    const entry = here[index];
+    return page && entry && !approvalOf(entry) ? [[unit.name, page.url] as const] : [];
+  });
+  writeResult(context, environment, outcomes, new Map(pages));
   if (!shipped) return false;
   output.line();
   sayTriggered(context, going, environment);
-  await runFollowUps(
-    context,
-    here.map((entry) => shippedOf(context, entry, entry.input.tag, environment)),
-  );
+  await runFollowUps(context, landed);
   await removeFinishedTries(
     context,
     here.map(({ unit, input }) => ({ unit: unit.name, tag: input.tag })),
