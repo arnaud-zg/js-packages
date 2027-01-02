@@ -10,11 +10,20 @@ import { pathWorld } from "./pathWorld";
 // cut in two: the app would ship their code while their versions and changelogs stay behind.
 
 const USERS: ReleasePath = [{ name: "production", autoRelease: true }];
+/** A version goes to preview first, then to users. */
+const PREVIEW_FIRST: ReleasePath = [
+  { name: "preview", autoRelease: true },
+  { name: "production", autoRelease: true },
+];
 const APP = { name: "mobile", changeset: "advice" };
 const ADVICE = { name: "advice-kit", internal: true, changeset: "advice" };
 
-const onRunner = (units: readonly WorldUnit[], uses: Record<string, string[]> = {}) => {
-  const world = pathWorld(USERS, units, { yes: true, interactive: false });
+const onRunner = (
+  units: readonly WorldUnit[],
+  uses: Record<string, string[]> = {},
+  path: ReleasePath = USERS,
+) => {
+  const world = pathWorld(path, units, { yes: true, interactive: false });
   world.context.options.ci = true;
   world.versioning.dependencies = () =>
     Promise.resolve(
@@ -45,8 +54,8 @@ const onRunner = (units: readonly WorldUnit[], uses: Record<string, string[]> = 
     tagged,
     held,
     elsewhere,
-    run: () => shipTagged(world.context, "production", named),
-    dryRun: () => planTagged(world.context, "production", named),
+    run: (step = "production") => shipTagged(world.context, step, named),
+    dryRun: (step = "production") => planTagged(world.context, step, named),
   };
 };
 
@@ -134,6 +143,76 @@ describe("Feature: a run releases a changeset whole", () => {
     expect(world.output.text).toContain("advice-kit@1.3.0 would get its release PR");
     expect(world.opened()).toEqual([]);
     expect(world.tagged()).toEqual([]);
+  });
+});
+
+describe("Feature: a package nothing deploys goes with the app, whatever step the release starts at", () => {
+  const UI = { name: "ui", internal: true };
+  const previewFirst = (units: readonly WorldUnit[] = [APP, ADVICE, UI]) =>
+    onRunner(units, { mobile: ["ui"] }, PREVIEW_FIRST);
+
+  it("given a path with preview first, when a dry run names the app on preview, then its packages go too and none waits", async () => {
+    const world = previewFirst();
+
+    expect(await world.dryRun("preview")).toBe(true);
+
+    expect(world.output.text).toContain("advice-kit goes too: released with mobile");
+    expect(world.output.text).toContain("ui goes too: mobile uses it");
+    expect(world.output.text).toMatch(/advice-kit@1\.3\.0 would get .*, then its tag$/m);
+    expect(world.output.text).toMatch(/mobile@1\.3\.0 would get .*, then ship to preview$/m);
+    expect(world.output.text).not.toContain("waits");
+    expect(world.opened()).toEqual([]);
+    expect(world.tagged()).toEqual([]);
+  });
+
+  it("when a run releases the app on preview, then one release PR moves all three, each gets its tag, and only the app deploys", async () => {
+    const world = previewFirst();
+
+    expect(await world.run("preview")).toBe(true);
+
+    expect(world.opened()).toHaveLength(1);
+    expect(world.held()).toEqual([]);
+    expect(world.tagged()).toEqual(["advice-kit@1.3.0", "mobile@1.3.0", "ui@1.3.0"]);
+    expect(world.shipped()).toEqual(["mobile@1.3.0 fake/preview success"]);
+  });
+
+  it("when a later run takes the app to production, then it ships the same version, with no new release PR or tag", async () => {
+    const world = previewFirst();
+    await world.run("preview");
+    const tags = world.tagged();
+
+    expect(await world.run("production")).toBe(true);
+
+    expect(world.opened()).toHaveLength(1);
+    expect(world.tagged()).toEqual(tags);
+    expect(world.shipped()).toEqual([
+      "mobile@1.3.0 fake/preview success",
+      "mobile@1.3.0 fake/production success",
+    ]);
+  });
+
+  it("given the release would move an app nobody named, then the dry run stops as the run does", async () => {
+    const world = previewFirst([APP, ADVICE, { name: "admin", bump: null }]);
+    world.drags("advice-kit", "admin");
+
+    expect(await world.dryRun("preview")).toBe(false);
+    expect(world.output.text).toContain("admin gets a version with");
+
+    expect(await world.run("preview")).toBe(false);
+    expect(world.opened()).toEqual([]);
+  });
+
+  it("given an app that deploys elsewhere in the same changeset, then it still waits", async () => {
+    const world = previewFirst([APP, ADVICE, { name: "admin", changeset: "advice" }]);
+    world.elsewhere("admin");
+
+    expect(await world.run("preview")).toBe(true);
+
+    expect(world.tagged()).toEqual(["advice-kit@1.3.0", "mobile@1.3.0"]);
+    expect(world.held()).toEqual(["@acme/admin"]);
+    expect(world.output.text).toContain(
+      "admin waits: released with mobile, but it ships to elsewhere",
+    );
   });
 });
 

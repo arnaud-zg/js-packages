@@ -118,6 +118,17 @@ const movesOnlyNamed = (
 const releasingAlone = (context: ReleaseContext, step: Environment) =>
   atStep({ ...context, options: { ...context.options, agreed: true } }, step);
 
+/** Whether the release PR a run would open passes its last check: what stops it stops a dry run too. */
+export const rehearseReleasePr = async (
+  context: ReleaseContext,
+  step: Environment,
+  { units, asked }: { units: readonly UnitView[]; asked: readonly string[] },
+): Promise<boolean> => {
+  if (units.length === 0) return true;
+  const names = new Set(units.map(({ unit }) => unit));
+  return movesOnlyNamed(context, await prepareRelease(releasingAlone(context, step), names), asked);
+};
+
 /**
  * Opens the release PR of the units a run names, and merges it: starting the run is the person's
  * yes. The release as main holds it then, unchanged when no unit needed a PR; null, said, when it

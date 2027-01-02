@@ -111,7 +111,8 @@ export const withLinked = async (
   };
   const joins = (name: string) => {
     const target = moduleFor(name);
-    return (target?.releaseOnly === true || here.has(target?.provider)) && startsHere(name);
+    // Nothing deploys it: its version and tag are made at whichever step this release starts.
+    return target?.releaseOnly === true || (here.has(target?.provider) && startsHere(name));
   };
   const moving = movingIn(view);
   const { goes, waits } = linkedUnits({

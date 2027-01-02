@@ -331,6 +331,9 @@ Linked means named in the same changeset, or used by one that goes. It stops at 
 changeset: what shares another one with `advice-kit` waits. An app of another destination waits for
 its own run.
 
+A package nothing deploys goes too, whatever step the release starts at: it gets its version, tag
+and changelog with the app.
+
 With `pnpm shiplane promote cli`, nothing is added to your list. It stops instead, and gives the
 list to use. An exact version such as an older `cli@1.2.0` is never held back.
 

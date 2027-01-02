@@ -16,7 +16,7 @@ import { namesAllNeeded, neededBy } from "./neededUnits";
 import { planShips } from "./planShips";
 import { atPromotion, isNext, namedPromotions, sayGoesBack, shipPromotions } from "./promote";
 import { readUnits, tagOf } from "./readUnits";
-import { planReleasePr, releasePrFromRun } from "./releasePrFromRun";
+import { planReleasePr, rehearseReleasePr, releasePrFromRun } from "./releasePrFromRun";
 import { planUsersRelease, releasedHere, tagUsersRelease } from "./releaseToUsers";
 import { fail, listed, paint } from "./say";
 import { readDeploys } from "./settleDeploys";
@@ -372,6 +372,7 @@ const rehearseUsers = async (
   if (whole === null) return false;
   const waiting = await planReleasePr(context, step, whole);
   if (waiting === null) return false;
+  if (!(await rehearseReleasePr(context, step, { units: waiting, asked: whole }))) return false;
   const versions = new Map(waiting.map(({ unit, next, source }) => [unit, next ?? source.version]));
   const merged = whole.filter((name) => !versions.has(name));
   const plan = await planUsersRelease(context, step, merged);
@@ -382,14 +383,16 @@ const rehearseUsers = async (
     ),
   );
   if (units.size === 0) return true;
+  const deploys = new Set(shipsAlong(context, whole, []));
+  const shipsTo = (name: string) => (deploys.has(name) ? `, then ship to ${step}` : "");
   versions.forEach((version, name) =>
     context.output.line(
-      `  ${tagOf(context, name, version)} would get its release PR, merged by this run, then its tag, then ship to ${step}`,
+      `  ${tagOf(context, name, version)} would get its release PR, merged by this run, then its tag${shipsTo(name)}`,
     ),
   );
   plan.tags
     .filter(({ needsTag }) => needsTag)
-    .forEach(({ tag }) => context.output.line(`  ${tag} would be tagged, then ship to ${step}`));
+    .forEach(({ app, tag }) => context.output.line(`  ${tag} would be tagged${shipsTo(app)}`));
   await planShips(atStep(context, step, versions), step, { units, planned: true });
   return true;
 };
