@@ -187,3 +187,40 @@ describe("Feature: at a terminal, picking an app offers what is linked to it", (
     expect(world.versioning.applied.at(-1)?.held.map(({ id }) => id)).toEqual(["advice", "c-blog"]);
   });
 });
+
+describe("Feature: --only releases what is named alone", () => {
+  it("given a changeset naming an app and a package, when a run names the app with only, then the package waits, its line kept", async () => {
+    const world = onRunner([APP, ADVICE]);
+    world.context.options.only = true;
+
+    expect(await world.run()).toBe(true);
+
+    expect(world.tagged()).toEqual(["mobile@1.3.0"]);
+    expect(world.held()).toEqual(["@acme/advice-kit"]);
+    expect(world.output.text).not.toContain("goes too");
+  });
+
+  it("given the app uses a version merged and released nowhere, then it still stops: nobody could install it", async () => {
+    const world = onRunner([APP, { name: "sdk", added: true }], { mobile: ["sdk"] });
+    world.context.options.only = true;
+
+    expect(await world.run()).toBe(false);
+
+    expect(world.output.text).toContain("Name sdk too");
+    expect(world.opened()).toEqual([]);
+  });
+
+  it("given a terminal, then picking an app brings nothing", async () => {
+    const world = pathWorld(["production"], [APP, ADVICE]);
+    world.context.options.only = true;
+    world.prompter.answer(null);
+
+    await startRelease(world.context, { via: "local" });
+
+    const offered = Object.values(world.prompter.groups)
+      .flat()
+      .flatMap(({ choices }) => choices);
+    expect(offered).toHaveLength(2);
+    expect(offered.flatMap(({ brings = [] }) => brings)).toEqual([]);
+  });
+});

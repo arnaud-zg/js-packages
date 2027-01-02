@@ -564,6 +564,10 @@ on:
         description: "Leave empty: shiplane fills in the tag to ship. By hand, only to ship an older tag again"
         type: string
         default: ""
+      only:
+        description: "Release the units named alone, without what is linked to them"
+        type: boolean
+        default: false
       dry-run:
         description: "Show what would ship, ship nothing"
         type: boolean
@@ -598,6 +602,7 @@ jobs:
         with:
           units: \${{ inputs.units }}
           destination: \${{ inputs.destination }}
+          only: \${{ inputs.only }}
           dry-run: \${{ inputs.dry-run }}
           CLOUDFLARE_ACCOUNT_ID: \${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN }}

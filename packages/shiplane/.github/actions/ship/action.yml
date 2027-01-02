@@ -22,6 +22,9 @@ inputs:
   units:
     description: "Units to ship, space separated (empty: every unit not there yet; a destination ships only its platform's apps). On a step with autoRelease, each one named is released there. site@1.2.0 ships that version, also to go back"
     default: ""
+  only:
+    description: "Release the units named alone: what shares a changeset with them, or what they use, waits"
+    default: "false"
   dry-run:
     description: "Show what would ship, ship nothing"
     default: "false"
@@ -241,6 +244,7 @@ runs:
         EXEC: ${{ steps.detect.outputs.exec }}
         UNITS: ${{ inputs.units }}
         DESTINATION: ${{ inputs.destination }}
+        ONLY: ${{ inputs.only == 'true' && '--only' || '' }}
         DRY_RUN: ${{ inputs.dry-run == 'true' && '--dry-run' || '' }}
         # gh and every adapter calling it read GH_TOKEN.
         GH_TOKEN: ${{ inputs.github-token }}
@@ -256,4 +260,4 @@ runs:
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         # shellcheck disable=SC2086 # one word per unit, and the exec prefix's words
-        $EXEC shiplane ship $UNITS --channel "$DESTINATION" --yes --no-mascot $DRY_RUN
+        $EXEC shiplane ship $UNITS --channel "$DESTINATION" --yes --no-mascot $ONLY $DRY_RUN

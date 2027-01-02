@@ -132,6 +132,11 @@ green. Source: `src/application/releasePrFromRun.ts`, `src/application/releaseTo
 **On npm**, trusted publishing can be limited to one GitHub Environment. If yours is, add each
 destination there first.
 
+`only: true` releases the units named alone: what is linked to them waits, its changes still
+pending. It still stops when they use a version merged and released nowhere. A `ship.yml` written
+before it has no such box: add the `only` input and pass it to the action, as in
+[the workflow](./how-to-ci.md).
+
 `dry-run: true` shows what would ship, and records nothing. `doctor --ci` stops at the first problem
 and prints this section's link. Source: `src/application/doctorCi.ts`,
 `src/application/shipSteps.ts`.
@@ -139,8 +144,8 @@ and prints this section's link. Source: `src/application/doctorCi.ts`,
 ## `ship.yml`
 
 `shiplane setup` writes `.github/workflows/ship.yml` when it is missing, never over one there: a
-manual run (`units`, `destination`, `ref`, `dry-run`) using shiplane's ship action, pinned to the
-commit of the installed shiplane's tag:
+manual run (`units`, `destination`, `ref`, `only`, `dry-run`) using shiplane's ship action, pinned
+to the commit of the installed shiplane's tag:
 
 ```yaml
 uses: arnaud-zg/js-packages/packages/shiplane/.github/actions/ship@<sha> # shiplane@x.y.z

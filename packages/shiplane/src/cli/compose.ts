@@ -94,10 +94,17 @@ export const composeContext = (
   release: Release,
   {
     yes,
+    only = false,
     watch,
     otp,
     display: flags,
-  }: { yes: boolean; watch?: boolean; otp?: string; display: DisplayChoice },
+  }: {
+    yes: boolean;
+    only?: boolean;
+    watch?: boolean;
+    otp?: string;
+    display: DisplayChoice;
+  },
   io: ContextIo = {},
 ): ReleaseContext => {
   const { display, animates } = terminalDisplay(release.display ?? {}, flags);
@@ -121,6 +128,7 @@ export const composeContext = (
     options: {
       yes,
       ci: onGitHubActions(),
+      ...(only ? { only } : {}),
       ...(watch === undefined ? {} : { watch }),
       ...(otp === undefined ? {} : { otp }),
     },

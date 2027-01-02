@@ -81,6 +81,8 @@ that have something to release. Each says why:
 Press space on one to leave it out, as `ui` here: it says what that costs, and its changes stay
 pending. Leave `mobile` out, and what came only with it goes too.
 
+To pick alone from the start, run `pnpm shiplane --only`. In a GitHub Actions run, tick `only`.
+
 Units that cannot go yet are greyed out, with why. Once you confirm, test steps ship first and your
 users last. Runs started on your CI pipeline go on while the next step starts, and all are followed
 together at the end. If a test step fails to start, or fails on this machine, the release to your

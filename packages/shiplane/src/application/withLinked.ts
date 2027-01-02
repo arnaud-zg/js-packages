@@ -6,7 +6,7 @@ import type { PathView } from "./readUnits";
 import { changesetApps } from "../domain/changes";
 import { releaseStepOf } from "../domain/environment";
 import { linkedUnits } from "../domain/linkedUnits";
-import { neededBy, usedBy } from "./neededUnits";
+import { namesAllNeeded, neededBy, usedBy } from "./neededUnits";
 import { fixedUnits } from "./pickUnits";
 import { unitRefs } from "./readScope";
 import { listed, paint } from "./say";
@@ -62,6 +62,7 @@ export const broughtBy = async (
   context: ReleaseContext,
   moving: ReadonlySet<string>,
 ): Promise<ReadonlyMap<string, readonly Brought[]>> => {
+  if (context.options.only) return new Map();
   const { together, uses } = await readLinks(context);
   return new Map(
     [...moving].map((name) => {
@@ -83,13 +84,19 @@ export const broughtBy = async (
 
 /**
  * The units a run releases: the ones named, and the ones linked to them, each said. One that ships
- * to another destination waits, as this run cannot deploy it: that is said too.
+ * to another destination waits, as this run cannot deploy it: that is said too. With `--only`, the
+ * ones named alone; null, said, when they use a version that is merged and released nowhere.
  */
 export const withLinked = async (
   context: ReleaseContext,
   view: PathView,
   { names, step }: { names: readonly string[]; step: Environment },
-): Promise<string[]> => {
+): Promise<string[] | null> => {
+  if (context.options.only) {
+    // What nobody can install without the rest still stops: the person names both.
+    const units = view.units.filter(({ unit }) => names.includes(unit));
+    return (await namesAllNeeded(context, view, { units, step, names })) ? [...names] : null;
+  }
   const { release } = context;
   const [{ together, uses }, fixed] = await Promise.all([readLinks(context), fixedUnits(context)]);
   const sources = new Map(release.units.map((unit) => [unit.name, unit]));
