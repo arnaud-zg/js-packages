@@ -135,6 +135,8 @@ export const releasePrFromRun = async (
   const alone = releasingAlone(context, step);
   if (!(await readyToWrite(alone, step, names))) return null;
   const prepared = await prepareRelease(alone, names);
+  // What they use waits for another destination: changesets would find nothing to version.
+  if (prepared.bumps.length === 0 && prepared.packages === 0) return context;
   if (!movesOnlyNamed(context, prepared, asked)) return null;
   const [pr] = (await openReleasePr(alone, prepared)) ?? [];
   return pr && (await mergeRelease(alone, pr)) ? pullDefault(context) : null;

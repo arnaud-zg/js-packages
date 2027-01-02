@@ -300,9 +300,20 @@ Only the units you pick are tagged and shipped, with the ones linked to them:
 - the ones they depend on, when that version is merged and not released yet. The last question names
   them: `+ sdk 1.2.0 goes too: what you picked depends on it`.
 
-When you name the units yourself, as in `pnpm shiplane promote cli` or a run's `units`, nothing is
-added to your list. It stops instead, and gives the list to use. A run checks the units of its own
-destination only, and an exact version such as an older `cli@1.2.0` is never held back.
+A GitHub Actions run takes along what is linked to the units it names, and says each:
+
+```text
+  + advice-kit goes too: released with mobile
+  + ui goes too: mobile uses it
+  · admin waits: released with mobile, but it ships to cloudflare-pages
+```
+
+Linked means named in the same changeset, or used by one that goes. It stops at one shared
+changeset: what shares another one with `advice-kit` waits. An app of another destination waits for
+its own run.
+
+With `pnpm shiplane promote cli`, nothing is added to your list. It stops instead, and gives the
+list to use. An exact version such as an older `cli@1.2.0` is never held back.
 
 Another version merged and not tagged yet stays as it is, and the run says so:
 

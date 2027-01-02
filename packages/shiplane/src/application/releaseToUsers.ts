@@ -2,6 +2,7 @@ import type { Environment } from "../domain/environment";
 import type { ReleaseTag } from "../domain/tags";
 import type { ReleaseContext } from "./context";
 import type { UnitView } from "./readUnits";
+import { mergesReleasePr } from "../domain/environment";
 import { atStep } from "./atStep";
 import { onMain } from "./autoRelease";
 import { buildBeforeRelease } from "./buildBeforeRelease";
@@ -36,9 +37,15 @@ export const releasedHere = async (
 };
 
 /** Why a unit has nothing to take to users, or null when it has. */
-const whyLeft = ({ next, finishing }: UnitView, released: boolean): string | null => {
+const whyLeft = (
+  { next, finishing }: UnitView,
+  { released, merges }: { released: boolean; merges: boolean },
+): string | null => {
   if (next === null) return "nothing new to release";
-  return finishing || released ? null : `${next} is not released yet: merge its release PR first`;
+  if (finishing || released) return null;
+  // This run just released all it could: what is left moved only with a unit that waits.
+  if (merges) return "only what it uses changed, and that waits";
+  return `${next} is not released yet: merge its release PR first`;
 };
 
 /**
@@ -54,10 +61,12 @@ export const planUsersRelease = async (
   if (!(await onMain(context))) return null;
   const [view, missing] = await Promise.all([readUnits(context), missingTags(context)]);
   if (view === null) return null;
+  const { appFlow, flow: host } = context.release;
+  const merges = mergesReleasePr(appFlow, host.approval);
   const tagFor = new Map(missing.map((tag) => [tag.app, tag]));
   const going = view.units.filter((unit) => {
     if (!names.includes(unit.unit)) return false;
-    const why = whyLeft(unit, tagFor.has(unit.unit));
+    const why = whyLeft(unit, { released: tagFor.has(unit.unit), merges });
     if (why) sayLeft(context, unit.unit, why);
     return why === null;
   });

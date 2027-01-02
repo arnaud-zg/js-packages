@@ -1,15 +1,18 @@
 import type { DeployPath } from "../domain/deploys";
 import type { Environment } from "../domain/environment";
 import type { ReleaseContext } from "./context";
+import type { Promotion } from "./promote";
+import type { PathView, UnitView } from "./readUnits";
 import type { Planned } from "./testVersions";
 import type { StartedRun } from "./watchRuns";
 import { destinationOf } from "../domain/deploys";
 import { getsTheTag } from "../domain/environment";
 import { namedVersion } from "../domain/namedVersion";
+import { readyFor } from "../domain/nextMove";
 import { TRY } from "../domain/releasePath";
 import { atStep } from "./atStep";
 import { autoReleases, planAutoRelease, tagAutoRelease } from "./autoRelease";
-import { namesAllNeeded } from "./neededUnits";
+import { namesAllNeeded, neededBy } from "./neededUnits";
 import { planShips } from "./planShips";
 import { atPromotion, isNext, namedPromotions, sayGoesBack, shipPromotions } from "./promote";
 import { readUnits, tagOf } from "./readUnits";
@@ -23,6 +26,7 @@ import { stepQuestsMet } from "./stepQuestsMet";
 import { checkout, flowOf, moduleOf, unitPath } from "./targets";
 import { planTestVersions, tagTestVersions, versionsHere } from "./testVersions";
 import { tryBranch } from "./tryBranch";
+import { withLinked } from "./withLinked";
 
 /**
  * Ships units to an optional step, each at its next test version from its commit: tagged and pushed
@@ -134,20 +138,27 @@ interface Made {
   /** The release as main holds it now: a release PR may have moved the versions. */
   context: ReleaseContext;
   left: ReadonlySet<string>;
+  /** Linked units nobody named that ship with them; one that deploys nowhere is only tagged. */
+  along?: readonly string[];
   done: Awaited<ReturnType<typeof tagAutoRelease>>;
 }
 
-/** Whether a run that makes versions names every unit those depend on: false, said, when not. */
-const namesWhole = async (
+/** The units a run makes versions of: those named, then the linked ones it can release with them. */
+const wholeRelease = async (
   context: ReleaseContext,
   step: Environment,
-  { names, missing }: { names: readonly string[]; missing: readonly string[] },
+  missing: readonly string[],
 ) => {
   const view = await readUnits(context);
-  if (view === null) return false;
-  const units = view.units.filter(({ unit }) => missing.includes(unit));
-  return namesAllNeeded(context, view, { units, step, names });
+  return view && withLinked(context, view, { names: missing, step });
 };
+
+/** The units of `whole` nobody named that something deploys. */
+const shipsAlong = (context: ReleaseContext, whole: readonly string[], names: readonly string[]) =>
+  context.release.units
+    .filter((unit) => whole.includes(unit.name) && !names.includes(unit.name))
+    .filter((unit) => moduleOf(context, unit)?.releaseOnly !== true)
+    .map(({ name }) => name);
 
 /** Makes the versions `missing` a tag at `step`: null, said, when it stops. */
 const makeVersions = async (
@@ -156,15 +167,16 @@ const makeVersions = async (
   { names, missing }: { names: readonly string[]; missing: readonly string[] },
 ): Promise<Made | null> => {
   if (!isTest(given, step)) {
-    if (!(await namesWhole(given, step, { names, missing }))) return null;
-    const context = await releasePrFromRun(given, step, missing);
+    const whole = await wholeRelease(given, step, missing);
+    if (whole === null) return null;
+    const context = await releasePrFromRun(given, step, whole);
     if (context === null) return null;
-    const plan = await planUsersRelease(context, step, missing);
+    const plan = await planUsersRelease(context, step, whole);
     if (plan === null) return null;
     const left = new Set(missing.filter((name) => !plan.going.includes(name)));
     if (plan.going.length === 0) return { context, left, done: null };
     const done = await tagUsersRelease(context, step, plan);
-    return done && { context, left, done };
+    return done && { context, left, along: shipsAlong(context, plan.going, names), done };
   }
   const plan = await planAutoRelease(given, step, missing);
   if (plan === null) return null;
@@ -194,6 +206,30 @@ const dispatchedHere = async (
       found.set(unit, version);
   }
   return found;
+};
+
+/** The tags ready for a step that the units going there use, and that this run can ship: each said. */
+const readyAlong = async (
+  context: ReleaseContext,
+  view: PathView,
+  {
+    units,
+    step,
+    names,
+  }: { units: readonly UnitView[]; step: Environment; names: readonly string[] },
+): Promise<Promotion[]> => {
+  const providerOf = ({ source }: UnitView) => moduleOf(context, source)?.provider;
+  const here = new Set(units.map(providerOf));
+  const named = new Set(names.map((name) => namedVersion(name).unit));
+  const needed = (await neededBy(context, view, { units, step })).filter(
+    ({ unit }) => readyFor(unit, step) && !named.has(unit.unit) && here.has(providerOf(unit)),
+  );
+  needed.forEach(({ unit, version, by }) =>
+    context.output.line(
+      `  ${paint("yellow", "+")} ${unit.unit} ${version} goes too: ${listed(by)} ${by.length === 1 ? "uses" : "use"} it`,
+    ),
+  );
+  return needed.map(({ unit, version }) => ({ view: unit, version, step }));
 };
 
 /**
@@ -238,12 +274,14 @@ const promotionsOf = async (
   // A person already went past the quests of what a machine asked for.
   const asking = promotions.filter(({ view: { unit } }) => !dispatched.has(unit));
   const next = asking.filter(isNext).map((promotion) => promotion.view);
-  if (!(await namesAllNeeded(context, view, { units: next, step, names: all }))) return null;
-  const views = asking.map(({ view: unit, version }) => ({
+  const along = await readyAlong(context, view, { units: next, step, names: all });
+  const named = [...all, ...along.map((promotion) => promotion.view.unit)];
+  if (!(await namesAllNeeded(context, view, { units: next, step, names: named }))) return null;
+  const views = [...asking, ...along].map(({ view: unit, version }) => ({
     ...unit,
     ready: [{ version, from: unit.ready.find(({ to }) => to === step)?.from ?? step, to: step }],
   }));
-  return (await stepQuestsMet(context, views, step)) ? promotions : null;
+  return (await stepQuestsMet(context, views, step)) ? [...promotions, ...along] : null;
 };
 
 /** Ships tags made at an earlier step, or shows it with `dryRun`. */
@@ -307,7 +345,7 @@ export const shipTagged = async (
     const made = await makeVersions(given, step, { names: all, missing });
     if (made === null) return false;
     ({ context, done } = made);
-    going = names.filter((name) => !made.left.has(name));
+    going = [...names.filter((name) => !made.left.has(name)), ...(made.along ?? [])];
     if (going.length === 0) {
       writeWarning(context, "Nothing shipped", [`${listed(names)} had nothing ready for ${step}.`]);
       return true;
@@ -326,21 +364,20 @@ export const shipTagged = async (
 const rehearseUsers = async (
   context: ReleaseContext,
   step: Environment,
-  {
-    names,
-    missing,
-    all,
-  }: { names: readonly string[]; missing: readonly string[]; all: readonly string[] },
+  { names, missing }: { names: readonly string[]; missing: readonly string[] },
 ): Promise<boolean> => {
-  if (!(await namesWhole(context, step, { names: all, missing }))) return false;
-  const waiting = await planReleasePr(context, step, missing);
+  const whole = await wholeRelease(context, step, missing);
+  if (whole === null) return false;
+  const waiting = await planReleasePr(context, step, whole);
   if (waiting === null) return false;
   const versions = new Map(waiting.map(({ unit, next, source }) => [unit, next ?? source.version]));
-  const merged = missing.filter((name) => !versions.has(name));
+  const merged = whole.filter((name) => !versions.has(name));
   const plan = await planUsersRelease(context, step, merged);
   if (plan === null) return false;
   const units = new Set(
-    names.filter((name) => !merged.includes(name) || plan.going.includes(name)),
+    [...names, ...shipsAlong(context, whole, names)].filter(
+      (name) => !merged.includes(name) || plan.going.includes(name),
+    ),
   );
   if (units.size === 0) return true;
   versions.forEach((version, name) =>
@@ -390,7 +427,7 @@ export const planTagged = async (
   const missing = await toRelease(context, step, { names, asked });
   if (missing.length > 0) {
     const rehearse = isTest(context, step) ? rehearseTest : rehearseUsers;
-    return rehearse(context, step, { names, missing, all });
+    return rehearse(context, step, { names, missing });
   }
   const tagged = await taggedHere(context, step, { names, made: false });
   if (!tagged) return false;

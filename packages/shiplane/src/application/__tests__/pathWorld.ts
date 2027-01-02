@@ -9,6 +9,7 @@ import { staticHostingFake } from "../../adapters/static-hosting/__fakes__/stati
 import { flowOfPath } from "../../domain/releasePath";
 import { nextVersion } from "../../domain/versions";
 import { backendService } from "../../modules/backend-service/backend-service.module";
+import { internalTool } from "../../modules/internal-tool/internal-tool.module";
 import { mobileApp } from "../../modules/mobile-app/mobile-app.module";
 import { publishedPackage } from "../../modules/published-package/published-package.module";
 import { webApp } from "../../modules/web-app/web-app.module";
@@ -33,6 +34,10 @@ export interface WorldUnit {
   first?: boolean;
   /** Its current version came with a plain merge, no release PR: nothing is pending, no tag yet. */
   added?: boolean;
+  /** Nothing deploys it: a release only tags it. */
+  internal?: boolean;
+  /** Units with the same one share that changeset; each has its own unless said. */
+  changeset?: string;
 }
 
 const CURRENT = "1.2.0";
@@ -52,13 +57,15 @@ export const pathWorld = (
   registry.fake.seed({ recorded: true });
   const platform = mobileDistributionFake();
   const moduleOf = (unit: WorldUnit): ReleaseModule => {
-    const base = unit.package
-      ? publishedPackage({ packageRegistry: registry })
-      : unit.site
-        ? webApp({ staticHosting: staticHostingFake() })
-        : unit.mobile
-          ? mobileApp({ mobileDistribution: platform })
-          : backendService({ serverHosting: serverHostingFake() });
+    const base = unit.internal
+      ? internalTool()
+      : unit.package
+        ? publishedPackage({ packageRegistry: registry })
+        : unit.site
+          ? webApp({ staticHosting: staticHostingFake() })
+          : unit.mobile
+            ? mobileApp({ mobileDistribution: platform })
+            : backendService({ serverHosting: serverHostingFake() });
     const named = { ...base, name: `${base.name}-${unit.name}` };
     return unit.path ? { ...named, releasePath: unit.path } : named;
   };
@@ -75,13 +82,14 @@ export const pathWorld = (
       testUnit(unit.name, {
         version: CURRENT,
         module: moduleOf(unit).name,
-        options: unit.package
-          ? {}
-          : unit.site
-            ? { site: `acme-${unit.name}` }
-            : unit.mobile
-              ? { app: `acme-${unit.name}` }
-              : { service: unit.service ?? `acme-${unit.name}` },
+        options:
+          unit.package || unit.internal
+            ? {}
+            : unit.site
+              ? { site: `acme-${unit.name}` }
+              : unit.mobile
+                ? { app: `acme-${unit.name}` }
+                : { service: unit.service ?? `acme-${unit.name}` },
       }),
     ),
     modules: given.map(moduleOf),
@@ -140,16 +148,18 @@ export const pathWorld = (
   /** Units that move along with the one they use, with no changeset of their own. */
   const dragged = new Map<string, string>();
   const plan = () => {
-    const changesets = [...bumps].flatMap(([name, type]): PlannedChangeset[] =>
-      type
-        ? [
-            {
-              id: `c-${name}`,
-              summary: `${name} changed.`,
-              releases: [{ name: `@acme/${name}`, type }],
-            },
-          ]
-        : [],
+    const idOf = (name: string) =>
+      given.find((unit) => unit.name === name)?.changeset ?? `c-${name}`;
+    const waiting = [...bumps].flatMap(([name, type]) => (type ? [{ name, type }] : []));
+    const changesets = [...new Set(waiting.map(({ name }) => idOf(name)))].map(
+      (id): PlannedChangeset => {
+        const lines = waiting.filter(({ name }) => idOf(name) === id);
+        return {
+          id,
+          summary: `${lines.map(({ name }) => name).join(", ")} changed.`,
+          releases: lines.map(({ name, type }) => ({ name: `@acme/${name}`, type })),
+        };
+      },
     );
     versioning.seed({
       pending: changesets.map(({ id, summary, releases }) => ({

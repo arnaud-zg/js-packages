@@ -15,7 +15,7 @@ export interface Needed {
 }
 
 /** Every package one uses, directly or through others, as `package.json` says. */
-const usedBy = (name: string, dependencies: Record<string, string[]>) => {
+export const usedBy = (name: string, dependencies: Record<string, string[]>) => {
   const used = new Set([name]);
   // What is added while the set is read is visited too.
   used.forEach((other) => dependencies[other]?.forEach((dependency) => used.add(dependency)));
