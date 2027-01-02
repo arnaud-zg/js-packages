@@ -5,7 +5,7 @@ import { promoteRelease, startRelease } from "../releaseOnPath";
 import { planTagged, shipTagged } from "../shipStep";
 import { pathWorld } from "./pathWorld";
 
-// A person names the units: shiplane adds none, and stops when one they depend on is missing.
+// A person names the units. A run adds the ones they depend on; `promote` with names typed stops.
 
 const USERS: ReleasePath = [{ name: "production", autoRelease: true }];
 const STAGED: ReleasePath = [
@@ -42,16 +42,17 @@ const tagsMade = ({ source }: ReturnType<typeof linked>) =>
   source.received.filter(({ type }) => type === "tag");
 
 describe("Feature: a run that names a unit without what it depends on", () => {
-  it("given sdk merged and not released, when a run names cli alone, then it stops before any tag and gives the units to name", async () => {
+  it("given sdk merged and not released, when a run names cli alone, then sdk goes too, said, and both ship", async () => {
     const world = onRunner(USERS, ADDED);
 
-    expect(await world.run(["cli"])).toBe(false);
+    expect(await world.run(["cli"])).toBe(true);
 
-    expect(world.output.text).toContain("Name sdk too");
-    expect(world.output.text).toContain("cli depends on sdk 1.2.0, not on production yet.");
-    expect(world.output.text).toContain("%0ANext: units: cli sdk");
-    expect(tagsMade(world)).toEqual([]);
-    expect(world.shipped()).toEqual([]);
+    expect(world.output.text).toContain("sdk goes too: cli uses it");
+    expect(tagsMade(world)).toHaveLength(2);
+    expect([...world.shipped()].sort()).toEqual([
+      "cli@1.2.0 fake/production success",
+      "sdk@1.2.0 fake/production success",
+    ]);
   });
 
   it("given the same units, when a run names both, then both ship", async () => {
@@ -65,22 +66,27 @@ describe("Feature: a run that names a unit without what it depends on", () => {
     ]);
   });
 
-  it("given cli needs a release PR, when a run names it alone, then no PR is opened", async () => {
+  it("given cli needs a release PR, when a run names it alone, then its PR is opened and sdk ships with it", async () => {
     const world = onRunner(USERS, [CLI, { ...SDK, added: true }]);
 
-    expect(await world.run(["cli"])).toBe(false);
+    expect(await world.run(["cli"])).toBe(true);
 
-    expect(world.opened()).toEqual([]);
+    expect(world.opened()).toHaveLength(1);
+    expect([...world.shipped()].sort()).toEqual([
+      "cli@1.3.0 fake/production success",
+      "sdk@1.2.0 fake/production success",
+    ]);
   });
 
-  it("given a dry run, when it names cli alone, then it stops the same way", async () => {
+  it("given a dry run, when it names cli alone, then it names sdk and tags nothing", async () => {
     const world = onRunner(USERS, ADDED);
 
     expect(await planTagged(world.context, "production", { names: ["cli"], asked: true })).toBe(
-      false,
+      true,
     );
 
-    expect(world.output.text).toContain("Name sdk too");
+    expect(world.output.text).toContain("sdk goes too: cli uses it");
+    expect(tagsMade(world)).toEqual([]);
   });
 
   it("given sdk alone, which depends on nothing, when a run names it, then it ships and cli waits", async () => {
@@ -103,14 +109,13 @@ describe("Feature: a run that names a unit without what it depends on", () => {
     expect(await world.run(["cli"])).toBe(true);
   });
 
-  it("given both on staging, when a run promotes cli alone, then it stops, and naming both ships both", async () => {
+  it("given both on staging, when a run promotes cli alone, then sdk goes with it", async () => {
     const world = onRunner(STAGED, ADDED);
     expect(await world.run(["cli", "sdk"], "staging")).toBe(true);
 
-    expect(await world.run(["cli"])).toBe(false);
-    expect(world.shipped().filter((line) => line.includes("production"))).toEqual([]);
+    expect(await world.run(["cli"])).toBe(true);
 
-    expect(await world.run(["cli", "sdk"])).toBe(true);
+    expect(world.output.text).toContain("sdk 1.2.0 goes too: cli uses it");
     expect(world.shipped().filter((line) => line.includes("production"))).toHaveLength(2);
   });
 

@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+
+import type { ReleasePath } from "../../domain/releasePath";
+import type { WorldUnit } from "./pathWorld";
+import { planTagged, shipTagged } from "../shipStep";
+import { pathWorld } from "./pathWorld";
+
+// A run names an app. What shares its changeset and what it uses goes with it, so no changeset is
+// cut in two: the app would ship their code while their versions and changelogs stay behind.
+
+const USERS: ReleasePath = [{ name: "production", autoRelease: true }];
+const APP = { name: "mobile", changeset: "advice" };
+const ADVICE = { name: "advice-kit", internal: true, changeset: "advice" };
+
+const onRunner = (units: readonly WorldUnit[], uses: Record<string, string[]> = {}) => {
+  const world = pathWorld(USERS, units, { yes: true, interactive: false });
+  world.context.options.ci = true;
+  world.versioning.dependencies = () =>
+    Promise.resolve(
+      Object.fromEntries(
+        units.map(({ name }) => [
+          `@acme/${name}`,
+          (uses[name] ?? []).map((used) => `@acme/${used}`),
+        ]),
+      ),
+    );
+  const named = { names: ["mobile"], asked: true };
+  const tagged = () =>
+    world.source.received.flatMap((event) => (event.type === "tag" ? [event.name] : [])).sort();
+  const held = () =>
+    world.versioning.applied.flatMap((applied) =>
+      applied.held.flatMap(({ releases }) => releases.map(({ name }) => name)),
+    );
+  const elsewhere = (unit: string) => {
+    world.context.release = {
+      ...world.context.release,
+      modules: world.context.release.modules.map((module) =>
+        module.name.endsWith(`-${unit}`) ? { ...module, provider: "elsewhere" } : module,
+      ),
+    };
+  };
+  return {
+    ...world,
+    tagged,
+    held,
+    elsewhere,
+    run: () => shipTagged(world.context, "production", named),
+    dryRun: () => planTagged(world.context, "production", named),
+  };
+};
+
+describe("Feature: a run releases a changeset whole", () => {
+  it("given a changeset naming an app and a package, when a run names the app, then both get their version and nothing is held back", async () => {
+    const world = onRunner([APP, ADVICE]);
+
+    expect(await world.run()).toBe(true);
+
+    expect(world.tagged()).toEqual(["advice-kit@1.3.0", "mobile@1.3.0"]);
+    expect(world.held()).toEqual([]);
+    expect(world.opened()).toHaveLength(1);
+    expect(world.shipped()).toEqual(["mobile@1.3.0 fake/production success"]);
+    expect(world.output.text).toContain("advice-kit goes too: released with mobile");
+  });
+
+  it("given the app uses a package with its own changeset, then that package goes too", async () => {
+    const world = onRunner([APP, { name: "ui", internal: true }], { mobile: ["ui"] });
+
+    expect(await world.run()).toBe(true);
+
+    expect(world.tagged()).toEqual(["mobile@1.3.0", "ui@1.3.0"]);
+    expect(world.output.text).toContain("ui goes too: mobile uses it");
+  });
+
+  it("given only a package the app uses changed, then the run releases both", async () => {
+    const world = onRunner([
+      { ...APP, bump: null },
+      { name: "ui", internal: true },
+    ]);
+    world.drags("ui", "mobile");
+    world.versioning.dependencies = () =>
+      Promise.resolve({ "@acme/mobile": ["@acme/ui"], "@acme/ui": [] });
+
+    expect(await world.run()).toBe(true);
+
+    expect(world.tagged()).toEqual(["mobile@1.2.1", "ui@1.3.0"]);
+  });
+
+  it("given an app on another destination in the same changeset, then it waits, its line kept, and the run says so", async () => {
+    const world = onRunner([APP, ADVICE, { name: "admin", changeset: "advice" }]);
+    world.elsewhere("admin");
+
+    expect(await world.run()).toBe(true);
+
+    expect(world.tagged()).toEqual(["advice-kit@1.3.0", "mobile@1.3.0"]);
+    expect(world.held()).toEqual(["@acme/admin"]);
+    expect(world.output.text).toContain(
+      "admin waits: released with mobile, but it ships to elsewhere",
+    );
+  });
+
+  it("given only a package that ships elsewhere changed, then the run opens no release PR and passes", async () => {
+    const world = onRunner([{ ...APP, bump: null }, { name: "sdk" }]);
+    world.drags("sdk", "mobile");
+    world.versioning.dependencies = () =>
+      Promise.resolve({ "@acme/mobile": ["@acme/sdk"], "@acme/sdk": [] });
+    const planned = world.versioning.plan;
+    // Held back, the package moves nobody.
+    world.versioning.plan = async (added, held, ...rest) =>
+      held.length > 0 ? { changesets: [], releases: [] } : planned(added, held, ...rest);
+    world.elsewhere("sdk");
+
+    expect(await world.run()).toBe(true);
+
+    expect(world.opened()).toEqual([]);
+    expect(world.output.text).toContain("only what it uses changed, and that waits");
+  });
+
+  it("given a unit with no link, then it keeps waiting", async () => {
+    const world = onRunner([APP, ADVICE, { name: "blog" }]);
+
+    expect(await world.run()).toBe(true);
+
+    expect(world.tagged()).not.toContain("blog@1.3.0");
+    expect(world.output.text).not.toContain("blog goes too");
+  });
+
+  it("given a dry run, then it names what goes and writes nothing", async () => {
+    const world = onRunner([APP, ADVICE]);
+
+    expect(await world.dryRun()).toBe(true);
+
+    expect(world.output.text).toContain("advice-kit goes too: released with mobile");
+    expect(world.output.text).toContain("advice-kit@1.3.0 would get its release PR");
+    expect(world.opened()).toEqual([]);
+    expect(world.tagged()).toEqual([]);
+  });
+});

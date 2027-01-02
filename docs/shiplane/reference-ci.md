@@ -82,7 +82,7 @@ A run that makes a version:
 | An env variable is missing, or a build fails                     | Stops before any tag                                             |
 | The run is not on the default branch, or that branch moved since | Stops before any tag: start a new run                            |
 | The run may not push tags (`contents: write`)                    | `doctor --ci` stops: run `shiplane doctor` on your machine       |
-| A named unit depends on a version not released yet               | Stops before any tag or PR, and gives the full list to name      |
+| A named unit uses a version not released yet                     | Releases it too, and says so                                     |
 | A named unit does not ship to this destination                   | `doctor --ci` stops, and lists those that do                     |
 
 A dry run says the version it would make, and tags nothing. Source:
@@ -92,18 +92,21 @@ A dry run says the version it would make, and tags nothing. Source:
 the versions it brought, then ships them. Starting the run is a person's yes. The table above holds,
 with these differences:
 
-| Case                                               | What the run does                                       |
-| -------------------------------------------------- | ------------------------------------------------------- |
-| The release PR is merged, and no tag names it      | Tags the units named, and no other, then ships them     |
-| The first version of a unit, which has no such PR  | The same                                                |
-| The version is tagged, but its deploy failed       | Ships that tag                                          |
-| No release PR moved the version yet                | Opens one for the units named, merges it, then goes on  |
-| A release PR is open already                       | Stops, and names it: merge or close it first            |
-| A unit not named would move too                    | Stops before any PR: name it too                        |
-| The install or the build leaves files uncommitted  | Stops before any PR: they would reach main unread       |
-| The host does not allow the merge                  | Tries for 10 minutes, then stops and leaves the PR open |
-| `flow.approval` is `required`                      | Opens no PR: says to merge it, and ships the others     |
-| The unit changed on main since its version was set | Ships the tag, from its own code                        |
+| Case                                               | What the run does                                        |
+| -------------------------------------------------- | -------------------------------------------------------- |
+| The release PR is merged, and no tag names it      | Tags the units named, and no other, then ships them      |
+| The first version of a unit, which has no such PR  | The same                                                 |
+| The version is tagged, but its deploy failed       | Ships that tag                                           |
+| No release PR moved the version yet                | Opens one for the units named, merges it, then goes on   |
+| A release PR is open already                       | Stops, and names it: merge or close it first             |
+| A unit shares a changeset with a named one         | Releases it too, and says so: no changeset is cut        |
+| A named unit uses one with changes waiting         | The same                                                 |
+| Such a unit ships to another destination           | It waits, its changes still pending, and the run says so |
+| Any other unit would move too                      | Stops before any PR: name it too                         |
+| The install or the build leaves files uncommitted  | Stops before any PR: they would reach main unread        |
+| The host does not allow the merge                  | Tries for 10 minutes, then stops and leaves the PR open  |
+| `flow.approval` is `required`                      | Opens no PR: says to merge it, and ships the others      |
+| The unit changed on main since its version was set | Ships the tag, from its own code                         |
 
 The checks come first: a quest, the env or the build that stops a run stops it before any PR. A run
 started again picks up where the last one stopped, once its PR is merged.
