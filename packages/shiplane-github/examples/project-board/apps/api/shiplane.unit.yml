@@ -1,2 +1,0 @@
-module: backend-service
-deploy: [./deploy.sh]

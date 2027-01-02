@@ -177,13 +177,12 @@ The action declares the secrets it accepts, and gives them, with `GH_TOKEN`, onl
 `Check everything is ready to ship` and `Ship (a dry run only shows what would ship)` steps' `env:`;
 nothing goes to `$GITHUB_ENV`:
 
-| Secret                   | Read by                        |
-| ------------------------ | ------------------------------ |
-| `FLY_API_TOKEN`          | `flyServerHosting`             |
-| `CLOUDFLARE_API_TOKEN`   | `cloudflarePagesStaticHosting` |
-| `CLOUDFLARE_ACCOUNT_ID`  | `cloudflarePagesStaticHosting` |
-| `EXPO_TOKEN`             | `easMobileDistribution`        |
-| `SHIPLANE_PROJECT_TOKEN` | `projectBoard`                 |
+| Secret                  | Read by                        |
+| ----------------------- | ------------------------------ |
+| `FLY_API_TOKEN`         | `flyServerHosting`             |
+| `CLOUDFLARE_API_TOKEN`  | `cloudflarePagesStaticHosting` |
+| `CLOUDFLARE_ACCOUNT_ID` | `cloudflarePagesStaticHosting` |
+| `EXPO_TOKEN`            | `easMobileDistribution`        |
 
 A third-party plugin's secret goes in the job's `env:`: every step then sees it.
 

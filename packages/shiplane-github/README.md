@@ -16,15 +16,14 @@
 </div>
 
 **Run [shiplane](https://github.com/arnaud-zg/js-packages/blob/main/packages/shiplane/README.md) on
-GitHub with one sign-in: the release PR, the ship workflow, comments on what shipped and the project
-board, all through the `gh` CLI.** Two adapters and two features:
+GitHub with one sign-in: the release PR, the ship workflow and comments on what shipped, all through
+the `gh` CLI.** Two adapters and a feature:
 
 | Factory                     | Fills            | Does                                                         |
 | --------------------------- | ---------------- | ------------------------------------------------------------ |
 | `gitHubCodeHost()`          | Code host port   | The release PR, release notes, deploy records, comments      |
 | `gitHubActionsCiPipeline()` | CI pipeline port | Dispatches the ship workflow, reads runs and Actions minutes |
 | `releaseComments()`         | A feature        | Tells each shipped PR, and each issue it relates to          |
-| `projectBoard()`            | A feature        | Moves each shipped issue on a GitHub project                 |
 
 ```mermaid
 flowchart LR
@@ -33,11 +32,9 @@ flowchart LR
     FLOW --> CH["gitHubCodeHost()"]
     FLOW --> CI["gitHubActionsCiPipeline()"]
     FEAT --> RC["releaseComments()"]
-    FEAT --> PB["projectBoard()"]
     CH --> GH["gh CLI"]
     CI --> GH
     RC --> GH
-    PB --> GH
 ```
 
 ## ⚡ Install
@@ -117,137 +114,25 @@ GitHub Actions dispatching `deploy.yml`:
 On the runner, the workflow runs `shiplane ship` with the same unit files. Each comment carries a
 marker, so a version tells a PR once per environment, however many times it ships.
 
-## 🗂️ Move issues on a project board
+## 🔗 Link a pull request to its issue
 
-**A ship moves the issues it carries on a GitHub project, and the board's statuses live in
-`shiplane.yml`.** Each status gets a name of your own; `onShip` names the move after each
-environment.
-
-**Link each pull request to its issue** with a hidden line in its body:
+`Closes #12` in a pull request's body links it: GitHub closes the issue on merge, and
+`releaseComments()` tells the issue once users get the fix. To keep the issue open after the merge,
+write a hidden line instead:
 
 ```markdown
 <!-- Ticket: #12 -->
 ```
 
-`Closes #12` links it too, but GitHub then closes the issue on merge, before it ships, and a closed
-issue is never moved.
-
-```mermaid
-flowchart LR
-    MERGE["PR merged"] --> PREVIEW["ship to preview"]
-    PREVIEW -->|"onShip.preview"| REVIEW["🔧 Review"]
-    REVIEW -->|"a person"| APPROVED["🛫 Approved"]
-    APPROVED --> PROD["promote to production"]
-    PROD -->|"onShip.production"| DONE["🏁 Done, closed"]
-```
-
-From [`examples/project-board/shiplane.yml`](./examples/project-board/shiplane.yml):
-
-```yaml
-flow:
-  sourceControl: git
-  codeHost: github
-  ciPipeline: github-actions
-  versioning: changesets
-releasePath: [preview, production]
-modules:
-  - use: backend-service
-    with:
-      serverHosting: shell
-features:
-  - use: project-board
-    with:
-      board: acme/1
-
-      # The statuses onShip names: a name of your own, then its label, color and meaning.
-      # The board's other statuses stay as people set them.
-      statuses:
-        review:
-          label: 🔧 Review
-          color: pink
-          means: On preview, check it works
-        approved:
-          label: 🛫 Approved
-          color: green
-          means: Review passed on preview, waiting for the promote
-        done:
-          label: 🏁 Done
-          color: purple
-          means: Live, the issue closes
-
-      # After a ship to a step of releasePath, which issues move where
-      onShip:
-        preview:
-          to: review # every open issue the version carries
-        production:
-          from: approved # only what the review approved
-          to: done
-          close: true # once every pull request naming it is live
-```
-
-`shiplane status` loads it. A step `releasePath` does not name stops every command:
-
-```text
-Release path: preview → production (users)
-
-       preview   production
-  api  ·         ·            1.0.0 waiting
-
-Next: pnpm shiplane
-```
-
-| Key                           | Default  | Means                                                                              |
-| ----------------------------- | -------- | ---------------------------------------------------------------------------------- |
-| `board`                       | required | The project, as `owner/number`                                                     |
-| `statuses.<name>`             | required | The statuses `onShip` names, in progress order: `label`, `color`, `means`          |
-| `statuses.<name>.was`         | none     | Its label before a rename, so the option and its issues are kept                   |
-| `statuses.<name>.issueStatus` | none     | GitHub's own status its issues get, such as `In review`, set only where it differs |
-| `onShip.<environment>`        | none     | `to` a status; `from` some only; `close` once every PR naming it is live           |
-
-| When                                    | Then                                                                    |
-| --------------------------------------- | ----------------------------------------------------------------------- |
-| a status in the config is missing       | asked at a terminal, created on a CI runner or with `--yes`             |
-| the board is still not ready            | the release says so with its fix, ships, and says it again at the end   |
-| a status the config does not name       | never touched: people keep the ones they set by hand                    |
-| an issue already past the move's status | stays: `statuses` lists them in progress order, a ship never moves back |
-| a CI runner without the token           | the board is skipped                                                    |
-
-Packages work the same way: `onShip` names the steps of their path.
-
-```yaml
-releasePath:
-  - { name: beta, optional: true }
-  - production
-features:
-  - use: project-board
-    with:
-      board: acme/1
-      statuses:
-        prerelease: { label: 🧪 Prerelease, color: yellow, means: "On npm as beta: try it" }
-        released: { label: ✅ Released, color: green, means: Live, the issue closes }
-      onShip:
-        beta: { to: prerelease }
-        production: { to: released, close: true }
-```
-
-On a CI runner, a runner's token cannot write a project, so the board needs the
-`SHIPLANE_PROJECT_TOKEN` secret: a classic token with the `project` scope, and `public_repo` to
-close issues. Pass it to the ship action as
-`SHIPLANE_PROJECT_TOKEN: ${{ secrets.SHIPLANE_PROJECT_TOKEN }}`: only the board's `gh` calls use it.
-`shiplane doctor` checks the board at any time and offers to fix it.
-
-Source: `projectBoardOptions` in `src/project-board.options.ts`, `projectBoard` in
-`src/project-board.feature.ts`.
+Source: `relatedIssues` in `src/issues.ts`.
 
 ## 🔑 Tools and sign-ins
 
-| Tool                          | Checked with                               | Fixed with                         | In CI                    |
-| ----------------------------- | ------------------------------------------ | ---------------------------------- | ------------------------ |
-| `gh`                          | `gh auth status`                           | `gh auth login`                    | `GH_TOKEN`               |
-| `gh` with the `project` scope | `gh project view <number> --owner <owner>` | `gh auth refresh --scopes project` | `SHIPLANE_PROJECT_TOKEN` |
+| Tool | Checked with     | Fixed with      | In CI      |
+| ---- | ---------------- | --------------- | ---------- |
+| `gh` | `gh auth status` | `gh auth login` | `GH_TOKEN` |
 
-Source: `requirements` in both adapters and in `gitHubProject()`. `pnpm shiplane doctor` runs the
-check and offers the fix.
+Source: `requirements` in both adapters. `pnpm shiplane doctor` runs the check and offers the fix.
 
 ## 📚 Documentation
 

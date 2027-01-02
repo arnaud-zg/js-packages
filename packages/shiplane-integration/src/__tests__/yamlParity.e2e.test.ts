@@ -32,13 +32,6 @@ features:
       codeHost: github
       sourceControl: git
       comment: standard
-  - use: project-board
-    with:
-      board: arnaud-zg/5
-      statuses:
-        released: { label: ✅ Released, color: purple, means: "On npm: the issue closes" }
-      onShip:
-        production: { to: released, close: true }
 `;
 
 const read = (file: string) => fs.readFileSync(path.join(REPOSITORY_ROOT, file), "utf8");
