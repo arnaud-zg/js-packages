@@ -18,12 +18,23 @@ export interface StepChoice extends Choice<string> {
   example?: string[];
 }
 
+/** A choice selected along with another one, which can still be unselected on its own. */
+export interface Brought {
+  value: string;
+  /** Beside it while both are selected: `same changeset as site`. */
+  why: string;
+  /** Beside it once it alone is unselected: what that costs. */
+  without: string;
+}
+
 /** A choice inside a group. */
 export interface GroupedChoice<Value extends string> extends Choice<Value> {
   /** What its group counts it as: `first release`. */
   kind: string;
   /** Choices with the same one are picked together, and go to the same step. */
   together?: string;
+  /** What selecting it selects too. Unlike `together`, each can be unselected after. */
+  brings?: readonly Brought[];
   /** Drawn under the choice above it, which it goes with. */
   nested?: boolean;
   /** Where it can go, asked as soon as it is picked. Not asked when absent. */

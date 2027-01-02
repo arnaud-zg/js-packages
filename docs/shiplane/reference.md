@@ -217,6 +217,7 @@ modules: [
 | A new version                                    | Every step is shown, the one your last release started at says so          |
 | A step already runs this code                    | It is hidden, and the steps after it are offered                           |
 | Units always release together                    | Picking one picks them all, for the same step                              |
+| Units share a changeset, or one uses another     | Picking one picks the others too; each can be left out                     |
 | Several steps are possible and nobody can answer | It stops and asks for `--to`                                               |
 | A ship is still running                          | It says so and stops: a second one never starts                            |
 | Nothing is ready when you promote                | It says why, and ships nothing                                             |

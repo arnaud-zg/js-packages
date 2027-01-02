@@ -1,5 +1,6 @@
 import type { Environment } from "../domain/environment";
 import type { Linked } from "../domain/linkedUnits";
+import type { Brought } from "../ports/terminal.port";
 import type { ReleaseContext } from "./context";
 import type { PathView } from "./readUnits";
 import { changesetApps } from "../domain/changes";
@@ -31,6 +32,55 @@ const sayGoes = ({ output }: ReleaseContext, goes: readonly Linked[]) => {
   );
 };
 
+/** The units whose next version main still has to make. */
+export const movingIn = ({ units }: PathView) =>
+  new Set(
+    units.filter(({ next, finishing }) => next !== null && !finishing).map(({ unit }) => unit),
+  );
+
+/** What links the units: the changesets they share, and what each one uses. */
+const readLinks = async ({ release, services }: ReleaseContext) => {
+  const [pending, dependencies] = await Promise.all([
+    services.versioning.pending(),
+    services.versioning.dependencies(),
+  ]);
+  const refs = unitRefs(release.units);
+  const uses = new Map(
+    refs.map(({ name, packageName }) => {
+      const used = usedBy(packageName, dependencies);
+      return [
+        name,
+        new Set(refs.filter((other) => used.has(other.packageName)).map((other) => other.name)),
+      ] as const;
+    }),
+  );
+  return { together: pending.map(({ text }) => changesetApps(text, refs)), uses };
+};
+
+/** What picking each of the `moving` units picks too, for a person to keep or leave out. */
+export const broughtBy = async (
+  context: ReleaseContext,
+  moving: ReadonlySet<string>,
+): Promise<ReadonlyMap<string, readonly Brought[]>> => {
+  const { together, uses } = await readLinks(context);
+  return new Map(
+    [...moving].map((name) => {
+      const { goes } = linkedUnits({ names: [name], together, uses, moving, joins: () => true });
+      const brought = goes.map(({ unit, why, of }): Brought => {
+        const user = uses.get(name)?.has(unit) ? name : why === "used" ? of[0] : undefined;
+        return {
+          value: unit,
+          why: why === "shares" ? `same changeset as ${name}` : `${of[0] ?? name} uses it`,
+          without: user
+            ? `${user} ships its code, its changelog waits`
+            : `its part of ${name}'s changeset waits`,
+        };
+      });
+      return [name, brought];
+    }),
+  );
+};
+
 /**
  * The units a run releases: the ones named, and the ones linked to them, each said. One that ships
  * to another destination waits, as this run cannot deploy it: that is said too.
@@ -40,13 +90,8 @@ export const withLinked = async (
   view: PathView,
   { names, step }: { names: readonly string[]; step: Environment },
 ): Promise<string[]> => {
-  const { release, services } = context;
-  const [pending, dependencies, fixed] = await Promise.all([
-    services.versioning.pending(),
-    services.versioning.dependencies(),
-    fixedUnits(context),
-  ]);
-  const refs = unitRefs(release.units);
+  const { release } = context;
+  const [{ together, uses }, fixed] = await Promise.all([readLinks(context), fixedUnits(context)]);
   const sources = new Map(release.units.map((unit) => [unit.name, unit]));
   const moduleFor = (name: string) => {
     const unit = sources.get(name);
@@ -61,21 +106,11 @@ export const withLinked = async (
     const target = moduleFor(name);
     return (target?.releaseOnly === true || here.has(target?.provider)) && startsHere(name);
   };
-  const moving = new Set(
-    view.units.filter(({ next, finishing }) => next !== null && !finishing).map(({ unit }) => unit),
-  );
+  const moving = movingIn(view);
   const { goes, waits } = linkedUnits({
     names: names.filter((name) => moving.has(name)),
-    together: [...pending.map(({ text }) => changesetApps(text, refs)), ...fixed],
-    uses: new Map(
-      refs.map(({ name, packageName }) => {
-        const used = usedBy(packageName, dependencies);
-        return [
-          name,
-          new Set(refs.filter((other) => used.has(other.packageName)).map((other) => other.name)),
-        ];
-      }),
-    ),
+    together: [...together, ...fixed],
+    uses,
     moving,
     joins,
   });

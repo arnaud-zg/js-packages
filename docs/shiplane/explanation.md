@@ -95,6 +95,16 @@ a version tagged but never deployed would name code nobody runs. So the first qu
 package which deployed apps use it, and an app that goes along says why and asks how it ships (a new
 build or an update) before the summary, which the person then confirms or cancels as a whole.
 
+## Picking an app picks its packages
+
+An app ships the code of the packages it uses as `main` has it. Released alone, it takes their
+changes to users while their versions and changelogs say nothing happened. So picking one picks the
+units of its changesets and those it uses, and a run on GitHub Actions does the same. At a terminal,
+you can still leave one out.
+
+It stops at one shared changeset. Following each one to the next would soon release the whole
+workspace, apps nobody picked included.
+
 ## A plugin or an internal tool deploys nowhere
 
 They are only tagged, when their release PR merges.

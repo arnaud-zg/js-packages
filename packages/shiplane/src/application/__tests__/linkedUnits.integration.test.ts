@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ReleasePath } from "../../domain/releasePath";
 import type { WorldUnit } from "./pathWorld";
+import { startRelease } from "../releaseOnPath";
 import { planTagged, shipTagged } from "../shipStep";
 import { pathWorld } from "./pathWorld";
 
@@ -133,5 +134,56 @@ describe("Feature: a run releases a changeset whole", () => {
     expect(world.output.text).toContain("advice-kit@1.3.0 would get its release PR");
     expect(world.opened()).toEqual([]);
     expect(world.tagged()).toEqual([]);
+  });
+});
+
+describe("Feature: at a terminal, picking an app offers what is linked to it", () => {
+  const atTerminal = (path: ReleasePath) => {
+    const world = pathWorld(path, [APP, ADVICE, { name: "blog" }]);
+    world.versioning.dependencies = () =>
+      Promise.resolve({ "@acme/mobile": ["@acme/advice-kit"], "@acme/advice-kit": [] });
+    return world;
+  };
+  const offered = ({ prompter }: ReturnType<typeof atTerminal>) =>
+    Object.values(prompter.groups)
+      .flat()
+      .flatMap(({ choices }) => choices);
+
+  it("given a changeset naming an app and a package, when shiplane asks what to release, then each brings the other, and blog nothing", async () => {
+    const world = atTerminal(["production"]);
+    world.prompter.answer(null);
+
+    await startRelease(world.context, { via: "local" });
+
+    const brings = Object.fromEntries(
+      offered(world).map(({ value, brings: brought }) => [value, brought]),
+    );
+    expect(brings).toEqual({
+      mobile: [
+        {
+          value: "advice-kit",
+          why: "same changeset as mobile",
+          without: "mobile ships its code, its changelog waits",
+        },
+      ],
+      "advice-kit": [
+        {
+          value: "mobile",
+          why: "same changeset as advice-kit",
+          without: "its part of advice-kit's changeset waits",
+        },
+      ],
+      blog: [],
+    });
+  });
+
+  it("given the person leaves the package out, then the app is released alone and the package waits", async () => {
+    const world = atTerminal(["production"]);
+    world.prompter.answer({ mobile: "production" }, "production", true, true);
+
+    expect(await startRelease(world.context, { via: "local" })).toBe(true);
+
+    expect(world.shipped()).toEqual(["mobile@1.3.0 fake/production success"]);
+    expect(world.versioning.applied.at(-1)?.held.map(({ id }) => id)).toEqual(["advice", "c-blog"]);
   });
 });

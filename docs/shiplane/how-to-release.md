@@ -61,8 +61,25 @@ $ pnpm shiplane
    with the arrows, then Enter. No step is selected for you, even when there is only one.
 3. Press Enter once more to confirm.
 
-Each thing can go to its own step: a step picked for one is never given to the others. To change a
-step, press → on the unit.
+Each thing can go to its own step: a step picked for one is given only to what came with it. To
+change a step, press → on the unit.
+
+### What comes with a unit
+
+Picking a unit picks what is linked to it too: the units of the same changeset, and those it uses
+that have something to release. Each says why:
+
+```text
+│    ▾ ◼ apps/  1/1 selected · 1 to release
+│        ◼ mobile
+│    ▾ ◧ packages/  2/3 selected · 3 to release
+│        ◼ advice-kit (same changeset as mobile)
+│        ◻ ui ! mobile ships its code, its changelog waits
+│        ◼ tokens (mobile uses it)
+```
+
+Press space on one to leave it out, as `ui` here: it says what that costs, and its changes stay
+pending. Leave `mobile` out, and what came only with it goes too.
 
 Units that cannot go yet are greyed out, with why. Once you confirm, test steps ship first and your
 users last. Runs started on your CI pipeline go on while the next step starts, and all are followed

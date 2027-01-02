@@ -505,3 +505,112 @@ describe("Feature: picking where each thing goes, in the tree", () => {
     ]);
   });
 });
+
+describe("Feature: picking a unit picks what it brings", () => {
+  const WHERE = ["beta", "production"].map((value) => ({ value, label: value }));
+  const ADVICE = {
+    value: "advice",
+    why: "same changeset as mobile",
+    without: "mobile ships its code, its changelog waits",
+  };
+  const UI = { value: "ui", why: "mobile uses it", without: "mobile ships its code" };
+  const own = (value: string) => ({ ...unit(value, "to release"), hint: "" });
+  /** mobile brings advice and ui; advice brings mobile; ui brings nothing. */
+  const tree = (steps?: typeof WHERE): ChoiceGroup<string>[] => [
+    {
+      label: "apps/",
+      open: true,
+      choices: [{ ...own("mobile"), steps, brings: [ADVICE, UI] }],
+    },
+    {
+      label: "packages/",
+      open: true,
+      choices: [
+        {
+          ...own("advice"),
+          steps,
+          brings: [{ value: "mobile", why: "same changeset as advice", without: "its part waits" }],
+        },
+        { ...own("ui"), steps },
+        { ...own("blog"), steps },
+      ],
+    },
+  ];
+
+  it("given an app, when it is ticked, then what it brings is too, each with why, and the rest is not", async () => {
+    const { answer, type, screen } = ask(tree());
+
+    await type("down", "space");
+
+    expect(line(screen(), " mobile")).toMatch(/◼ mobile$/);
+    expect(line(screen(), " advice")).toContain("◼ advice (same changeset as mobile)");
+    expect(line(screen(), " ui")).toContain("◼ ui (mobile uses it)");
+    expect(line(screen(), " blog")).toContain("◻ blog");
+    await type("enter");
+    expect(await answer).toEqual([{ value: "mobile" }, { value: "advice" }, { value: "ui" }]);
+  });
+
+  it("given what came along, when one is unticked, then only it leaves, with what that costs", async () => {
+    const { answer, type, screen } = ask(tree());
+
+    await type("down", "space", "down", "down", "space");
+
+    expect(line(screen(), " advice")).toContain(
+      "◻ advice ! mobile ships its code, its changelog waits",
+    );
+    await type("enter");
+    expect(await answer).toEqual([{ value: "mobile" }, { value: "ui" }]);
+  });
+
+  it("given an app unticked, then what came only with it leaves too, and what the person ticked stays", async () => {
+    const { answer, type } = ask(tree());
+
+    await type("down", "down", "down", "down", "space");
+    await type("up", "up", "up", "space", "space", "enter");
+
+    expect(await answer).toEqual([{ value: "ui" }]);
+  });
+
+  it("given steps, when the app gets its step, then what came with it goes there too, and is never asked", async () => {
+    const { answer, type, screen } = ask(tree(WHERE));
+
+    await type("down", "space", "enter", "down", "enter");
+    expect(line(screen(), " ui")).toContain("◼ ui → beta");
+    await type("enter");
+
+    expect(await answer).toEqual([
+      { value: "mobile", step: "beta" },
+      { value: "advice", step: "beta" },
+      { value: "ui", step: "beta" },
+    ]);
+  });
+
+  it("given the app's step changes, then what came with it follows", async () => {
+    const { type, screen } = ask(tree(WHERE));
+
+    await type("down", "space", "enter", "down", "enter");
+    await type("right", "down", "down", "enter");
+
+    expect(line(screen(), " mobile")).toContain("→ production");
+    expect(line(screen(), " ui")).toContain("→ production");
+  });
+
+  it("given the step is asked, when the person goes back, then nothing stays ticked", async () => {
+    const { type, screen } = ask(tree(WHERE));
+
+    await type("down", "space", "enter", "left");
+
+    expect(line(screen(), " of 4")).toBe("│  0 of 4 selected");
+  });
+
+  it("given a package ticked first, when its step is asked, then the app it brought goes with it", async () => {
+    const { answer, type } = ask(tree(WHERE));
+
+    await type("down", "down", "down", "space", "enter", "down", "enter", "enter");
+
+    expect(await answer).toEqual([
+      { value: "mobile", step: "beta" },
+      { value: "advice", step: "beta" },
+    ]);
+  });
+});
