@@ -4,7 +4,6 @@ import { gitSourceControl } from "@shiplane/git";
 import {
   gitHubActionsCiPipeline,
   gitHubCodeHost,
-  projectBoard,
   releaseCommentPresets,
   releaseComments,
 } from "@shiplane/github";
@@ -49,50 +48,6 @@ export default defineRelease({
       // - Issues only hear at production, whatever the other steps: their fix is not out before.
       // Remove a step to silence it, production included. Without this line: production only.
       commentOnReleasesTo: ["nightly", "alpha", "beta", "rc", "production"],
-    }),
-    // Each issue a version carries moves on https://github.com/users/arnaud-zg/projects/5: to Prerelease
-    // on a test version, to Released in production. On GitHub Actions it writes with SHIPLANE_PROJECT_TOKEN.
-    projectBoard({
-      codeHost,
-      sourceControl,
-      board: "arnaud-zg/5",
-      statuses: {
-        onTrack: {
-          label: "🟢 On track",
-          color: "green",
-          means: "In an iteration, with a deadline",
-        },
-        unscheduled: {
-          label: "📥 Unscheduled",
-          color: "gray",
-          means: "No iteration yet, so no deadline",
-        },
-        blocked: {
-          label: "🚧 Blocked",
-          color: "red",
-          means: "Waiting on another issue or PR first",
-        },
-        question: {
-          label: "❓ Question",
-          color: "yellow",
-          means: "Needs an answer before work starts",
-        },
-        prerelease: {
-          label: "🧪 Prerelease",
-          color: "blue",
-          means: "On nightly to rc: check it works before production",
-          issueStatus: "In review",
-        },
-        released: { label: "✅ Released", color: "green", means: "On npm: the issue closes" },
-        abort: { label: "🗑️ Abort ?", color: "gray", means: "May be dropped" },
-      },
-      onShip: {
-        nightly: { to: "prerelease" },
-        alpha: { to: "prerelease" },
-        beta: { to: "prerelease" },
-        rc: { to: "prerelease" },
-        production: { to: "released", close: true },
-      },
     }),
   ],
 });

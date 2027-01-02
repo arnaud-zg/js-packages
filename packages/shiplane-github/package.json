@@ -1,13 +1,13 @@
 {
   "name": "@shiplane/github",
   "version": "0.5.2",
-  "description": "GitHub plugin for shiplane: release PRs, GitHub Releases, deployment records, the ship workflow on Actions, and a project board that follows each ship.",
+  "description": "GitHub plugin for shiplane: release PRs, GitHub Releases, deployment records, the ship workflow on Actions, and comments on what each release ships.",
   "keywords": [
     "shiplane",
     "github",
     "github-actions",
-    "github-projects",
-    "project-board"
+    "github-releases",
+    "release-comments"
   ],
   "homepage": "https://github.com/arnaud-zg/js-packages/tree/main/packages/shiplane-github#readme",
   "bugs": {
