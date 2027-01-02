@@ -48,9 +48,7 @@ afterEach(async () => {
 /** The check run for real, as the shell runs it. */
 const run = ([requirement]: Requirement[]) =>
   new Promise<{ status: number; printed: string }>((resolve) => {
-    const check = requirement?.check;
-    const { command, args } =
-      check && "command" in check ? check : { command: "false", args: [] as string[] };
+    const { command, args } = requirement?.check ?? { command: "false", args: [] };
     const env = { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH ?? ""}` };
     execFile(command, args, { cwd: dir, env }, (error, stdout, stderr) =>
       resolve({ status: error ? 1 : 0, printed: stdout + stderr }),
