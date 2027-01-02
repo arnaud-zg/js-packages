@@ -7,7 +7,9 @@ import { fixedUnits, pickUnits } from "./pickUnits";
 import { readScope } from "./readScope";
 import { paint } from "./say";
 import { destination, flowOf } from "./targets";
+import { plannedUnits } from "./testVersions";
 import { unattended } from "./unattended";
+import { broughtBy } from "./withLinked";
 
 /** Every unit with something to release here: what --yes and a run without a terminal cover. */
 export const defaultScope = (info: ScopeInfo[], environment: Environment, flow: DeployFlow) =>
@@ -59,8 +61,11 @@ export const pickScope = async (
   }
   if (unattended(context)) return { scope: defaultScope(info, environment, flow), info };
   const question = `What do you want to release ${where}? Greyed units have nothing to release.`;
+  // Only the step that makes versions uses changesets: a promotion takes tags that are there.
+  const moving = previous === null ? await plannedUnits(context) : [];
+  const brought = await broughtBy(context, new Set(moving.map(({ unit }) => unit.name)));
   const picked = await pickUnits(context, question, {
-    choices,
+    choices: choices.map((choice) => ({ ...choice, brings: brought.get(choice.app) })),
     groups: await fixedUnits(context),
   });
   return picked ? { scope: new Set(picked.map(({ app }) => app)), info } : null;

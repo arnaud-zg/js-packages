@@ -39,6 +39,7 @@ import { planTestVersions } from "./testVersions";
 import { tryBranch } from "./tryBranch";
 import { unattended } from "./unattended";
 import { watchRuns } from "./watchRuns";
+import { broughtBy, movingIn } from "./withLinked";
 
 type Command = "start" | "promote";
 
@@ -198,6 +199,10 @@ const heldBack = (view: PathView, offered: readonly UnitChoice[], to?: Environme
       return { app: unit.unit, pending: false, kind: "held back", hint: why };
     });
 
+/** What picking each unit picks too. Promoting takes tags that are there: no changeset links them. */
+const bringing = (context: ReleaseContext, view: PathView, command: Command) =>
+  broughtBy(context, command === "start" ? movingIn(view) : new Set());
+
 /** Asks which units go to the step named with `--to`. Null when cancelled. */
 const pick = async (
   context: ReleaseContext,
@@ -206,8 +211,10 @@ const pick = async (
 ): Promise<readonly UnitView[] | null> => {
   const merged = units.some(({ finishing }) => finishing === "untagged");
   if (merged || unattended(context)) return units;
+  const brought = await bringing(context, view, command);
   const offered = units.map(({ unit }) => ({
     app: unit,
+    brings: brought.get(unit),
     pending: true,
     kind: "to release",
     hint: "",
@@ -759,11 +766,13 @@ const askWhatAndWhere = async (
   // Every unit goes to the same step, and nowhere else: the question says where.
   const steps = new Set(offers.flatMap(({ choices: moves }) => moves.map(({ step }) => step)));
   const only = command === "promote" && steps.size === 1 ? [...steps][0] : undefined;
+  const brought = await bringing(context, view, command);
   const choices = offers.flatMap(({ units: names, choices: moves }) =>
     chosenOf(view, names).map((unit): UnitChoice => {
       const on = moves[0] && comesFrom(unit, moves[0].step);
       const choice = {
         app: unit.unit,
+        brings: brought.get(unit.unit),
         pending: true,
         kind: "to release",
         hint: on

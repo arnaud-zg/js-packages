@@ -1,10 +1,12 @@
 import type { ScopeChoice } from "../domain/scope";
-import type { StepChoice } from "../ports/terminal.port";
+import type { Brought, StepChoice } from "../ports/terminal.port";
 import type { ReleaseContext } from "./context";
 import { byFolder } from "../domain/scope";
 
 /** A unit to pick, and the steps it can go to when the question asks where too. */
 export interface UnitChoice extends ScopeChoice {
+  /** The units picked with it, each of which can be left out after. */
+  brings?: readonly Brought[];
   steps?: StepChoice[];
 }
 
@@ -25,8 +27,8 @@ export const fixedUnits = async ({ services, release }: ReleaseContext) => {
 /**
  * The one way every release command asks which units to cover, as a tree by folder: each unit
  * listed, those with nothing to cover greyed out with why, those of one of `groups` under each
- * other and picked together. Nothing starts ticked and no step is suggested, so only what the
- * person picks is covered. Null when cancelled.
+ * other and picked together. Nothing starts ticked and no step is suggested: only what the person
+ * picks is covered, with what it brings, which they see and can leave out. Null when cancelled.
  */
 export const pickUnits = async (
   { prompter, release }: ReleaseContext,

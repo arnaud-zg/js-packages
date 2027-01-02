@@ -49,6 +49,8 @@ export interface Tree {
   groups: readonly Group[];
   /** Each value selected, with its step once picked. */
   selected: ReadonlyMap<string, string | undefined>;
+  /** Those selected by what brings them, not by the person. */
+  brought: ReadonlySet<string>;
   asking?: Asking;
   /** The labels of the groups whose choices show. */
   opened: ReadonlySet<string>;
@@ -58,6 +60,7 @@ export interface Tree {
 export const treeOf = (groups: readonly Group[]): Tree => ({
   groups,
   selected: new Map(),
+  brought: new Set(),
   opened: new Set(groups.filter(({ open }) => open).map(({ label }) => label)),
   cursor: 0,
 });
@@ -89,6 +92,32 @@ const linked = ({ groups }: Tree, choices: readonly Choice[]) => {
     );
 };
 
+const choicesIn = ({ groups }: Pick<Tree, "groups">) => groups.flatMap(({ choices }) => choices);
+
+const brings = (choice: Choice, value: string) =>
+  choice.brings?.some((other) => other.value === value) ?? false;
+
+/** What these choices select too, that can be and is not already. */
+const broughtWith = (tree: Tree, choices: readonly Choice[]) =>
+  choicesIn(tree).filter(
+    ({ value, disabled }) =>
+      !disabled &&
+      !tree.selected.has(value) &&
+      !choices.some((choice) => choice.value === value) &&
+      choices.some((choice) => brings(choice, value)),
+  );
+
+/** Why a choice is selected with another, or what leaving it out costs; null when nothing brings it. */
+const linkOf = (tree: Tree, { value, disabled }: Choice) => {
+  if (disabled) return null;
+  const bringing = chosen(tree, choicesIn(tree)).filter(
+    (choice) => choice.value !== value && brings(choice, value),
+  );
+  // What the person picked says more than what came with it.
+  const from = bringing.find((choice) => !tree.brought.has(choice.value)) ?? bringing[0];
+  return from?.brings?.find((other) => other.value === value) ?? null;
+};
+
 /** Asks the one step of units that release together; asks nothing when no step suits them all. */
 const ask = (tree: Tree, choices: readonly Choice[]): Tree => {
   const [first, ...others] = choices;
@@ -109,13 +138,18 @@ const open = (tree: Tree, { label }: Group): Tree => ({
   opened: new Set([...tree.opened, label]),
 });
 
-/** Asks the first choice left without a step, under its own row. Null when none is. */
+/**
+ * Asks the first choice left without a step, under its own row, one that brings others before them:
+ * they take its step. Null when none is.
+ */
 const askNext = (tree: Tree): Tree | null => {
+  const left = chosen(tree, choicesIn(tree)).filter(
+    ({ value, steps }) => steps && tree.selected.get(value) === undefined,
+  );
+  const missing = left.find(({ value }) => !tree.brought.has(value)) ?? left[0];
+  if (!missing) return null;
   for (const group of tree.groups) {
-    const missing = chosen(tree, group.choices).find(
-      ({ value, steps }) => steps && tree.selected.get(value) === undefined,
-    );
-    if (!missing) continue;
+    if (!group.choices.includes(missing)) continue;
     const opened = open(tree, group);
     const cursor = rowsOf(opened).findIndex(
       (row) => row.type === "choice" && row.choice === missing,
@@ -125,17 +159,36 @@ const askNext = (tree: Tree): Tree | null => {
   return null;
 };
 
-/** Selects every choice that can be, or unselects them when all were. */
+/** The tree without what came only with choices no longer selected; what the person picked stays. */
+const dropBrought = (tree: Tree): Tree => {
+  const kept = chosen(tree, choicesIn(tree)).filter(({ value }) => !tree.brought.has(value));
+  const stays = (value: string) =>
+    !tree.brought.has(value) || kept.some((choice) => brings(choice, value));
+  return {
+    ...tree,
+    selected: new Map([...tree.selected].filter(([value]) => stays(value))),
+    brought: new Set([...tree.brought].filter(stays)),
+  };
+};
+
+/** Selects every choice that can be and what they bring, or unselects them when all were. */
 const toggle = (tree: Tree, choices: readonly Choice[]): Tree => {
   const all = linked(tree, choices);
   const added = all.filter(({ value }) => !tree.selected.has(value));
   const selected = new Map(tree.selected);
+  const brought = new Set(tree.brought);
+  all.forEach(({ value }) => brought.delete(value));
   if (added.length === 0) {
     all.forEach(({ value }) => selected.delete(value));
-    return { ...tree, selected };
+    return dropBrought({ ...tree, selected, brought });
   }
   added.forEach(({ value }) => selected.set(value, undefined));
-  return { ...tree, selected };
+  linked(tree, broughtWith({ ...tree, selected }, added)).forEach(({ value }) => {
+    if (selected.has(value)) return;
+    selected.set(value, undefined);
+    brought.add(value);
+  });
+  return { ...tree, selected, brought };
 };
 
 /** The step under the cursor picked, then back to the tree: Enter asks the next one. */
@@ -144,17 +197,29 @@ const pickStep = (tree: Tree, { values, steps, cursor }: Asking): Tree => {
   if (!step || step.disabled) return tree;
   const selected = new Map(tree.selected);
   values.forEach((value) => selected.set(value, step.value));
+  const from = choicesIn(tree).filter(({ value }) => values.includes(value));
+  const before = new Set(values.map((value) => tree.selected.get(value)));
+  const follows = (at: string | undefined) => at === undefined || before.has(at);
+  // What came with them goes to the same step, when it can; else it is asked its own.
+  chosen(tree, choicesIn(tree))
+    .filter(({ value }) => tree.brought.has(value) && follows(tree.selected.get(value)))
+    .filter(({ value }) => from.some((choice) => brings(choice, value)))
+    .filter(({ steps }) =>
+      steps?.some((other) => other.value === step.value && other.disabled !== true),
+    )
+    .forEach(({ value }) => selected.set(value, step.value));
   return { ...tree, selected, asking: undefined };
 };
 
 /** Back to the tree: what has no step yet is not selected after all. */
-const leaveSteps = (tree: Tree, { values }: Asking): Tree => ({
-  ...tree,
-  selected: new Map(
-    [...tree.selected].filter(([value, step]) => step !== undefined || !values.includes(value)),
-  ),
-  asking: undefined,
-});
+const leaveSteps = (tree: Tree, { values }: Asking): Tree =>
+  dropBrought({
+    ...tree,
+    selected: new Map(
+      [...tree.selected].filter(([value, step]) => step !== undefined || !values.includes(value)),
+    ),
+    asking: undefined,
+  });
 
 /** The cursor on the next step that can be picked, past those that can't. */
 const moveStep = (tree: Tree, asking: Asking, by: 1 | -1): Tree => {
@@ -285,11 +350,9 @@ const groupLine = (tree: Tree, group: Group, glyphs: Glyphs): Line => {
   ];
 };
 
-const choiceLine = (
-  tree: Tree,
-  { value, label, hint, disabled, nested }: Choice,
-  glyphs: Glyphs,
-): Line => {
+const choiceLine = (tree: Tree, choice: Choice, glyphs: Glyphs): Line => {
+  const { value, label, hint, disabled, nested } = choice;
+  const link = linkOf(tree, choice);
   const on = tree.selected.has(value);
   const step = tree.selected.get(value);
   return [
@@ -300,6 +363,8 @@ const choiceLine = (
     { text: ` ${label}`, style: disabled ? ["strikethrough", "dim"] : undefined },
     ...(step ? [{ text: ` → ${step}`, style: "cyan" as const }] : []),
     ...(hint ? [{ text: ` (${hint})`, style: "dim" as const }] : []),
+    ...(link && tree.brought.has(value) ? [{ text: ` (${link.why})`, style: "dim" as const }] : []),
+    ...(link && !on ? [{ text: ` ! ${link.without}`, style: "yellow" as const }] : []),
   ];
 };
 
