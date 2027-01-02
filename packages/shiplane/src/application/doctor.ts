@@ -8,17 +8,10 @@ import { doctorRecords } from "./doctorRecords";
 import { doctorRunPrs } from "./doctorRunPrs";
 import { releaseOrder } from "./releaseOrder";
 import { reportEnvToCheck } from "./reportEnvToCheck";
-import {
-  checkCommand,
-  checkStatus,
-  fixQuestion,
-  fixText,
-  requirementsOf,
-  runFix,
-} from "./requirements";
+import { checkStatus, requirementsOf, runFix } from "./requirements";
 import { listed, paint, sayProblems } from "./say";
 import { refreshEditorSchema } from "./setupFiles";
-import { unitFlow } from "./targets";
+import { commandLine, unitFlow } from "./targets";
 import { doctorTools } from "./toolVersions";
 import { stepsInOnePlace, triesOverAStep } from "./tries";
 
@@ -96,21 +89,21 @@ export const doctor = async (
       continue;
     }
     failing.push(requirement);
-    const command = checkCommand(requirement);
-    if (status === 127 && command) missing.add(command);
+    const { command } = requirement.check;
+    if (status === 127) missing.add(command);
     const fix =
       status === 127
-        ? `not installed: ${command ?? requirement.label}`
+        ? `not installed: ${command}`
         : requirement.fix
-          ? `fix: ${fixText(requirement.fix)}`
+          ? `fix: ${commandLine(requirement.fix)}`
           : "not available here";
     output.line(
       `${paint("dim", "│")}  ${paint("red", "✗")} ${requirement.label}  ${paint("dim", fix)}`,
     );
   }
   for (const { fix } of failing) {
-    if (!fix || !prompter.interactive || ("command" in fix && missing.has(fix.command))) continue;
-    if (await prompter.confirm(fixQuestion(fix))) await runFix(context, root, fix);
+    if (!fix || !prompter.interactive || missing.has(fix.command)) continue;
+    if (await prompter.confirm(`Run ${commandLine(fix)} now?`)) await runFix(context, root, fix);
   }
   if (context.compose) await doctorRecords(context.compose(release), output);
   const shipsOnCi = await checkCallerWorkflow(context, release, { yes });

@@ -2,7 +2,7 @@ import type { PlannedChangeset } from "../domain/changes";
 import type { DeployFlow, Environment } from "../domain/environment";
 import type { PerPlatform } from "../domain/toolVersions";
 import type { ReleaseUnit } from "../domain/unit";
-import type { Adapter, AdapterContext } from "./adapter.port";
+import type { Adapter } from "./adapter.port";
 import type { CiPipelinePort } from "./ci-pipeline.port";
 import type { CodeHostPort } from "./code-host.port";
 import type { FailureHint, Shell } from "./shell.port";
@@ -262,33 +262,12 @@ export interface Question {
 }
 
 /** A tool or sign-in an adapter needs, checked by `shiplane doctor`. */
-/** A check shiplane runs itself: one line for each thing not met, none when it is met. */
-export interface Inspection {
-  run: (where: AdapterContext) => Promise<string[]>;
-}
-
-/** A fix shiplane runs itself. `label` says what it does, such as `Create 6 statuses on acme/1`. */
-export interface Repair {
-  label: string;
-  run: (where: AdapterContext) => Promise<void>;
-}
-
 export interface Requirement {
   label: string;
-  /** Exits 0 when the requirement is met; or, run by shiplane itself, says what is not met. */
-  check: Command | Inspection;
+  /** Exits 0 when the requirement is met. */
+  check: Command;
   /** What fixes it, offered to run. */
-  fix?: Command | Repair;
-  /**
-   * Whether its fix needs no person, so it runs on its own where nobody answers: on a CI runner, or
-   * with --yes. A person at a terminal is still asked first.
-   */
-  fixAlone?: boolean;
-  /**
-   * Whether the release goes on when it still fails: a side effect, such as a project board, is said
-   * with its fix and skipped, never in the way of what ships.
-   */
-  optional?: boolean;
+  fix?: Command;
   /**
    * Why a runner cannot ship while the check fails, when its fix is a person's, on their own machine.
    * Checked as it ships, before anything is written, never as a tool to install.
