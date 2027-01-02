@@ -81,6 +81,8 @@ const HELP = `${PITCH}
   shiplane help [all]             the main commands; all: this, every command and flag
 
   --to <step>                     the step to ship to, over the one suggested
+  --only                          release what you pick or name alone, not what is linked to it:
+                                  the changes of the packages it uses stay out of their changelogs
   --dry-run                       show every command it would run, run none
   --yes                           take the suggestion: never skips a step, never ships to users
   --via ci|local                  ship through the CI pipeline (such as GitHub Actions) or this machine, without asking
@@ -119,6 +121,7 @@ const parse = (argv: string[]) =>
       verbose: { type: "boolean" },
       mascot: { type: "boolean" },
       "dry-run": { type: "boolean", default: false },
+      only: { type: "boolean", default: false },
       json: { type: "boolean", default: false },
       yes: { type: "boolean", short: "y", default: false },
       channel: { type: "string" },
@@ -295,6 +298,7 @@ export const runCli = async (argv: string[], cwd: string, io: ContextIo = {}): P
     {
       yes: values.yes,
       ...(values.watch === undefined ? {} : { watch: values.watch }),
+      only: values.only,
       ...(values.otp === undefined ? {} : { otp: values.otp }),
       display: { verbose: values.verbose, mascot: values.mascot },
     },

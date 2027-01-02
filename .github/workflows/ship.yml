@@ -20,6 +20,10 @@ on:
         description: "The tag to ship; shiplane sets it (empty: the ref this runs on)"
         type: string
         default: ""
+      only:
+        description: "Release the units named alone, without what is linked to them"
+        type: boolean
+        default: false
       dry-run:
         description: "Show what would publish, publish nothing"
         type: boolean
@@ -56,6 +60,7 @@ jobs:
         with:
           units: ${{ inputs.units }}
           destination: ${{ inputs.destination }}
+          only: ${{ inputs.only }}
           dry-run: ${{ inputs.dry-run }}
           # shiplane ships itself: its dist is built first, then the install links its command.
           install-command: pnpm install --frozen-lockfile && pnpm build && pnpm install --frozen-lockfile --offline

@@ -274,7 +274,9 @@ const promotionsOf = async (
   // A person already went past the quests of what a machine asked for.
   const asking = promotions.filter(({ view: { unit } }) => !dispatched.has(unit));
   const next = asking.filter(isNext).map((promotion) => promotion.view);
-  const along = await readyAlong(context, view, { units: next, step, names: all });
+  const along = context.options.only
+    ? []
+    : await readyAlong(context, view, { units: next, step, names: all });
   const named = [...all, ...along.map((promotion) => promotion.view.unit)];
   if (!(await namesAllNeeded(context, view, { units: next, step, names: named }))) return null;
   const views = [...asking, ...along].map(({ view: unit, version }) => ({

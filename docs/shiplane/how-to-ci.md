@@ -151,6 +151,9 @@ on:
           "Leave empty: shiplane fills in the tag to ship. By hand, only to ship an older tag again"
         type: string
         default: ""
+      only:
+        type: boolean
+        default: false
       dry-run:
         type: boolean
         default: false
@@ -179,6 +182,7 @@ jobs:
         with:
           units: ${{ inputs.units }}
           destination: ${{ inputs.destination }}
+          only: ${{ inputs.only }}
           dry-run: ${{ inputs.dry-run }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

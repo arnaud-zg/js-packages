@@ -41,6 +41,8 @@ export interface ReleaseContext {
     yes: boolean;
     /** The person already agreed to this whole release: nothing asks whether to go on. */
     agreed?: boolean;
+    /** Releases the units named or picked and nothing linked to them: `--only`. */
+    only?: boolean;
     /** Running inside GitHub Actions: a ship runs on this runner, never dispatching another. */
     ci: boolean;
     /** Follows the runs a ship starts on the CI pipeline: true always, false never; in a terminal when unset. */

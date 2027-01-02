@@ -170,6 +170,7 @@ const shipJob = (pin: string, needs: CallerNeeds) => [
   "        with:",
   "          units: ${{ inputs.units }}",
   "          destination: ${{ inputs.destination }}",
+  "          only: ${{ inputs.only }}",
   "          dry-run: ${{ inputs.dry-run }}",
   ...needs.secrets.map((name) => `          ${name}: \${{ secrets.${name} }}`),
 ];
@@ -200,6 +201,10 @@ const callerContent = (sha: string, version: string, needs: CallerNeeds) => {
     '        description: "Leave empty: shiplane fills in the tag to ship. By hand, only to ship an older tag again"',
     "        type: string",
     '        default: ""',
+    "      only:",
+    '        description: "Release the units named alone, without what is linked to them"',
+    "        type: boolean",
+    "        default: false",
     "      dry-run:",
     '        description: "Show what would ship, ship nothing"',
     "        type: boolean",

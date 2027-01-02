@@ -51,6 +51,7 @@ Source: `src/cli/main.ts`. Here, `pnpm shiplane` builds the CLI first when its s
 | `--json`                  | `status` and `plugins` print JSON                                                                               |
 | `--blank`                 | Deprecated: `init` writes commented templates, not guesses                                                      |
 | `--verbose`, `--mascot`   | On by default; `--no-` turns off. Defaults: `display` in config                                                 |
+| `--only`                  | `shiplane`, `ship`: release what you pick or name alone. What is linked to it waits, its changes still pending  |
 | `--dry-run`               | `shiplane`, `promote`, `try`, `ship`: every command it would run, run none                                      |
 | `--otp <code>`            | The one-time code, when your npm account asks for one                                                           |
 | `--environments a,b`      | `setup`: the steps of the release path, in order, where users are last; asked without it                        |
